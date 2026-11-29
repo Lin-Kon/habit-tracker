@@ -1,0 +1,129 @@
+/* accessibility.css: overrides. Display and access settings chosen in Settings, and print. They load last, so they win over the screens.
+   The settings are stored as attributes on <html> (data-text, data-contrast, data-motion) and classes on <body> (pat, dys). */
+
+@layer accessibility {
+    /* text size */
+    html[data-text="115"] {
+        font-size: 115%;
+    }
+
+    html[data-text="130"] {
+        font-size: 130%;
+    }
+
+    /* reduced motion: from the setting, or from the system preference when the setting is "auto" */
+    html[data-motion="reduce"] *,
+    html[data-motion="reduce"] *::before,
+    html[data-motion="reduce"] *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        html[data-motion="auto"] *,
+        html[data-motion="auto"] *::before,
+        html[data-motion="auto"] *::after {
+            animation: none !important;
+            transition: none !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
+    /* high contrast: stronger text, borders and accent colour */
+    html[data-contrast="high"] {
+        --ink: #000;
+        --mute: #2b3530;
+        --line: #4a5650;
+        --bg: #fff;
+        --card: #fff;
+        --moss: #1d4a2c;
+        --on: #fff;
+        --miss: #e6e6e6;
+    }
+
+    html[data-contrast="high"][data-theme="dark"] {
+        --ink: #fff;
+        --mute: #d0dbd3;
+        --line: #8a9a90;
+        --bg: #000;
+        --card: #000;
+        --moss: #9be0a8;
+        --on: #000;
+        --miss: #333;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        html[data-contrast="high"]:not([data-theme="light"]) {
+            --ink: #fff;
+            --mute: #d0dbd3;
+            --line: #8a9a90;
+            --bg: #000;
+            --card: #000;
+            --moss: #9be0a8;
+            --on: #000;
+            --miss: #333;
+        }
+    }
+
+    /* colour-blind patterns: a texture on the done fill, so colour is not the only cue */
+    body.pat [data-pat="0"].chk[aria-pressed="true"],
+    body.pat [data-pat="0"].wc.ok {
+        background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, .35) 0 3px, transparent 3px 7px);
+    }
+
+    body.pat [data-pat="1"].chk[aria-pressed="true"],
+    body.pat [data-pat="1"].wc.ok {
+        background-image: radial-gradient(rgba(255, 255, 255, .4) 22%, transparent 24%);
+        background-size: 8px 8px;
+    }
+
+    body.pat [data-pat="2"].chk[aria-pressed="true"],
+    body.pat [data-pat="2"].wc.ok {
+        background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .35) 0 2px, transparent 2px 6px),
+            repeating-linear-gradient(45deg, rgba(255, 255, 255, .35) 0 2px, transparent 2px 6px);
+    }
+
+    body.pat [data-pat="3"].chk[aria-pressed="true"],
+    body.pat [data-pat="3"].wc.ok {
+        background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, .35) 0 2px, transparent 2px 6px);
+    }
+
+    body.pat .habit[data-pat="1"] {
+        border-left-style: dashed;
+    }
+
+    body.pat .habit[data-pat="2"] {
+        border-left-style: dotted;
+    }
+
+    body.pat .habit[data-pat="3"] {
+        border-left-width: 8px;
+        border-left-style: double;
+    }
+
+    /* dyslexia-friendly type */
+    body.dys {
+        font-family: "Atkinson Hyperlegible", Verdana, system-ui, sans-serif;
+        letter-spacing: .02em;
+        word-spacing: .08em;
+        line-height: 1.65;
+    }
+
+    /* printing: only the view you asked to print. Overrides the app's own display rules, so it lives with the other overrides. */
+    #vprint {
+        display: none;
+    }
+
+    @media print {
+        body > *:not(#vprint) {
+            display: none !important;
+        }
+
+        #vprint {
+            display: block;
+            padding: 40px;
+            font-family: system-ui, sans-serif;
+        }
+    }
+}

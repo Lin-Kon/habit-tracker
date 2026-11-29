@@ -1,0 +1,131 @@
+import { TODAY, behindList, fmtClock, norm, openSec, reorderSubset, setPersistence } from "./core.js";
+import { state, ui } from "./state.js";
+import { commit } from "./commit.js";
+import { behindHtml } from "./view-day.js";
+import { askPersistent, loadStored, persistState, storeErr, storeMode } from "./store.js";
+import { checkBadges } from "./badges.js";
+import { render } from "./ui-kit.js";
+import { toast } from "./toast.js";
+
+/* app.js: event handling (clicks, changes, submit, drag-to-reorder, notifications) and first render. Loaded last. */
+document.addEventListener("toggle", e => { const s = e.target.dataset && e.target.dataset.sec; if (s)
+    openSec[s] = e.target.open; }, true);
+/* record the new open state at click time too, so a quick re-render cannot lose it */
+document.addEventListener("click", e => { const sm = e.target.closest && e.target.closest("summary"), d = sm && sm.parentElement; if (d && d.dataset && d.dataset.sec)
+    openSec[d.dataset.sec] = !d.open; }, true);
+/* Runs a destructive change immediately, keeps a snapshot (also in localStorage) and offers Undo. */
+export const notified = {};
+export function notifyBehind() {
+    if (!state.settings.notify || state.settings.rough[TODAY()] || typeof Notification === "undefined" || Notification.permission !== "granted")
+        return;
+    behindList().forEach(b => {
+        const k = TODAY() + "|" + b.h.id + "|" + (b.slot ? b.slot.id : "");
+        if (notified[k])
+            return;
+        notified[k] = 1;
+        try {
+            new Notification("Behind schedule: " + b.h.name + (b.slot ? " (" + b.slot.name + ")" : ""), { body: "It was due by the end of the " + b.p.name.toLowerCase() + " (" + b.p.to + ")." });
+        }
+        catch (e) { }
+    });
+}
+/* ---- drag to reorder */
+export let drag = null;
+export function commitSort(box) {
+    const ids = [...box.children].map(x => x.dataset.sid).filter(Boolean), kind = box.dataset.sortbox;
+    if (kind === "cats")
+        state.cats = ids.map(id => state.cats.find(c => c.id === id)).filter(Boolean).concat(state.cats.filter(c => !ids.includes(c.id)));
+    else
+        reorderSubset(ids);
+    commit();
+}
+document.addEventListener("pointerdown", e => {
+    const g = e.target.closest && e.target.closest(".grip");
+    if (!g)
+        return;
+    const item = g.closest("[data-sid]");
+    if (!item)
+        return;
+    e.preventDefault();
+    drag = { item, box: item.parentElement };
+    item.classList.add("dragging");
+    try {
+        g.setPointerCapture(e.pointerId);
+    }
+    catch (x) { }
+});
+document.addEventListener("pointermove", e => {
+    if (!drag)
+        return;
+    e.preventDefault();
+    const sibs = [...drag.box.children].filter(x => x !== drag.item && x.dataset.sid);
+    let before = null;
+    for (const s of sibs) {
+        const r = s.getBoundingClientRect();
+        if (e.clientY < r.top + r.height / 2) {
+            before = s;
+            break;
+        }
+    }
+    drag.box.insertBefore(drag.item, before);
+    if (e.clientY < 80)
+        window.scrollBy(0, -12);
+    else if (e.clientY > window.innerHeight - 80)
+        window.scrollBy(0, 12);
+}, { passive: false });
+export function endDrag() { if (!drag)
+    return; const { item, box } = drag; drag = null; item.classList.remove("dragging"); commitSort(box); }
+document.addEventListener("pointerup", endDrag);
+document.addEventListener("pointercancel", endDrag);
+document.addEventListener("keydown", e => {
+    const g = e.target.closest && e.target.closest(".grip");
+    if (!g || (e.key !== "ArrowUp" && e.key !== "ArrowDown"))
+        return;
+    e.preventDefault();
+    const item = g.closest("[data-sid]"), box = item.parentElement, sibs = [...box.children].filter(x => x.dataset.sid), i = sibs.indexOf(item), j = i + (e.key === "ArrowUp" ? -1 : 1);
+    if (j < 0 || j >= sibs.length)
+        return;
+    if (j < i)
+        box.insertBefore(item, sibs[j]);
+    else
+        box.insertBefore(sibs[j], item);
+    const id = item.dataset.sid;
+    commitSort(box);
+    setTimeout(() => { const n = document.querySelector('[data-sid="' + id + '"] .grip'); if (n)
+        n.focus(); }, 0);
+});
+/* ---- clicks */
+/* ---- changes */
+/* ---- submit */
+setInterval(() => { notifyBehind(); const el = document.getElementById("behindbar"); if (el && ui.view === "day" && ui.sel === TODAY())
+    el.innerHTML = behindHtml(); }, 60000);
+setInterval(() => { const el = document.getElementById("runel"); if (el && state.settings.run)
+    el.textContent = fmtClock((Date.now() - state.settings.run.at) / 1000); }, 1000);
+export const qv = new URLSearchParams(location.search).get("view");
+if (["day", "cal", "rep", "guide", "hab", "set"].includes(qv))
+    ui.view = qv;
+setPersistence(persistState);   /* the rules save through this; storage is plugged in here, at the start */
+export async function boot() {
+    const p = await loadStored();
+    ui.storeReady = true;
+    if (p) {
+        const a = Array.isArray(p) ? p : p.habits;
+        state.habits = Array.isArray(a) ? a : [];
+        if (p.settings)
+            Object.assign(state.settings, p.settings);
+        if (Array.isArray(p.cats))
+            state.cats = p.cats;
+    }
+    if (!state.settings.v5) {
+        state.settings.weekStart = 6;
+        state.settings.v5 = 1;
+    }
+    norm();
+    askPersistent();
+    checkBadges(true);
+    notifyBehind();
+    render();
+    if (storeMode !== "idb")
+        toast("Using older browser storage. Your data is still saved. " + storeErr);
+}
+boot();

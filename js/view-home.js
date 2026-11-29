@@ -1,0 +1,85 @@
+import { homeTimers } from "./home-logic.js";
+import { html, markup } from "./template.js";
+import { orphCard } from "./timers.js";
+import { mmss } from "./timer-logic.js";
+import { todayList } from "./view-today.js";
+import { ic } from "./view-day.js";
+import { TODAY, fmtClock, restDay, undoRest } from "./core.js";
+import { byName } from "./today-logic.js";
+import { onAction, render } from "./ui-kit.js";
+import { state, ui } from "./state.js";
+import { commit } from "./commit.js";
+import { toast } from "./toast.js";
+
+/* view-home.js: the Today tab's timer area (home-logic.js decides what shows). Running timers at the top, then today's habits, then the ready card, background timer and pomodoro. */
+export function homeView() {
+    const T = homeTimers();
+    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${T.active ? backgroundCard(T) : ""}${pomodoroButton(T)}`;
+}
+
+/* a habit's timer is running: its clock, the focus round, and Stop */
+/* a habit's timer is running: its clock, the focus round, and Stop */
+export function runningCard(T) {
+    const r = T.run;
+    return html`<section class="hcard main" style="--c:${r.habit.color}"><div class="hlab">Now</div><div class="hname">${ic(r.habit)}${r.habit.name}</div><div class="bigt" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</div>${r.focusing
+        ? html`<div class="hsub">🍅 Round ${r.round} · <b data-tkleft="${r.focusUntil}">${mmss(r.focusUntil - Date.now())}</b> left in this focus</div>` : ""}${r.long
+        ? html`<p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}<div class="row wrap"><button class="add" data-xend>Stop and save</button></div></section>`;
+}
+
+/* a break between focus rounds: its countdown, the next round, and End session */
+/* a break between focus rounds: its countdown, the next round, and End session */
+export function breakCard(T) {
+    const b = T.brk;
+    return html`<section class="hcard" style="--c:var(--moss)"><div class="hlab">${b.kind === "long" ? "Long break" : "Break"}</div>${b.over
+        ? html`<div class="hname">Break is over</div>`
+        : html`<div class="bigt" data-tkleft="${b.until}">${mmss(b.until - Date.now())}</div>`}<div class="row wrap">${b.habit ? html`<button class="add" data-xpnext>Start next round: ${b.habit.name}</button>` : ""}<button class="btn" data-xend>End session</button></div></section>`;
+}
+
+/* nothing is running: pick a habit to time, from the recent ones or the full list */
+/* a quick-pick chip for a habit. attr is the action it triggers. */
+export const timeChip = (x, attr) => html`<button class="qchip" style="--c:${x.color}" ${markup(attr)}="${x.id}">${ic(x)}${x.name}</button>`;
+export const timeOptions = list => list.slice().sort(byName).map(x => html`<option value="${x.id}">${x.name}</option>`);
+
+/* nothing is running: pick a habit to time, from the recent ones or the full list */
+export function readyCard(T) {
+    const r = T.ready;
+    return html`<section class="hcard" style="--c:var(--moss)"><div class="hlab">Ready</div><div class="hname">What are you working on?</div>${r.any
+        ? html`<div class="qs">${r.recent.map(x => timeChip(x, "data-xstart"))}</div><select id="xhsel" aria-label="Choose a habit to time"><option value="">Choose another habit…</option>${timeOptions(r.all)}</select>`
+        : html`<p class="meta">No habit can be timed yet. Add one in the Habits tab.</p>`}</section>`;
+}
+
+/* background timer: running (with Stop), or the habits that can run in the background */
+/* background timer: running (with Stop), or the habits that can run in the background */
+export function backgroundCard(T) {
+    if (T.bg) {
+        const b = T.bg;
+        return html`<section class="hcard bgc" style="--c:${b.habit.color}"><div class="hlab">Background</div><div class="mh"><div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div><b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b></div><div class="row wrap"><button class="btn" data-xbgstop>Stop background</button></div></section>`;
+    }
+    const c = T.bgChoices;
+    return html`<section class="hcard bgc" style="--c:var(--mute)"><div class="hlab">Background (optional)</div>${c.quick.length
+        ? html`<div class="qs">${c.quick.map(x => timeChip(x, "data-xbg"))}</div>`
+        : html`<p class="meta">Something playing while you work, like a TV series or music. Pick one below and it is remembered here.</p>`}${c.other.length
+        ? html`<select id="xbgsel" aria-label="Add a background habit"><option value="">Add a background habit…</option>${timeOptions(c.other)}</select>`
+        : ""}</section>`;
+}
+
+/* the pomodoro switch */
+/* the pomodoro switch */
+export function pomodoroButton(T) {
+    const P = T.pomo;
+    return html`<div class="row wrap"><button class="nb" data-xpomo aria-pressed="${String(P.on)}">🍅 Pomodoro ${P.on ? "on · " + P.focus + "/" + P.short : "off"}</button></div>`;
+}
+
+/* ---- Today and Home: rest days, rough days and the coach's first-run prompt */
+onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });
+onAction("data-roughon", () => { state.settings.rough[TODAY()] = 1; ui.roughOpen = false; commit(); });
+onAction("data-roughoff", () => { delete state.settings.rough[TODAY()]; commit(); });
+onAction("data-rest", () => {
+    const n = restDay();
+    state.settings.rough[TODAY()] = 2;
+    ui.roughOpen = false;
+    commit();
+    toast(n ? "Rest day set. " + n + " habits are left out of today's totals." : "Rest day set.");
+});
+onAction("data-restundo", () => { undoRest(); delete state.settings.rough[TODAY()]; commit(); });
+onAction("data-pdismiss", () => { state.settings.promptSeen = true; commit(); });

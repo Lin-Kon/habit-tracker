@@ -1,0 +1,676 @@
+/* screens.css: rules that belong to one screen. Each section is named after the screen it styles. */
+
+@layer screens {
+    /* ---- Today */
+    .tday {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 4px 0 6px;
+    }
+
+    .tday .tring .tnum {
+        font-size: 1.05rem;
+    }
+
+    .tdaytxt b {
+        display: block;
+        font-size: 1.15rem;
+        font-weight: 700;
+    }
+
+    .tsec {
+        margin: 20px 0 8px;
+        color: var(--mute);
+        font-size: .78rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .tgoal {
+        margin: 12px 0;
+        padding: 12px 10px 4px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-2xl);
+        background: var(--card);
+    }
+
+    .tgh {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 6px;
+    }
+
+    .tgh .tring .tnum {
+        font-size: .8rem;
+    }
+
+    .tgt {
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    .rail {
+        margin-left: 10px;
+        padding-left: 10px;
+        border-left: 2px solid color-mix(in srgb, var(--indigo) 45%, var(--line));
+    }
+
+    .rail .habit.sm {
+        padding: 10px;
+        margin-bottom: 8px;
+    }
+
+    .tgoal .habit.sm .top,
+    .rail .habit.sm .top {
+        gap: 10px;
+    }
+
+    .tobj {
+        margin: 6px 0 10px;
+    }
+
+    .tobjh {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 4px;
+    }
+
+    .tobjh b {
+        font-weight: 600;
+    }
+
+    .tdone {
+        margin-top: 16px;
+        border-style: dashed;
+        background: transparent;
+    }
+
+    .tdone > summary {
+        color: var(--mute);
+        font-weight: 600;
+    }
+
+    /* ---- Home (the timers and the one-tap card) */
+    .hcard {
+        margin-bottom: 12px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-3xl);
+        background: var(--card);
+        box-shadow: var(--shadow-lift);
+    }
+
+    .hcard.main {
+        border-color: color-mix(in srgb, var(--c) 55%, var(--line));
+        background: color-mix(in srgb, var(--c) 12%, var(--card));
+    }
+
+    .hcard.bgc {
+        padding: 12px 16px;
+        border-radius: var(--r-2xl);
+    }
+
+    .hcard select {
+        margin-top: 6px;
+    }
+
+    .hlab {
+        color: var(--mute);
+        font-size: .75rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .hname {
+        margin: 2px 0 6px;
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: -.01em;
+        overflow-wrap: anywhere;
+    }
+
+    .hname.sm {
+        margin: 0;
+        font-size: 1.05rem;
+    }
+
+    .bigt {
+        margin: 6px 0 10px;
+        font-size: 3.2rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -.03em;
+        line-height: 1.1;
+    }
+
+    .hsub {
+        margin-bottom: 10px;
+        color: var(--mute);
+    }
+
+    .qs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 10px 0;
+    }
+
+    /* ---- Log: the day's timers */
+    .tline {
+        margin-bottom: 8px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-xl);
+        background: var(--card);
+    }
+
+    .trk {
+        position: relative;
+        height: 22px;
+        margin: 3px 0 8px;
+        border-radius: 6px;
+        background: var(--miss);
+    }
+
+    .trk i {
+        position: absolute;
+        top: 2px;
+        bottom: 2px;
+        min-width: 3px;
+        border-radius: 4px;
+    }
+
+    .axis {
+        display: flex;
+        justify-content: space-between;
+        color: var(--mute);
+        font-size: .68rem;
+    }
+
+    .dl.tl {
+        padding-left: 0;
+    }
+
+    /* ---- Plan > Calendar: the month grid */
+    .cal {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+    }
+
+    .wd {
+        color: var(--mute);
+        font-size: .78rem;
+        text-align: center;
+    }
+
+    .day {
+        min-height: 56px;
+        padding: 5px 3px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        /* the fallback first, then the tint for browsers that support color-mix */
+        background: var(--card);
+        background: color-mix(in srgb, var(--c, var(--moss)) calc(var(--p, 0) * .35%), var(--card));
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .day span {
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    .day em {
+        font-size: .72rem;
+        font-style: normal;
+        font-weight: 600;
+    }
+
+    .day.fut {
+        opacity: .5;
+    }
+
+    .day.today {
+        border: 2px solid var(--ink);
+    }
+
+    .day.pick {
+        outline: 2px solid var(--moss);
+    }
+
+    .day.na {
+        opacity: .45;
+    }
+
+    .day.off-day {
+        border-style: dashed;
+    }
+
+    .day.hol {
+        box-shadow: inset 0 0 0 2px var(--pink);
+    }
+
+    .day.hol.home {
+        opacity: .6;
+        box-shadow: inset 0 0 0 1px var(--line);
+    }
+
+    .dots {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 3px;
+    }
+
+    .d {
+        width: 8px;
+        height: 8px;
+        border: 1.5px solid var(--c);
+        border-radius: 50%;
+    }
+
+    .d.full {
+        background: var(--c);
+    }
+
+    .legend {
+        margin-top: 10px;
+        color: var(--mute);
+        font-size: .82rem;
+    }
+
+    /* the selected day's detail, under the grid */
+    .dcat {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 8px;
+        font-weight: 600;
+    }
+
+    .dcat i {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+    }
+
+    .dcat small {
+        margin-left: auto;
+        color: var(--mute);
+        font-weight: 400;
+    }
+
+    .dgrp {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 4px;
+        padding-left: 17px;
+        font-size: .9rem;
+        font-weight: 600;
+    }
+
+    .dgrp small {
+        color: var(--mute);
+        font-weight: 400;
+    }
+
+    /* ---- Plan > Calendar: the week grid */
+    .wg {
+        display: grid;
+        grid-template-columns: minmax(96px, 1.7fr) repeat(7, minmax(0, 1fr));
+        gap: 3px;
+        align-items: center;
+    }
+
+    .wh {
+        color: var(--mute);
+        font-size: .7rem;
+        line-height: 1.2;
+        text-align: center;
+    }
+
+    .wh b {
+        display: block;
+        color: var(--ink);
+        font-size: .95rem;
+    }
+
+    .wh.today b {
+        width: 26px;
+        height: 26px;
+        margin: 0 auto;
+        border-radius: 50%;
+        background: var(--moss);
+        color: var(--on);
+        line-height: 26px;
+    }
+
+    .wcat {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: .85rem;
+        font-weight: 600;
+    }
+
+    .wcat i {
+        flex: none;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+    }
+
+    .wsum {
+        margin-top: 8px;
+        color: var(--mute);
+        font-size: .68rem;
+        text-align: center;
+    }
+
+    .wn {
+        display: -webkit-box;
+        overflow: hidden;
+        padding-left: 6px;
+        border-left: 4px solid var(--c);
+        font-size: .8rem;
+        line-height: 1.15;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        text-overflow: ellipsis;
+    }
+
+    .wn.kid {
+        padding-left: 16px;
+    }
+
+    .wgrp {
+        display: -webkit-box;
+        overflow: hidden;
+        margin-top: 4px;
+        padding-left: 6px;
+        border-left: 4px solid var(--c);
+        font-size: .8rem;
+        font-weight: 600;
+        line-height: 1.15;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        white-space: normal;
+        text-overflow: ellipsis;
+    }
+
+    .wgs {
+        margin-top: 4px;
+        color: var(--mute);
+        font-size: .68rem;
+        text-align: center;
+    }
+
+    .wgs.ok {
+        color: var(--moss);
+        font-weight: 700;
+    }
+
+    .wc {
+        height: 34px;
+        padding: 0;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--card);
+        color: var(--mute);
+        font-size: .7rem;
+    }
+
+    .wc.ok {
+        border-color: var(--c);
+        background: var(--c);
+        color: var(--on-fill);
+    }
+
+    .wc.part {
+        border-color: var(--c);
+        color: var(--ink);
+    }
+
+    .wc.fut {
+        opacity: .4;
+    }
+
+    .wc.off {
+        border-style: dashed;
+        background: transparent;
+        opacity: .45;
+    }
+
+    .wc.na {
+        border-style: dotted;
+        background: transparent;
+        opacity: .25;
+    }
+
+    /* ---- Plan > Habits: the list view modes */
+    .hv-cards,
+    .hv-compact {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .hv-cards > *,
+    .hv-compact > * {
+        grid-column: 1 / -1;
+    }
+
+    .hv-cards > .hrow,
+    .hv-compact > .hrow {
+        grid-column: auto;
+    }
+
+    .hv-cards > .hrow.kid,
+    .hv-compact > .hrow.kid {
+        margin-left: 0;
+    }
+
+    .hv-cards .hrow {
+        flex-direction: column;
+        align-items: flex-start;
+        margin: 0;
+        padding: 14px;
+        border-top: 6px solid var(--c);
+        border-left-width: 1px;
+        border-radius: var(--r-2xl);
+    }
+
+    .hv-cards .hrow .name {
+        font-size: 1.15rem;
+    }
+
+    .hv-compact {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .hv-compact .hrow {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        margin: 0;
+        padding: 8px;
+    }
+
+    .hv-compact .hrow .meta {
+        display: none;
+    }
+
+    .hv-compact .hrow .name {
+        font-size: .88rem;
+    }
+
+    /* ---- Insights: reports */
+    details.rs {
+        padding: 10px 12px;
+    }
+
+    details.rs details.rs {
+        margin: 0;
+        padding: 8px 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        border-radius: 0;
+        background: transparent;
+    }
+
+    details.rs summary {
+        font-size: 1.02rem;
+    }
+
+    .chart {
+        display: flex;
+        align-items: flex-end;
+        gap: 5px;
+        height: 120px;
+        padding-top: 6px;
+    }
+
+    .wk {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 4px;
+        height: 100%;
+        color: var(--mute);
+        font-size: .68rem;
+    }
+
+    .wk i {
+        display: block;
+        width: 100%;
+        min-height: 2px;
+        border-radius: 4px 4px 0 0;
+        background: var(--moss);
+    }
+
+    /* ---- Insights: badges */
+    .lvl {
+        margin-bottom: 14px;
+        padding: 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-xl);
+        background: var(--card);
+    }
+
+    .lvl b {
+        font-size: 1.8rem;
+        letter-spacing: -.02em;
+    }
+
+    .bg {
+        display: grid;
+        gap: 8px;
+    }
+
+    .bd {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--card);
+        opacity: .75;
+    }
+
+    .bd.on {
+        border-color: var(--moss);
+        opacity: 1;
+    }
+
+    .bd .bi {
+        font-size: 1.8rem;
+        filter: grayscale(1);
+    }
+
+    .bd.on .bi {
+        filter: none;
+    }
+
+    .bd > div:last-child {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .bd small {
+        display: block;
+        color: var(--mute);
+    }
+
+    .bd small.g {
+        color: var(--moss);
+        font-weight: 600;
+    }
+
+    /* ---- Guide and More */
+    .more .tpl {
+        display: block;
+        padding: 14px;
+        border-radius: 16px;
+    }
+
+    .more .mi {
+        margin-right: 10px;
+        font-size: 1.4rem;
+    }
+
+    .nl {
+        margin: 0;
+        padding-left: 18px;
+        font-size: .92rem;
+    }
+
+    .nl li {
+        margin-bottom: 6px;
+    }
+
+    .hitem {
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .hdates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        margin: 4px 0 0 28px;
+    }
+
+    .hdates input {
+        width: auto;
+        padding: 6px 8px;
+    }
+
+    .hdot {
+        display: block;
+        width: 6px;
+        height: 6px;
+        margin: 0 auto;
+        border-radius: 50%;
+        background: var(--pink);
+    }
+
+    .hdot.home {
+        background: var(--mute);
+        opacity: .6;
+    }
+}

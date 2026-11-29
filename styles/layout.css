@@ -1,0 +1,248 @@
+/* layout.css: the app frame. Page width, header, the bottom bar, segmented controls, the run bar, toasts, overlays and print. */
+
+@layer layout {
+    main {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 26px 16px 104px; /* room for the bottom bar */
+    }
+
+    .hdr {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .navbtns {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .sub {
+        margin: 0 0 16px;
+        color: var(--mute);
+    }
+
+    /* bottom bar */
+    .bnav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 15;
+        display: flex;
+        gap: 2px;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--line);
+        background: var(--card);
+    }
+
+    .bnav button {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 6px 0;
+        border: 0;
+        border-radius: var(--r-lg);
+        background: none;
+        color: var(--mute);
+        font-size: .68rem;
+        font-weight: 600;
+    }
+
+    .bnav button span {
+        font-size: 1.25rem;
+        line-height: 1.2;
+    }
+
+    .bnav button[aria-pressed="true"] {
+        background: color-mix(in srgb, var(--moss) 16%, var(--card));
+        color: var(--moss);
+    }
+
+    @media (min-width: 640px) {
+        .bnav {
+            max-width: 600px;
+            margin: 0 auto;
+            border: 1px solid var(--line);
+            border-bottom: 0;
+            border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+        }
+    }
+
+    /* segmented controls (tabs and chips for a set of views) */
+    .tabs,
+    .rng {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 16px;
+    }
+
+    .tab {
+        flex: 1;
+        padding: 10px 4px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: transparent;
+        font-weight: 600;
+    }
+
+    .tab[aria-pressed="true"] {
+        border-color: var(--moss);
+        background: var(--moss);
+        color: var(--on);
+    }
+
+    .tabs .tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1px;
+        padding: 6px 0;
+        font-size: .7rem;
+    }
+
+    .tabs .tab span {
+        font-size: 1.2rem;
+        line-height: 1.2;
+    }
+
+    /* the bar above the habit list: view modes and a sort menu */
+    .hvbar {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 10px;
+    }
+
+    .hvbar .rng {
+        flex: 1;
+        margin: 0;
+    }
+
+    .hvbar select {
+        flex: none;
+        width: auto;
+        max-width: 48%;
+    }
+
+    /* previous, title, next */
+    .nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .nav b {
+        flex: 1;
+        text-align: center;
+    }
+
+    .nb {
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--card);
+    }
+
+    .nb[aria-pressed="true"] {
+        border-color: var(--moss);
+        background: var(--moss);
+        color: var(--on);
+    }
+
+    .nb:disabled {
+        opacity: .35;
+        cursor: default;
+    }
+
+    .tools {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .scope {
+        margin-bottom: 10px;
+    }
+
+    /* run bar: the running timer, shown on every tab except Today */
+    .runbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 12px;
+        padding: 8px 12px;
+        border: 1px solid var(--moss);
+        border-radius: var(--r-lg);
+        background: color-mix(in srgb, var(--moss) 14%, var(--card));
+    }
+
+    .runbar #runel {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .runbar .nb {
+        margin-left: auto;
+    }
+
+    .runbar.bgbar {
+        border-color: var(--mute);
+        background: color-mix(in srgb, var(--mute) 12%, var(--card));
+    }
+
+    .runbar.orph {
+        border-color: var(--warn-line);
+        background: color-mix(in srgb, var(--amber-soft) 16%, var(--card));
+    }
+
+    /* toast: short confirmations, above the bottom bar */
+    #toast {
+        position: fixed;
+        left: 12px;
+        right: 12px;
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        max-width: 576px;
+        margin: 0 auto;
+        padding: 12px 14px;
+        border-radius: var(--r-lg);
+        background: var(--ink);
+        color: var(--bg);
+    }
+
+    #toast button {
+        border: 0;
+        background: none;
+        color: var(--bg);
+        font-weight: 600;
+        text-decoration: underline;
+    }
+
+    /* full-screen sheet for pairing and sync */
+    .ov {
+        position: fixed;
+        inset: 0;
+        z-index: 15;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        overflow: auto;
+        padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
+        background: var(--scrim);
+    }
+
+}

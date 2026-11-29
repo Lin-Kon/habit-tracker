@@ -1,0 +1,41 @@
+import { act, hm2m, hmFmt, openSec, pad2, pct } from "./core.js";
+import { overlapData } from "./timer-logic.js";
+import { state, ui } from "./state.js";
+import { ic } from "./view-day.js";
+import { rsec } from "./view-reports.js";
+import { html } from "./template.js";
+
+/* insights.js: extras layered on existing views by wrapping them (view-day, view-reports, view-habits, view-settings are unchanged):
+   overlap report, timers timeline on the Log tab, habit views and sorting, "Supports objective" and "Can run in background" in the edit panel, pomodoro settings. */
+/* ---- Reports: combinations of main and background */
+export const overlapBlock = () => act().length ? overlapSection() : "";
+const pairRow = (label, value) => html`<div class="dl tl"><span>${label}</span><b>${value}</b></div>`;
+export function overlapSection() {
+    const D = overlapData(ui.rng), nm = id => { const h = state.habits.find(x => x.id === id); return h ? html`${ic(h)}${h.name}` : "(deleted)"; };
+    const pairs = Object.entries(D.pair).sort((a, b) => b[1] - a[1]);
+    if (!pairs.length)
+        return rsec("ov", "Combinations: main and background", html`<p class="empty">No overlap yet. Start a background timer on the Home tab while a main timer runs, and the combinations appear here.</p>`, false);
+    const P = Object.keys(D.pWith).sort((a, b) => D.pWith[b] - D.pWith[a]), B = Object.keys(D.bTot).filter(b => pairs.some(x => x[0].endsWith("|" + b)));
+    const top = b => pairs.filter(x => x[0].endsWith("|" + b)).slice(0, 3).map((x, i) => html`${i ? ", " : ""}${nm(x[0].split("|")[0])} (${hmFmt(x[1])})`);
+    const body = html`<h2 style="margin-top:0">Top combinations</h2>${pairs.slice(0, 5).map(([k, m]) => { const [p, b] = k.split("|"); return pairRow(html`${nm(p)} + ${nm(b)}`, hmFmt(m)); })}<h2>Main tasks: share of time with a background</h2>${P.map(p => pairRow(nm(p), Math.min(100, pct(D.pWith[p], D.pTot[p])) + "%"))}<h2>Background habits: what you are usually doing</h2>${B.map(b => html`<div class="dl tl"><span>${nm(b)}</span><b class="meta">${top(b)}</b></div>`)}<p class="legend">Based on timers you ran live in the selected range. Manual entries are not included. Intervals are kept for 180 days.</p>`;
+    return rsec("ov", "Combinations: main and background", body, false, pairs.length);
+}
+/* ---- Log: timeline of the day's timers, main above background */
+export function timelineHtml(d) {
+    const E = [];
+    state.habits.forEach(h => { if (h.type === "group")
+        return; ((h.ent && h.ent[d]) || []).forEach(e => { if (e.t && !e.c)
+        E.push({ h, e }); }); });
+    if (!E.length)
+        return "";
+    const r = state.settings.rollover * 60, pos = t => (hm2m(t) - r + 1440) % 1440, bg = x => x.e.s === "b";
+    const track = f => html`<div class="trk">${E.filter(x => bg(x) === f).map(x => { const p = pos(x.e.t); return html`<i title="${x.h.name}" style="left:${p / 14.4}%;width:${Math.max(.6, Math.min(1440 - p, x.e.d / 60) / 14.4)}%;background:${x.h.color}"></i>`; })}</div>`;
+    const ax = [0, 6, 12, 18].map(k => html`<span>${pad2((state.settings.rollover + k) % 24)}:00</span>`);
+    E.sort((a, b) => pos(a.e.t) - pos(b.e.t));
+    return html`<h2>Timers this day</h2><div class="tline"><div class="meta">Main</div>${track(false)}<div class="meta">Background</div>${track(true)}<div class="axis">${ax}</div></div>${E.map(x => html`<div class="dl tl"><span><i class="dot" style="background:${x.h.color}"></i>${x.h.name} <span class="meta">${x.e.t}${bg(x) ? " · background" : ""}</span></span><b>${hmFmt(x.e.d / 60)}</b></div>`)}`;
+}
+/* ---- Settings: pomodoro */
+export function pomodoroSection() {
+    const P = state.settings.pomo, n = (k, l, lo, hi) => html`<label class="note">${l}</label><input type="number" data-xpset="${k}" min="${lo}" max="${hi}" value="${P[k]}">`;
+    return html`<details data-sec="pom"${openSec.pom ? " open" : ""}><summary>Timers and pomodoro</summary><p class="note">Pomodoro is switched on from the Home tab. A focus round is logged to your habit, then a break starts. Breaks are not logged.</p>${n("focus", "Focus minutes", 5, 120)}${n("short", "Short break minutes", 1, 60)}${n("long", "Long break minutes", 5, 60)}${n("every", "Long break after how many rounds", 2, 10)}<label class="chkrow" style="margin-top:8px"><input type="checkbox" data-xpset="bgKeep"${P.bgKeep ? " checked" : ""}> Keep the background timer running during breaks</label></details>`;
+}

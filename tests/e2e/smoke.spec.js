@@ -1,0 +1,110 @@
+// Smoke tests: every main screen opens, the core actions work, and nothing throws.
+import { test, expect } from "@playwright/test";
+import { seedState } from "./seed.js";
+
+test.beforeEach(async ({ page }) => {
+    const seed = JSON.stringify(seedState());
+    // Seed once per browser session. The app then reads it like any saved data.
+    await page.addInitScript(s => {
+        if (!sessionStorage.getItem("seeded")) {
+            localStorage.setItem("habit-tracker-v1", s);
+            sessionStorage.setItem("seeded", "1");
+        }
+    }, seed);
+    // Fonts come from another site. Block them so the run does not depend on the network.
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+});
+
+/* Collect uncaught errors for each test and fail on any. */
+test.beforeEach(async ({ page }, testInfo) => {
+    testInfo.errors = [];
+    page.on("pageerror", e => testInfo.errors.push(String(e)));
+});
+test.afterEach(async ({}, testInfo) => {
+    expect(testInfo.errors, "uncaught page errors").toEqual([]);
+});
+
+const tab = (page, view) => page.locator(`.bnav button[data-view="${view}"]`);
+
+test("the app opens on Today with the mentor and habit sections", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".mname")).toHaveText("Big Bro");
+    await expect(page.locator(".tr-fg").first()).toBeAttached();
+    await expect(page.locator(".trow").first()).toBeVisible();
+});
+
+test("ticking a habit updates the day count", async ({ page }) => {
+    await page.goto("/");
+    const before = await page.locator(".tdaytxt b").innerText();
+    await page.locator('[data-id="m"].chk').first().click();
+    await expect(page.locator(".tdaytxt b")).not.toHaveText(before);
+});
+
+test("sort and category chips reorder the list", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('[data-tsort="name"]').click();
+    await expect(page.locator(".trow .name").first()).toHaveText("English grammar");
+    await page.locator('[data-tcat="health"]').click();
+    await expect(page.locator(".trow .name")).toHaveText(["Drink water"]);
+});
+
+test("every bottom-bar screen opens", async ({ page }) => {
+    await page.goto("/");
+    await tab(page, "day").click();
+    await expect(page.locator("#view")).toContainText("Hide done");
+    await tab(page, "plan").click();
+    await expect(page.locator('[data-ptab][aria-pressed="true"]')).toHaveAttribute("data-ptab", "cal");
+    await page.locator('[data-ptab="hab"]').click();
+    await expect(page.locator("#hvsort")).toBeVisible();
+    await page.locator('[data-ptab="goals"]').click();
+    await expect(page.locator("#view")).toContainText("Pass the exam");
+    await tab(page, "insights").click();
+    await expect(page.locator("#view")).toContainText("Summary");
+    await page.locator('[data-itab="badges"]').click();
+    await expect(page.locator(".bd").first()).toBeAttached();
+    await tab(page, "more").click();
+    await expect(page.locator('[data-view="set"]')).toBeVisible();
+    await page.locator('[data-view="set"]').click();
+    await expect(page.locator('details[data-sec="pom"]')).toBeAttached();
+});
+
+test("the month calendar opens a day's detail", async ({ page }) => {
+    await page.goto("/");
+    await tab(page, "plan").click();
+    await page.locator('[data-cmode="month"]').click();
+    await expect(page.locator("[data-calpick]")).toHaveCount(30);
+    await page.locator("[data-calpick]").nth(10).click();
+    await expect(page.locator(".detail")).toBeVisible();
+});
+
+test("a timer starts from Today and stops from the Log, saving the time", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('[data-ttoggle="e"]').first().click({ force: true });
+    await expect(page.locator('[data-ttoggle="e"]').first()).toHaveAttribute("aria-label", /Pause/);
+    await tab(page, "day").click();
+    await expect(page.locator(".runbar")).toBeVisible();
+    await page.locator("[data-xend]").first().click();
+    await expect(page.locator(".runbar")).toHaveCount(0);
+    await expect(page.locator("#toast")).toContainText("Saved");
+});
+
+test("the mentor can be renamed and recoloured from Profile", async ({ page }) => {
+    await page.goto("/");
+    await tab(page, "more").click();
+    await page.locator('[data-view="prof"]').first().click();
+    await page.locator("#mn-name").fill("Big Sis");
+    await page.locator("#mn-name").dispatchEvent("change");
+    await page.locator('[data-mn-color="#0f9f8f"]').click();
+    await tab(page, "home").click();
+    await expect(page.locator(".mname")).toHaveText("Big Sis");
+});
+
+test("the app works offline after the first visit", async ({ page, context }) => {
+    await page.goto("/");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator(".mname")).toHaveText("Big Bro");
+    await context.setOffline(false);
+});

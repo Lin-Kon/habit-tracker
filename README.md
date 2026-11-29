@@ -1,32 +1,89 @@
 # Life OS: habit tracker
 
-Static web app: no build step, no backend. Open `index.html` in a browser, or host the folder on any static host.
+An offline-first habit tracker: habits, goals, timers, a mentor and reflections. It runs entirely in the browser. There is no backend, no account and no paid service. Your data stays on your device, and it syncs between your own devices when they are on the same Wi-Fi.
 
-## Files (loaded in this order)
-- `index.html`: page shell (header with Back and Forward, six tabs: Log, Calendar, Reports, Badges, Habits, Settings), loads the scripts.
-- `styles.css`: all styling, light and dark themes via CSS variables.
-- `core.js`: constants, date helpers, state, localStorage, and every rule: frequency (`isDue`), 66-day windows (`winStart`, `cycleEnd`, `inWin`), skips, sessions (`dayVal`, `setVal`, `setSlots`), groups (`kids`), done rules (`isDone`), streaks, stats, time spent (`minsOf`), deadlines (`behindList`), calendar limits (`bounds`), reordering (`reorderSubset`). No DOM access.
-- `badges.js`: gamification. `metrics()`, the `BADGES` list, `checkBadges()`.
-- `sample.js`, `templates.js`: sample-data generator and starter habit sets.
-- `coach.js`: personalisation. Life-phase texts, the library of suggested small steps (`STEP(...)`), the plan builder, and the coach voice (rule-based, no AI, nothing leaves the device). Add or edit suggestions here.
-- `view-guide.js`: the Guide tab (questionnaire, Today, My plan, This week, Badges).
-- `view-day.js`, `view-calendar.js`, `view-reports.js`, `view-habits.js`, `view-settings.js`, `view-badges.js`: one file per tab, each returns an HTML string.
-- `ui.js`: `render()` and the navigation history (Back and Forward).
-- `app.js`: click, change, submit, drag-to-reorder, notifications, first render.
+## Run it
 
-Scripts share globals (no modules), so it also works when opened from disk.
+Open the published page, or serve the folder with any static server. Modules need http, so opening `index.html` straight from disk will not work.
 
-## Data
-localStorage key `habit-tracker-v1`: `{v:6, settings, cats:[{id,name,color,icon}], habits:[...]}`.
-- settings: `weekStart`, `weekend`, `rollover` (hour a new day starts, default 4), `periods` (times of day: Late night, Morning, Afternoon, Evening, Night; contiguous, at least 30 minutes each), `notify`, `hideDone`, `collapsed`, `hcollapsed`, `badges`.
-- habit: `{id, name, desc, icon, cat, parent, type:"yes"|"num"|"time"|"group", unit, mpu, target, freq, by, slots, need, color, created (start date), cycles, archived, done, skip, notes}`.
-- Session habits store `done[date]` as `{slotId: value}`; everything else stores a plain value.
-- Entries before the start date or after the window ends are kept but ignored and hidden.
-- Personalisation: `settings.profile` {name, age, role, focus, rel, kids, money, tone}; `settings.plan` (suggestions added or hidden), `settings.reflections`, `settings.rough` (1 small steps only, 2 rest day), `settings.rest`. A habit may have `tiny` (small step that counts as done) and `step` (the suggestion it came from).
-- Optional timer: `h.timer`, entries in `h.ent[date]=[{t,d(seconds),man,c}]`, one running timer in `settings.run`. Minutes-based number habits take their day value from the entries; entries older than `settings.keepDays` (default 30) are merged into one daily total.
-- Import, sample data and clear all write a snapshot to `habit-tracker-v1-backup` and offer Undo.
+```bash
+python3 -m http.server 8000    # then open http://localhost:8000
+```
+
+## Tests
+
+```bash
+npm install                # once: installs Playwright for the browser tests
+npm test                   # rule tests (Node 18 or newer)
+npx playwright install chromium   # once: the browser for the next command
+npm run e2e                # browser tests: every screen, the timer, offline mode
+npm run check              # offline list, import cycles, layers, style rules and rule tests (no browser)
+```
+
+The browser tests start the app themselves (`tools/serve.mjs`) and fail on any uncaught error.
+
+## Publish on GitHub Pages (free)
+
+1. Push this folder to a GitHub repository, branch `main`.
+2. In the repository, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Each push runs the tests and then publishes the site. The page appears at `https://<user>.github.io/<repo>/`.
+
+## Layout
+
+```
+index.html              the page (one module script)
+js/main.js              entry point: imports every module in load order
+js/state.js             all shared state: `state` (app data) and `ui` (screen state)
+js/core.js              rules, dates, statistics; no DOM
+js/*-logic.js           what each screen shows, as plain data (today, log, home, habits, reports, calendar, goals, timers); no DOM
+js/commit.js            finish a change: save, then tell the listeners (the screen is one)
+js/habit-commands.js    every change a person can make to a habit, as functions with plain results; no DOM
+js/ui.js                render() and the screen table
+js/ui-kit.js            shared rings, handler registry, chip rows
+js/view-*.js            one file per screen
+js/timers.js            the timers on screen: bars, the tick, notifications (the rules are in timer-logic.js)
+js/store.js             IndexedDB storage with a fallback
+js/sync-*.js, lan-sync.js, qr.js, vault.js   device sync and encryption
+styles/                 six stylesheets, one concern each (see Styles below)
+sw.js                   offline cache (generated, see below)
+tests/                  rule tests (node --test)
+tools/                  build-sw.mjs and check-sw.mjs keep the offline list correct; check-cycles.mjs, check-layers.mjs and check-css.mjs enforce conventions;
+                        compare/ proves a refactor changed nothing the user sees (see tools/compare/README.md)
+```
+
+## Architecture
+
+See [docs/architecture.md](docs/architecture.md): the four layers and how the rules reach the screen without importing it, the one way to change state, the checks, and what a Vue or Svelte front end would use.
+
+## Styles
+
+Plain CSS, no build step. Six files, each wrapped in its own layer, so the order is set by the file, not by how the page links them:
+
+| File | Layer | Holds |
+|---|---|---|
+| `tokens.css` | tokens | every colour, radius and shadow; light and dark palettes |
+| `base.css` | base | element defaults: type, forms, `details`, focus |
+| `layout.css` | layout | page frame, bottom bar, segmented controls, run bar, toast, sheet |
+| `components.css` | components | reusable parts: buttons, chips, habit cards, rings, meters, mentor card |
+| `screens.css` | screens | rules for one screen: Today, Home, Calendar, Reports, Badges, Guide |
+| `accessibility.css` | accessibility | settings the user chooses (text size, contrast, motion, patterns, dyslexia font) and print |
+
+Rules for changing styles:
+
+- **Use tokens, never literal colours.** Add a new colour to `tokens.css` (light and dark) first. Colours have one meaning each: emerald is done, indigo is goals, amber is the mentor and warnings.
+- **Put a rule in the file for its concern.** A rule for one screen goes in `screens.css`, a reusable part in `components.css`.
+- **No `!important`** except for the hidden attribute (`base.css`) and the overrides in `accessibility.css`.
+- `npm run check` fails if any of these rules is broken.
+
+## Conventions
+
+- **State lives in `state.js`.** Modules read and change `state.habits`, `state.settings` and `ui.view`. No module reassigns another module's variable.
+- **Extend, do not patch.** A feature adds its code where it is used, or registers a hook (`onNormalize`, `onAction`, `onInput`). Nothing replaces a function at run time.
+- **Screens are functions that return HTML.** `ui.js` holds the table that maps each view to its function.
+- **Adding a file** under `js/` or `styles/`: run `npm run sw`, so the offline list includes it. `npm run check` fails if it is out of date.
+- **No import cycles.** A module may import another only if the other does not import it back, directly or through others. `npm run check` enforces this. If you need one, the shared piece belongs in a module both can import (see `ui-kit.js` for `render` and `onOverlayClose`).
 
 ## Notes
-- localStorage is per browser and per domain. Export JSON before moving hosts or clearing site data.
-- Notifications only fire while the app is open. True background reminders need a service worker plus a push server.
-- To publish as one file, inline the CSS and scripts into `index.html`.
+
+- Notifications and timers only run while the page is open. A browser cannot run a true background timer without a server.
+

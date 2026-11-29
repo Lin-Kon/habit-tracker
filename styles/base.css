@@ -1,0 +1,102 @@
+/* base.css: element defaults. Typography, forms, disclosure widgets and focus. No app-specific classes. */
+
+@layer base {
+    :root {
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *,
+    ::before,
+    ::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.45;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    h1 {
+        font-size: 1.7rem;
+        font-weight: 800;
+        letter-spacing: -.02em;
+        margin: 0 0 2px;
+    }
+
+    h2 {
+        font-size: 1.05rem;
+        margin: 22px 0 10px;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+        font: inherit;
+        color: inherit;
+    }
+
+    button {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--moss);
+        outline-offset: 2px;
+    }
+
+    input,
+    select,
+    textarea {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--card);
+    }
+
+    input[type="checkbox"] {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        flex: none;
+    }
+
+    textarea {
+        min-height: 120px;
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: .8rem;
+    }
+
+    details {
+        margin-bottom: 10px;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-2xl);
+        background: var(--card);
+        box-shadow: var(--shadow-soft);
+    }
+
+    summary {
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    details[open] summary {
+        margin-bottom: 10px;
+    }
+}

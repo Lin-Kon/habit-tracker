@@ -1,0 +1,15 @@
+// Fails if the offline list in sw.js does not match the files on disk. Used by CI.
+import fs from "node:fs";
+import path from "node:path";
+import { shellList, ROOT_DIR as ROOT } from "./shell-list.mjs";
+const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+const listed = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1]);
+const expected = shellList();
+const missing = expected.filter(f => !listed.includes(f));
+const extra = listed.filter(f => !expected.includes(f));
+const gone = listed.filter(f => f !== "./" && !fs.existsSync(path.join(ROOT, f)));
+if (missing.length || extra.length || gone.length) {
+    console.error("sw.js is out of date. Run: node tools/build-sw.mjs", { missing, extra, gone });
+    process.exit(1);
+}
+console.log(`sw.js lists all ${listed.length} files`);

@@ -51,11 +51,96 @@ export const goBack = () => navGo(navIdx - 1), goForward = () => navGo(navIdx + 
 if (typeof window !== "undefined")
     window.addEventListener("popstate", e => { const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length)
         navApply(i); });
+
+/**
+    Sub Menu 
+*/ 
 export const MORE_VIEWS = ["more", "guide", "set", "prof"];
-const MORE_ITEMS = [["guide", "🧭", "Guide", "Coach, my plan and weekly note"], ["set", "⚙️", "Settings", "Preferences, display, lock and backup"], ["prof", "👤", "Profile", "Your name, avatar and device sync"]];
+// const MORE_ITEMS = [["guide", "🧭", "Guide", "Coach, my plan and weekly note"], ["set", "⚙️", "Settings", "Preferences, display, lock and backup"], ["prof", "👤", "Profile", "Your name, avatar and device sync"]];
+const MORE_ITEMS = [["guide", "🧭", "Guide"], ["set", "⚙️", "Settings"], ["prof", "👤", "Profile"]];
 export function moreView() {
-    return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}"><span class="mi">${i}</span>${t}<small>${s}</small></button>`)}</div>`;
+    // return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}"><span class="mi">${i}</span>${t}<small>${s}</small></button>`)}</div>`;
+    return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}">${i}</button>`)}</div>`;
 }
+
+export function syncMoreMenu() {
+    if (typeof document === "undefined")
+        return;
+    const menu = document.getElementById("more-menu");
+    const btn = document.querySelector('.bnav button[data-view="more"]');
+    if (!menu || !btn)
+        return;
+    if (!menu.hasChildNodes()) {
+        menu.innerHTML = html`${MORE_ITEMS.map(([v, i, t, s=""]) => html`<button class="more-item" role="menuitem" data-view="${v}"><span class="mi">${i}</span><span><b>${t}</b><small>${s}</small></span></button>`)}`;
+    }
+    menu.hidden = !ui.moreOpen;
+    btn.setAttribute("aria-expanded", String(!!ui.moreOpen));
+    menu.querySelectorAll("[data-view]").forEach(el => el.setAttribute("aria-current", el.dataset.view === ui.view ? "page" : "false"));
+}
+
+if (typeof document !== "undefined") {
+    let moreHoverT;
+    const isMouseDevice = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    const openMoreOnHover = e => {
+        if (e.pointerType !== "mouse" || !isMouseDevice()) return;
+        clearTimeout(moreHoverT);
+        if (!ui.moreOpen) {
+            ui.moreOpen = true;
+            syncMoreMenu();
+        }
+    };
+
+    const closeMoreOnLeave = e => {
+        if (e.pointerType !== "mouse" || !isMouseDevice()) return;
+        clearTimeout(moreHoverT);
+        moreHoverT = setTimeout(() => {
+            if (ui.moreOpen) {
+                ui.moreOpen = false;
+                syncMoreMenu();
+            }
+        }, 160);
+    };
+
+    const bindMoreHover = () => {
+        const btn = document.querySelector('.bnav button[data-view="more"]');
+        const menu = document.getElementById("more-menu");
+        if (!btn || !menu || btn.dataset.hoverBound) return;
+        btn.dataset.hoverBound = "1";
+
+        btn.addEventListener("pointerenter", openMoreOnHover);
+        btn.addEventListener("pointerleave", closeMoreOnLeave);
+        menu.addEventListener("pointerenter", openMoreOnHover);
+        menu.addEventListener("pointerleave", closeMoreOnLeave);
+    };
+
+    // Bind immediately if DOM is ready, or once DOMContentLoaded fires
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bindMoreHover);
+    } else {
+        bindMoreHover();
+    }
+
+    document.addEventListener("click", e => {
+        if (!ui.moreOpen)
+            return;
+        if (e.target.closest && (e.target.closest("#more-menu") || e.target.closest('.bnav button[data-view="more"]')))
+            return;
+        ui.moreOpen = false;
+        syncMoreMenu();
+    });
+
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape" && ui.moreOpen) {
+            ui.moreOpen = false;
+            syncMoreMenu();
+            const btn = document.querySelector('.bnav button[data-view="more"]');
+            if (btn)
+                btn.focus();
+        }
+    });
+}
+
 export function applyA11y() {
     const A = state.settings.a11y || {}, b = document.body.classList, root = document.documentElement;
     const sysReduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -76,6 +161,12 @@ else
     goForward(); });
 onAction("data-view", el => {
     const next = el.dataset.view;
+    if (next === "more") {
+        ui.moreOpen = !ui.moreOpen;
+        syncMoreMenu();
+        return;
+    }
+    ui.moreOpen = false;
     if (next !== ui.view) {
         navPush();
         ui.view = next;

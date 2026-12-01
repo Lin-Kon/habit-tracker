@@ -16,6 +16,11 @@ test.beforeEach(async ({ page }) => {
 test("habit setup (categories, templates, times of day, budgets) works on the Habits tab", async ({ page }) => {
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
+    // print the exact filename, function name, and line number where the issue exists
+    // page.on("pageerror", e => {
+    //     console.error("PAGEERROR STACK:\n", e.stack);
+    //     errors.push(String(e));
+    // });
     await page.goto("/");
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="hab"]').click();
@@ -24,7 +29,8 @@ test("habit setup (categories, templates, times of day, budgets) works on the Ha
     await expect(page.locator(".hab-mgr")).toBeVisible();
     await page.locator("#cn").fill("Creative");
     await page.locator("#cfm button.add").click();
-    await expect(page.locator(".hab-mgr")).toContainText("Creative");
+    // await expect(page.locator(".hab-mgr")).toContainText("Creative");
+    await expect(page.locator('.hab-mgr input[data-cf="name"][value="Creative"]')).toBeVisible();
 
     await page.locator('[data-hmgtab="tpl"]').click();
     await expect(page.locator(".hab-mgr [data-tpl]").first()).toBeVisible();

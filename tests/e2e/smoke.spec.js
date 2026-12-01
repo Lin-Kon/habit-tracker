@@ -116,3 +116,33 @@ test("the app works offline after the first visit", async ({ page, context }) =>
     await expect(page.locator(".mname")).toHaveText("Big Bro");
     await context.setOffline(false);
 });
+// npx playwright test tests/e2e/smoke.spec.js:120 --project=phone-chromium --trace on
+test("header date, More submenu, quick-adjust timer chips, and Make main switch work", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#hdr-date")).not.toBeEmpty();
+    await expect(page.locator(".navbtns > :last-child")).toHaveId("avatar");
+
+    await tab(page, "more").click();
+    await expect(page.locator("#more-menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#more-menu")).toBeHidden();
+
+    await page.locator('[data-ttoggle="e"]').first().click({ force: true });
+    await expect(page.locator(".tadj")).toBeVisible();
+    await page.locator('[data-xadj="run"][data-delta="10"]').click();
+    await expect(page.locator(".bigt")).toContainText("0:10:");
+
+
+    // 1. Grab the first available background habit dynamically from the dropdown
+    const bgOption = page.locator('#xbgsel option:not([value=""])').first();
+    const bgId = await bgOption.getAttribute('value');
+    const bgName = (await bgOption.textContent()).trim();
+    // 2. Select it as background and verify the Background card appears
+    await page.locator("#xbgsel").selectOption(bgId);
+    await expect(page.locator('.hcard.bgc .hname')).toContainText(bgName);
+    // 3. Click "Make main" specifically inside the Background card (avoids top-bar collisions)
+    await page.locator('.hcard.bgc [data-xswapbg]').click();
+    // 4. Verify the Background card cleared and the Main card now shows that exact habit
+    await expect(page.locator('.hcard.bgc [data-xswapbg]')).toHaveCount(0);
+    await expect(page.locator('.hcard.main .hname')).toContainText(bgName);
+});

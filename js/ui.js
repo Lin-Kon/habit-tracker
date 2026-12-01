@@ -1,6 +1,6 @@
-import { applyA11y, moreView, navIdx, navList, navSnap } from "./nav.js";
+import { applyA11y, moreView, navIdx, navList, navSnap, syncMoreMenu } from "./nav.js";
 import { holReset } from "./holidays.js";
-import { act, isDone } from "./core.js";
+import { act, fmt, isDone, TODAY } from "./core.js";
 import { state, ui } from "./state.js";
 import { runHtml, tSigSync } from "./timers.js";
 import { barOf, insightsView, planView } from "./view-plan.js";
@@ -95,9 +95,13 @@ export function renderScreen() {
     document.getElementById("runbar").innerHTML = ui.view === "home" ? "" : runHtml();
     const subs = { prof: "Your profile and device sync", home: "Focus now, track the rest", day: A.length ? n + " of " + A.length + " done" : "No habits yet", plan: "Calendar, habits and goals", insights: "Reports and achievements", cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations", guide: "Guidance, small steps and achievements", hab: "Add, edit and archive", set: "Preferences, display, lock and backup", goals: "Goals, objectives and progress", more: "More from Life OS" };
     document.getElementById("sub").textContent = subs[ui.view];
-    document.getElementById("back").disabled = navIdx <= 0;
-    document.getElementById("fwd").disabled = navIdx >= navList.length - 1;
+    const hd = document.getElementById("hdr-date");
+    if (hd)
+        hd.textContent = fmt(TODAY(), { weekday: "long", month: "short", day: "numeric" });
+    // document.getElementById("back").disabled = navIdx <= 0;
+    // document.getElementById("fwd").disabled = navIdx >= navList.length - 1;
     document.querySelectorAll(".bnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === barOf(ui.view)));
+    syncMoreMenu();
     const screens = {
         prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),

@@ -3,7 +3,7 @@
 export const state = {
   habits: [],
   cats: [],
-  settings: { weekStart: 6, weekend: [5, 6], rollover: 4, notify: false, hideDone: false, collapsed: {}, hcollapsed: {}, badges: {}, periods: null, profile: null, plan: {}, reflections: {}, rough: {}, rest: {}, coachOn: true, promptSeen: false },
+  settings: { weekStart: 6, weekend: [5, 6], rollover: 4, notify: false, hideDone: false, collapsed: {}, hcollapsed: {}, badges: {}, periods: null, profile: null, plan: {}, reflections: {}, rough: {}, rest: {}, adjLog:[], coachOn: true, promptSeen: false },
 };
 
 export const ui = {
@@ -36,4 +36,6 @@ export const ui = {
   gObjNew: null,
   gArm: null,
   roughOpen: false,
+  moreOpen: false,
+  timerAdjust: null,
 };

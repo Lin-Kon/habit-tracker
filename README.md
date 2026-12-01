@@ -18,6 +18,10 @@ npm test                   # rule tests (Node 18 or newer)
 npx playwright install chromium   # once: the browser for the next command
 npm run e2e                # browser tests: every screen, the timer, offline mode
 npm run check              # offline list, import cycles, layers, style rules and rule tests (no browser)
+
+habit-tracker>npx playwright test tests/e2e/smoke.spec.js --headed
+habit-tracker>npx playwright test tests/e2e/smoke.spec.js:120 --project=phone-chromium --trace on
+habit-tracker>node --test tests/timer-logic.test.js
 ```
 
 The browser tests start the app themselves (`tools/serve.mjs`) and fail on any uncaught error.

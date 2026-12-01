@@ -25,11 +25,14 @@
 <body>
   <main>
     <div class="hdr">
-      <h1>Life OS</h1>
+      <div class="hdr-brand">
+        <h1>Life OS</h1>
+      </div>
+      <span class="hdr-date" id="hdr-date"></span>
       <div class="navbtns">
+        <!-- <button id="back" data-history="back" class="nb" disabled aria-label="Back">‹ Back</button>
+        <button id="fwd" data-history="fwd" class="nb" disabled aria-label="Forward">Forward ›</button> -->
         <button id="avatar" class="avbtn" data-view="prof" aria-label="Profile and sync"></button>
-        <button id="back" data-history="back" class="nb" disabled aria-label="Back">‹ Back</button>
-        <button id="fwd" data-history="fwd" class="nb" disabled aria-label="Forward">Forward ›</button>
       </div>
     </div>
     <p class="sub" id="sub"></p>
@@ -42,7 +45,8 @@
     <button data-view="day"><span>📝</span>Log</button>
     <button data-view="plan"><span>🗂️</span>Plan</button>
     <button data-view="insights"><span>📊</span>Insights</button>
-    <button data-view="more"><span>☰</span>More</button>
+    <button data-view="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><span>☰</span>More</button>
+    <div id="more-menu" class="more-menu" role="menu" aria-label="More from Life OS" hidden></div>
   </nav>
 
   

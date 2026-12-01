@@ -973,7 +973,7 @@
     }
 
     .avatar {
-        --s: 40px;
+        --s: 40px !important; 
         display: inline-flex;
         flex: none;
         align-items: center;
@@ -1232,4 +1232,155 @@
         height: 100%;
         object-fit: cover;
     }
+
+
+    /* Active state for + Add / - Subtract toggle */
+    .tadj-dir.on {
+        background: var(--c, currentColor);
+        color: #fff;
+        border-color: transparent;
+        font-weight: 600;
+    }
+
+    /* Dimmed state when a button exceeds the 30m rolling budget or elapsed time */
+    .tadj-btn:disabled {
+        opacity: 0.35;
+        pointer-events: none;
+        cursor: not-allowed;
+    }
+
+    .tadj-btn.is-locked {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    @keyframes tadj-shake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-4px); }
+        75% { transform: translateX(4px); }
+    }
+
+    .tadj-btn.shake {
+        animation: tadj-shake 0.22s ease-in-out;
+    }
+
+
+    /* 
+        Toast/ Snackbar
+        stackable along with close button
+     */
+     /* The outer container handles the fixed bottom position */
+    .adj-toast-stack {
+        position: fixed;
+        left: 50%;
+        bottom: 20px;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+        z-index: 9999;
+        width: min(92vw, 370px);
+    }
+
+    /* Each toast is a separate, self-contained card with its own border, shadow, and bar */
+    .adj-toast {
+        position: relative; /* MUST be relative, not fixed */
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        pointer-events: auto;
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+        background: var(--card, #1e1e22);
+        color: var(--fg, #fff);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        border-radius: 10px;
+        padding: 11px 12px 14px 14px;
+        font-size: 0.88rem;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+        overflow: hidden;
+        text-align: left;
+        transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .adj-toast.show {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+
+    .adj-toast-txt {
+        flex: 1;
+        line-height: 1.35;
+    }
+
+    .adj-toast-actions {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    .adj-toast-undo {
+        background: transparent;
+        border: none;
+        color: var(--accent, #4ade80);
+        font-weight: 600;
+        font-size: 0.85rem;
+        padding: 4px 8px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .adj-toast-undo:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .adj-toast-close {
+        background: transparent;
+        border: none;
+        color: inherit;
+        opacity: 0.65;
+        font-size: 1.15rem;
+        line-height: 1;
+        padding: 2px 6px;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+
+    .adj-toast-close:hover {
+        opacity: 1;
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Each card clips its own bottom progress bar inside its border-radius */
+    .adj-toast-bar {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 100%;
+        background: var(--accent, #4ade80);
+        transform-origin: left center;
+        animation: adj-bar-shrink linear forwards;
+    }
+
+    .adj-toast.warn .adj-toast-bar {
+        background: #f59e0b;
+    }
+
+    /* Pause bar animation when hovering that specific toast */
+    .adj-toast:hover .adj-toast-bar {
+        animation-play-state: paused;
+    }
+
+    @keyframes adj-bar-shrink {
+        from { transform: scaleX(1); }
+        to { transform: scaleX(0); }
+    }
+
+
 }

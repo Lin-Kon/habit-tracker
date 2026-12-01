@@ -1,7 +1,7 @@
 import { homeTimers } from "./home-logic.js";
 import { html, markup } from "./template.js";
-import { orphCard } from "./timers.js";
-import { mmss } from "./timer-logic.js";
+import { adjustChips, orphCard } from "./timers.js";
+import { mmss, stillTimingDue } from "./timer-logic.js";
 import { todayList } from "./view-today.js";
 import { ic } from "./view-day.js";
 import { TODAY, fmtClock, restDay, undoRest } from "./core.js";
@@ -20,15 +20,15 @@ export function homeView() {
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
-/* a habit's timer is running: its clock, the focus round, and Stop */
 export function runningCard(T) {
-    const r = T.run;
+    const r = T.run, still = stillTimingDue();
     return html`<section class="hcard main" style="--c:${r.habit.color}"><div class="hlab">Now</div><div class="hname">${ic(r.habit)}${r.habit.name}</div><div class="bigt" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</div>${r.focusing
-        ? html`<div class="hsub">🍅 Round ${r.round} · <b data-tkleft="${r.focusUntil}">${mmss(r.focusUntil - Date.now())}</b> left in this focus</div>` : ""}${r.long
-        ? html`<p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}<div class="row wrap"><button class="add" data-xend>Stop and save</button></div></section>`;
+        ? html`<div class="hsub">🍅 Round ${r.round} · <b data-tkleft="${r.focusUntil}">${mmss(r.focusUntil - Date.now())}</b> left in this focus</div>` : ""}${still
+        ? html`<div class="runbar orph" style="margin-top:8px">Still timing <b>${r.habit.name}</b>? <span class="row"><button class="nb" data-xkeep>Yes, keep going</button></span></div>`
+        : r.long
+            ? html`<p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}${adjustChips("run", r.habit.id, r.at)}<div class="row wrap"><button class="add" data-xend>Stop and save</button><button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${r.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
 }
 
-/* a break between focus rounds: its countdown, the next round, and End session */
 /* a break between focus rounds: its countdown, the next round, and End session */
 export function breakCard(T) {
     const b = T.brk;
@@ -54,7 +54,7 @@ export function readyCard(T) {
 export function backgroundCard(T) {
     if (T.bg) {
         const b = T.bg;
-        return html`<section class="hcard bgc" style="--c:${b.habit.color}"><div class="hlab">Background</div><div class="mh"><div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div><b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b></div><div class="row wrap"><button class="btn" data-xbgstop>Stop background</button></div></section>`;
+        return html`<section class="hcard bgc" style="--c:${b.habit.color}"><div class="hlab">Background</div><div class="mh"><div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div><b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b></div>${!T.run && !T.brk ? html`<p class="hint" style="margin:6px 0 0">Main task stopped — switch this to main or stop it.</p>` : ""}${adjustChips("bg", b.habit.id, b.at)}<div class="row wrap"><button class="btn" data-xswapbg>Make main</button><button class="btn" data-xbgstop>Stop background</button><button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
     }
     const c = T.bgChoices;
     return html`<section class="hcard bgc" style="--c:var(--mute)"><div class="hlab">Background (optional)</div>${c.quick.length

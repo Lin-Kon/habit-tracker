@@ -100,12 +100,41 @@
         box-shadow: var(--shadow-soft);
     }
 
-    summary {
+    details > summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        list-style: none;
         font-weight: 600;
         cursor: pointer;
     }
 
-    details[open] summary {
+    details > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    details > summary::before {
+        content: "";
+        flex: none;
+        width: 7px;
+        height: 7px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        opacity: .6;
+        transform: rotate(-45deg);
+    }
+
+    details[open] > summary::before {
+        transform: rotate(45deg);
+    }
+
+    details[open] > summary {
         margin-bottom: 10px;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        details > summary::before {
+            transition: transform .18s ease;
+        }
     }
 }

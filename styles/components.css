@@ -104,6 +104,67 @@
         background: var(--card);
     }
 
+    .btn-danger {
+        border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
+        color: var(--danger);
+    }
+
+    /* ---- settings and management sections */
+    .set-group {
+        margin: 18px 0 8px;
+        color: var(--mute);
+        font-size: .78rem;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+    }
+
+    .set-page > .set-group:first-child {
+        margin-top: 4px;
+    }
+
+    .set-sum {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .set-badge {
+        flex: none;
+        padding: 2px 8px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--bg);
+        color: var(--mute);
+        font-size: .76rem;
+        font-weight: 500;
+    }
+
+    .set-body {
+        display: grid;
+        gap: 8px;
+    }
+
+    .set-body > .note:first-child {
+        margin-top: 0;
+    }
+
+    .hab-mgr {
+        margin-bottom: 12px;
+    }
+
+    .hab-mgr .subsw {
+        margin-bottom: 12px;
+    }
+
+    .cal-setup,
+    .pom-set {
+        margin-top: 14px;
+    }
+
     .tpl {
         display: block;
         width: 100%;

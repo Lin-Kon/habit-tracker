@@ -1,13 +1,14 @@
-import { TODAY, act, fmt, isDone, isDue, isWeekly, normName, vis, weekStartOf } from "./core.js";
+import { TODAY, act, fmt, isDone, isDue, isWeekly, normName, openSec, vis, weekStartOf } from "./core.js";
 import { state, ui } from "./state.js";
 import { commit } from "./commit.js";
 import { toast } from "./toast.js";
-import { AGES, FOCUS, KIDS, MONEYS, RELS, ROLES, STEPS, TONES, addStep, buildPlan, coachNote, phaseInfo, weekLetter, wisdomToday } from "./coach.js";
+import { AGES, FOCUS, KIDS, MONEYS, RELS, ROLES, STEPS, TONES, addStep, buildPlan, coachNote, coachOn, phaseInfo, weekLetter, wisdomToday } from "./coach.js";
 import { ic } from "./view-day.js";
 import { reflGet, reflSet, vaultLocked } from "./vault.js";
 import { badgesView } from "./view-badges.js";
 import { html } from "./template.js";
 import { onAction, onChange, onInput, render } from "./ui-kit.js";
+import { setCoachTone, toggleCoach } from "./settings-commands.js";
 
 /* view-guide.js: the Guide tab (questionnaire, today, my plan, this week, badges), drawn with html templates. */
 export let guideTab = "today", ob = null, showHidden = false;
@@ -82,6 +83,7 @@ export function guideWeek() {
 }
 
 /* ---- the screen */
+const coachSettingsCard = () => html`<details data-sec="coach"${openSec.coach ? " open" : ""}><summary><span class="set-sum"><span>Coach &amp; privacy settings</span><span class="set-badge">${coachOn() ? "On" : "Paused"}</span></span></summary><div class="set-body"><p class="note">Your answers (name, age range, situation, goals) are stored only in this browser and are included in your JSON export. Nothing is sent anywhere.</p>${state.settings.profile ? html`<label class="note" for="tonesel">How I talk to you</label><select id="tonesel">${TONES.map(t => html`<option value="${t[0]}"${state.settings.profile.tone === t[0] ? " selected" : ""}>${t[1]}</option>`)}</select><div class="row wrap"><button type="button" class="btn" data-coachtoggle>${coachOn() ? "Turn coach notes off" : "Turn coach notes on"}</button><button type="button" class="btn" data-obstart>Update my answers</button><button type="button" class="btn btn-danger" data-profreset>Remove my profile</button></div>` : html`<button type="button" class="btn" data-obstart>Take the questionnaire</button>`}</div></details>`;
 const GUIDE_TABS = [["today", "Today"], ["plan", "My plan"], ["week", "This week"], ["badges", "Badges"]];
 export function guideView() {
     if (ob)
@@ -89,10 +91,12 @@ export function guideView() {
     if (!state.settings.profile)
         return html`<div class="gcard"><h2>Guidance that fits your life</h2><p>Answer a few short questions about your age range, what life is like now and what you want help with. You get small, doable steps for where you are, and a coach who cheers for small wins. It takes about two minutes, you can skip anything, and everything stays on this device.</p><button class="add" data-obstart>Take the questionnaire</button></div>${badgesView()}`;
     const body = { today: guideToday, plan: guidePlan, week: guideWeek, badges: badgesView }[guideTab];
-    return html`<div class="rng">${GUIDE_TABS.map(([v, l]) => html`<button class="tab" data-gtab="${v}" aria-pressed="${String(guideTab === v)}">${l}</button>`)}</div>${body()}${disclaimer}`;
+    return html`<div class="rng">${GUIDE_TABS.map(([v, l]) => html`<button class="tab" data-gtab="${v}" aria-pressed="${String(guideTab === v)}">${l}</button>`)}</div>${body()}${coachSettingsCard()}${disclaimer}`;
 }
 /* ---- guide: onboarding and the starter plan */
 onAction("data-gtab", el => { guideTab = el.dataset.gtab; render(); });
+onAction("data-coachtoggle", () => toggleCoach());
+onInput("tonesel", el => setCoachTone(el.value));
 onAction("data-obstart", () => { obStart(); render(); window.scrollTo(0, 0); });
 onAction("data-obnext", () => { ob.step = Math.min(6, ob.step + 1); render(); window.scrollTo(0, 0); });
 onAction("data-obback", () => { ob.step = Math.max(0, ob.step - 1); render(); });

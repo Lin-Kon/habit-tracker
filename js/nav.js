@@ -52,7 +52,7 @@ if (typeof window !== "undefined")
     window.addEventListener("popstate", e => { const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length)
         navApply(i); });
 export const MORE_VIEWS = ["more", "guide", "set", "prof"];
-const MORE_ITEMS = [["guide", "🧭", "Guide", "Coach, my plan and weekly note"], ["set", "⚙️", "Settings", "Templates, categories, backup and timers"], ["prof", "👤", "Profile", "Your name, avatar and device sync"]];
+const MORE_ITEMS = [["guide", "🧭", "Guide", "Coach, my plan and weekly note"], ["set", "⚙️", "Settings", "Preferences, display, lock and backup"], ["prof", "👤", "Profile", "Your name, avatar and device sync"]];
 export function moreView() {
     return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}"><span class="mi">${i}</span>${t}<small>${s}</small></button>`)}</div>`;
 }

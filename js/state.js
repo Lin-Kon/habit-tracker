@@ -19,6 +19,7 @@ export const ui = {
   calPick: null,
   editing: null,
   showNew: false,
+  habManage: "",
   showOff: false,
   reorder: false,
   noteOpen: {},

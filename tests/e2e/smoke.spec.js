@@ -56,6 +56,9 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await expect(page.locator('[data-ptab][aria-pressed="true"]')).toHaveAttribute("data-ptab", "cal");
     await page.locator('[data-ptab="hab"]').click();
     await expect(page.locator("#hvsort")).toBeVisible();
+    await page.locator("[data-habmanage]").click();
+    await expect(page.locator(".hab-mgr")).toBeVisible();
+    await page.locator("[data-habmanage]").click();
     await page.locator('[data-ptab="goals"]').click();
     await expect(page.locator("#view")).toContainText("Pass the exam");
     await tab(page, "insights").click();
@@ -65,6 +68,9 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await tab(page, "more").click();
     await expect(page.locator('[data-view="set"]')).toBeVisible();
     await page.locator('[data-view="set"]').click();
+    await expect(page.locator('details[data-sec="pref"]')).toBeAttached();
+    await expect(page.locator('details[data-sec="lock"]')).toBeAttached();
+    await tab(page, "home").click();
     await expect(page.locator('details[data-sec="pom"]')).toBeAttached();
 });
 

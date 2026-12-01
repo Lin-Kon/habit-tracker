@@ -7,7 +7,7 @@ import { barOf, insightsView, planView } from "./view-plan.js";
 import { avatarHtml, profileView } from "./view-profile.js";
 import { homeView } from "./view-home.js";
 import { dayView } from "./view-day.js";
-import { overlapBlock, pomodoroSection, timelineHtml } from "./insights.js";
+import { overlapBlock, timelineHtml } from "./insights.js";
 import { calView } from "./view-calendar.js";
 import { repView } from "./view-reports.js";
 import { guideView } from "./view-guide.js";
@@ -93,7 +93,7 @@ export function renderScreen() {
     const A = act(), n = A.filter(h => isDone(h, ui.sel)).length;
     navList[navIdx] = navSnap();
     document.getElementById("runbar").innerHTML = ui.view === "home" ? "" : runHtml();
-    const subs = { prof: "Your profile and device sync", home: "Focus now, track the rest", day: A.length ? n + " of " + A.length + " done" : "No habits yet", plan: "Calendar, habits and goals", insights: "Reports and achievements", cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations", guide: "Guidance, small steps and achievements", hab: "Add, edit and archive", set: "Templates, categories and backup", goals: "Goals, objectives and progress", more: "More from Life OS" };
+    const subs = { prof: "Your profile and device sync", home: "Focus now, track the rest", day: A.length ? n + " of " + A.length + " done" : "No habits yet", plan: "Calendar, habits and goals", insights: "Reports and achievements", cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations", guide: "Guidance, small steps and achievements", hab: "Add, edit and archive", set: "Preferences, display, lock and backup", goals: "Goals, objectives and progress", more: "More from Life OS" };
     document.getElementById("sub").textContent = subs[ui.view];
     document.getElementById("back").disabled = navIdx <= 0;
     document.getElementById("fwd").disabled = navIdx >= navList.length - 1;
@@ -102,7 +102,7 @@ export function renderScreen() {
         prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),
         cal: calView, rep: () => repView() + overlapBlock(), guide: guideView, hab: habitsScreen,
-        set: () => settingsView() + pomodoroSection(), goals: goalsView,
+        set: settingsView, goals: goalsView,
     };
     const viewEl = document.getElementById("view");
     const fk = focusKey(viewEl);

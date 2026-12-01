@@ -6,15 +6,17 @@ import { todayList } from "./view-today.js";
 import { ic } from "./view-day.js";
 import { TODAY, fmtClock, restDay, undoRest } from "./core.js";
 import { byName } from "./today-logic.js";
-import { onAction, render } from "./ui-kit.js";
+import { onAction, onInput, render } from "./ui-kit.js";
 import { state, ui } from "./state.js";
 import { commit } from "./commit.js";
 import { toast } from "./toast.js";
+import { pomodoroSection } from "./insights.js";
+import { setKeepDays } from "./settings-commands.js";
 
 /* view-home.js: the Today tab's timer area (home-logic.js decides what shows). Running timers at the top, then today's habits, then the ready card, background timer and pomodoro. */
 export function homeView() {
     const T = homeTimers();
-    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}`;
+    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${pomodoroSection()}`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -82,3 +84,7 @@ onAction("data-rest", () => {
 });
 onAction("data-restundo", () => { undoRest(); delete state.settings.rough[TODAY()]; commit(); });
 onAction("data-pdismiss", () => { state.settings.promptSeen = true; commit(); });
+onInput("kd", el => {
+    const r = setKeepDays(el.value);
+    toast(r.shrunk ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.");
+});

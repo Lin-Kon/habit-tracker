@@ -1,10 +1,12 @@
-import { TODAY, WD, act, addDays, bounds, cycleEnd, dayStat, dueOn, fmt, inWin, isDone, logged, monthShift, parse, patOf, pct, skipped, span, wdOrder, weekStartOf, winStart } from "./core.js";
+import { TODAY, WD, act, addDays, bounds, cycleEnd, dayStat, dueOn, fmt, inWin, isDone, logged, monthShift, openSec, parse, patOf, pct, skipped, span, wdOrder, weekStartOf, winStart } from "./core.js";
 import { state, ui } from "./state.js";
 import { calInfo, calRows, cellState } from "./calendar-logic.js";
 import { ci, ic, valText } from "./view-day.js";
-import { HOLLBL, holidaysOn } from "./holidays.js";
+import { HOLIDAY_PACKS, HOLLBL, holidaysOn, presetDate } from "./holidays.js";
 import { html } from "./template.js";
-import { onAction, onInput, render } from "./ui-kit.js";
+import { onAction, onChange, onInput, onSubmit, render } from "./ui-kit.js";
+import { addOffDays, setGraceMax, setHolidayDate, setHolidayOn, setPlace } from "./settings-commands.js";
+import { toast } from "./toast.js";
 
 /* view-calendar.js: the Calendar tab (week grid by category, group and habit; month overview; day detail), drawn with html templates.
    calendar-logic.js decides what each cell shows; this file draws it. Browsing is limited by bounds(). */
@@ -88,12 +90,37 @@ export function dayDetail(d, S) {
     return html`<div class="detail"><div class="nav" style="margin-bottom:4px"><b style="text-align:left">${fmt(d, { weekday: "long", day: "numeric", month: "long" })}</b><button class="nb" data-open="${d}">Open day</button></div>${hols.length ? html`<div class="dcat">Holidays</div>${hols.map(holidayRow)}` : ""}${rows.length ? "" : html`<p class="empty">Nothing scheduled this day.</p>`}${rows.map(r => detailCat(r, d))}</div>`;
 }
 
+/* ---- off days and holidays (calendar setup) */
+const offDayRow = d => html`<div class="crow"><span class="meta" style="min-width:110px">${fmt(d, { day: "numeric", month: "short", year: "numeric" })}</span><span class="grow">${state.settings.days[d].n || "Off day"}</span><button type="button" class="link" data-offdel="${d}">Remove</button></div>`;
+function offSection() {
+    const L = Object.keys(state.settings.days || {}).sort(), G = state.settings.grace;
+    return html`<div class="set-body"><p class="note">Off days are dates you choose. They are left out of your habits, and streaks are kept. Use a range for a trip or a longer leave.</p><form id="offf" class="offform"><div class="crow"><input type="date" id="offd" aria-label="Start date"><button type="button" class="link" id="offr" data-offr aria-pressed="false">+ Make it a range</button></div><div class="crow" id="offtowrap" hidden><label class="note">To</label><input type="date" id="offd2" aria-label="End date"></div><div class="crow"><select id="offk" aria-label="Type"><option value="off">Personal off-day</option><option value="holiday">Holiday</option></select><input id="offn" maxlength="40" placeholder="Name (optional)" aria-label="Name"><button class="add">Add</button></div></form><p class="err" id="offerr" role="alert" hidden></p>${L.length ? L.map(offDayRow) : html`<p class="empty">No off days yet.</p>`}<label class="note" for="gmax">Grace days per 66 days (for medical, personal or work reasons)</label><select id="gmax">${[3, 4, 5, 6, 7, 8, 9, 10].map(n => html`<option value="${n}"${G.max === n ? " selected" : ""}>${n}</option>`)}</select></div>`;
+}
+function holSettings() {
+    const P = state.settings.place || {}, Y = parse(TODAY()).getFullYear(), years = [Y, Y + 1], ov = state.settings.holOverride || {}, off = state.settings.holOff || {};
+    const countrySel = (id, cur, none, label) => html`<label class="note" for="${id}">${label}</label><select id="${id}"><option value="">${none}</option>${Object.keys(HOLIDAY_PACKS).map(c => html`<option value="${c}"${cur === c ? " selected" : ""}>${HOLIDAY_PACKS[c].name}</option>`)}</select>`;
+    const dateInputs = (key, h) => html`<div class="hdates">${years.map(y => { const k = key + "|" + y; return html`<label class="note">${y} <input type="date" data-hdate="${k}" value="${ov[k] || ""}" aria-label="${h.name} date ${y}"></label>`; })}</div>`;
+    const row = (code, h) => {
+        const key = code + "|" + h.id, fixed = h.r.t !== "moon";
+        const dates = fixed ? html`<small class="meta">${years.map(y => fmt(presetDate(code, h, y), { day: "numeric", month: "short" })).join(" · ")} (set by the app)</small>` : dateInputs(key, h);
+        return html`<div class="hitem"><label class="chkrow"><input type="checkbox" data-hon="${key}"${off[key] ? "" : " checked"}> ${h.name}</label>${dates}</div>`;
+    };
+    const block = (code, label) => HOLIDAY_PACKS[code] ? html`<p class="meta"><b>${HOLIDAY_PACKS[code].name} (${label})</b></p>${HOLIDAY_PACKS[code].holidays.map(h => row(code, h))}` : "";
+    return html`<div class="set-body"><p class="note">Holidays are shown on the calendar. They change your habits only if you turn on “Pause on national holidays” in a habit’s edit panel. Moon-based dates are blank until you enter them from the official notice.</p>${countrySel("hcur", P.country || "", "No country set", "Current country")}${countrySel("hhome", P.home || "", "No home country", "Home country (shown dimmed, never pauses habits)")}${block(P.country, "current")}${P.home && P.home !== P.country ? block(P.home, "home") : ""}</div>`;
+}
+const calSetup = () => {
+    const offCount = Object.keys(state.settings.days || {}).length;
+    const country = (state.settings.place || {}).country;
+    const cName = country && HOLIDAY_PACKS[country] ? HOLIDAY_PACKS[country].name : "None";
+    return html`<div class="cal-setup"><h2 class="set-group">Calendar setup</h2><details data-sec="off"${openSec.off ? " open" : ""}><summary><span class="set-sum"><span>Off days &amp; grace days</span><span class="set-badge">${offCount ? offCount + " set" : "None"}</span></span></summary>${offSection()}</details><details data-sec="hol"${openSec.hol ? " open" : ""}><summary><span class="set-sum"><span>National &amp; other holidays</span><span class="set-badge">${cName}</span></span></summary>${holSettings()}</details></div>`;
+};
+
 /* ---- the screen */
 const calNav = (lbl, canPrev, canNext) => html`<div class="nav"><button class="nb" data-cnav="-1" ${canPrev ? "" : "disabled "}aria-label="Previous">‹</button><b>${lbl}</b><button class="nb" data-ctoday>Today</button><button class="nb" data-cnav="1" ${canNext ? "" : "disabled "}aria-label="Next">›</button></div>`;
 const MONTH_LEGEND = { one: "Each cell shows what you logged. Colour shows done days.", group: "Each dot is a sub-habit of the group: filled when done, ring when not. Shading shows how much of the group was done.", cat: "Each dot is a habit: filled when done, ring when not. Shading shows overall completion.", all: "Each dot is a category: filled when all its habits are done, faded when some are, ring when none. Shading shows overall completion. Choose a group in the menu to see its sub-habits, or tap a day to see categories and groups by name. Holidays are marked with a pink outline. Home-country holidays are dimmed. Tap a day to see its holidays and your custom days." };
 export function calView() {
     if (!act().length)
-        return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template in Settings.</p>`;
+        return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>${calSetup()}`;
     const S = calInfo(), wk = ui.calMode === "week", ws = weekStartOf(ui.calDate), bd = bounds();
     const canPrev = wk ? addDays(ws, -1) >= bd.min : ui.calDate.slice(0, 7) > bd.minYM, canNext = wk ? addDays(ws, 7) <= bd.max : ui.calDate.slice(0, 7) < bd.maxYM;
     const modes = html`<div class="rng"><button class="tab" data-cmode="week" aria-pressed="${String(wk)}">Week</button><button class="tab" data-cmode="month" aria-pressed="${String(!wk)}">Month</button></div>${scopeSel("calScope", ui.calScope)}`;
@@ -103,10 +130,10 @@ export function calView() {
     if (wk) {
         let n = 0, t = 0;
         span(ws, addDays(ws, 6)).forEach(d => { const s = dayStat(S.L, d); n += s.n; t += s.t; });
-        return html`${head}${weekGrid(S)}<p class="legend">${n} of ${t} habit-days done this week (${pct(n, t)}%). Numbers beside a category or group show how many of its habits were done that day. Tap a cell to open the day.</p>${lim}`;
+        return html`${head}${weekGrid(S)}<p class="legend">${n} of ${t} habit-days done this week (${pct(n, t)}%). Numbers beside a category or group show how many of its habits were done that day. Tap a cell to open the day.</p>${lim}${calSetup()}`;
     }
     const lg = S.one ? MONTH_LEGEND.one : S.g ? MONTH_LEGEND.group : S.c ? MONTH_LEGEND.cat : MONTH_LEGEND.all;
-    return html`${head}${monthGrid(S)}<p class="legend">${lg}</p>${ui.calPick && ui.calPick.slice(0, 7) === ui.calDate.slice(0, 7) ? dayDetail(ui.calPick, S) : ""}${lim}`;
+    return html`${head}${monthGrid(S)}<p class="legend">${lg}</p>${ui.calPick && ui.calPick.slice(0, 7) === ui.calDate.slice(0, 7) ? dayDetail(ui.calPick, S) : ""}${lim}${calSetup()}`;
 }
 /* ---- Calendar: week or month, stepping between periods, and picking a day */
 onAction("data-cmode", el => { ui.calMode = el.dataset.cmode; ui.calPick = null; render(); });
@@ -130,3 +157,24 @@ onAction("data-cnav", el => {
 onAction("data-ctoday", () => { ui.calDate = TODAY(); ui.calPick = null; render(); });
 onAction("data-calpick", el => { ui.calPick = el.dataset.calpick; render(); });
 onInput("calScope", el => { ui.calScope = el.value; ui.calPick = null; render(); });
+onAction("data-offr", el => {
+    const wrap = document.getElementById("offtowrap"), on = wrap.hidden;
+    wrap.hidden = !on;
+    el.textContent = on ? "Single date" : "+ Make it a range";
+    el.setAttribute("aria-pressed", String(on));
+});
+onInput("gmax", el => setGraceMax(el.value));
+["hcur", "hhome"].forEach(id => onInput(id, el => setPlace(id === "hcur" ? "country" : "home", el.value)));
+onChange("data-hon", el => setHolidayOn(el.dataset.hon, el.checked));
+onChange("data-hdate", el => setHolidayDate(el.dataset.hdate, el.value));
+onSubmit("offf", () => {
+    const d1 = document.getElementById("offd").value;
+    const rangeOn = !document.getElementById("offtowrap").hidden;
+    const d2 = rangeOn ? document.getElementById("offd2").value : d1;
+    const r = addOffDays(d1, d2, document.getElementById("offk").value, document.getElementById("offn").value.trim());
+    const er = document.getElementById("offerr");
+    er.textContent = r.error || "";
+    er.hidden = !r.error;
+    if (r.ok)
+        toast(r.count === 1 ? "Off day saved." : r.count + " off days saved.");
+});

@@ -1,4 +1,4 @@
-import { act, hm2m, hmFmt, openSec, pad2, pct } from "./core.js";
+import { act, hm2m, hmFmt, keepDays, openSec, pad2, pct } from "./core.js";
 import { overlapData } from "./timer-logic.js";
 import { state, ui } from "./state.js";
 import { ic } from "./view-day.js";
@@ -34,8 +34,9 @@ export function timelineHtml(d) {
     E.sort((a, b) => pos(a.e.t) - pos(b.e.t));
     return html`<h2>Timers this day</h2><div class="tline"><div class="meta">Main</div>${track(false)}<div class="meta">Background</div>${track(true)}<div class="axis">${ax}</div></div>${E.map(x => html`<div class="dl tl"><span><i class="dot" style="background:${x.h.color}"></i>${x.h.name} <span class="meta">${x.e.t}${bg(x) ? " · background" : ""}</span></span><b>${hmFmt(x.e.d / 60)}</b></div>`)}`;
 }
-/* ---- Settings: pomodoro */
+/* ---- Today: timers and pomodoro settings */
 export function pomodoroSection() {
-    const P = state.settings.pomo, n = (k, l, lo, hi) => html`<label class="note">${l}</label><input type="number" data-xpset="${k}" min="${lo}" max="${hi}" value="${P[k]}">`;
-    return html`<details data-sec="pom"${openSec.pom ? " open" : ""}><summary>Timers and pomodoro</summary><p class="note">Pomodoro is switched on from the Home tab. A focus round is logged to your habit, then a break starts. Breaks are not logged.</p>${n("focus", "Focus minutes", 5, 120)}${n("short", "Short break minutes", 1, 60)}${n("long", "Long break minutes", 5, 60)}${n("every", "Long break after how many rounds", 2, 10)}<label class="chkrow" style="margin-top:8px"><input type="checkbox" data-xpset="bgKeep"${P.bgKeep ? " checked" : ""}> Keep the background timer running during breaks</label></details>`;
+    const P = state.settings.pomo, n = (k, l, lo, hi) => html`<div><label class="note">${l}</label><input type="number" data-xpset="${k}" min="${lo}" max="${hi}" value="${P[k]}"></div>`;
+    const keepOpts = [[7, "7 days"], [30, "30 days"], [66, "66 days (one cycle)"], [90, "90 days"]];
+    return html`<details class="pom-set" data-sec="pom"${openSec.pom ? " open" : ""}><summary><span class="set-sum"><span>Timer &amp; Pomodoro settings</span><span class="set-badge">${P.focus}/${P.short} min</span></span></summary><div class="set-body"><p class="note">A focus round is logged to your habit, then a break starts. Breaks are not logged.</p><div class="cols">${n("focus", "Focus minutes", 5, 120)}${n("short", "Short break minutes", 1, 60)}${n("long", "Long break minutes", 5, 60)}${n("every", "Long break after (rounds)", 2, 10)}</div><label class="chkrow"><input type="checkbox" data-xpset="bgKeep"${P.bgKeep ? " checked" : ""}> Keep the background timer running during breaks</label><label class="note" for="kd">Keep detailed timer entries for (older ones merge into daily totals)</label><select id="kd">${keepOpts.map(([v, l]) => html`<option value="${v}"${String(keepDays()) === String(v) ? " selected" : ""}>${l}</option>`)}</select></div></details>`;
 }

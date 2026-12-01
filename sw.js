@@ -68,8 +68,11 @@ const SHELL = [
 self.addEventListener("install", event => {
     // Cache each file on its own, so one missing file cannot stop the app from installing.
     event.waitUntil(caches.open(VERSION)
-        .then(cache => Promise.all(SHELL.map(url => cache.add(url).catch(err => console.warn("offline cache skipped " + url, err)))))
-        .then(() => self.skipWaiting()));
+        .then(cache => Promise.all(SHELL.map(url => cache.add(url).catch(err => console.warn("offline cache skipped " + url, err))))));
+});
+
+self.addEventListener("message", event => {
+    if (event.data === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {

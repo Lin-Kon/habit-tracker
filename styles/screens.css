@@ -497,7 +497,7 @@
     }
 
     .hv-compact {
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
     }
 
     .hv-compact .hrow {
@@ -672,5 +672,30 @@
     .hdot.home {
         background: var(--mute);
         opacity: .6;
+    }
+
+    @media (min-width: 900px) {
+        .cards {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .bg {
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .day {
+            min-height: 76px;
+            padding: 8px 6px;
+        }
+
+        .more {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .more .tpl {
+            margin-bottom: 0;
+        }
     }
 }

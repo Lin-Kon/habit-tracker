@@ -6,7 +6,7 @@ import { TODAY_SORTS, planToday, todayCategories } from "./today-logic.js";
 import { ci, row } from "./view-day.js";
 import { goalProg, objProg } from "./goals-logic.js";
 import { mentorCard } from "./mentor.js";
-import { commit } from "./commit.js";
+import { setTodayCategory, setTodaySort } from "./settings-commands.js";
 
 /* view-today.js: draws the Today screen from planToday() (today-logic.js).
    Order: mentor, day ring, sort and category chips, Due soon, goal sections, standalone habits, done and skipped.
@@ -48,5 +48,5 @@ export function todayList() {
         : ""}`;
 }
 
-onAction("data-tsort", el => { todayPrefs().sort = el.dataset.tsort; commit(); });
-onAction("data-tcat", el => { todayPrefs().cat = el.dataset.tcat; commit(); });
+onAction("data-tsort", el => setTodaySort(el.dataset.tsort));
+onAction("data-tcat", el => setTodayCategory(el.dataset.tcat));

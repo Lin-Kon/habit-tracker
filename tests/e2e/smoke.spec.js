@@ -72,7 +72,9 @@ test("the month calendar opens a day's detail", async ({ page }) => {
     await page.goto("/");
     await tab(page, "plan").click();
     await page.locator('[data-cmode="month"]').click();
-    await expect(page.locator("[data-calpick]")).toHaveCount(30);
+    const now = new Date();
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    await expect(page.locator("[data-calpick]")).toHaveCount(daysInMonth);
     await page.locator("[data-calpick]").nth(10).click();
     await expect(page.locator(".detail")).toBeVisible();
 });

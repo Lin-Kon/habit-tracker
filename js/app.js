@@ -128,4 +128,20 @@ export async function boot() {
     if (storeMode !== "idb")
         toast("Using older browser storage. Your data is still saved. " + storeErr);
 }
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.getRegistration().then(reg => {
+        if (!reg) return;
+        const promptUpdate = () => toast("App update ready. Close and reopen or reload to update.");
+        if (reg.waiting && navigator.serviceWorker.controller)
+            promptUpdate();
+        reg.addEventListener("updatefound", () => {
+            const nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener("statechange", () => {
+                if (nw.state === "installed" && navigator.serviceWorker.controller)
+                    promptUpdate();
+            });
+        });
+    }).catch(() => { });
+}
 boot();

@@ -20,6 +20,12 @@
         align-items: center;
     }
 
+    @media (max-width: 419px) {
+        #fwd {
+            display: none;
+        }
+    }
+
     .sub {
         margin: 0 0 16px;
         color: var(--mute);
@@ -72,6 +78,35 @@
             border: 1px solid var(--line);
             border-bottom: 0;
             border-radius: var(--r-2xl) var(--r-2xl) 0 0;
+        }
+    }
+
+    @media (min-width: 900px) {
+        main {
+            max-width: 960px;
+            padding: 32px 24px 48px 112px;
+        }
+
+        .bnav {
+            top: 24px;
+            bottom: auto;
+            left: 16px;
+            right: auto;
+            width: 80px;
+            max-width: none;
+            flex-direction: column;
+            gap: 6px;
+            padding: 10px 6px;
+            border: 1px solid var(--line);
+            border-radius: var(--r-2xl);
+        }
+
+        .bnav button {
+            padding: 10px 4px;
+        }
+
+        #toast {
+            bottom: 24px;
         }
     }
 
@@ -233,9 +268,15 @@
     }
 
     /* full-screen sheet for pairing and sync */
-    .ov {
+    dialog.ov[open] {
         position: fixed;
         inset: 0;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: none;
+        margin: 0;
+        border: 0;
         z-index: 15;
         display: flex;
         align-items: flex-start;
@@ -243,6 +284,11 @@
         overflow: auto;
         padding: calc(16px + env(safe-area-inset-top, 0px)) 12px calc(16px + env(safe-area-inset-bottom, 0px));
         background: var(--scrim);
+        color: var(--ink);
+    }
+
+    dialog.ov::backdrop {
+        background: transparent;
     }
 
 }

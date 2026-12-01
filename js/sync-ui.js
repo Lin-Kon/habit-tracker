@@ -11,17 +11,45 @@ import { html, markup } from "./template.js";
 /* sync-ui.js: events for the Profile tab and the Send and Receive screens. Loaded after app.js.
    Uses its own data attributes (data-pa, data-pcol, data-ov) and ids (pf-*, ov-*) so it never collides with app.js. It uses no <form>,
    because app.js treats every form submit as "add a habit". */
-export let ov = null, sendS = null, curPlan = null;
+export let ov = null, ovOpener = null, sendS = null, curPlan = null;
 export const DENS = { s: 220, m: 380, l: 620 };
-export function closeOv() { runOverlayClosers(); clearInterval(ui.ovTimer); ui.ovTimer = null; ui.recvFin = null; if (ui.ovStop) {
-    ui.ovStop();
-    ui.ovStop = null;
-} if (ov) {
-    ov.remove();
-    ov = null;
-} }
+export function closeOv(restoreFocus = true) {
+    runOverlayClosers();
+    clearInterval(ui.ovTimer);
+    ui.ovTimer = null;
+    ui.recvFin = null;
+    if (ui.ovStop) {
+        ui.ovStop();
+        ui.ovStop = null;
+    }
+    if (ov) {
+        if (ov.open && ov.close)
+            ov.close();
+        ov.remove();
+        ov = null;
+    }
+    if (restoreFocus && ovOpener && ovOpener.isConnected && ovOpener.focus)
+        ovOpener.focus();
+    if (restoreFocus)
+        ovOpener = null;
+}
 /* The sheet. openOv and ovHtml take a template result, or a string of markup built elsewhere; both are set as innerHTML. */
-export function openOv(content) { closeOv(); ov = document.createElement("div"); ov.className = "ov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.innerHTML = html`<div class="ovc">${markup(content)}</div>`; document.body.appendChild(ov); return ov; }
+export function openOv(content) {
+    if (!ov)
+        ovOpener = document.activeElement;
+    closeOv(false);
+    ov = document.createElement("dialog");
+    ov.className = "ov";
+    ov.innerHTML = html`<div class="ovc">${markup(content)}</div>`;
+    ov.addEventListener("cancel", e => {
+        e.preventDefault();
+        closeOv();
+    });
+    document.body.appendChild(ov);
+    if (ov.showModal)
+        ov.showModal();
+    return ov;
+}
 export const ovHtml = content => { if (ov)
     ov.firstChild.innerHTML = html`${markup(content)}`; };
 export const ovq = s => ov && ov.querySelector(s);

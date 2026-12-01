@@ -57,13 +57,17 @@ export function moreView() {
     return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}"><span class="mi">${i}</span>${t}<small>${s}</small></button>`)}</div>`;
 }
 export function applyA11y() {
-    const A = state.settings.a11y || {}, b = document.body.classList;
+    const A = state.settings.a11y || {}, b = document.body.classList, root = document.documentElement;
     const sysReduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motion = A.motion || "auto";
     b.toggle("hc", !!A.contrast);
-    b.toggle("reduce", A.motion === "reduce" || (A.motion !== "full" && sysReduce));
+    b.toggle("reduce", motion === "reduce" || (motion !== "full" && sysReduce));
     b.toggle("pat", !!A.patterns);
     b.toggle("dys", !!A.dyslexic);
-    document.documentElement.style.fontSize = (A.text || 100) + "%";
+    root.dataset.contrast = A.contrast ? "high" : "normal";
+    root.dataset.motion = motion;
+    root.dataset.text = String(A.text || 100);
+    root.style.fontSize = (A.text || 100) + "%";
 }
 /* ---- navigation: the bottom bar, the header's Back and Forward, and opening a day */
 onAction("data-history", el => { if (el.dataset.history === "back")

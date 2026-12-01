@@ -167,3 +167,6 @@ export function addOffDays(first, last, kind, name) {
 export function removeOffDay(date) { setOffDay(date, null); commit(); }
 /* The Log's button: make a day a personal off-day, or a working day again. */
 export function toggleOffDay(date) { setOffDay(date, manualOff(date) ? null : "off", ""); commit(); }
+/* Today screen preferences: sort order and active category filter. */
+export function setTodaySort(sort) { (state.settings.today ||= { sort: "smart", cat: "" }).sort = sort; commit(); }
+export function setTodayCategory(cat) { (state.settings.today ||= { sort: "smart", cat: "" }).cat = cat; commit(); }

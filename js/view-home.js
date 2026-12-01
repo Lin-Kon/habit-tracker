@@ -14,7 +14,7 @@ import { toast } from "./toast.js";
 /* view-home.js: the Today tab's timer area (home-logic.js decides what shows). Running timers at the top, then today's habits, then the ready card, background timer and pomodoro. */
 export function homeView() {
     const T = homeTimers();
-    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${T.active ? backgroundCard(T) : ""}${pomodoroButton(T)}`;
+    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -48,7 +48,6 @@ export function readyCard(T) {
         : html`<p class="meta">No habit can be timed yet. Add one in the Habits tab.</p>`}</section>`;
 }
 
-/* background timer: running (with Stop), or the habits that can run in the background */
 /* background timer: running (with Stop), or the habits that can run in the background */
 export function backgroundCard(T) {
     if (T.bg) {

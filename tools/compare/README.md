@@ -9,7 +9,7 @@ unzip the previous project zip into ../previous
 python3 tools/compare/compare_all.py ../previous .
 ```
 
-`compare_all.py BEFORE_DIR AFTER_DIR` starts a server for each folder, makes the files the fixtures read from `/tmp`, runs every fixture on the before build and then the after build (back to back), and prints one line each. When a fixture differs it runs the before build once more, to say whether the fixture itself is stable. Exit code 1 if anything differs. Options: `--only a,b` and `--skip x,y` match on the fixture name (`--skip sync` leaves out the two-minute sync fixture). A full run (18 fixtures, 791 states) takes about fifteen minutes; run it in the background (`setsid nohup ... &`) and read the log.
+`compare_all.py BEFORE_DIR AFTER_DIR` starts a server for each folder, makes the files the fixtures read from `/tmp`, runs every fixture on the before build and then the after build (back to back), and prints one line each. When a fixture differs it runs the before build once more, to say whether the fixture itself is stable. Exit code 1 if anything differs. Options: `--only a,b` and `--skip x,y` match on the fixture name (`--skip sync` leaves out the two-minute sync fixture). A full run (19 fixtures, 887 states) takes about fifteen minutes; run it in the background (`setsid nohup ... &`) and read the log.
 
 These scripts use Playwright for Python and the Chromium it installs. To run one fixture by hand: `python3 tools/compare/fixture_X.py out.json PORT` against each build, then `python3 tools/compare/diff_json.py before.json after.json`. By hand you also need `/tmp/dom_js.txt` (the contents of `normalise.js`) and `/tmp/seed.json` (`seedState()` from `tests/e2e/seed.js`); the runner makes both.
 
@@ -28,6 +28,7 @@ These scripts use Playwright for Python and the Chromium it installs. To run one
 | `fixture_habit_edits` | 85 | every action on the Habits tab, one at a time, with bad input: the screen, the habit data, the live value of every field, and the toasts after each |
 | `fixture_habits` | 70 | the Habits list in every mode and sort, every habit's edit panel, the new-habit form and its errors, reorder |
 | `fixture_calendar` | 145 | Calendar scopes, week and month, day detail on holidays, both limits |
+| `fixture_settings_edits` | 96 | every action in Settings and the two off-day buttons on the Log, with bad input and limit cases: the screen, the settings and categories, the live value of every field, and the toasts after each |
 | `fixture_settings` | 44 | Settings sections closed and open, every select, the holiday pickers, the category and off-day forms |
 | `fixture_guide` | 60 | the Guide and Badges, all tabs in five situations, the whole questionnaire |
 | `fixture_profile` | 17 | Profile and the header avatar, each kind of avatar, the edits |

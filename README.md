@@ -38,6 +38,7 @@ js/core.js              rules, dates, statistics; no DOM
 js/*-logic.js           what each screen shows, as plain data (today, log, home, habits, reports, calendar, goals, timers); no DOM
 js/commit.js            finish a change: save, then tell the listeners (the screen is one)
 js/habit-commands.js    every change a person can make to a habit, as functions with plain results; no DOM
+js/settings-commands.js the same for Settings: preferences, periods, categories, off days; no DOM
 js/ui.js                render() and the screen table
 js/ui-kit.js            shared rings, handler registry, chip rows
 js/view-*.js            one file per screen

@@ -1,4 +1,4 @@
-import { PAL, TODAY, addDays, catNameTaken, compactEntries, dayDiff, fixTo, fmt, keepDays, openSec, parse, periodNameError, periodStartError, save, setOffDay, span } from "./core.js";
+import { TODAY, fmt, keepDays, openSec, parse, span } from "./core.js";
 import { TEMPLATES } from "./templates.js";
 import { state, ui } from "./state.js";
 import { iconPicker } from "./view-habits.js";
@@ -11,7 +11,7 @@ import { HOLIDAY_PACKS, presetDate } from "./holidays.js";
 import { html } from "./template.js";
 import { catErr, onAction, onChange, onInput, onSubmit, render } from "./ui-kit.js";
 import { applyTpl } from "./actions.js";
-import { commit } from "./commit.js";
+import { addCategory, addOffDays, canDeleteCategory, deleteCategory, setAccessibility, setBudget, setCategoryField, setCategoryIcon, setCoachTone, setGraceMax, setHolidayDate, setHolidayOn, setKeepDays, setNotifications, setPeriodField, setPlace, setPrompts, setRollover, setWeekStart, setWeekend, toggleCoach } from "./settings-commands.js";
 import { toast } from "./toast.js";
 
 /* view-settings.js: the Settings tab (templates, categories, times of day, preferences, reminders, backup, testing, rules) in collapsible sections, drawn with html templates. */
@@ -68,22 +68,19 @@ const rulesSection = () => html`<ul class="nl"><li>A habit has a start date and 
 export function settingsView() {
     return html`${sec("tpl", "Templates", templatesSection())}${sec("cats", "Categories", categoriesSection())}${sec("tod", "Times of day", periodsSection())}${sec("pref", "Preferences", prefsSection())}${sec("a11y", "Accessibility and display", a11ySection())}${sec("bud", "Attention budgets", budgetsSection())}${sec("off", "Off days", offSection())}${sec("hol", "Advanced: national and other holidays", holSettings())}${sec("rem", "Reminders", remindersSection())}${sec("coach", "Coach and privacy", coachSection())}${sec("lock", "Private reflections and notes", lockPanelHtml())}${sec("trk", "Time tracking", trackingSection())}${sec("sync", "Sync and profile", syncSection())}${sec("bak", "Backup and restore", backupSection())}${sec("test", "Testing", testingSection())}${sec("rules", "Rules and limits", rulesSection())}`;
 }
-/* ---- Settings: starter templates and the coach's on/off switch */
+/* ---- Settings: starter templates and the coach's on/off switch. The changes themselves are in settings-commands.js:
+   these handlers read the element, call a command and show what it returns. */
 onAction("data-tpl", el => applyTpl(el.dataset.tpl));
-onAction("data-coachtoggle", () => { state.settings.coachOn = state.settings.coachOn === false; commit(); });
+onAction("data-coachtoggle", () => toggleCoach());
 /* ---- categories: the icon picker, a new icon, and deleting a category (two taps) */
 onAction("data-cip", el => { ui.iconEdit = ui.iconEdit === el.dataset.cip ? null : el.dataset.cip; render(); });
 onAction("data-cic", el => {
-    const c = state.cats.find(x => x.id === el.dataset.cic);
-    if (!c)
-        return;
-    c.icon = el.dataset.v;
     ui.iconEdit = null;
-    commit();
+    setCategoryIcon(el.dataset.cic, el.dataset.v);
 });
 onAction("data-cdel", el => {
     const id = el.dataset.cdel;
-    if (state.cats.length < 2) {
+    if (!canDeleteCategory()) {
         toast("Keep at least one category.");
         return;
     }
@@ -92,12 +89,8 @@ onAction("data-cdel", el => {
         render();
         return;
     }
-    const keep = state.cats.find(c => c.id !== id).id;
-    state.habits.forEach(h => { if (h.cat === id)
-        h.cat = keep; });
-    state.cats = state.cats.filter(c => c.id !== id);
     ui.armed = null;
-    commit();
+    deleteCategory(id);
 });
 /* ---- off days: switch the range on or off in the form */
 onAction("data-offr", el => {
@@ -113,150 +106,55 @@ onAction("data-notify", () => {
         return;
     }
     Notification.requestPermission()
-        .then(p => { state.settings.notify = p === "granted"; commit(); toast(p === "granted" ? "Notifications on. They only fire while this app is open." : "Notifications were not allowed."); })
+        .then(p => { setNotifications(p === "granted"); toast(p === "granted" ? "Notifications on. They only fire while this app is open." : "Notifications were not allowed."); })
         .catch(() => toast("Notifications are not available here."));
 });
-onAction("data-notifyoff", () => { state.settings.notify = false; commit(); });
+onAction("data-notifyoff", () => setNotifications(false));
 /* ---- Settings: preferences, accessibility, the lock and grace, time tracking, holidays and periods */
-onInput("ws", el => { state.settings.weekStart = +el.value; commit(); });
-onInput("wk", el => { state.settings.weekend = el.value.split(",").map(Number); commit(); });
-onInput("ro", el => { state.settings.rollover = +el.value; commit(); });
-onInput("gmax", el => { state.settings.grace.max = +el.value; commit(); });
+onInput("ws", el => setWeekStart(el.value));
+onInput("wk", el => setWeekend(el.value));
+onInput("ro", el => setRollover(el.value));
+onInput("gmax", el => setGraceMax(el.value));
 onInput("kd", el => {
-    const before = state.settings.keepDays || 30;
-    state.settings.keepDays = +el.value;
-    compactEntries();
-    commit();
-    toast(+el.value < before ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.");
+    const r = setKeepDays(el.value);
+    toast(r.shrunk ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.");
 });
-onInput("tonesel", el => { state.settings.profile.tone = el.value; commit(); });
-onInput("prm", el => { state.settings.prompts = el.checked; commit(); });
-["a11yc", "a11ym", "a11yt", "a11yp", "a11yd"].forEach(id => onInput(id, el => {
-    state.settings.a11y = state.settings.a11y || {};
-    const A = state.settings.a11y;
-    if (id === "a11yc")
-        A.contrast = el.checked;
-    else if (id === "a11ym")
-        A.motion = el.value;
-    else if (id === "a11yt")
-        A.text = +el.value;
-    else if (id === "a11yp")
-        A.patterns = el.checked;
-    else
-        A.dyslexic = el.checked;
-    commit();
-}));
-["hcur", "hhome"].forEach(id => onInput(id, el => {
-    state.settings.place = state.settings.place || {};
-    state.settings.place[id === "hcur" ? "country" : "home"] = el.value;
-    commit();
-}));
-onChange("data-hon", el => {
-    state.settings.holOff = state.settings.holOff || {};
-    if (el.checked)
-        delete state.settings.holOff[el.dataset.hon];
-    else
-        state.settings.holOff[el.dataset.hon] = 1;
-    commit();
-});
-onChange("data-hdate", el => {
-    const [code, id, y] = el.dataset.hdate.split("|");
-    state.settings.holOverride = state.settings.holOverride || {};
-    const k = code + "|" + id + "|" + y;
-    if (el.value && el.value.slice(0, 4) === y)
-        state.settings.holOverride[k] = el.value;
-    else
-        delete state.settings.holOverride[k];
-    commit();
-});
+onInput("tonesel", el => setCoachTone(el.value));
+onInput("prm", el => setPrompts(el.checked));
+/* the accessibility boxes give on or off; the others give a word or a size */
+const A11Y = { a11yc: ["contrast", true], a11ym: ["motion", false], a11yt: ["text", false], a11yp: ["patterns", true], a11yd: ["dyslexic", true] };
+Object.entries(A11Y).forEach(([id, [field, isBox]]) => onInput(id, el => setAccessibility(field, isBox ? el.checked : el.value)));
+["hcur", "hhome"].forEach(id => onInput(id, el => setPlace(id === "hcur" ? "country" : "home", el.value)));
+onChange("data-hon", el => setHolidayOn(el.dataset.hon, el.checked));
+onChange("data-hdate", el => setHolidayDate(el.dataset.hdate, el.value));
 onChange("data-pi", el => {
-    const idx = +el.dataset.pi, p = state.settings.periods[idx], field = el.dataset.pf, v = el.value.trim();
-    if (!p)
-        return;
-    if (field === "name") {
-        const err = periodNameError(idx, v);
-        if (err) {
-            el.value = p.name;
-            toast(err);
-            return;
-        }
-        p.name = v;
-        commit();
-        return;
-    }
-    if (field === "from") {
-        const err = periodStartError(idx, v);
-        if (err) {
-            el.value = p.from;
-            toast(err);
-            return;
-        }
-        p.from = v;
-        fixTo();
-        commit();
-    }
+    const r = setPeriodField(el.dataset.pi, el.dataset.pf, el.value);
+    if (r.restore !== undefined)
+        el.value = r.restore;
+    if (r.error)
+        toast(r.error);
 });
 onChange("data-cf", el => {
-    const c = state.cats.find(x => x.id === el.dataset.cid);
-    if (!c)
-        return;
-    if (el.dataset.cf === "name") {
-        const v = el.value.trim();
-        if (!v) {
-            el.value = c.name;
-            toast("A category needs a name.");
-            return;
-        }
-        const dup = catNameTaken(v, c.id);
-        if (dup) {
-            el.value = c.name;
-            toast("A category named “" + dup.name + "” already exists. Category names must be different.");
-            return;
-        }
-        c.name = v;
-    }
-    else
-        c.color = el.value;
-    save();
+    const r = setCategoryField(el.dataset.cid, el.dataset.cf, el.value);
+    if (r.restore !== undefined)
+        el.value = r.restore;
+    if (r.error)
+        toast(r.error);
 });
-onChange("data-bud", el => {
-    state.settings.budgets = state.settings.budgets || {};
-    const v = parseFloat(el.value);
-    if (v > 0)
-        state.settings.budgets[el.dataset.bud] = v;
-    else
-        delete state.settings.budgets[el.dataset.bud];
-    commit();
-});
+onChange("data-bud", el => setBudget(el.dataset.bud, el.value));
 /* the category form, and the off-day form */
 onSubmit("cfm", () => {
-    const v = document.getElementById("cn").value.trim();
-    if (!v) {
-        catErr("Enter a name for the category.");
-        return;
-    }
-    const dup = catNameTaken(v);
-    if (dup) {
-        catErr("A category named “" + dup.name + "” already exists. Category names must be different.");
-        return;
-    }
-    catErr("");
-    state.cats.push({ id: "c" + Date.now().toString(36), name: v, color: PAL[state.cats.length % PAL.length], icon: "📁" });
-    commit();
+    const r = addCategory(document.getElementById("cn").value);
+    catErr(r.error || "");
 });
 onSubmit("offf", () => {
     const d1 = document.getElementById("offd").value;
     const rangeOn = !document.getElementById("offtowrap").hidden;
     const d2 = rangeOn ? document.getElementById("offd2").value : d1;
-    const k = document.getElementById("offk").value, n = document.getElementById("offn").value.trim();
+    const r = addOffDays(d1, d2, document.getElementById("offk").value, document.getElementById("offn").value.trim());
     const er = document.getElementById("offerr");
-    const problem = !d1 ? "Pick a date." : !d2 ? "Pick an end date." : d2 < d1 ? "The end date must be after the start date." : d2 > addDays(TODAY(), 366) ? "Pick dates within the next year." : dayDiff(d1, d2) + 1 > 31 ? "A range can be up to 31 days." : "";
-    er.textContent = problem;
-    er.hidden = !problem;
-    if (problem)
-        return;
-    const days = span(d1, d2);
-    days.forEach(x => setOffDay(x, k, n));
-    commit();
-    toast(days.length === 1 ? "Off day saved." : days.length + " off days saved.");
+    er.textContent = r.error || "";
+    er.hidden = !r.error;
+    if (r.ok)
+        toast(r.count === 1 ? "Off day saved." : r.count + " off days saved.");
 });

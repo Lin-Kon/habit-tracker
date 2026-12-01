@@ -1,0 +1,169 @@
+import { state } from "./state.js";
+import { PAL, TODAY, addDays, catNameTaken, compactEntries, dayDiff, fixTo, periodNameError, periodStartError, save, setOffDay, span } from "./core.js";
+import { manualOff } from "./holidays.js";
+import { commit } from "./commit.js";
+
+/* settings-commands.js: what a person can change in Settings, as functions. No screen, no element, no toast: each one changes the data, saves it, and returns a plain result.
+   The result is { ok } and, when there is something to show: error (why the change was refused), restore (the text the field should show again),
+   shrunk (setKeepDays: older entries were merged), count (addOffDays: how many days were added).
+   Typing in a name field saves without telling the screen to redraw (a redraw would take the cursor away); choices, boxes and buttons commit, which redraws.
+   The off-day functions are also used by the Log, which has a button to mark a day off and one to remove an off day. */
+const dupCategory = dup => "A category named “" + dup.name + "” already exists. Category names must be different.";
+
+/* ---- preferences */
+export function setWeekStart(n) { state.settings.weekStart = +n; commit(); }
+/* csv is the weekend days as numbers, e.g. "5,6". */
+export function setWeekend(csv) { state.settings.weekend = String(csv).split(",").map(Number); commit(); }
+export function setRollover(hour) { state.settings.rollover = +hour; commit(); }
+export function setGraceMax(n) { state.settings.grace.max = +n; commit(); }
+/* How many days timer entries keep their start times; older ones are merged into one total per day. shrunk says whether the number went down. */
+export function setKeepDays(days) {
+    const before = state.settings.keepDays || 30;
+    state.settings.keepDays = +days;
+    compactEntries();
+    commit();
+    return { ok: true, shrunk: +days < before };
+}
+export function setCoachTone(tone) { state.settings.profile.tone = tone; commit(); }
+export function toggleCoach() { state.settings.coachOn = state.settings.coachOn === false; commit(); }
+export function setPrompts(on) { state.settings.prompts = on; commit(); }
+export function setNotifications(on) { state.settings.notify = on; commit(); }
+/* field: contrast and patterns and dyslexic (on or off), motion (a word), text (a size in percent). */
+export function setAccessibility(field, value) {
+    if (!["contrast", "motion", "text", "patterns", "dyslexic"].includes(field))
+        return { ok: false };
+    state.settings.a11y = state.settings.a11y || {};
+    state.settings.a11y[field] = field === "text" ? +value : value;
+    commit();
+    return { ok: true };
+}
+
+/* ---- holidays. kind is "country" (the current country) or "home". */
+export function setPlace(kind, code) {
+    state.settings.place = state.settings.place || {};
+    state.settings.place[kind] = code;
+    commit();
+}
+/* key is "<country>|<holiday>". A holiday that is switched off is remembered; switching it on forgets it. */
+export function setHolidayOn(key, on) {
+    state.settings.holOff = state.settings.holOff || {};
+    if (on)
+        delete state.settings.holOff[key];
+    else
+        state.settings.holOff[key] = 1;
+    commit();
+}
+/* key is "<country>|<holiday>|<year>": a date typed for a holiday that moves with the moon. A date in another year, or none, removes it. */
+export function setHolidayDate(key, value) {
+    const [code, id, y] = key.split("|");
+    state.settings.holOverride = state.settings.holOverride || {};
+    const k = code + "|" + id + "|" + y;
+    if (value && value.slice(0, 4) === y)
+        state.settings.holOverride[k] = value;
+    else
+        delete state.settings.holOverride[k];
+    commit();
+}
+
+/* ---- times of day: the name or the start of one period. The periods follow each other with no gaps or overlaps, so changing a start also moves the previous end. */
+export function setPeriodField(index, field, text) {
+    const idx = +index, p = state.settings.periods[idx], v = String(text).trim();
+    if (!p)
+        return { ok: false };
+    if (field === "name") {
+        const err = periodNameError(idx, v);
+        if (err)
+            return { ok: false, error: err, restore: p.name };
+        p.name = v;
+        commit();
+        return { ok: true };
+    }
+    if (field === "from") {
+        const err = periodStartError(idx, v);
+        if (err)
+            return { ok: false, error: err, restore: p.from };
+        p.from = v;
+        fixTo();
+        commit();
+        return { ok: true };
+    }
+    return { ok: false };
+}
+
+/* ---- categories */
+export function setCategoryIcon(id, icon) {
+    const c = state.cats.find(x => x.id === id);
+    if (!c)
+        return { ok: false };
+    c.icon = icon;
+    commit();
+    return { ok: true };
+}
+/* field: name (must be there and unused) or color. */
+export function setCategoryField(id, field, text) {
+    const c = state.cats.find(x => x.id === id);
+    if (!c)
+        return { ok: false };
+    if (field === "name") {
+        const v = String(text).trim();
+        if (!v)
+            return { ok: false, error: "A category needs a name.", restore: c.name };
+        const dup = catNameTaken(v, c.id);
+        if (dup)
+            return { ok: false, error: dupCategory(dup), restore: c.name };
+        c.name = v;
+    }
+    else
+        c.color = text;
+    save();
+    return { ok: true };
+}
+export function addCategory(name) {
+    const v = String(name).trim();
+    if (!v)
+        return { ok: false, error: "Enter a name for the category." };
+    const dup = catNameTaken(v);
+    if (dup)
+        return { ok: false, error: dupCategory(dup) };
+    state.cats.push({ id: "c" + Date.now().toString(36), name: v, color: PAL[state.cats.length % PAL.length], icon: "📁" });
+    commit();
+    return { ok: true };
+}
+/* There is always at least one category. */
+export const canDeleteCategory = () => state.cats.length >= 2;
+/* The habits of a deleted category move to the first category that is left. */
+export function deleteCategory(id) {
+    if (!canDeleteCategory())
+        return { ok: false };
+    const keep = state.cats.find(c => c.id !== id).id;
+    state.habits.forEach(h => { if (h.cat === id)
+        h.cat = keep; });
+    state.cats = state.cats.filter(c => c.id !== id);
+    commit();
+    return { ok: true };
+}
+/* A daily limit in minutes for a category; no number, or zero or less, removes the limit. */
+export function setBudget(categoryId, text) {
+    state.settings.budgets = state.settings.budgets || {};
+    const v = parseFloat(text);
+    if (v > 0)
+        state.settings.budgets[categoryId] = v;
+    else
+        delete state.settings.budgets[categoryId];
+    commit();
+}
+
+/* ---- off days. kind is "off" (a personal off-day) or "holiday". */
+/* From the first date to the last (the same date for one day). Up to 31 days, within the next year. */
+export function addOffDays(first, last, kind, name) {
+    const problem = !first ? "Pick a date." : !last ? "Pick an end date." : last < first ? "The end date must be after the start date." : last > addDays(TODAY(), 366) ? "Pick dates within the next year." : dayDiff(first, last) + 1 > 31 ? "A range can be up to 31 days." : "";
+    if (problem)
+        return { ok: false, error: problem };
+    const days = span(first, last);
+    days.forEach(x => setOffDay(x, kind, name));
+    commit();
+    return { ok: true, count: days.length };
+}
+export function removeOffDay(date) { setOffDay(date, null); commit(); }
+/* The Log's button: make a day a personal off-day, or a working day again. */
+export function toggleOffDay(date) { setOffDay(date, manualOff(date) ? null : "off", ""); commit(); }

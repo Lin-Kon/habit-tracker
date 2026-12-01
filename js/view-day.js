@@ -1,5 +1,6 @@
-import { GRACE_REASONS, TODAY, WINDOW, act, addDays, addEntry, behindList, bounds, catOf, cycleEnd, dayVal, entMins, fmt, freq, graceLeft, hasSlots, hmFmt, isDone, isSmall, isWeekly, kids, nowMin, patOf, periodOf, r1, setOffDay, setVal, skipped, streak, tmValue, tmin, tstr, undoGrace, unitMins, useGrace, weekDone } from "./core.js";
+import { GRACE_REASONS, TODAY, WINDOW, act, addDays, addEntry, behindList, bounds, catOf, cycleEnd, dayVal, entMins, fmt, freq, graceLeft, hasSlots, hmFmt, isDone, isSmall, isWeekly, kids, nowMin, patOf, periodOf, r1, setVal, skipped, streak, tmValue, tmin, tstr, undoGrace, unitMins, useGrace, weekDone } from "./core.js";
 import { holidaysOn, manualOff } from "./holidays.js";
+import { removeOffDay, toggleOffDay } from "./settings-commands.js";
 import { state, ui } from "./state.js";
 import { html } from "./template.js";
 import { noteGet, noteLocked, noteSet } from "./vault.js";
@@ -263,8 +264,8 @@ onAction("data-tiny", el => {
     commit();
     coachToast(h, d, was);
 });
-onAction("data-offtoggle", () => { setOffDay(ui.sel, manualOff(ui.sel) ? null : "off", ""); commit(); });
-onAction("data-offdel", el => { setOffDay(el.dataset.offdel, null); commit(); });
+onAction("data-offtoggle", () => toggleOffDay(ui.sel));
+onAction("data-offdel", el => removeOffDay(el.dataset.offdel));
 onAction("data-pdis", el => {
     state.settings.dismissed = state.settings.dismissed || {};
     state.settings.dismissed[dismissKey(el.dataset.pdis)] = 1;

@@ -95,6 +95,15 @@
   
   <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");</script>
   
+  <script type="importmap">
+  {
+    "imports": {
+      "qr-data-share": "./node_modules/qr-data-share/src/sync-ui.js",
+      "qr-data-share/qr": "./node_modules/qr-data-share/src/qr.js",
+      "qr-data-share/lan-sync": "./node_modules/qr-data-share/src/lan-sync.js"
+    }
+  }
+  </script>
   <script type="module" src="js/main.js"></script>
 </body>
 

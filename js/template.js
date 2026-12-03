@@ -1,4 +1,4 @@
-import { esc } from "./core.js";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* template.js: html`...` escapes every value it is given, so text can never become markup by accident. Markup that was already built is passed through raw(). Arrays are joined; null, undefined and false draw nothing. No page needed, so it can be tested directly. */
 /* ---- templates. html`...` escapes every value it is given, so text can never become markup by accident.

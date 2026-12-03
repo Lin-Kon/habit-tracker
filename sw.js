@@ -62,7 +62,11 @@ const SHELL = [
       "./js/view-profile.js",
       "./js/view-reports.js",
       "./js/view-settings.js",
-      "./js/view-today.js"
+      "./js/view-today.js",
+      "./node_modules/qr-data-share/src/lan-sync.js",
+      "./node_modules/qr-data-share/src/qr.js",
+      "./node_modules/qr-data-share/src/sync-ui.js",
+      "./node_modules/qr-data-share/src/template.js"
     ];
 
 self.addEventListener("install", event => {

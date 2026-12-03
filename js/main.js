@@ -15,8 +15,6 @@ import "./templates.js";
 import "./timers.js";
 import "./vault.js";
 import "./sync-core.js";
-import "./qr.js";
-import "./lan-sync.js";
 import "./view-badges.js";
 import "./view-calendar.js";
 import "./view-day.js";
@@ -36,4 +34,42 @@ import "./actions.js";
 import "./goals.js";
 import "./view-lock.js";
 import "./app.js";
-import "./sync-ui.js";
+
+
+/**
+ * Plugins
+ */
+
+// QR Data Share plugin
+import "qr-data-share/qr";
+import { initSyncUI } from "qr-data-share";
+import { initLanSync } from "qr-data-share/lan-sync";
+
+import { onAction, onInput, onOverlayClose, render, runOverlayClosers, selectBox } from "./ui-kit.js";
+import * as syncCore from "./sync-core.js";
+import { commit } from "./commit.js";
+import { toast } from "./toast.js";
+import { destroy } from "./actions.js";
+import { TODAY } from "./core.js";
+import { state } from "./state.js";
+
+initSyncUI({
+    core: syncCore,
+    commit,
+    toast,
+    destroy,
+    today: TODAY,
+    setAvatarImg: (img) => { state.settings.avatarImg = img; },
+    clearAvatarImg: () => { delete state.settings.avatarImg; },
+    onAction,
+    onInput,
+    render,
+    runOverlayClosers,
+    selectBox,
+});
+initLanSync({
+    core: syncCore,
+    toast,
+    onAction,
+    onOverlayClose,
+});

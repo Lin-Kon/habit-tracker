@@ -67,8 +67,10 @@ export function chipRow(attr, items, active, label) {
     return html`<div class="tchips" role="group" aria-label="${label}">${items.map(([value, text]) => html`<button class="tab chip" ${markup(attr)}="${value}" aria-pressed="${String(value === active)}">${text}</button>`)}</div>`;
 }
 /* One listener per event type. Handlers registered above run first, and they only match their own attributes or ids. */
-document.addEventListener("click", dispatchAction);
-document.addEventListener("change", e => { dispatchInput(e) || dispatchChange(e); });
+if (typeof document !== "undefined") {
+    document.addEventListener("click", dispatchAction);
+    document.addEventListener("change", e => { dispatchInput(e) || dispatchChange(e); });
+}
 /* ---- render: the screen is drawn by ui.js, which registers itself here at start-up.
    Every other module calls render() from this file, so none of them imports the screen table. */
 export let rendererFn = () => { };
@@ -83,12 +85,14 @@ export function runOverlayClosers() { overlayClosers.forEach(fn => fn()); }
 /* ---- forms. Every form submit is prevented, then handed to the handler registered for the form's id. */
 export const SUBMIT_HANDLERS = new Map();
 export function onSubmit(formId, fn) { SUBMIT_HANDLERS.set(formId, fn); }
-document.addEventListener("submit", e => {
-    e.preventDefault();
-    const fn = SUBMIT_HANDLERS.get(e.target.id);
-    if (fn)
-        fn(e.target, e);
-});
+if (typeof document !== "undefined") {
+    document.addEventListener("submit", e => {
+        e.preventDefault();
+        const fn = SUBMIT_HANDLERS.get(e.target.id);
+        if (fn)
+            fn(e.target, e);
+    });
+}
 /* Show a message under the habit form, or clear it when m is empty. */
 export function formErr(m) {
     const e = document.getElementById("ferr");

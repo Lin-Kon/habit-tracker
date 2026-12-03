@@ -1,10 +1,24 @@
-import { ui } from "./state.js";
-import { onAction, onOverlayClose } from "./ui-kit.js";
-import { toast } from "./toast.js";
-import { CODE_RE, curPlan, isHandheld, openOv, ov, ovHtml, ovq, pasteBox, showReview } from "./sync-ui.js";
-import { CODE_PREFIX, DEVICE, cryptoOk, frameAssembler, newSecret, syncFrames, syncPack, syncPacket, syncPlan, syncUnpack } from "./sync-core.js";
+import { CODE_RE, curPlan, isHandheld, openOv, ov, ovHtml, ovq, pasteBox, setOvStop, setOvTimer, setRecvFin, setViaLan, showReview } from "./sync-ui.js";
 import { html } from "./template.js";
 import { QR, QRScan } from "./qr.js";
+
+let CODE_PREFIX, DEVICE, cryptoOk, frameAssembler, newSecret, syncFrames, syncPack, syncPacket, syncPlan, syncUnpack;
+let host = {
+    toast: () => {},
+    onAction: () => {},
+    onOverlayClose: () => {},
+};
+let handlersRegistered = false;
+export function initLanSync(adapter) {
+    host = { ...host, ...adapter };
+    if (adapter.core) {
+        ({ CODE_PREFIX, DEVICE, cryptoOk, frameAssembler, newSecret, syncFrames, syncPack, syncPacket, syncPlan, syncUnpack } = adapter.core);
+    }
+    if (!handlersRegistered) {
+        handlersRegistered = true;
+        registerLanHandlers();
+    }
+}
 
 /* lan-sync.js: connect two devices directly over the same Wi-Fi (WebRTC), with no server and no internet. Loaded after sync-ui.js.
    Setup is done once by scanning two QR codes (the connection offer and its answer). The QR codes carry the connection details, including the
@@ -26,8 +40,7 @@ export function lanClose() { if (LAN) {
     }
     catch (e) { }
     LAN = null;
-} ui.viaLan = false; }
-onOverlayClose(lanClose);
+} setViaLan(false); }
 export const lanChunks = (text, size) => { const n = Math.max(1, Math.ceil(text.length / size)), out = []; for (let i = 0; i < n; i++)
     out.push("D|" + i + "|" + n + "|" + text.slice(i * size, (i + 1) * size)); return out; };
 export function lanAssembler() {
@@ -58,7 +71,7 @@ export function lanAssembler() {
     };
 }
 export const lanOk = () => { if (typeof RTCPeerConnection === "undefined") {
-    toast("This browser cannot connect over Wi-Fi. Use the QR method.");
+    host.toast("This browser cannot connect over Wi-Fi. Use the QR method.");
     return false;
 } return true; };
 export const lanGathered = pc => new Promise(ok => {
@@ -99,7 +112,7 @@ export function lanWire(ch) {
             return;
         clearTimeout(LAN.timer);
         LAN.live = true;
-        ui.viaLan = true;
+        setViaLan(true);
         ovHtml(html`<h2>Connected</h2><p class="meta">Exchanging data with the other device…</p><button class="btn" data-ov="close">Cancel</button>`);
         if (LAN.role === "join") {
             try {
@@ -133,7 +146,7 @@ export function lanWire(ch) {
         }
     };
     ch.onclose = () => { if (LAN && LAN.live && ov && !curPlan && !ovq("[data-ov=apply]") && !ovq("[data-ov=sendback]"))
-        toast("The Wi-Fi connection closed."); };
+        host.toast("The Wi-Fi connection closed."); };
 }
 /* Shows a connection code as a looping QR, with the code as text underneath. */
 export function lanShow(title, help, code, btn) {
@@ -148,26 +161,25 @@ export function lanShow(title, help, code, btn) {
         return;
     } info.textContent = frames.length > 1 ? "Frame " + (i + 1) + " of " + frames.length + " · repeating" : "One code"; };
     show();
-    clearInterval(ui.ovTimer);
-    if (frames.length > 1)
-        ui.ovTimer = setInterval(() => { if (!document.getElementById("qrcv")) {
-            clearInterval(ui.ovTimer);
-            return;
-        } i = (i + 1) % frames.length; show(); }, 350);
+    setOvTimer(frames.length > 1 ? setInterval(() => { if (!document.getElementById("qrcv")) {
+        setOvTimer(null);
+        return;
+    } i = (i + 1) % frames.length; show(); }, 350) : null);
 }
 /* Scans a connection code. kind is "offer" or "answer"; onObj gets the connection description. */
 export async function lanScan(title, help, kind, onObj) {
     const me = ov, cam = isHandheld();
     ovHtml(html`<h2>${title}</h2><p class="meta">${help}</p>${cam ? html`<div class="vid"><video id="ov-video" muted playsinline></video></div>` : ""}<p class="meta" id="ov-status">${cam ? "Starting the camera…" : "Paste the code from the other device."}</p>${cam ? html`<div class="meter" style="--c:var(--moss)"><i id="ov-bar" style="width:0%"></i></div>` : ""}${pasteBox(!cam)}<button class="btn" data-ov="close">Cancel</button>`);
     const as = frameAssembler(), st = ovq("#ov-status"), bar = ovq("#ov-bar");
-    let finished = false;
+    let finished = false, stopCam = null;
     const fin = async (payload) => {
         if (finished)
             return;
         finished = true;
-        if (ui.ovStop) {
-            ui.ovStop();
-            ui.ovStop = null;
+        if (stopCam) {
+            stopCam();
+            stopCam = null;
+            setOvStop(null);
         }
         try {
             const o = await syncUnpack(payload);
@@ -181,7 +193,7 @@ export async function lanScan(title, help, kind, onObj) {
                 ovq("#ov-status").textContent = e.message + " Try again.";
         }
     };
-    ui.recvFin = fin;
+    setRecvFin(fin);
     if (!cam) {
         const t = ovq("#ov-paste");
         if (t)
@@ -223,7 +235,8 @@ export async function lanScan(title, help, kind, onObj) {
         stop();
         return;
     }
-    ui.ovStop = stop;
+    stopCam = stop;
+    setOvStop(stop);
     if (ovq(".vid") && !ovq(".vid").hidden)
         ovq("#ov-status").textContent = "Point the camera at the code on the other device.";
 }
@@ -282,17 +295,20 @@ export async function lanJoin() {
     });
 }
 /* ---- pairing buttons on the sync sheet. Each attribute carries its action in its value. */
-onAction("data-pa", el => {
-    if (el.dataset.pa === "lanhost")
-        lanHost();
-    else if (el.dataset.pa === "lanjoin")
-        lanJoin();
-    else
-        return false;
-});
-onAction("data-lan", el => {
-    if (el.dataset.lan === "scananswer")
-        lanScanAnswer();
-    else
-        return false;
-});
+function registerLanHandlers() {
+    host.onOverlayClose(lanClose);
+    host.onAction("data-pa", el => {
+        if (el.dataset.pa === "lanhost")
+            lanHost();
+        else if (el.dataset.pa === "lanjoin")
+            lanJoin();
+        else
+            return false;
+    });
+    host.onAction("data-lan", el => {
+        if (el.dataset.lan === "scananswer")
+            lanScanAnswer();
+        else
+            return false;
+    });
+}

@@ -3,7 +3,13 @@
 export const state = {
   habits: [],
   cats: [],
-  settings: { weekStart: 6, weekend: [5, 6], rollover: 4, notify: false, hideDone: false, collapsed: {}, hcollapsed: {}, badges: {}, periods: null, profile: null, plan: {}, reflections: {}, rough: {}, rest: {}, adjLog:[], coachOn: true, promptSeen: false },
+  settings: { 
+    periods: null, profile: null, 
+    notify: false, hideDone: false, coachOn: true, promptSeen: false,
+    weekStart: 6, weekend: [5, 6], rollover: 4,
+    collapsed: {}, hcollapsed: {}, 
+    badges: {}, plan: {}, reflections: {}, rough: {}, rest: {}, adjLog: [] 
+  },
 };
 
 export const ui = {

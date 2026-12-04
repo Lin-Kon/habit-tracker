@@ -6,7 +6,7 @@ import { toast } from "./toast.js";
 import { TEMPLATES } from "./templates.js";
 import { commit } from "./commit.js";
 import { noteGet, vaultLock } from "./vault.js";
-import { makeSample } from "./sample.js";
+import { makeSample, makeSampleGoals } from "./sample.js";
 import { SYNC } from "./sync-core.js";
 
 /* actions.js: changes that replace or clear data. Shared by the main screens and the sync screens. */
@@ -181,13 +181,35 @@ onAction("data-sample", () => {
     destroy(() => {
         state.habits = makeSample();
         state.cats = DEFAULT_CATS.map(c => ({ ...c }));
+        state.settings.goals = makeSampleGoals();
         state.settings.badges = {};
+        state.settings.plan = {};
+        state.settings.reflections = {};
+        state.settings.rough = {};
+        state.settings.rest = {};
+        state.settings.adjLog = [];
+        state.settings.collapsed = {};
+        state.settings.hcollapsed = {};
         if (!state.settings.profile)
             state.settings.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: TODAY() };
-    }, "Sample data loaded: 14 habits with about 6 months of history.");
+    }, "Sample data loaded: 14 habits, 2 goals, and about 6 months of history.");
 });
 onAction("data-clear", () => {
-    destroy(() => { state.habits = []; state.settings.badges = {}; }, "All habits and history cleared.");
+    destroy(() => {
+        state.habits = [];
+        state.cats = DEFAULT_CATS.map(c => ({ ...c }));
+        state.settings.goals = [];
+        state.settings.badges = {};
+        state.settings.plan = {};
+        state.settings.reflections = {};
+        state.settings.rough = {};
+        state.settings.rest = {};
+        state.settings.adjLog = [];
+        state.settings.collapsed = {};
+        state.settings.hcollapsed = {};
+        state.settings.periods = null;
+        state.settings.profile = null;
+    }, "All data and history cleared.");
 });
 onAction("data-undo", () => {
     if (!ui.snap)

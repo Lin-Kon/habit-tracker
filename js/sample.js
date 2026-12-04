@@ -109,3 +109,31 @@ export function makeSample() {
         return h;
     });
 }
+
+export function makeSampleGoals() {
+    const t = TODAY();
+    return [
+        {
+            id: "sg1",
+            name: "Build a consistent reading habit",
+            desc: "Read regularly and finish 2 books this quarter.",
+            due: addDays(t, 45),
+            status: "active",
+            created: addDays(t, -30),
+            obj: [
+                { id: "so1", name: "Read 20 pages a day", mode: "time", target: 600, unit: "minutes", created: addDays(t, -30) }
+            ]
+        },
+        {
+            id: "sg2",
+            name: "Improve morning energy",
+            desc: "Run 4x/week and meditate daily.",
+            due: addDays(t, 30),
+            status: "active",
+            created: addDays(t, -14),
+            obj: [
+                { id: "so2", name: "Complete 16 morning runs", mode: "count", target: 16, unit: "runs", created: addDays(t, -14) }
+            ]
+        }
+    ];
+}

@@ -8,11 +8,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
+// 9 logic, total 17 Domain 
+// 11 view, total 23 UI
+// grand total 46
 const LAYER = {
     domain: ["dates", "holidays", "state", "core", "today-logic", "log-logic", "home-logic", "habits-logic", "reports-logic", "calendar-logic", "goals-logic", "habit-form-logic", "timer-logic", "badges", "coach", "templates", "sample"],
     application: ["commit", "habit-commands", "settings-commands"],
-    infrastructure: ["store", "sync-core", "vault", "qr"],
-    ui: ["template", "ui-kit", "ui", "nav", "toast", "app", "main", "actions", "goals", "mentor", "insights", "timers", "lan-sync", "sync-ui",
+    infrastructure: ["store", "sync-core", "vault"],
+    ui: ["template", "ui-kit", "ui", "nav", "toast", "app", "main", "actions", "goals", "mentor", "insights", "timers",
         "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-habits", "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today"],
 };
 const KNOWN = [];

@@ -1,10 +1,10 @@
 import { homeTimers } from "./home-logic.js";
 import { html, markup } from "./template.js";
 import { adjustChips, orphCard } from "./timers.js";
-import { mmss, stillTimingDue } from "./timer-logic.js";
+import { endSession, mmss, stillTimingDue } from "./timer-logic.js";
 import { todayList } from "./view-today.js";
 import { ic } from "./view-day.js";
-import { TODAY, fmtClock, restDay, undoRest } from "./core.js";
+import { TODAY, fmtClock, hmFmt, restDay, undoRest } from "./core.js";
 import { byName } from "./today-logic.js";
 import { onAction, onInput, render } from "./ui-kit.js";
 import { state, ui } from "./state.js";
@@ -14,9 +14,14 @@ import { pomodoroSection } from "./insights.js";
 import { setKeepDays } from "./settings-commands.js";
 
 /* view-home.js: the Today tab's timer area (home-logic.js decides what shows). Running timers at the top, then today's habits, then the ready card, background timer and pomodoro. */
+const sleepButton = () => {
+    const active = state.settings.sleep && state.settings.sleep.active;
+    return html`<div class="row wrap" style="margin:8px 0"><button type="button" class="nb" data-sleeptog>${active ? "☀️ I'm awake" : "🌙 Going to sleep"}</button>${active ? html`<span class="meta">Sleeping (${hmFmt(Math.max(0, (Date.now() - active) / 60000))})</span>` : ""}</div>`;
+};
+
 export function homeView() {
     const T = homeTimers();
-    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${pomodoroSection()}`;
+    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${sleepButton()}${pomodoroSection()}`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -83,7 +88,23 @@ onAction("data-rest", () => {
     toast(n ? "Rest day set. " + n + " habits are left out of today's totals." : "Rest day set.");
 });
 onAction("data-restundo", () => { undoRest(); delete state.settings.rough[TODAY()]; commit(); });
-onAction("data-pdismiss", () => { state.settings.promptSeen = true; commit(); });
+onAction("data-sleeptog", () => {
+    const S = (state.settings.sleep ||= { start: "01:00", end: "09:00", on: true, active: null, log: {} });
+    const fmtHM = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    if (S.active) {
+        const now = Date.now(), mins = Math.max(1, Math.round((now - S.active) / 60000));
+        S.log = S.log || {};
+        S.log[TODAY()] = { start: fmtHM(S.active), end: fmtHM(now), mins };
+        S.active = null;
+        commit();
+        toast(`Good morning! Slept ${hmFmt(mins)}.`);
+    } else {
+        const paused = endSession();
+        S.active = Date.now();
+        commit();
+        toast(paused ? "Good night! Sleep started (active timer saved)." : "Good night! Sleep started.");
+    }
+});
 onInput("kd", el => {
     const r = setKeepDays(el.value);
     toast(r.shrunk ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.");

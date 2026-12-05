@@ -1,4 +1,4 @@
-import { TODAY, behindList, fmtClock, norm, openSec, reorderSubset, setPersistence } from "./core.js";
+import { TODAY, behindList, fmtClock, hm2m, norm, nowMin, openSec, reorderSubset, setPersistence } from "./core.js";
 import { state, ui } from "./state.js";
 import { commit } from "./commit.js";
 import { behindHtml } from "./view-day.js";
@@ -28,6 +28,18 @@ export function notifyBehind() {
         }
         catch (e) { }
     });
+    const S = state.settings.sleep;
+    if (S && S.on !== false && S.start && !S.active) {
+        const diff = (hm2m(S.start) - nowMin() + 1440) % 1440;
+        const sk = "sleep|" + TODAY();
+        if (diff > 0 && diff <= 30 && !notified[sk]) {
+            notified[sk] = 1;
+            try {
+                new Notification("Wind-down reminder", { body: "Your default bedtime is in " + diff + " min." });
+            }
+            catch (e) { }
+        }
+    }
 }
 /* ---- drag to reorder */
 export let drag = null;

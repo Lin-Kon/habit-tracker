@@ -83,6 +83,12 @@ function detailsSection(S, L, one, per, groups, from, t) {
     const GL = groupsInScope(S, groups);
     if (GL.length)
         det.push(rsec("rg", "By group", GL.map(g => { const r = groupRollup(g, from, t); return mrow(html`${ic(g)}${g.name}`, g.color, r, " · " + r.count + (r.count === 1 ? " sub-habit" : " sub-habits") + " · streak " + r.streak + " · best " + r.best, g.id); }), false, GL.length));
+    const slp = Object.entries((state.settings.sleep && state.settings.sleep.log) || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
+    if (slp.length) {
+        const avg = Math.round(slp.reduce((s, [, v]) => s + (v.mins || 0), 0) / slp.length);
+        const rows = slp.map(([d, v]) => html`<div class="dl tl"><span><b>${fmt(d, { day: "numeric", month: "short" })}</b> <span class="meta">${v.start} – ${v.end}</span></span><b>${hmFmt(v.mins)}</b></div>`);
+        det.push(rsec("rslp", "Sleep consistency", html`<p class="note">Default schedule: ${(state.settings.sleep && state.settings.sleep.start) || "01:00"} – ${(state.settings.sleep && state.settings.sleep.end) || "09:00"} · Avg: ${hmFmt(avg)}</p>${rows}`, false, slp.length));
+    }
     det.push(rsec("rh", "By habit", per.map(p => mrow(html`${ic(p.h)}${p.h.name}${grpTag(p.h)}`, p.h.color, p, habitExtra(p.h, p), p.h.id)), false, per.length));
     return det;
 }

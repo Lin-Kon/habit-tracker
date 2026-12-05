@@ -35,6 +35,7 @@ const SHELL = [
       "./js/reports-logic.js",
       "./js/sample.js",
       "./js/settings-commands.js",
+      "./js/log-commands.js",
       "./js/state.js",
       "./js/store.js",
       "./js/sync-core.js",

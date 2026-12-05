@@ -4,7 +4,7 @@ import { lockPanelHtml } from "./view-lock.js";
 import { vaultLocked, vaultOn } from "./vault.js";
 import { html } from "./template.js";
 import { onAction, onInput } from "./ui-kit.js";
-import { setAccessibility, setNotifications, setRollover, setWeekStart, setWeekend } from "./settings-commands.js";
+import { setAccessibility, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "./settings-commands.js";
 import { toast } from "./toast.js";
 
 /* view-settings.js: the Settings tab (app preferences, accessibility, notifications, privacy lock, backup, testing, rules) grouped into clear sections. */
@@ -12,11 +12,14 @@ const sec = (id, title, badge, body) => html`<details data-sec="${id}"${openSec[
 const opts = (list, cur) => list.map(([v, l]) => html`<option value="${v}"${String(cur) === String(v) ? " selected" : ""}>${l}</option>`);
 
 const WEEK_NAMES = { 6: "Sat", 0: "Sun", 1: "Mon" };
-const prefsSection = () => html`<label class="note" for="ws">First day of the week</label><select id="ws">${opts([[6, "Saturday"], [0, "Sunday"], [1, "Monday"]], state.settings.weekStart)}</select><label class="note" for="wk">Weekend days (used by Weekdays and Weekends habits)</label><select id="wk">${opts([["5,6", "Friday and Saturday"], ["6,0", "Saturday and Sunday"], ["5", "Friday only"]], state.settings.weekend.join(","))}</select><label class="note" for="ro">A new day starts at (times before this count as late night of the previous log day)</label><select id="ro">${opts([0, 1, 2, 3, 4, 5, 6].map(h => [h, String(h).padStart(2, "0") + ":00" + (h === 0 ? " (midnight)" : "")]), state.settings.rollover)}</select>`;
+const prefsSection = () => {
+    const S = state.settings.sleep || { start: "01:00", end: "09:00", on: true };
+    return html`<label class="note" for="ws">First day of the week</label><select id="ws">${opts([[6, "Saturday"], [0, "Sunday"], [1, "Monday"]], state.settings.weekStart)}</select><label class="note" for="wk">Weekend days (used by Weekdays and Weekends habits)</label><select id="wk">${opts([["5,6", "Friday and Saturday"], ["6,0", "Saturday and Sunday"], ["5", "Friday only"]], state.settings.weekend.join(","))}</select><label class="note" for="ro">A new day starts at (times before this count as late night of the previous log day)</label><select id="ro">${opts([0, 1, 2, 3, 4, 5, 6].map(h => [h, String(h).padStart(2, "0") + ":00" + (h === 0 ? " (midnight)" : "")]), state.settings.rollover)}</select><div class="cols"><div><label class="note" for="slpStart">Default bedtime</label><input type="time" id="slpStart" value="${S.start || "01:00"}"></div><div><label class="note" for="slpEnd">Default wake time</label><input type="time" id="slpEnd" value="${S.end || "09:00"}"></div></div><label class="chkrow"><input type="checkbox" id="slpOn"${S.on !== false ? " checked" : ""}> Show sleep window on Log timeline</label>`;
+};
 
 const a11ySection = () => {
     const A = state.settings.a11y || {};
-    return html`<label class="chkrow"><input type="checkbox" id="a11yc"${A.contrast ? " checked" : ""}> High contrast</label><label class="note" for="a11ym">Motion</label><select id="a11ym">${opts([["auto", "Follow my device setting"], ["reduce", "Reduce motion"], ["full", "Allow motion"]], A.motion || "auto")}</select><label class="note" for="a11yt">Text size</label><select id="a11yt">${opts([[90, "Smaller"], [100, "Standard"], [115, "Larger"], [130, "Largest"]], A.text || 100)}</select><label class="chkrow"><input type="checkbox" id="a11yp"${A.patterns ? " checked" : ""}> Patterns on habit colours</label><p class="hint">Adds a pattern and border style to each habit, so done and not done are clear without relying on colour.</p><label class="chkrow"><input type="checkbox" id="a11yd"${A.dyslexic ? " checked" : ""}> Dyslexia-friendly font</label><p class="hint">Uses Atkinson Hyperlegible with wider spacing.</p>`;
+    return html`<label class="note" for="a11yth">Theme</label><select id="a11yth">${opts([["auto", "Follow my device setting"], ["light", "Light"], ["dark", "Dark"]], A.theme || "auto")}</select><label class="note" for="a11yac">Accent colour</label><select id="a11yac">${opts([["moss", "Moss (default)"], ["ocean", "Ocean"], ["plum", "Plum"], ["terracotta", "Terracotta"], ["slate", "Slate"]], A.accent || "moss")}</select><label class="chkrow"><input type="checkbox" id="a11yc"${A.contrast ? " checked" : ""}> High contrast</label><label class="note" for="a11ym">Motion</label><select id="a11ym">${opts([["auto", "Follow my device setting"], ["reduce", "Reduce motion"], ["full", "Allow motion"]], A.motion || "auto")}</select><label class="note" for="a11yt">Text size</label><select id="a11yt">${opts([[90, "Smaller"], [100, "Standard"], [115, "Larger"], [130, "Largest"]], A.text || 100)}</select><label class="chkrow"><input type="checkbox" id="a11yp"${A.patterns ? " checked" : ""}> Patterns on habit colours</label><p class="hint">Adds a pattern and border style to each habit, so done and not done are clear without relying on colour.</p><label class="chkrow"><input type="checkbox" id="a11yd"${A.dyslexic ? " checked" : ""}> Dyslexia-friendly font</label><p class="hint">Uses Atkinson Hyperlegible with wider spacing.</p>`;
 };
 
 const remindersSection = () => html`<p class="note">Behind-schedule alerts always show at the top of the Log tab. You can also turn on browser notifications. They only fire while this app is open in a tab or window, because a browser-only app cannot run in the background.</p>${state.settings.notify ? html`<button type="button" class="btn" data-notifyoff>Turn off notifications</button>` : html`<button type="button" class="btn" data-notify>Turn on notifications</button>`}`;
@@ -29,7 +32,8 @@ const rulesSection = () => html`<ul class="nl"><li>A habit has a start date and 
 
 export function settingsView() {
     const A = state.settings.a11y || {};
-    const a11yBadge = [A.contrast && "High contrast", (A.text && +A.text !== 100) && (A.text + "%"), A.dyslexic && "Dyslexic font"].filter(Boolean).join(" · ") || "Standard";
+    const ACCENT_NAMES = { ocean: "Ocean", plum: "Plum", terracotta: "Terracotta", slate: "Slate" };
+    const a11yBadge = [A.theme === "light" ? "Light" : A.theme === "dark" ? "Dark" : "", ACCENT_NAMES[A.accent], A.contrast && "High contrast", (A.text && +A.text !== 100) && (A.text + "%"), A.dyslexic && "Dyslexic font"].filter(Boolean).join(" · ") || "Standard";
     const lockBadge = !vaultOn() ? "Off" : vaultLocked() ? "Locked" : "Unlocked";
     const prefBadge = (WEEK_NAMES[state.settings.weekStart] || "Sat") + " · " + String(state.settings.rollover).padStart(2, "0") + ":00";
     return html`<div class="set-page">
@@ -62,5 +66,8 @@ onAction("data-notifyoff", () => setNotifications(false));
 onInput("ws", el => setWeekStart(el.value));
 onInput("wk", el => setWeekend(el.value));
 onInput("ro", el => setRollover(el.value));
-const A11Y = { a11yc: ["contrast", true], a11ym: ["motion", false], a11yt: ["text", false], a11yp: ["patterns", true], a11yd: ["dyslexic", true] };
+onInput("slpStart", el => setSleep("start", el.value));
+onInput("slpEnd", el => setSleep("end", el.value));
+onInput("slpOn", el => setSleep("on", el.checked));
+const A11Y = { a11yth: ["theme", false], a11yac: ["accent", false], a11yc: ["contrast", true], a11ym: ["motion", false], a11yt: ["text", false], a11yp: ["patterns", true], a11yd: ["dyslexic", true] };
 Object.entries(A11Y).forEach(([id, [field, isBox]]) => onInput(id, el => setAccessibility(field, isBox ? el.checked : el.value)));

@@ -9,7 +9,7 @@ unzip the previous project zip into ../previous
 python3 tools/compare/compare_all.py ../previous .
 ```
 
-`compare_all.py BEFORE_DIR AFTER_DIR` starts a server for each folder, makes the files the fixtures read from `/tmp`, runs every fixture on the before build and then the after build (back to back), and prints one line each. When a fixture differs it runs the before build once more, to say whether the fixture itself is stable. Exit code 1 if anything differs. Options: `--only a,b` and `--skip x,y` match on the fixture name (`--skip sync` leaves out the two-minute sync fixture). A full run (19 fixtures, 887 states) takes about fifteen minutes; run it in the background (`setsid nohup ... &`) and read the log.
+`compare_all.py BEFORE_DIR AFTER_DIR` starts a server for each folder, makes the files the fixtures read from `/tmp`, runs every fixture on the before build and then the after build (back to back), and prints one line each. When a fixture differs it runs the before build once more, to say whether the fixture itself is stable. Exit code 1 if anything differs. Options: `--only a,b` and `--skip x,y` match on the fixture name (`--skip sync` leaves out the two-minute sync fixture). A full run (20 fixtures, 957 states) takes about fifteen minutes; run it in the background (`setsid nohup ... &`) and read the log.
 
 These scripts use Playwright for Python and the Chromium it installs. To run one fixture by hand: `python3 tools/compare/fixture_X.py out.json PORT` against each build, then `python3 tools/compare/diff_json.py before.json after.json`. By hand you also need `/tmp/dom_js.txt` (the contents of `normalise.js`) and `/tmp/seed.json` (`seedState()` from `tests/e2e/seed.js`); the runner makes both.
 
@@ -20,6 +20,7 @@ These scripts use Playwright for Python and the Chromium it installs. To run one
 | `dom_html` | 13 | every screen, normalised |
 | `computed_styles` | 156 | the same screens under 12 display variants (themes, text size, contrast, motion, dyslexia font, patterns), computed styles and sizes |
 | `fixture_rich_log`, `fixture_log_cards` | 2, 2 | the Log with groups, sessions, timers, notes, small steps; every card on the Log |
+| `fixture_log_edits | 70 | every action on the log, one at a time: typed amounts, sessions, small steps, skips, notes, folding, prompts, grace days; the screen, the habit data, the live value of every field and the toasts after each |
 | `fixture_timers` | 3 | the Today tab's timer area |
 | `fixture_goals` | 6 | Goals and the objective form |
 | `fixture_chrome` | 33 | Today (every sort and category chip), the Log timeline, the More sheet, both goal forms, the header bar for running timers (main, pomodoro, break, background, the stopped-main-task question), toasts |

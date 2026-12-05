@@ -17,6 +17,13 @@ export function setWeekend(csv) { state.settings.weekend = String(csv).split(","
 export function setRollover(hour) { state.settings.rollover = +hour; commit(); }
 export function setGraceMax(n) { state.settings.grace.max = +n; commit(); }
 /* How many days timer entries keep their start times; older ones are merged into one total per day. shrunk says whether the number went down. */
+export function setSleep(field, value) {
+    if (!["start", "end", "on"].includes(field))
+        return;
+    state.settings.sleep = Object.assign({ start: "01:00", end: "09:00", on: true, active: null }, state.settings.sleep);
+    state.settings.sleep[field] = value;
+    commit();
+}
 export function setKeepDays(days) {
     const before = state.settings.keepDays || 30;
     state.settings.keepDays = +days;
@@ -28,9 +35,9 @@ export function setCoachTone(tone) { state.settings.profile.tone = tone; commit(
 export function toggleCoach() { state.settings.coachOn = state.settings.coachOn === false; commit(); }
 export function setPrompts(on) { state.settings.prompts = on; commit(); }
 export function setNotifications(on) { state.settings.notify = on; commit(); }
-/* field: contrast and patterns and dyslexic (on or off), motion (a word), text (a size in percent). */
+/* field: theme (auto/light/dark), accent (moss/ocean/plum/terracotta/slate), contrast and patterns and dyslexic (on or off), motion (a word), text (a size in percent). */
 export function setAccessibility(field, value) {
-    if (!["contrast", "motion", "text", "patterns", "dyslexic"].includes(field))
+    if (!["theme", "accent", "contrast", "motion", "text", "patterns", "dyslexic"].includes(field))
         return { ok: false };
     state.settings.a11y = state.settings.a11y || {};
     state.settings.a11y[field] = field === "text" ? +value : value;

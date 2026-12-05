@@ -21,6 +21,9 @@ export function overlapSection() {
     return rsec("ov", "Combinations: main and background", body, false, pairs.length);
 }
 /* ---- Log: timeline of the day's timers, main above background */
+const fmtHourAmPm = h => { const hr = ((h % 24) + 24) % 24; return `${hr % 12 || 12} ${hr < 12 ? "AM" : "PM"}`; };
+const fmtMinAmPm = m => { const mm = ((m % 1440) + 1440) % 1440, h = Math.floor(mm / 60), min = mm % 60; return `${h % 12 || 12}:${pad2(min)} ${h < 12 ? "AM" : "PM"}`; };
+
 export function timelineHtml(d) {
     const E = [];
     state.habits.forEach(h => { if (h.type === "group")
@@ -29,10 +32,18 @@ export function timelineHtml(d) {
     if (!E.length)
         return "";
     const r = state.settings.rollover * 60, pos = t => (hm2m(t) - r + 1440) % 1440, bg = x => x.e.s === "b";
-    const track = f => html`<div class="trk">${E.filter(x => bg(x) === f).map(x => { const p = pos(x.e.t); return html`<i title="${x.h.name}" style="left:${p / 14.4}%;width:${Math.max(.6, Math.min(1440 - p, x.e.d / 60) / 14.4)}%;background:${x.h.color}"></i>`; })}</div>`;
-    const ax = [0, 6, 12, 18].map(k => html`<span>${pad2((state.settings.rollover + k) % 24)}:00</span>`);
+    const S = state.settings.sleep || { start: "01:00", end: "09:00", on: true };
+    const sleepBands = () => {
+        if (S.on === false || !S.start || !S.end)
+            return "";
+        const s0 = pos(S.start), s1 = pos(S.end), lbl = `Sleep: ${fmtMinAmPm(hm2m(S.start))} – ${fmtMinAmPm(hm2m(S.end))}`;
+        const segs = s0 < s1 ? [[s0, s1 - s0]] : [[s0, 1440 - s0], [0, s1]];
+        return segs.filter(([, w]) => w > 0).map(([l, w]) => html`<span class="sleep-band" title="${lbl}" style="left:${l / 14.4}%;width:${w / 14.4}%"></span>`);
+    };
+    const track = f => html`<div class="trk">${sleepBands()}${E.filter(x => bg(x) === f).map(x => { const p = pos(x.e.t); return html`<i title="${x.h.name} · ${hmFmt(x.e.d / 60)}" style="left:${p / 14.4}%;width:${Math.max(.6, Math.min(1440 - p, x.e.d / 60) / 14.4)}%;background:${x.h.color}"></i>`; })}</div>`;
+    const ax = [0, 6, 12, 18].map(k => html`<span>${fmtHourAmPm(state.settings.rollover + k)}</span>`);
     E.sort((a, b) => pos(a.e.t) - pos(b.e.t));
-    return html`<h2>Timers this day</h2><div class="tline"><div class="meta">Main</div>${track(false)}<div class="meta">Background</div>${track(true)}<div class="axis">${ax}</div></div>${E.map(x => html`<div class="dl tl"><span><i class="dot" style="background:${x.h.color}"></i>${x.h.name} <span class="meta">${x.e.t}${bg(x) ? " · background" : ""}</span></span><b>${hmFmt(x.e.d / 60)}</b></div>`)}`;
+    return html`<h2>Timers this day</h2><div class="tline"><div class="meta">Main</div>${track(false)}<div class="meta">Background</div>${track(true)}<div class="axis">${ax}</div></div>${E.map(x => html`<div class="dl tl"><span><i class="dot" style="background:${x.h.color}"></i>${x.h.name} <span class="meta">${fmtMinAmPm(hm2m(x.e.t))}${bg(x) ? " · background" : ""}</span></span><b>${hmFmt(x.e.d / 60)}</b></div>`)}`;
 }
 /* ---- Today: timers and pomodoro settings */
 export function pomodoroSection() {

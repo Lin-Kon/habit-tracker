@@ -175,10 +175,19 @@
         margin: 3px 0 8px;
         border-radius: 6px;
         background: var(--miss);
+        overflow: hidden;
+    }
+
+    .trk .sleep-band {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        background: color-mix(in srgb, var(--mute) 24%, transparent);
     }
 
     .trk i {
         position: absolute;
+        z-index: 1;
         top: 2px;
         bottom: 2px;
         min-width: 3px;
@@ -696,6 +705,21 @@
 
         .more .tpl {
             margin-bottom: 0;
+        }
+
+        :has(> .hrow):not(.hv-cards):not(.hv-compact) {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            align-items: start;
+        }
+
+        :has(> .hrow):not(.hv-cards):not(.hv-compact) > .hrow {
+            margin-bottom: 0;
+        }
+
+        :has(> .hrow):not(.hv-cards):not(.hv-compact) > :not(.hrow) {
+            grid-column: 1 / -1;
         }
     }
 }

@@ -766,47 +766,77 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        width: 84px;
+        width: 72px;
     }
 
     .numin input {
-        padding: 9px 4px;
-        border-color: var(--c);
-        font-size: 1.1rem;
+        padding: 5px 6px;
+        border: 1px solid var(--line);
+        font-size: .95rem;
         font-weight: 600;
         text-align: center;
+        transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .12s ease;
+    }
+
+    .numin input:hover {
+        border-color: var(--mute);
+    }
+
+    .numin input:focus-visible {
+        outline: none;
+        border-color: var(--c, var(--moss));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--moss)) 22%, transparent);
     }
 
     .numin.ok input {
         background: var(--c);
+        border-color: transparent;
         color: var(--on-fill);
     }
 
     .numin span {
         margin-top: 2px;
         color: var(--mute);
-        font-size: .75rem;
+        font-size: .7rem;
+        line-height: 1.1;
         text-align: center;
     }
 
     .numin.wide,
     .numin.wide input {
-        width: 132px;
+        width: 112px;
     }
 
     .numin .tval {
-        width: 84px;
-        padding: 9px 4px;
-        border: 1px solid var(--c);
+        width: 72px;
+        padding: 5px 6px;
+        border: 1px solid var(--line);
         border-radius: var(--r-md);
         background: var(--card);
-        font-size: 1.1rem;
+        font-size: .95rem;
         font-weight: 600;
         text-align: center;
+        cursor: pointer;
+        transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .12s ease;
+    }
+
+    .numin .tval:hover {
+        border-color: var(--mute);
+    }
+
+    .numin .tval:focus-visible {
+        outline: none;
+        border-color: var(--c, var(--moss));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--moss)) 22%, transparent);
+    }
+
+    .numin .tval:active {
+        transform: scale(.97);
     }
 
     .numin.ok .tval {
         background: var(--c);
+        border-color: transparent;
         color: var(--on-fill);
     }
 
@@ -1236,8 +1266,8 @@
 
     /* Active state for + Add / - Subtract toggle */
     .tadj-dir.on {
-        background: var(--c, currentColor);
-        color: #fff;
+        background: var(--c, var(--moss));
+        color: var(--on);
         border-color: transparent;
         font-weight: 600;
     }
@@ -1295,13 +1325,13 @@
         pointer-events: auto;
         opacity: 0;
         transform: translateY(12px) scale(0.97);
-        background: var(--card, #1e1e22);
-        color: var(--fg, #fff);
-        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: var(--card);
+        color: var(--ink);
+        border: 1px solid var(--line);
         border-radius: 10px;
         padding: 11px 12px 14px 14px;
         font-size: 0.88rem;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
+        box-shadow: var(--shadow-lift);
         overflow: hidden;
         text-align: left;
         transition: opacity 0.18s ease, transform 0.18s ease;
@@ -1327,7 +1357,7 @@
     .adj-toast-undo {
         background: transparent;
         border: none;
-        color: var(--accent, #4ade80);
+        color: var(--emerald);
         font-weight: 600;
         font-size: 0.85rem;
         padding: 4px 8px;
@@ -1336,7 +1366,7 @@
     }
 
     .adj-toast-undo:hover {
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--toast-hover);
     }
 
     .adj-toast-close {
@@ -1353,7 +1383,7 @@
 
     .adj-toast-close:hover {
         opacity: 1;
-        background: rgba(255, 255, 255, 0.1);
+        background: var(--toast-hover);
     }
 
     /* Each card clips its own bottom progress bar inside its border-radius */
@@ -1363,13 +1393,13 @@
         bottom: 0;
         height: 3px;
         width: 100%;
-        background: var(--accent, #4ade80);
+        background: var(--emerald);
         transform-origin: left center;
         animation: adj-bar-shrink linear forwards;
     }
 
     .adj-toast.warn .adj-toast-bar {
-        background: #f59e0b;
+        background: var(--amber);
     }
 
     /* Pause bar animation when hovering that specific toast */

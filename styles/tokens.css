@@ -1,38 +1,57 @@
 /* tokens.css: the design tokens. Every colour, radius and shadow is defined here, once.
-   Colours have one meaning each:
-     emerald = done, indigo = goals and objectives, amber = the mentor and gentle warnings,
-     pink = holidays and behind-schedule, danger = errors. The habit's own colour only appears as a rail.
-   Cascade order: tokens, base, layout, components, screens, accessibility. Each file wraps its rules in its layer,
-   so the order no longer depends on which stylesheet is linked first. */
-
+Colours have one meaning each:
+emerald = done, indigo = goals and objectives, amber = the mentor and gentle warnings,
+pink = holidays and behind-schedule, danger = errors. The habit's own colour only appears as a rail.
+Cascade order: tokens, base, layout, components, screens, accessibility. Each file wraps its rules in its layer,
+so the order no longer depends on which stylesheet is linked first. */
 @layer tokens, base, layout, components, screens, accessibility;
 
 @layer tokens {
+
+    /* 1. Theme state triggers (Legacy-safe toggle variables) --is-light is active (initial/empty), --is-dark is inactive (invalid/space) by default. */
     :root {
         color-scheme: light;
+        --is-light: ;
+        --is-dark: initial;
+    }
 
+    /* System dark mode (when user hasn't forced light) */
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+            color-scheme: dark;
+            --is-light: initial;
+            --is-dark: ;
+        }
+    }
+
+    /* Manual dark mode override */
+    :root[data-theme="dark"] {
+        color-scheme: dark;
+        --is-light: initial;
+        --is-dark: ;
+    }
+
+    /* 2. Design tokens (Fallback for older browsers using single-line switches) */
+    :root {
         /* surfaces and text */
-        --bg: #f2f4ee;
-        --card: #fbfcf8;
-        --ink: #1c2a24;
-        --mute: #66736c;
-        --line: #d9dfd3;
-        --miss: #e4e9de;
-        --on: #fbfcf8;
-
+        --bg: var(--is-light, #e8ece3) var(--is-dark, #141b17);
+        --card: var(--is-light, #f5f7f2) var(--is-dark, #1c2621);
+        --ink: var(--is-light, #1c2a24) var(--is-dark, #e8eee9);
+        --mute: var(--is-light, #66736c) var(--is-dark, #93a198);
+        --line: var(--is-light, #d9dfd3) var(--is-dark, #2d3a33);
+        --miss: var(--is-light, #e4e9de) var(--is-dark, #26332b);
+        --on: var(--is-light, #fbfcf8) var(--is-dark, #10170f);
         /* brand and meaning */
-        --moss: #2d5a3d;
-        --emerald: #1f9d6b;
-        --indigo: #5b5bd6;
-        --amber: #c27a00;
-        --pink: #e0568a;
-        --danger: #c0392b;
-
+        --moss: var(--is-light, #2d5a3d) var(--is-dark, #7fc08c);
+        --emerald: var(--is-light, #1f9d6b) var(--is-dark, #34d399);
+        --indigo: var(--is-light, #5b5bd6) var(--is-dark, #9ba4ff);
+        --amber: var(--is-light, #c27a00) var(--is-dark, #f5b453);
+        --pink: var(--is-light, #e0568a) var(--is-dark, #f472b6);
+        --danger: var(--is-light, #c0392b) var(--is-dark, #ff8a7a);
         /* warnings (cycle and grace notices) */
-        --warn-bg: #fde9c8;
-        --warn-ink: #7a4a00;
-        --warn-line: #e0a030;
-
+        --warn-bg: var(--is-light, #fde9c8) var(--is-dark, #4a3410);
+        --warn-ink: var(--is-light, #7a4a00) var(--is-dark, #ffd48a);
+        --warn-line: var(--is-light, #e0a030) var(--is-dark, #a8741c);
         /* overlays and fixed colours that do not follow the theme */
         --scrim: rgba(10, 16, 12, .72);
         --shade: rgba(0, 0, 0, .25);
@@ -40,7 +59,7 @@
         --qr-bg: #fff;
         --media-bg: #000;
         --amber-soft: #e0a030;
-
+        --toast-hover: var(--is-light, rgba(0, 0, 0, .06)) var(--is-dark, rgba(255, 255, 255, .1));
         /* shape */
         --r-sm: 8px;
         --r-md: 10px;
@@ -48,47 +67,54 @@
         --r-xl: 14px;
         --r-2xl: 18px;
         --r-3xl: 24px;
-        --shadow-soft: 0 1px 2px rgba(0, 0, 0, .04);
-        --shadow-lift: 0 2px 10px rgba(0, 0, 0, .05);
+        --shadow-soft: var(--is-light, 0 1px 2px rgba(0, 0, 0, .04)) var(--is-dark, 0 1px 2px rgba(0, 0, 0, .25));
+        --shadow-lift: var(--is-light, 0 2px 10px rgba(0, 0, 0, .05)) var(--is-dark, 0 4px 14px rgba(0, 0, 0, .35));
     }
 
-    /* dark palette. Listed twice on purpose: once when the system is dark, once when the user picks dark in Settings. */
-    @media (prefers-color-scheme: dark) {
-        :root:not([data-theme="light"]) {
+    /* 3. Modern enhancement: Native light-dark() for newer browsers */
+    @supports (color: light-dark(#fff, #000)) {
+        :root {
+            color-scheme: light dark;
+            --bg: light-dark(#e8ece3, #141b17);
+            --card: light-dark(#f5f7f2, #1c2621);
+            --ink: light-dark(#1c2a24, #e8eee9);
+            --mute: light-dark(#66736c, #93a198);
+            --line: light-dark(#d9dfd3, #2d3a33);
+            --miss: light-dark(#e4e9de, #26332b);
+            --on: light-dark(#fbfcf8, #10170f);
+            --moss: light-dark(#2d5a3d, #7fc08c);
+            --emerald: light-dark(#1f9d6b, #34d399);
+            --indigo: light-dark(#5b5bd6, #9ba4ff);
+            --amber: light-dark(#c27a00, #f5b453);
+            --pink: light-dark(#e0568a, #f472b6);
+            --danger: light-dark(#c0392b, #ff8a7a);
+            --warn-bg: light-dark(#fde9c8, #4a3410);
+            --warn-ink: light-dark(#7a4a00, #ffd48a);
+            --warn-line: light-dark(#e0a030, #a8741c);
+            --toast-hover: light-dark(rgba(0, 0, 0, .06), rgba(255, 255, 255, .1));
+            --shadow-soft: light-dark(0 1px 2px rgba(0, 0, 0, .04), 0 1px 2px rgba(0, 0, 0, .25));
+            --shadow-lift: light-dark(0 2px 10px rgba(0, 0, 0, .05), 0 4px 14px rgba(0, 0, 0, .35));
+        }
+
+        :root[data-theme="light"] {
+            color-scheme: light;
+        }
+
+        :root[data-theme="dark"] {
             color-scheme: dark;
-            --bg: #141b17;
-            --card: #1c2621;
-            --ink: #e8eee9;
-            --mute: #93a198;
-            --line: #2d3a33;
-            --miss: #26332b;
-            --on: #10170f;
-            --moss: #7fc08c;
-            --emerald: #34d399;
-            --indigo: #9ba4ff;
-            --amber: #f5b453;
-            --warn-bg: #4a3410;
-            --warn-ink: #ffd48a;
-            --warn-line: #a8741c;
-            --danger: #ff8a7a;
         }
     }
-    :root[data-theme="dark"] {
-        color-scheme: dark;
-        --bg: #141b17;
-        --card: #1c2621;
-        --ink: #e8eee9;
-        --mute: #93a198;
-        --line: #2d3a33;
-        --miss: #26332b;
-        --on: #10170f;
-        --moss: #7fc08c;
-        --emerald: #34d399;
-        --indigo: #9ba4ff;
-        --amber: #f5b453;
-        --warn-bg: #4a3410;
-        --warn-ink: #ffd48a;
-        --warn-line: #a8741c;
-        --danger: #ff8a7a;
+
+    /* 4. Curated accent presets (override --moss only, keeping semantic colours intact) */
+    :root[data-accent="ocean"] { --moss: var(--is-light, #1e5b82) var(--is-dark, #67b7e6); }
+    :root[data-accent="plum"] { --moss: var(--is-light, #6d3b7d) var(--is-dark, #c996db); }
+    :root[data-accent="terracotta"] { --moss: var(--is-light, #a14a2a) var(--is-dark, #ea9675); }
+    :root[data-accent="slate"] { --moss: var(--is-light, #3d4f5f) var(--is-dark, #9cb3c9); }
+
+    @supports (color: light-dark(#fff, #000)) {
+        :root[data-accent="ocean"] { --moss: light-dark(#1e5b82, #67b7e6); }
+        :root[data-accent="plum"] { --moss: light-dark(#6d3b7d, #c996db); }
+        :root[data-accent="terracotta"] { --moss: light-dark(#a14a2a, #ea9675); }
+        :root[data-accent="slate"] { --moss: light-dark(#3d4f5f, #9cb3c9); }
     }
 }

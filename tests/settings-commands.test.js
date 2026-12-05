@@ -159,3 +159,26 @@ test("an off day can be removed, and the Log's button makes a day off or a worki
     S.toggleOffDay(d); assert.equal(state.settings.days[d].k, "off");
     S.toggleOffDay(d); assert.equal(d in state.settings.days, false);
 });
+
+
+test("accessibility theme and accent presets are stored and commit", () => {
+    reset({});
+    assert.equal(tally(() => S.setAccessibility("theme", "dark")).commits, 1);
+    assert.equal(state.settings.a11y.theme, "dark");
+    assert.equal(S.setAccessibility("accent", "ocean").ok, true);
+    assert.equal(state.settings.a11y.accent, "ocean");
+    assert.equal(S.setAccessibility("unknown", "x").ok, false);
+});
+
+test("sleep schedule settings update start, end, and visibility", () => {
+    reset({});
+    assert.equal(tally(() => S.setSleep("start", "23:30")).commits, 1);
+    S.setSleep("end", "07:30");
+    S.setSleep("on", false);
+    assert.deepEqual(
+        [state.settings.sleep.start, state.settings.sleep.end, state.settings.sleep.on],
+        ["23:30", "07:30", false]
+    );
+    S.setSleep("invalid", "12:00");
+    assert.equal(state.settings.sleep.invalid, undefined);
+});

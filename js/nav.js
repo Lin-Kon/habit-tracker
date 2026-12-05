@@ -145,6 +145,16 @@ export function applyA11y() {
     const A = state.settings.a11y || {}, b = document.body.classList, root = document.documentElement;
     const sysReduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const motion = A.motion || "auto";
+    const theme = A.theme || "auto";
+    if (theme === "light" || theme === "dark")
+        root.dataset.theme = theme;
+    else
+        delete root.dataset.theme;
+    const accent = A.accent || "moss";
+    if (accent !== "moss")
+        root.dataset.accent = accent;
+    else
+        delete root.dataset.accent;
     b.toggle("hc", !!A.contrast);
     b.toggle("reduce", motion === "reduce" || (motion !== "full" && sysReduce));
     b.toggle("pat", !!A.patterns);

@@ -1,11 +1,12 @@
-import { GRACE_REASONS, TODAY, WINDOW, act, addDays, addEntry, behindList, bounds, catOf, cycleEnd, dayVal, entMins, fmt, freq, graceLeft, hasSlots, hmFmt, isDone, isSmall, isWeekly, kids, nowMin, patOf, periodOf, r1, setVal, skipped, streak, tmValue, tmin, tstr, undoGrace, unitMins, useGrace, weekDone } from "./core.js";
+import { GRACE_REASONS, TODAY, WINDOW, act, addDays, behindList, bounds, catOf, cycleEnd, dayVal, entMins, fmt, freq, graceLeft, hasSlots, hmFmt, isDone, isSmall, isWeekly, kids, nowMin, patOf, periodOf, r1, skipped, streak, tmValue, tmin, tstr, weekDone } from "./core.js";
 import { holidaysOn, manualOff } from "./holidays.js";
 import { removeOffDay, toggleOffDay } from "./settings-commands.js";
+import { dismissPrompt, setAmount, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "./log-commands.js";
 import { state, ui } from "./state.js";
 import { html } from "./template.js";
 import { noteGet, noteLocked, noteSet } from "./vault.js";
 import { logPlan } from "./log-logic.js";
-import { attentionPrompts, coachNote, coachOn, dismissKey, logMessage } from "./coach.js";
+import { attentionPrompts, coachNote, coachOn, logMessage } from "./coach.js";
 import { findObj } from "./goals-logic.js";
 import { deadlineOf, isPending, minutesLeft } from "./today-logic.js";
 import { onAction, onChange, render } from "./ui-kit.js";
@@ -50,7 +51,8 @@ export function slotCells(h, d, fut) {
         const control = h.type === "num"
             ? html`<input type="number" min="0" step="any" inputmode="decimal" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" value="${v[s.id] || ""}" placeholder="0" ${fut ? "disabled" : ""} aria-label="${al}">`
             : html`<button class="chk slot" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" aria-pressed="${String(!!v[s.id])}" ${fut ? "disabled" : ""} aria-label="${al}">${v[s.id] ? "✓" : ""}</button>`;
-        return html`<div class="slot"><span>${s.name}${p ? html`<em>by ${p.to}</em>` : ""}</span>${control}</div>`;
+        const to12 = p && p.to ? (() => { const [hh, mm] = p.to.split(":").map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`; })() : "";
+        return html`<div class="slot"><span>${s.name}${to12 ? html`<em>by ${to12}</em>` : ""}</span>${control}</div>`;
     })}</div>`;
 }
 export function row(h, d, o) {
@@ -82,8 +84,15 @@ export function row(h, d, o) {
         : "";
     if (h.timer && !tm && entMins(h, d) > 0) m.push("⏱ " + hmFmt(entMins(h, d)));
     if (isSmall(h, d)) m.push("small step counted");
+    const tinySteps = () => {
+        const base = h.tiny, tgt = h.target || 0;
+        const raw = tgt >= 45 ? [base, Math.round(tgt / 3), Math.round(tgt / 2)]
+            : tgt >= 15 ? [base, Math.round(tgt / 3), Math.round((tgt * 2) / 3)]
+            : [base];
+        return [...new Set(raw.filter(v => v > 0 && (!tgt || v < tgt)))].sort((a, b) => a - b).slice(0, 3);
+    };
     const tc = h.tiny && h.type === "num" && !S && !sk && d <= TODAY() && !isDone(h, d)
-        ? html`<button class="tinychip" data-tiny="${h.id}" data-d="${d}">Small step: ${h.tiny} ${unit}</button>`
+        ? html`<span class="row wrap">${tinySteps().map((v, i) => html`<button class="tinychip" data-tiny="${h.id}" data-d="${d}" data-step="${v}">${i === 0 ? `Small step: ${v}` : `+${v}`} ${unit}</button>`)}</span>`
         : "";
     if (sk) m.push("skipped");
     if (nlock && !open) m.push("🔒 Locked note");
@@ -202,75 +211,43 @@ export function todayMeta(h, d) {
         parts.push(html`<span class="objn">${f.o.name}</span>`);
     const dl = d === TODAY() && isPending(h, d) ? deadlineOf(h, d) : "";
     if (dl) {
-        const left = minutesLeft(h, nowMin(), d);
-        parts.push(html`<span class="dl2${left < 0 ? " late" : ""}">by ${dl} · ${spanText(left)}</span>`);
+        const left = minutesLeft(h, nowMin(), d), [dh, dm] = dl.split(":").map(Number), dl12 = `${dh % 12 || 12}:${String(dm).padStart(2, "0")} ${dh < 12 ? "AM" : "PM"}`;
+        parts.push(html`<span class="dl2${left < 0 ? " late" : ""}">by ${dl12} · ${spanText(left)}</span>`);
     }
     const s = streak(h);
     return html`<span class="mline">${parts}</span>${s > 0 ? html`<span class="streak">🔥 ${s}${isWeekly(h) ? "w" : ""}</span>` : ""}`;
 }
-/* ---- Log: grace days, which keep a streak through one missed day */
+/* ---- Log: the changes themselves are in log-commands.js. These handlers read the element, call a command and show what it returns. */
+/* grace days, which keep a streak through one missed day */
 onAction("data-gopen", () => { graceOpen = !graceOpen; render(); });
 onAction("data-guse", el => {
-    const r = useGrace(ui.sel, el.dataset.guse);
     graceOpen = false;
-    commit();
-    toast(r === "ok" ? "Grace day used. Your streaks are kept." : r === "none" ? "No grace days left in this window." : "This day already has a grace day.");
+    const r = useGraceDay(ui.sel, el.dataset.guse);
+    toast(r.status === "ok" ? "Grace day used. Your streaks are kept." : r.status === "none" ? "No grace days left in this window." : "This day already has a grace day.");
 });
-onAction("data-gundo", el => { undoGrace(el.dataset.gundo); commit(); });
-/* ---- Log: check habits off, collapse sections, notes, skip, small steps and off days */
+onAction("data-gundo", el => undoGraceDay(el.dataset.gundo));
 /* The check-off buttons carry data-id and data-d. Other buttons with data-id (the timer log's delete) are passed on. */
 onAction("data-id", el => {
     if (!el.classList.contains("chk"))
         return false;
     ui.armed = null;
-    const h = state.habits.find(x => x.id === el.dataset.id);
-    if (!h)
-        return;
-    const d = el.dataset.d, was = isDone(h, d);
-    if (el.dataset.slot)
-        setVal(h, d, el.dataset.slot, (h.done[d] || {})[el.dataset.slot] ? 0 : 1);
-    else
-        setVal(h, d, null, h.done[d] ? 0 : 1);
-    commit();
-    coachToast(h, d, was);
+    const r = toggleDone(el.dataset.id, el.dataset.d, el.dataset.slot);
+    if (r.ok)
+        coachToast(r.habit, el.dataset.d, r.was);
 });
-onAction("data-cc", el => { const k = el.dataset.cc; state.settings.collapsed[k] = !state.settings.collapsed[k]; commit(); });
-onAction("data-gc", el => { const k = "g" + el.dataset.gc; state.settings.collapsed[k] = !state.settings.collapsed[k]; commit(); });
-onAction("data-hide", () => { state.settings.hideDone = !state.settings.hideDone; commit(); });
+onAction("data-cc", el => toggleSectionCollapsed(el.dataset.cc));
+onAction("data-gc", el => toggleSectionCollapsed("g" + el.dataset.gc));
+onAction("data-hide", () => toggleHideDone());
 onAction("data-nt", el => { const k = el.dataset.nt; ui.noteOpen[k] = !ui.noteOpen[k]; render(); });
-onAction("data-skip", el => {
-    const h = state.habits.find(x => x.id === el.dataset.skip);
-    if (!h)
-        return;
-    const d = el.dataset.d;
-    h.skip = h.skip || {};
-    if (h.skip[d])
-        delete h.skip[d];
-    else {
-        h.skip[d] = 1;
-        delete h.done[d];
-    }
-    commit();
-});
+onAction("data-skip", el => toggleSkip(el.dataset.skip, el.dataset.d));
 onAction("data-tiny", el => {
-    const h = state.habits.find(x => x.id === el.dataset.tiny);
-    if (!h || !h.tiny)
-        return;
-    const d = el.dataset.d, was = isDone(h, d);
-    if (tmValue(h))
-        addEntry(h, d, { t: "", d: Math.round(h.tiny * unitMins(h) * 60), man: 1 });
-    else
-        setVal(h, d, null, h.tiny);
-    commit();
-    coachToast(h, d, was);
+    const r = takeSmallStep(el.dataset.tiny, el.dataset.d, el.dataset.step);
+    if (r.ok)
+        coachToast(r.habit, el.dataset.d, r.was);
 });
 onAction("data-offtoggle", () => toggleOffDay(ui.sel));
 onAction("data-offdel", el => removeOffDay(el.dataset.offdel));
-onAction("data-pdis", el => {
-    state.settings.dismissed = state.settings.dismissed || {};
-    state.settings.dismissed[dismissKey(el.dataset.pdis)] = 1;
-    commit();
-});
+onAction("data-pdis", el => dismissPrompt(el.dataset.pdis));
 /* ---- Log: step between days, and back to today */
 onAction("data-nav", el => {
     const next = addDays(ui.sel, +el.dataset.nav), range = bounds();
@@ -281,7 +258,7 @@ onAction("data-nav", el => {
     render();
 });
 onAction("data-today", () => { ui.sel = TODAY(); render(); });
-/* a private note on a day, and the amounts and times typed into the Log */
+/* a private note on a day (it goes through the vault), and the amounts and times typed into the Log */
 onChange("data-note", el => {
     const h = state.habits.find(x => x.id === el.dataset.id);
     if (!h)
@@ -293,30 +270,9 @@ onChange("data-id", el => {
     // fields that belong to another handler are passed on
     if (el.hasAttribute("data-f") || el.hasAttribute("data-ef") || el.hasAttribute("data-note") || el.hasAttribute("data-slby"))
         return false;
-    const h = state.habits.find(x => x.id === el.dataset.id);
-    if (!h)
-        return;
-    const d = el.dataset.d;
-    if (el.type === "number" && el.dataset.slot) {
-        const was = isDone(h, d);
-        setVal(h, d, el.dataset.slot, parseFloat(el.value) || 0);
-        commit();
-        coachToast(h, d, was);
-        return;
-    }
-    if (el.type === "number") {
-        const was = isDone(h, d), v = parseFloat(el.value);
-        setVal(h, d, null, v > 0 ? v : 0);
-        commit();
-        coachToast(h, d, was);
-        return;
-    }
-    if (el.type === "time") {
-        const was = isDone(h, d);
-        setVal(h, d, null, el.value);
-        commit();
-        coachToast(h, d, was);
-    }
+    const r = el.type === "number" ? setAmount(el.dataset.id, el.dataset.d, el.value, el.dataset.slot) : el.type === "time" ? setTimeOfDay(el.dataset.id, el.dataset.d, el.value) : { ok: false };
+    if (r.ok)
+        coachToast(r.habit, el.dataset.d, r.was);
 });
 
 /* The "got it" prompts for the day. Dismissed prompts stay hidden for the day. */

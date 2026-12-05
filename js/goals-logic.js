@@ -20,7 +20,13 @@ export function objProg(o) {
     if (o.mode === "time") {
         if (t0 <= today)
             L.forEach(h => span(t0, today).forEach(d => { v += minsOf(h, d); }));
-        v = r1(v / 60);
+        const u = (o.unit || "").trim().toLowerCase();
+        if (u === "min" || u === "mins" || u === "minute" || u === "minutes" || u === "m")
+            v = r1(v);
+        else if (u === "day" || u === "days" || u === "d")
+            v = r1(v / 1440);
+        else
+            v = r1(v / 60);
     }
     else if (o.mode === "days")
         L.forEach(h => { v += doneKeys(h).filter(d => d >= t0).length; });

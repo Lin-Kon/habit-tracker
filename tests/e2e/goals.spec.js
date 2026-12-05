@@ -40,3 +40,38 @@ test("a goal and an objective can be added, completed and removed", async ({ pag
     await expect(page.locator("#view")).not.toContainText("Pass the exam");
     expect(errors).toEqual([]);
 });
+
+test("a goal and an objective can be edited", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+    await page.goto("/");
+    await page.locator('.bnav button[data-view="plan"]').click();
+    await page.locator('[data-ptab="goals"]').click();
+
+    await page.locator("[data-xgnew]").first().click();
+    await page.locator("#xg-name").fill("Original goal");
+    await page.locator("[data-xgsave]").first().click();
+
+    await page.locator("#xo-name").fill("Original objective");
+    await page.locator("#xo-mode").selectOption("num");
+    await page.locator("#xo-target").fill("10");
+    await page.locator("#xo-unit").fill("pages");
+    await page.locator("[data-xosave]").first().click();
+
+    // edit the goal
+    await page.locator("[data-xgedit]").first().click();
+    await page.locator("#xge-name").fill("Updated goal");
+    await page.locator("[data-xgeditsave]").first().click();
+    await expect(page.locator("#view")).toContainText("Updated goal");
+
+    // edit the objective
+    await page.locator("[data-xoedit]").first().click();
+    await page.locator("#xoe-name").fill("Updated objective");
+    await page.locator("#xoe-target").fill("20");
+    await page.locator("#xoe-unit").fill("chapters");
+    await page.locator("[data-xoeditsave]").first().click();
+    await expect(page.locator("#view")).toContainText("Updated objective");
+    await expect(page.locator("#view")).toContainText("0 of 20 chapters");
+
+    expect(errors).toEqual([]);
+});

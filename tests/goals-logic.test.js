@@ -1,7 +1,7 @@
 // How goals are measured and ordered. Tested by setting a state.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ev, reset } from "./helpers.js";
+import { ev, H, reset } from "./helpers.js";
 
 const setGoals = goals => { reset({ habits: [] }); ev(`state.settings.goals = ${JSON.stringify(goals)}`) };
 const progress = o => JSON.parse(ev(`JSON.stringify(objProg(${JSON.stringify(o)}))`));
@@ -35,4 +35,17 @@ test("goals show active first, then paused, then done, each keeping its saved pl
     ]);
     const order = JSON.parse(ev(`JSON.stringify(goalsOrder().map(x => x.g.id))`));
     assert.deepEqual(order, ["a1", "a2", "p", "d"]);
+});
+
+test("a time objective converts linked habit minutes according to its unit (hours by default, min, or day)", () => {
+    reset({
+        habits: [H({
+            mpu: 120,
+            done: { "2026-11-01": 1 },
+            obj: "t1",
+        })],
+    });
+    assert.equal(progress(obj("t1", "time", { target: 4 })).v, 2);
+    assert.equal(progress(obj("t1", "time", { target: 180, unit: "min" })).v, 120);
+    assert.equal(progress(obj("t1", "time", { target: 1, unit: "day" })).v, 0.1);
 });

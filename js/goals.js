@@ -31,9 +31,31 @@ onAction("data-xgsave", () => {
 });
 onAction("data-xgopen", el => {
     ui.gOpen = ui.gOpen === el.dataset.xgopen ? null : el.dataset.xgopen;
+    ui.gEdit = null;
     ui.gObjNew = null;
+    ui.gObjEdit = null;
     ui.gArm = null;
     render();
+});
+onAction("data-xgedit", el => {
+    ui.gEdit = ui.gEdit === el.dataset.xgedit ? null : el.dataset.xgedit;
+    render();
+});
+onAction("data-xgeditsave", el => {
+    const goal = gl().find(x => x.id === el.dataset.xgeditsave);
+    if (!goal)
+        return;
+    const name = document.getElementById("xge-name").value.trim();
+    if (!name) {
+        toast("Enter a name for the goal.");
+        return;
+    }
+    goal.name = name;
+    goal.desc = document.getElementById("xge-desc").value.trim();
+    goal.due = document.getElementById("xge-due").value || "";
+    ui.gEdit = null;
+    commit();
+    toast("Goal updated.");
 });
 /* data-xgstat holds the new status, data-xg the goal id */
 onAction("data-xgstat", el => {
@@ -87,13 +109,60 @@ onAction("data-xosave", el => {
     const objective = { id: gid(), name, mode, created: TODAY(), due: document.getElementById("xo-due").value || "" };
     if (mode !== "check")
         objective.target = target;
-    if (mode === "num") {
+    if (mode === "num" || mode === "time")
         objective.unit = document.getElementById("xo-unit").value.trim();
+    if (mode === "num")
         objective.cur = 0;
-    }
     goal.obj.push(objective);
     ui.gObjNew = null;
     commit();
+});
+onAction("data-xoedit", el => {
+    ui.gObjEdit = ui.gObjEdit === el.dataset.xoedit ? null : el.dataset.xoedit;
+    render();
+});
+onAction("data-xoeditsave", el => {
+    const found = findObj(el.dataset.xoeditsave);
+    if (!found)
+        return;
+    const name = document.getElementById("xoe-name").value.trim();
+    const mode = document.getElementById("xoe-mode").value;
+    const target = parseFloat(document.getElementById("xoe-target").value);
+    if (!name) {
+        toast("Enter a name for the objective.");
+        return;
+    }
+    if (mode !== "check" && !(target > 0)) {
+        toast("Enter a target above 0.");
+        return;
+    }
+    const { o } = found;
+    o.name = name;
+    o.mode = mode;
+    o.due = document.getElementById("xoe-due").value || "";
+    if (mode === "check") {
+        delete o.target;
+        delete o.unit;
+        delete o.cur;
+    }
+    else {
+        o.target = target;
+        delete o.done;
+        if (mode === "num" || mode === "time")
+            o.unit = document.getElementById("xoe-unit").value.trim();
+        else
+            delete o.unit;
+        if (mode === "num") {
+            if (typeof o.cur !== "number")
+                o.cur = 0;
+        }
+        else {
+            delete o.cur;
+        }
+    }
+    ui.gObjEdit = null;
+    commit();
+    toast("Objective updated.");
 });
 onAction("data-xocheck", el => {
     const found = findObj(el.dataset.xocheck);

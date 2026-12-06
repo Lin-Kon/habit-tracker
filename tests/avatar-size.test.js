@@ -43,13 +43,13 @@ test("setAvatarSize validates presets and commits", () => {
 test("avatarSize(context) returns the expected pixel values for each preset", () => {
     reset({});
     state.settings.avatarSize = "small";
-    assert.deepEqual([avatarSize("nav"), avatarSize("profile"), avatarSize("list")], [28, 48, 24]);
+    assert.deepEqual([avatarSize("nav"), avatarSize("profile"), avatarSize("list")], [32, 56, 28]);
 
     state.settings.avatarSize = "medium";
-    assert.deepEqual([avatarSize("nav"), avatarSize("profile"), avatarSize("list")], [32, 64, 32]);
+    assert.deepEqual([avatarSize("nav"), avatarSize("profile"), avatarSize("list")], [36, 72, 32]);
 
     state.settings.avatarSize = "large";
-    assert.deepEqual([avatarSize("nav"), avatarSize("profile"), avatarSize("list")], [40, 80, 40]);
+    assert.deepEqual([avatarSize("nav"), avatarSize("profile"), avatarSize("list")], [44, 88, 40]);
 
-    assert.equal(avatarSize("unknown"), 40);
+    assert.equal(avatarSize("unknown"), 44);
 });

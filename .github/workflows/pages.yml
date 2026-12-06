@@ -28,7 +28,6 @@ jobs:
             # Configure Git to access the private plugin repo using a personal access token stored in secrets
             - name: Configure Git to access private plugin repo
               run: git config --global --add 'url."https://x-access-token:${{ secrets.QR_DATA_SHARE }}@github.com/".insteadOf' 'git@github.com:'
-
             - name: Quick test private repo access
               run: git ls-remote git@github.com:Lin-Kon/qr-data-share.git HEAD
 

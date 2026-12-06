@@ -22,6 +22,9 @@ jobs:
     checks:
         runs-on: ubuntu-latest
         steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/setup-app
               with:
                   gh-token: ${{ secrets.QR_DATA_SHARE }}
@@ -43,6 +46,9 @@ jobs:
         needs: checks
         runs-on: ubuntu-latest
         steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
             - uses: ./.github/actions/setup-app
               with:
                   gh-token: ${{ secrets.QR_DATA_SHARE }}

@@ -28,6 +28,7 @@ const SHELL = [
       "./js/holidays.js",
       "./js/home-logic.js",
       "./js/insights.js",
+      "./js/log-commands.js",
       "./js/log-logic.js",
       "./js/main.js",
       "./js/mentor.js",
@@ -35,7 +36,6 @@ const SHELL = [
       "./js/reports-logic.js",
       "./js/sample.js",
       "./js/settings-commands.js",
-      "./js/log-commands.js",
       "./js/state.js",
       "./js/store.js",
       "./js/sync-core.js",
@@ -61,10 +61,10 @@ const SHELL = [
       "./js/view-reports.js",
       "./js/view-settings.js",
       "./js/view-today.js",
-      "./node_modules/qr-data-share/src/lan-sync.js",
-      "./node_modules/qr-data-share/src/qr.js",
-      "./node_modules/qr-data-share/src/sync-ui.js",
-      "./node_modules/qr-data-share/src/template.js"
+      "./vendor/qr-data-share/lan-sync.js",
+      "./vendor/qr-data-share/qr.js",
+      "./vendor/qr-data-share/sync-ui.js",
+      "./vendor/qr-data-share/template.js"
     ];
 
 self.addEventListener("install", event => {

@@ -12,7 +12,7 @@ const ROOT_ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg
 
 const pluginDirs = () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-    return Object.keys(pkg.dependencies || {}).flatMap(dep => listFiles(`node_modules/${dep}/src`));
+    return Object.keys(pkg.dependencies || {}).flatMap(dep => listFiles(`vendor/${dep}`));
 };
 
 export const shellList = () => [...ROOT_ASSETS, ...listFiles("styles"), ...listFiles("js"), ...pluginDirs()];

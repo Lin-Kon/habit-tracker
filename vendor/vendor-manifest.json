@@ -1,0 +1,14 @@
+{
+  "packages": {
+    "qr-data-share": {
+      "version": "1.0.0",
+      "resolved": "git+ssh://git@github.com/Lin-Kon/qr-data-share.git#1ac0aa34949d96252c52e638c26c8cc4458d2095",
+      "files": [
+        "lan-sync.js",
+        "qr.js",
+        "sync-ui.js",
+        "template.js"
+      ]
+    }
+  }
+}

@@ -27,8 +27,15 @@ jobs:
             
             # Configure Git to access the private plugin repo using a personal access token stored in secrets
             - name: Configure Git to access private plugin repo
-              run: git config --global --add 'url."https://x-access-token:${{ secrets.QR_DATA_SHARE }}@github.com/".insteadOf' 'git@github.com:'
-            
+              env:
+                GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
+              run: |
+                AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)
+
+                git config --global \
+                  http.https://github.com/.extraheader \
+                  "AUTHORIZATION: basic $AUTH"
+
             - name: Diagnose GitHub token
               env:
                 GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
@@ -73,6 +80,11 @@ jobs:
                 git ls-remote \
                   "https://Lin-Kon:${GH_TOKEN}@github.com/Lin-Kon/qr-data-share.git" HEAD
               
+            - name: Quick test private repo access
+              run: |
+                git ls-remote \
+                  "https://github.com/Lin-Kon/qr-data-share.git" HEAD
+
             # Install dependencies and run tests
             - name: Install dependencies
               run: npm install --no-audit --no-fund

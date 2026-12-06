@@ -25,23 +25,32 @@ jobs:
                   node-version: 22
                   cache: npm
             
-            # Configure Git to access the private plugin repo using a personal access token stored in secrets
+            # Configure Git to access the private plugin repo
             - name: Configure Git to access private plugin repo
               env:
                 GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
+              shell: bash
               run: |
+                set -e
+
+                # Remove any previously configured GitHub authentication headers
+                git config --global --unset-all \
+                  http.https://github.com/.extraheader || true
+
+                # Configure a single authentication header
                 AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)
 
                 git config --global \
                   http.https://github.com/.extraheader \
                   "AUTHORIZATION: basic $AUTH"
 
+            # Diagnose GitHub token and repository access
             - name: Diagnose GitHub token
               env:
                 GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
               shell: bash
               run: |
-                set +e
+                set -e
 
                 echo "1. Checking token availability..."
                 if [ -z "$GH_TOKEN" ]; then
@@ -51,39 +60,35 @@ jobs:
                 echo "PASS: Secret exists"
 
                 echo "2. Checking authenticated GitHub account..."
-                curl -sS \
+                curl -fsS \
                   -H "Authorization: Bearer $GH_TOKEN" \
                   -H "Accept: application/vnd.github+json" \
                   https://api.github.com/user \
-                  -o user.json \
-                  -w "HTTP: %{http_code}\n"
+                  -o user.json
 
-                if [ -f user.json ]; then
-                  python -c "import json; d=json.load(open('user.json')); print('Authenticated as:', d.get('login', 'UNKNOWN'))"
-                  rm user.json
-                fi
+                python -c "import json; d=json.load(open('user.json')); print('Authenticated as:', d.get('login', 'UNKNOWN'))"
+                rm user.json
 
                 echo "3. Checking repository access..."
-                curl -sS \
+                curl -fsS \
                   -H "Authorization: Bearer $GH_TOKEN" \
                   -H "Accept: application/vnd.github+json" \
                   https://api.github.com/repos/Lin-Kon/qr-data-share \
-                  -o repo.json \
-                  -w "HTTP: %{http_code}\n"
+                  -o repo.json
 
-                if [ -f repo.json ]; then
-                  python -c "import json; d=json.load(open('repo.json')); print('Repository:', d.get('full_name', d.get('message', 'UNKNOWN')))"
-                  rm repo.json
-                fi
+                python -c "import json; d=json.load(open('repo.json')); print('Repository:', d.get('full_name', 'UNKNOWN'))"
+                rm repo.json
 
                 echo "4. Checking Git access..."
                 git ls-remote \
-                  "https://Lin-Kon:${GH_TOKEN}@github.com/Lin-Kon/qr-data-share.git" HEAD
-              
+                  "https://github.com/Lin-Kon/qr-data-share.git" HEAD
+
+            # Final private repository access test
             - name: Quick test private repo access
               run: |
                 git ls-remote \
                   "https://github.com/Lin-Kon/qr-data-share.git" HEAD
+
 
             # Install dependencies and run tests
             - name: Install dependencies

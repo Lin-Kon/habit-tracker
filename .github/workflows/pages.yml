@@ -29,7 +29,9 @@ jobs:
             - name: Configure Git to access private plugin repo
               run: git config --global --add 'url."https://x-access-token:${{ secrets.QR_DATA_SHARE }}@github.com/".insteadOf' 'git@github.com:'
             - name: Quick test private repo access
-              run: git ls-remote git@github.com:Lin-Kon/qr-data-share.git HEAD
+              env:
+                QR_DATA_SHARE: ${{ secrets.QR_DATA_SHARE }}
+              run: git ls-remote "https://x-access-token:${QR_DATA_SHARE}@github.com/Lin-Kon/qr-data-share.git" HEAD
 
             # Install dependencies and run tests
             - name: Install dependencies

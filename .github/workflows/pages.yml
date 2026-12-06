@@ -31,7 +31,7 @@ jobs:
             - name: Quick test private repo access
               env:
                 QR_DATA_SHARE: ${{ secrets.QR_DATA_SHARE }}
-              run: git ls-remote "https://x-access-token:${QR_DATA_SHARE}@github.com/Lin-Kon/qr-data-share.git" HEAD'
+              run: git ls-remote "https://x-access-token:${QR_DATA_SHARE}@github.com/Lin-Kon/qr-data-share.git" HEAD
 
             # Install dependencies and run tests
             - name: Install dependencies

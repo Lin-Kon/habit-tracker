@@ -85,6 +85,20 @@ export const daysLeft = h => dayDiff(TODAY(), cycleEnd(h));
 export const nearEnd = h => h.type !== "group" && !h.archived && h.created <= TODAY() && daysLeft(h) <= 14;
 export const normHooks = [];
 export const onNormalize = fn => normHooks.push(fn);
+export const AVATAR_SIZES = {
+    small: { nav: 32, profile: 56, list: 28 },
+    medium: { nav: 36, profile: 72, list: 32 },
+    large: { nav: 44, profile: 88, list: 40 },
+    // small: { nav: 28, profile: 48, list: 24 },
+    // medium: { nav: 32, profile: 64, list: 32 },
+    // large: { nav: 40, profile: 80, list: 40 },
+};
+export function avatarSize(context = "nav") {
+    const preset = AVATAR_SIZES[state.settings.avatarSize] ? state.settings.avatarSize : "medium";
+    const map = AVATAR_SIZES[preset];
+    return map[context] ?? map.nav;
+}
+
 export function norm() {
     ["collapsed", "hcollapsed", "badges", "plan", "reflections", "rough", "rest", "days", "budgets", "dismissed"].forEach(k => state.settings[k] = state.settings[k] || {});
     state.settings.a11y = Object.assign({ theme: "auto", accent: "moss", contrast: false, motion: "auto", text: 100 }, state.settings.a11y);
@@ -98,6 +112,8 @@ export function norm() {
     fixPeriods();
     if (typeof state.settings.rollover !== "number")
         state.settings.rollover = 4;
+    if (!["small", "medium", "large"].includes(state.settings.avatarSize))
+        state.settings.avatarSize = "medium";
     if (!state.cats.length)
         state.cats = DEFAULT_CATS.map(c => ({ ...c }));
     state.cats.forEach(c => { if (c.icon === undefined)

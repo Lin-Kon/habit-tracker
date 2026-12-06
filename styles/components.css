@@ -1003,7 +1003,6 @@
     }
 
     .avatar {
-        --s: 40px !important; 
         display: inline-flex;
         flex: none;
         align-items: center;

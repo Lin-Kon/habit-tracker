@@ -4,7 +4,7 @@ import { act, fmt, isDone, TODAY } from "./core.js";
 import { state, ui } from "./state.js";
 import { runHtml, tSigSync } from "./timers.js";
 import { barOf, insightsView, planView } from "./view-plan.js";
-import { avatarHtml, profileView } from "./view-profile.js";
+import { avatarHtml, avatarSize, profileView } from "./view-profile.js";
 import { homeView } from "./view-home.js";
 import { dayView } from "./view-day.js";
 import { overlapBlock, timelineHtml } from "./insights.js";
@@ -120,7 +120,7 @@ export function renderScreen() {
     restoreFocus(viewEl, fk);
     const av = document.getElementById("avatar");
     if (av)
-        av.innerHTML = avatarHtml(32);
+        av.innerHTML = avatarHtml(avatarSize("nav"));
     if (typeof tSigSync === "function")
         tSigSync();
     armIdle();

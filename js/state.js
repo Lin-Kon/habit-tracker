@@ -6,7 +6,7 @@ export const state = {
   settings: { 
     periods: null, profile: null, 
     notify: false, hideDone: false, coachOn: true, promptSeen: false,
-    weekStart: 6, weekend: [5, 6], rollover: 4,
+    weekStart: 6, weekend: [5, 6], rollover: 4, avatarSize: "medium",
     collapsed: {}, hcollapsed: {}, 
     badges: {}, plan: {}, reflections: {}, rough: {}, rest: {}, adjLog: [] 
   },

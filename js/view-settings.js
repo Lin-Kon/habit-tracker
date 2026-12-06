@@ -4,7 +4,7 @@ import { lockPanelHtml } from "./view-lock.js";
 import { vaultLocked, vaultOn } from "./vault.js";
 import { html } from "./template.js";
 import { onAction, onInput } from "./ui-kit.js";
-import { setAccessibility, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "./settings-commands.js";
+import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "./settings-commands.js";
 import { toast } from "./toast.js";
 
 /* view-settings.js: the Settings tab (app preferences, accessibility, notifications, privacy lock, backup, testing, rules) grouped into clear sections. */
@@ -19,7 +19,7 @@ const prefsSection = () => {
 
 const a11ySection = () => {
     const A = state.settings.a11y || {};
-    return html`<label class="note" for="a11yth">Theme</label><select id="a11yth">${opts([["auto", "Follow my device setting"], ["light", "Light"], ["dark", "Dark"]], A.theme || "auto")}</select><label class="note" for="a11yac">Accent colour</label><select id="a11yac">${opts([["moss", "Moss (default)"], ["ocean", "Ocean"], ["plum", "Plum"], ["terracotta", "Terracotta"], ["slate", "Slate"]], A.accent || "moss")}</select><label class="chkrow"><input type="checkbox" id="a11yc"${A.contrast ? " checked" : ""}> High contrast</label><label class="note" for="a11ym">Motion</label><select id="a11ym">${opts([["auto", "Follow my device setting"], ["reduce", "Reduce motion"], ["full", "Allow motion"]], A.motion || "auto")}</select><label class="note" for="a11yt">Text size</label><select id="a11yt">${opts([[90, "Smaller"], [100, "Standard"], [115, "Larger"], [130, "Largest"]], A.text || 100)}</select><label class="chkrow"><input type="checkbox" id="a11yp"${A.patterns ? " checked" : ""}> Patterns on habit colours</label><p class="hint">Adds a pattern and border style to each habit, so done and not done are clear without relying on colour.</p><label class="chkrow"><input type="checkbox" id="a11yd"${A.dyslexic ? " checked" : ""}> Dyslexia-friendly font</label><p class="hint">Uses Atkinson Hyperlegible with wider spacing.</p>`;
+    return html`<label class="note" for="a11yth">Theme</label><select id="a11yth">${opts([["auto", "Follow my device setting"], ["light", "Light"], ["dark", "Dark"]], A.theme || "auto")}</select><label class="note" for="a11yac">Accent colour</label><select id="a11yac">${opts([["moss", "Moss (default)"], ["ocean", "Ocean"], ["plum", "Plum"], ["terracotta", "Terracotta"], ["slate", "Slate"]], A.accent || "moss")}</select><label class="chkrow"><input type="checkbox" id="a11yc"${A.contrast ? " checked" : ""}> High contrast</label><label class="note" for="a11ym">Motion</label><select id="a11ym">${opts([["auto", "Follow my device setting"], ["reduce", "Reduce motion"], ["full", "Allow motion"]], A.motion || "auto")}</select><label class="note" for="a11yt">Text size</label><select id="a11yt">${opts([[90, "Smaller"], [100, "Standard"], [115, "Larger"], [130, "Largest"]], A.text || 100)}</select><label class="note" for="a11yav">Avatar size</label><select id="a11yav" aria-label="Avatar size">${opts([["small", "Small"], ["medium", "Medium"], ["large", "Large"]], state.settings.avatarSize || "medium")}</select><label class="chkrow"><input type="checkbox" id="a11yp"${A.patterns ? " checked" : ""}> Patterns on habit colours</label><p class="hint">Adds a pattern and border style to each habit, so done and not done are clear without relying on colour.</p><label class="chkrow"><input type="checkbox" id="a11yd"${A.dyslexic ? " checked" : ""}> Dyslexia-friendly font</label><p class="hint">Uses Atkinson Hyperlegible with wider spacing.</p>`;
 };
 
 const remindersSection = () => html`<p class="note">Behind-schedule alerts always show at the top of the Log tab. You can also turn on browser notifications. They only fire while this app is open in a tab or window, because a browser-only app cannot run in the background.</p>${state.settings.notify ? html`<button type="button" class="btn" data-notifyoff>Turn off notifications</button>` : html`<button type="button" class="btn" data-notify>Turn on notifications</button>`}`;
@@ -69,5 +69,6 @@ onInput("ro", el => setRollover(el.value));
 onInput("slpStart", el => setSleep("start", el.value));
 onInput("slpEnd", el => setSleep("end", el.value));
 onInput("slpOn", el => setSleep("on", el.checked));
+onInput("a11yav", el => setAvatarSize(el.value));
 const A11Y = { a11yth: ["theme", false], a11yac: ["accent", false], a11yc: ["contrast", true], a11ym: ["motion", false], a11yt: ["text", false], a11yp: ["patterns", true], a11yd: ["dyslexic", true] };
 Object.entries(A11Y).forEach(([id, [field, isBox]]) => onInput(id, el => setAccessibility(field, isBox ? el.checked : el.value)));

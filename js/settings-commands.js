@@ -35,6 +35,10 @@ export function setCoachTone(tone) { state.settings.profile.tone = tone; commit(
 export function toggleCoach() { state.settings.coachOn = state.settings.coachOn === false; commit(); }
 export function setPrompts(on) { state.settings.prompts = on; commit(); }
 export function setNotifications(on) { state.settings.notify = on; commit(); }
+export function setAvatarSize(size) {
+    state.settings.avatarSize = ["small", "medium", "large"].includes(size) ? size : "medium";
+    commit();
+}
 /* field: theme (auto/light/dark), accent (moss/ocean/plum/terracotta/slate), contrast and patterns and dyslexic (on or off), motion (a word), text (a size in percent). */
 export function setAccessibility(field, value) {
     if (!["theme", "accent", "contrast", "motion", "text", "patterns", "dyslexic"].includes(field))

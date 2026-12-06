@@ -144,6 +144,10 @@ Goals: the goal cards, objective cards and the screen itself are templates. Iden
 
 `fixture_seams.py` checks what unit tests cannot: that the wiring is really connected. It drives the app and compares the order of the toasts (the badge first, then the coach's line), that a change survives a reload, that a quiet start says nothing, and the lock by the button (no toast) and by the idle timer (toast and redraw), using a controllable clock. A control that removed the three registrations (the badge listener, the storage plug-in, the lock listener) failed 5 of its 10 states. The whole suite is 17 fixtures and 706 states, all identical to the version before this round.
 
+### Configurable avatar sizing
+
+`avatarSize(context)` in `js/core.js` maps `state.settings.avatarSize` (`small`, `medium`, `large`, defaulting to `medium` and validated in `norm()`) to pixel sizes for `nav`, `profile`, and `list` contexts. `avatarHtml(px)` in `js/view-profile.js` keeps its `--s:${px}px` contract, and `view-settings.js` exposes the **Avatar size** selector under Accessibility & display via `setAvatarSize()`.
+
 ### Habit changes out of the screen file
 
 `habit-commands.js` (application layer) holds everything a person can change about a habit: fourteen functions, from `setHabitField` (name, details, unit, goal, small step, minutes per unit, category, group, how often, days per week, finish by, sessions, objective) and `setHabitFlag` (background, timer, the two holiday boxes) to archive, delete, weekdays, extend the cycle, add, and the list's collapsing, view and sort. The handlers in `view-habits.js` went from 270 lines to 74: they read the element, call the command, and put `restore` or `value` back in the field and show `error` and `notice`. The view file went from 402 lines to 206.

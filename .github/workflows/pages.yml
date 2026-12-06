@@ -71,9 +71,8 @@ jobs:
 
                 echo "4. Checking Git access..."
                 git ls-remote \
-                  "https://x-access-token:${GH_TOKEN}@github.com/Lin-Kon/qr-data-share.git" HEAD
-
-
+                  "https://Lin-Kon:${GH_TOKEN}@github.com/Lin-Kon/qr-data-share.git" HEAD
+              
             # Install dependencies and run tests
             - name: Install dependencies
               run: npm install --no-audit --no-fund

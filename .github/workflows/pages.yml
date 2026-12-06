@@ -28,10 +28,51 @@ jobs:
             # Configure Git to access the private plugin repo using a personal access token stored in secrets
             - name: Configure Git to access private plugin repo
               run: git config --global --add 'url."https://x-access-token:${{ secrets.QR_DATA_SHARE }}@github.com/".insteadOf' 'git@github.com:'
-            - name: Quick test private repo access
+            
+            - name: Diagnose GitHub token
               env:
-                QR_DATA_SHARE: ${{ secrets.QR_DATA_SHARE }}
-              run: git ls-remote "https://x-access-token:${QR_DATA_SHARE}@github.com/Lin-Kon/qr-data-share.git" HEAD
+                GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
+              shell: bash
+              run: |
+                set +e
+
+                echo "1. Checking token availability..."
+                if [ -z "$GH_TOKEN" ]; then
+                  echo "FAIL: Secret is empty"
+                  exit 1
+                fi
+                echo "PASS: Secret exists"
+
+                echo "2. Checking authenticated GitHub account..."
+                curl -sS \
+                  -H "Authorization: Bearer $GH_TOKEN" \
+                  -H "Accept: application/vnd.github+json" \
+                  https://api.github.com/user \
+                  -o user.json \
+                  -w "HTTP: %{http_code}\n"
+
+                if [ -f user.json ]; then
+                  python -c "import json; d=json.load(open('user.json')); print('Authenticated as:', d.get('login', 'UNKNOWN'))"
+                  rm user.json
+                fi
+
+                echo "3. Checking repository access..."
+                curl -sS \
+                  -H "Authorization: Bearer $GH_TOKEN" \
+                  -H "Accept: application/vnd.github+json" \
+                  https://api.github.com/repos/Lin-Kon/qr-data-share \
+                  -o repo.json \
+                  -w "HTTP: %{http_code}\n"
+
+                if [ -f repo.json ]; then
+                  python -c "import json; d=json.load(open('repo.json')); print('Repository:', d.get('full_name', d.get('message', 'UNKNOWN')))"
+                  rm repo.json
+                fi
+
+                echo "4. Checking Git access..."
+                git ls-remote \
+                  "https://x-access-token:${GH_TOKEN}@github.com/Lin-Kon/qr-data-share.git" HEAD
+
 
             # Install dependencies and run tests
             - name: Install dependencies

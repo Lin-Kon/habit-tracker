@@ -2,6 +2,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 4173;
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${PORT}`;
 export default defineConfig({
     testDir: "tests/e2e",
     timeout: 30_000,
@@ -10,14 +11,16 @@ export default defineConfig({
     retries: process.env.CI ? 1 : 0,
     reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
     use: {
-        baseURL: `http://127.0.0.1:${PORT}`,
+        baseURL: BASE_URL,
         trace: "retain-on-failure",
         ...devices["Pixel 7"],
     },
     projects: [{ name: "phone-chromium", use: { ...devices["Pixel 7"], browserName: "chromium" } }],
-    webServer: {
-        command: `node tools/serve.mjs ${PORT}`,
-        url: `http://127.0.0.1:${PORT}`,
-        reuseExistingServer: !process.env.CI,
-    },
+    ...(process.env.PLAYWRIGHT_BASE_URL ? {} : {
+        webServer: {
+            command: `node tools/serve.mjs ${PORT}`,
+            url: BASE_URL,
+            reuseExistingServer: !process.env.CI,
+        },
+    }),
 });

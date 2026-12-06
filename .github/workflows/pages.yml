@@ -1,8 +1,11 @@
-# Runs the tests and publishes the app to GitHub Pages on every push to main. Free for public repositories.
+# Runs static checks, unit tests, and Playwright e2e tests against the staged production artifact.
+# Deploys to GitHub Pages only on pushes to main after all checks pass.
 name: Test and deploy
 
 on:
     push:
+        branches: [main]
+    pull_request:
         branches: [main]
     workflow_dispatch:
 
@@ -16,100 +19,50 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
-    test:
+    checks:
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v7
+            - uses: ./.github/actions/setup-app
               with:
-                persist-credentials: false
-            - uses: actions/setup-node@v7
-              with:
-                  node-version: 22
-                  cache: npm
-            
-            - name: Configure Git to access private plugin repo
-              env:
-                GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
+                  gh-token: ${{ secrets.QR_DATA_SHARE }}
+
+            - name: Verify vendor sync
               shell: bash
               run: |
-                set -e
+                  npm run sync:vendor
+                  if [ -n "$(git status --porcelain -- vendor/ sw.js)" ]; then
+                    echo "ERROR: vendor/ or sw.js is out of sync:"
+                    git status --porcelain -- vendor/ sw.js
+                    exit 1
+                  fi
 
-                # Remove existing GitHub authentication headers
-                git config --local --unset-all \
-                  http.https://github.com/.extraheader || true
+            - name: Run static checks and unit tests
+              run: npm run check
 
-                git config --global --unset-all \
-                  http.https://github.com/.extraheader || true
+    e2e:
+        needs: checks
+        runs-on: ubuntu-latest
+        steps:
+            - uses: ./.github/actions/setup-app
+              with:
+                  gh-token: ${{ secrets.QR_DATA_SHARE }}
 
-                # Configure one authentication header
-                AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)
-
-                git config --global \
-                  http.https://github.com/.extraheader \
-                  "AUTHORIZATION: basic $AUTH"
-
-            # Diagnose GitHub token and repository access
-            - name: Diagnose GitHub token
-              env:
-                GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
-              shell: bash
-              run: |
-                set -e
-
-                echo "1. Checking token availability..."
-                if [ -z "$GH_TOKEN" ]; then
-                  echo "FAIL: Secret is empty"
-                  exit 1
-                fi
-                echo "PASS: Secret exists"
-
-                echo "2. Checking authenticated GitHub account..."
-                curl -fsS \
-                  -H "Authorization: Bearer $GH_TOKEN" \
-                  -H "Accept: application/vnd.github+json" \
-                  https://api.github.com/user \
-                  -o user.json
-
-                python -c "import json; d=json.load(open('user.json')); print('Authenticated as:', d.get('login', 'UNKNOWN'))"
-                rm user.json
-
-                echo "3. Checking repository access..."
-                curl -fsS \
-                  -H "Authorization: Bearer $GH_TOKEN" \
-                  -H "Accept: application/vnd.github+json" \
-                  https://api.github.com/repos/Lin-Kon/qr-data-share \
-                  -o repo.json
-
-                python -c "import json; d=json.load(open('repo.json')); print('Repository:', d.get('full_name', 'UNKNOWN'))"
-                rm repo.json
-
-                echo "4. Checking Git access..."
-                git ls-remote \
-                  "https://github.com/Lin-Kon/qr-data-share.git" HEAD
-
-            # Final private repository access test
-            - name: Quick test private repo access
-              run: |
-                git ls-remote \
-                  "https://github.com/Lin-Kon/qr-data-share.git" HEAD
-
-
-            # Install dependencies and run tests
-            - name: Install dependencies
-              run: npm install --no-audit --no-fund
-            - name: Check the offline list, import cycles and stylesheet conventions
-              run: |
-                  node tools/check-sw.mjs
-                  node tools/check-cycles.mjs
-                  node tools/check-css.mjs
-                  node tools/check-js.mjs
-            - name: Run the rule tests
-              run: npm test
-            - name: Install Chromium for the browser tests
+            - name: Install Chromium
               run: npx playwright install --with-deps chromium
-            - name: Run the browser tests
-              run: npm run e2e
-            - name: Keep the report if a test failed
+
+            - name: Run Playwright tests against staged production artifact
+              shell: bash
+              run: |
+                  set -e
+                  STAGE_DIR=$(mktemp -d)
+                  cp -r index.html sw.js manifest.webmanifest icon.svg icon-180.png js styles vendor "$STAGE_DIR/"
+                  npx --yes http-server "$STAGE_DIR" -p 4173 -s &
+                  SERVER_PID=$!
+                  trap "kill $SERVER_PID || true; rm -rf $STAGE_DIR" EXIT
+                  sleep 2
+                  PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 npm run e2e
+
+            - name: Upload Playwright report on failure
               if: failure()
               uses: actions/upload-artifact@v7
               with:
@@ -118,7 +71,8 @@ jobs:
                   retention-days: 7
 
     deploy:
-        needs: test
+        needs: e2e
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         runs-on: ubuntu-latest
         environment:
             name: github-pages

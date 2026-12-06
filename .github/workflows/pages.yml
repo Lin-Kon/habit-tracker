@@ -20,12 +20,13 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
+              with:
+                persist-credentials: false
             - uses: actions/setup-node@v4
               with:
                   node-version: 22
                   cache: npm
             
-            # Configure Git to access the private plugin repo
             - name: Configure Git to access private plugin repo
               env:
                 GH_TOKEN: ${{ secrets.QR_DATA_SHARE }}
@@ -33,11 +34,14 @@ jobs:
               run: |
                 set -e
 
-                # Remove any previously configured GitHub authentication headers
+                # Remove existing GitHub authentication headers
+                git config --local --unset-all \
+                  http.https://github.com/.extraheader || true
+
                 git config --global --unset-all \
                   http.https://github.com/.extraheader || true
 
-                # Configure a single authentication header
+                # Configure one authentication header
                 AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)
 
                 git config --global \

@@ -50,7 +50,7 @@ test("sort and category chips reorder the list", async ({ page }) => {
 
 test("every bottom-bar screen opens", async ({ page }) => {
     await page.goto("/");
-    await tab(page, "day").click();
+    await page.locator(".date-strip .date-pill").nth(5).click();
     await expect(page.locator("#view")).toContainText("Hide done");
     await tab(page, "plan").click();
     await expect(page.locator('[data-ptab][aria-pressed="true"]')).toHaveAttribute("data-ptab", "cal");
@@ -63,11 +63,11 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await expect(page.locator("#view")).toContainText("Pass the exam");
     await tab(page, "insights").click();
     await expect(page.locator("#view")).toContainText("Summary");
-    await page.locator('[data-itab="badges"]').click();
+    await page.locator('[data-itab="badges"]').first().click();
     await expect(page.locator(".bd").first()).toBeAttached();
-    await tab(page, "more").click();
-    await expect(page.locator('[data-view="set"]')).toBeVisible();
-    await page.locator('[data-view="set"]').click();
+    await tab(page, "guide").click();
+    await expect(page.locator("#view")).toBeVisible();
+    await page.locator("#settings-btn").click();
     await expect(page.locator('details[data-sec="pref"]')).toBeAttached();
     await expect(page.locator('details[data-sec="lock"]')).toBeAttached();
     await tab(page, "home").click();
@@ -87,9 +87,10 @@ test("the month calendar opens a day's detail", async ({ page }) => {
 
 test("a timer starts from Today and stops from the Log, saving the time", async ({ page }) => {
     await page.goto("/");
-    await page.locator('[data-ttoggle="e"]').first().click({ force: true });
+    await page.locator('[data-ttoggle="e"]').first().scrollIntoViewIfNeeded();
+    await page.locator('[data-ttoggle="e"]').first().click();
     await expect(page.locator('[data-ttoggle="e"]').first()).toHaveAttribute("aria-label", /Pause/);
-    await tab(page, "day").click();
+    await page.locator(".date-strip .date-pill").nth(5).click();
     await expect(page.locator(".runbar")).toBeVisible();
     await page.locator("[data-xend]").first().click();
     await expect(page.locator(".runbar")).toHaveCount(0);
@@ -98,8 +99,7 @@ test("a timer starts from Today and stops from the Log, saving the time", async 
 
 test("the mentor can be renamed and recoloured from Profile", async ({ page }) => {
     await page.goto("/");
-    await tab(page, "more").click();
-    await page.locator('[data-view="prof"]').first().click();
+    await page.locator("#avatar").click();
     await page.locator('[data-pftoggle="mentor"]').click();
     await page.locator("#mn-name").fill("Big Sis");
     await page.locator("#mn-name").dispatchEvent("change");
@@ -123,12 +123,10 @@ test("header date, More submenu, quick-adjust timer chips, and Make main switch 
     await expect(page.locator("#hdr-date")).not.toBeEmpty();
     await expect(page.locator(".navbtns > :last-child")).toHaveId("avatar");
 
-    await tab(page, "more").click();
-    await expect(page.locator("#more-menu")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.locator("#more-menu")).toBeHidden();
+    await expect(page.locator("#settings-btn")).toBeVisible();
 
-    await page.locator('[data-ttoggle="e"]').first().click({ force: true });
+    await page.locator('[data-ttoggle="e"]').first().scrollIntoViewIfNeeded();
+    await page.locator('[data-ttoggle="e"]').first().click();
     await expect(page.locator(".tadj")).toBeVisible();
     await page.locator('[data-xadj="run"][data-delta="10"]').click();
     await expect(page.locator(".bigt")).toContainText("0:10:");

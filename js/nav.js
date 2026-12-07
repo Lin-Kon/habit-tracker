@@ -1,3 +1,4 @@
+import { TODAY, addDays } from "./core.js";
 import { state, ui } from "./state.js";
 import { html } from "./template.js";
 import { onAction, render } from "./ui-kit.js";
@@ -6,6 +7,7 @@ import { onAction, render } from "./ui-kit.js";
    Imports only the render function and the ui state, so every screen can open another one (navPush) without a cycle. */
 export const navList = [null];
 export let navIdx = 0, navHS = false;
+// Capture the UI fields needed to restore a screen when navigating backward or forward.
 export const navSnap = () => ({ view: ui.view, sel: ui.sel, repScope: ui.repScope, rng: ui.rng, calMode: ui.calMode, calScope: ui.calScope, calDate: ui.calDate, calPick: ui.calPick, editing: ui.editing });
 export function navPush() { navList[navIdx] = navSnap(); navList.length = navIdx + 1; navList.push(null); navIdx++; try {
     history.pushState({ navIdx }, "");
@@ -38,6 +40,7 @@ export function navGo(i) {
     if (navHS) {
         const before = navIdx;
         try {
+            // Prefer native browser history; apply locally if no popstate arrives.
             history.go(i - navIdx);
             setTimeout(() => { if (navIdx === before)
                 navApply(i); }, 300);
@@ -48,6 +51,30 @@ export function navGo(i) {
     navApply(i);
 }
 export const goBack = () => navGo(navIdx - 1), goForward = () => navGo(navIdx + 1);
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+export function dateStrip(activeDate = TODAY()) {
+    const today = TODAY();
+    // Show the six days before today plus today, with the selected date marked active.
+    const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
+    return html`<div class="date-strip" role="tablist" aria-label="Last 7 days">${days.map(d => {
+        const dt = new Date(d + "T12:00:00");
+        const isToday = d === today;
+        const isActive = d === activeDate;
+        return html`<button type="button" class="date-pill${isActive ? " active" : ""}" data-pickday="${d}" aria-pressed="${String(isActive)}"><span>${isToday ? "Today" : DAY_NAMES[dt.getDay()]}</span><b>${dt.getDate()}</b></button>`;
+    })}</div>`;
+}
+onAction("data-pickday", el => {
+    const d = el.dataset.pickday;
+    if (!d) return;
+    if (d === TODAY()) {
+        ui.view = "home";
+    } else {
+        ui.sel = d;
+        ui.view = "day";
+    }
+    render();
+});
 if (typeof window !== "undefined")
     window.addEventListener("popstate", e => { const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length)
         navApply(i); });

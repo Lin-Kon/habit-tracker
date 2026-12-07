@@ -27,7 +27,12 @@ export function todayControls(plan) {
 
 /* A titled block of habit rows. Nothing is drawn for an empty list. */
 export function section(title, list, t) {
-    return list.length ? html`<h2 class="tsec">${title}</h2>${list.map(h => row(h, t, { today: 1 }))}` : "";
+    if (!list.length) return "";
+    const allDone = list.every(h => isDone(h, t));
+    if (allDone) {
+        return html`<details class="tsec-wrap"><summary class="tsec">${title} · ✓ All ${list.length} done</summary>${list.map(h => row(h, t, { today: 1 }))}</details>`;
+    }
+    return html`<h2 class="tsec">${title}</h2>${list.map(h => row(h, t, { today: 1 }))}`;
 }
 
 /* A goal, its objectives, and the habits due today under each objective. */

@@ -12,6 +12,7 @@ import { deadlineOf, isPending, minutesLeft } from "./today-logic.js";
 import { onAction, onChange, render } from "./ui-kit.js";
 import { commit } from "./commit.js";
 import { toast } from "./toast.js";
+import { dateStrip } from "./nav.js";
 
 /* view-day.js: the Log tab (daily check-ins, groups, sessions, deadlines, skip). */
 export let graceOpen = false;
@@ -128,6 +129,7 @@ export function dayView() {
     const plan = logPlan(day);
     const off = manualOff(day);
     const head = html`
+        ${dateStrip(day)}
         <div class="nav">
             <button class="nb" data-nav="-1" ${addDays(day, -1) < bd.min ? "disabled" : ""} aria-label="Previous day">‹</button>
             <b>${label}<br><small>${fmt(day, { day: "numeric", month: "long", year: "numeric" })}</small></b>

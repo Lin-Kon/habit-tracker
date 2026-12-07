@@ -61,17 +61,15 @@ test("off days & holidays live on Calendar, coach settings on Guide, timers on T
     await expect(page.locator('details[data-sec="off"]')).toBeAttached();
     await expect(page.locator('details[data-sec="hol"]')).toBeAttached();
 
-    // More -> Guide: Coach & privacy settings
-    await page.locator('.bnav button[data-view="more"]').click();
-    await page.locator('[data-view="guide"]').first().click();
+    // Coach tab: Coach & privacy settings
+    await page.locator('.bnav button[data-view="guide"]').click();
     await expect(page.locator('details[data-sec="coach"]')).toBeAttached();
     await page.locator('details[data-sec="coach"] summary').click();
     await page.locator("[data-coachtoggle]").click();
     await expect(page.locator('details[data-sec="coach"] .set-badge')).toHaveText("Paused");
 
-    // More -> Settings: focused groups, moved sections removed
-    await page.locator('.bnav button[data-view="more"]').click();
-    await page.locator('[data-view="set"]').first().click();
+    // Header -> Settings: focused groups, moved sections removed
+    await page.locator('#settings-btn').click();
     await expect(page.locator(".set-group")).toHaveCount(3);
     for (const id of ["pref", "a11y", "rem", "lock", "bak", "test", "rules"]) {
         await expect(page.locator(`details[data-sec="${id}"]`)).toBeAttached();

@@ -18,8 +18,7 @@ test("the questionnaire steps forward and back, and a rest day can be set and un
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto("/");
-    await page.locator('.bnav button[data-view="more"]').click();
-    await page.locator('[data-view="guide"]').first().click();
+    await page.locator('.bnav button[data-view="guide"]').click();
     // with a saved profile the questionnaire opens at its first question
     await page.locator("[data-obstart]").first().click();
     await expect(page.locator("#view")).toContainText("First, a little about you");
@@ -29,8 +28,10 @@ test("the questionnaire steps forward and back, and a rest day can be set and un
     await expect(page.locator("#view")).toContainText("First, a little about you");
     await page.locator("[data-obquit]").first().click();
 
-    // the rough-day controls are on the Log, for today
-    await page.locator('.bnav button[data-view="day"]').click();
+    // the rough-day controls are on the Log, for a past day via the date strip
+    await page.locator('.bnav button[data-view="home"]').click();
+    await page.locator('.date-strip .date-pill').nth(5).click();
+    await page.locator('[data-nav="1"]').click();
     await page.locator("[data-rough]").first().click();
     await page.locator("[data-rest]").first().click();
     await expect(page.locator("#toast")).toContainText("Rest day set");

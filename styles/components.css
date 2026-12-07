@@ -1469,3 +1469,23 @@
 
 
 }
+
+/* 7-day interactive date strip on Today */
+.date-strip { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 12px; }
+.date-pill { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; cursor: pointer; }
+.date-pill span { font-size: 11px; color: var(--mute); }
+.date-pill b { font-size: 14px; }
+.date-pill.active { background: var(--moss); color: var(--bg); border-color: var(--moss); }
+.date-pill.active span { color: var(--bg); opacity: 0.85; }
+
+/* Micro-interactions */
+.date-pill, .tab, .nb, .add, .qchip { transition: transform 0.12s ease, background-color 0.15s ease; }
+.date-pill:active, .tab:active, .nb:active, .add:active, .qchip:active { transform: scale(0.97); }
+
+/* Subtle completion animation */
+@keyframes donePop { 0% { transform: scale(0.98); } 50% { transform: scale(1.015); } 100% { transform: scale(1); } }
+.trow.done { animation: donePop 0.22s ease; }
+
+/* Floating Pomodoro pill */
+.pomo-pill { position: fixed; right: 12px; bottom: 68px; z-index: 40; border-radius: 999px; background: var(--card); border: 1px solid var(--line); padding: 2px; box-shadow: 0 2px 8px var(--line); opacity: 0.92; }
+.pomo-pill .nb { padding: 4px 8px; font-size: 12px; min-height: 0; }

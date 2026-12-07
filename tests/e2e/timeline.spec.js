@@ -36,7 +36,8 @@ test("Log timeline renders AM/PM, duration tooltips, and sleep band", async ({ p
     page.on("pageerror", e => errors.push(String(e)));
 
     await page.goto("/");
-    await page.locator('.bnav button[data-view="day"]').click();
+    await page.locator('.date-strip .date-pill').nth(5).click();
+    await page.locator('[data-nav="1"]').click();
 
     await expect(page.locator("#view")).toContainText("Timers this day");
     await expect(page.locator(".tline .axis")).toContainText("4 AM");

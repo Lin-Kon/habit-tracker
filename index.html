@@ -32,6 +32,7 @@
       <div class="navbtns">
         <!-- <button id="back" data-history="back" class="nb" disabled aria-label="Back">‹ Back</button>
         <button id="fwd" data-history="fwd" class="nb" disabled aria-label="Forward">Forward ›</button> -->
+        <button id="settings-btn" class="nb" data-view="set" aria-label="Settings">⚙️</button>
         <button id="avatar" class="avbtn" data-view="prof" aria-label="Profile and sync"></button>
       </div>
     </div>
@@ -42,57 +43,11 @@
 
   <nav class="bnav" aria-label="Main">
     <button data-view="home"><span>⏱️</span>Today</button>
-    <button data-view="day"><span>📝</span>Log</button>
     <button data-view="plan"><span>🗂️</span>Plan</button>
     <button data-view="insights"><span>📊</span>Insights</button>
-    <button data-view="more" aria-haspopup="menu" aria-expanded="false" aria-controls="more-menu"><span>☰</span>More</button>
-    <div id="more-menu" class="more-menu" role="menu" aria-label="More from Life OS" hidden></div>
+    <button data-view="guide"><span>🧭</span>Coach</button>
   </nav>
 
-  
-  <!-- 1. Core: constants, state, rules. Must be first. -->
-  
-
-  <!-- 1b. Shared UI kit and pure rules (no DOM work at load time) -->
-  
-  
-
-  <!-- 2. Logic and content: no DOM work at load time -->
-  
-  
-  
-  
-  
-  
-  
-  
-  
-
-  <!-- 3. Sync and sharing -->
-  
-  
-  
-
-  <!-- 4. Views: each returns an HTML string -->
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-
-  <!-- 5. Navigation and rendering -->
-  
-
-  <!-- 6. Boot: last, because they run on load or wire up the UI -->
-  
   <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");</script>
   
   <script type="importmap">

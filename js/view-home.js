@@ -4,7 +4,8 @@ import { adjustChips, orphCard } from "./timers.js";
 import { endSession, mmss, stillTimingDue } from "./timer-logic.js";
 import { todayList } from "./view-today.js";
 import { ic } from "./view-day.js";
-import { TODAY, fmtClock, hmFmt, restDay, undoRest } from "./core.js";
+import { dateStrip } from "./nav.js";
+import { TODAY, act, fmtClock, hmFmt, isDone, isDue, isWeekly, restDay, undoRest, vis } from "./core.js";
 import { byName } from "./today-logic.js";
 import { onAction, onInput, render } from "./ui-kit.js";
 import { state, ui } from "./state.js";
@@ -19,9 +20,17 @@ const sleepButton = () => {
     return html`<div class="row wrap" style="margin:8px 0"><button type="button" class="nb" data-sleeptog>${active ? "☀️ I'm awake" : "🌙 Going to sleep"}</button>${active ? html`<span class="meta">Sleeping (${hmFmt(Math.max(0, (Date.now() - active) / 60000))})</span>` : ""}</div>`;
 };
 
+export function coachNudge() {
+    if (ui.nudgeDismissed) return "";
+    const t = TODAY();
+    const next = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t)) && !isDone(h, t))[0];
+    const msg = next ? html`Next up: <b>${ic(next)}${next.name}</b>` : "All scheduled habits are done today.";
+    return html`<div class="gcard nudge row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span>🧭 ${msg}</span><button type="button" class="link" data-dismiss-nudge aria-label="Dismiss nudge">✕</button></div>`;
+}
+
 export function homeView() {
     const T = homeTimers();
-    return html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${sleepButton()}${pomodoroSection()}`;
+    return html`${dateStrip(TODAY())}${coachNudge()}${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${sleepButton()}${pomodoroSection()}`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -73,11 +82,12 @@ export function backgroundCard(T) {
 /* the pomodoro switch */
 export function pomodoroButton(T) {
     const P = T.pomo;
-    return html`<div class="row wrap"><button class="nb" data-xpomo aria-pressed="${String(P.on)}">🍅 Pomodoro ${P.on ? "on · " + P.focus + "/" + P.short : "off"}</button></div>`;
+    return html`<div class="pomo-pill"><button class="nb" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomodoro ${P.on ? "on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : ""}</button></div>`;
 }
 
 /* ---- Today and Home: rest days, rough days and the coach's first-run prompt */
 onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });
+onAction("data-dismiss-nudge", () => { ui.nudgeDismissed = true; render(); });
 onAction("data-roughon", () => { state.settings.rough[TODAY()] = 1; ui.roughOpen = false; commit(); });
 onAction("data-roughoff", () => { delete state.settings.rough[TODAY()]; commit(); });
 onAction("data-rest", () => {

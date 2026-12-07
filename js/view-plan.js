@@ -1,3 +1,5 @@
+import { act } from "./core.js";
+import { gl } from "./goals-logic.js";
 import { calView } from "./view-calendar.js";
 import { habitsScreen } from "./view-habits.js";
 import { goalsView } from "./view-goals.js";
@@ -16,15 +18,18 @@ export const PLAN_TABS = [["cal", "🗓️ Calendar"], ["hab", "✅ Habits"], ["
 export const INS_TABS = [["rep", "📊 Reports"], ["badges", "🏅 Badges"]];
 export const subSwitch = (list, cur, attr) => html`<div class="rng subsw" role="tablist">${list.map(([v, l]) => html`<button class="tab" ${markup(attr)}="${v}" aria-pressed="${String(cur === v)}">${l}</button>`)}</div>`;
 export function planView() {
+    const hCount = act().filter(h => h.type !== "group").length;
+    const gCount = gl().filter(g => g.status === "active").length;
+    const summary = html`<p class="meta" style="margin:0 0 10px">${hCount} active ${hCount === 1 ? "habit" : "habits"} · ${gCount} active ${gCount === 1 ? "goal" : "goals"}</p>`;
     const body = { cal: calView, hab: habitsScreen, goals: goalsView }[planTab] || calView;
-    return html`${subSwitch(PLAN_TABS, planTab, "data-ptab")}${body()}`;
+    return html`${summary}${subSwitch(PLAN_TABS, planTab, "data-ptab")}${body()}`;
 }
 export function insightsView() {
-    const body = { rep: () => html`${repView()}${overlapBlock()}`, badges: badgesView }[insTab] || repView;
+    const body = { rep: () => html`${repView()}${overlapBlock()}<div class="gcard row" style="justify-content:space-between;align-items:center;margin-top:12px"><div><b>🏅 Milestones & Badges</b><p class="meta" style="margin:2px 0 0">See your earned streaks and focus badges.</p></div><button class="nb" data-itab="badges">View all</button></div>`, badges: badgesView }[insTab] || repView;
     return html`${subSwitch(INS_TABS, insTab, "data-itab")}${body()}`;
 }
 /* Which bottom-bar button a view belongs to. */
-export const barOf = v => ({ home: "home", day: "day", cal: "plan", hab: "plan", goals: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights" })[v] || "more";
+export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", goals: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights", guide: "guide" })[v] || "";
 /* ---- the two combined tabs: Plan and Insights switch between their screens */
 onAction("data-ptab", el => { planTab = el.dataset.ptab; render(); });
 onAction("data-itab", el => { insTab = el.dataset.itab; render(); });

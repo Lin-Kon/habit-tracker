@@ -1,5 +1,5 @@
 name: Setup app
-description: Checkout repo, setup Node.js, configure Git auth for private dependency, and install dependencies.
+description: Setup Node.js, configure Git auth for private dependency, and install dependencies.
 inputs:
     gh-token:
         description: GitHub token for private dependency access

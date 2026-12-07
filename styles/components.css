@@ -1032,6 +1032,62 @@
         margin-bottom: 6px;
     }
 
+    .pf-hero-top {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .pf-name {
+        margin: 0;
+        font-size: 1.15rem;
+    }
+
+    .pf-hero-meta {
+        margin: 2px 0 0;
+    }
+
+    .pf-mentor-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 12px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        font-size: .92rem;
+    }
+
+    .pf-mentor-who {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .pf-edit-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+    }
+
+    .pf-tabs {
+        margin-bottom: 12px;
+    }
+
+    .pf-tabs [role="tab"][aria-selected="true"] {
+        position: relative;
+        color: var(--ink);
+        font-weight: 600;
+    }
+
+    .pf-tabs [role="tab"][aria-selected="true"]::after {
+        content: "";
+        position: absolute;
+        inset: auto 10px 2px;
+        border-block-end: 2.5px solid var(--moss);
+    }
+
     /* ---- forms and rows */
     form {
         display: grid;

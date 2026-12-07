@@ -184,6 +184,41 @@ Checked with the whole suite, `python3 tools/compare/compare_all.py PREVIOUS .`:
 
 To find string-built markup again, search for a quoted or untagged back-tick string that starts with `<` (`'<`, `"<`, `` `< ``). An earlier count of this missed the untagged back-tick strings in `mentor.js` and `ui-kit.js`; the figure of 24 lines in the previous round was too low (the real count then was 39 lines in 9 files, and is 0 now).
 
+# CI/CD pipeline
+1. Checkout repository
+   
+   Fetch source and intended branch.
+2. Setup Node.js
+   
+   Use a pinned Node.js version and npm cache.
+3. Install dependencies
+   
+   npm ci
+4. Synchronize vendor dependencies
+   
+   npm run sync:vendor
+5. Check repository consistency
+   
+   git diff, staged and untracked file checks.
+6. Static validation
+   
+   npm run check
+7. Automated testing
+   
+   Unit tests + Playwright.
+8. Production artifact generation
+   
+   Generate the exact files intended for GitHub Pages.
+9. Deployment simulation
+   
+   HTTP checks, MIME checks, dependency loading and browser smoke tests.
+10. Upload deployment artifact
+    
+    Only after all validation succeeds.
+11. Deploy to GitHub Pages
+    
+    Only from main, following successful validation.
+
 ## Tests
 
 Each rule is tested once, at the level where it is decided. Browser tests cover the flows (create, edit, lock, sync), not every rule again. Before this round, a few rules were tested twice; the duplicates were removed.

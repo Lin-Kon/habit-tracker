@@ -13,10 +13,10 @@ import { spawnSync } from "node:child_process";
 // grand total 46
 const LAYER = {
     domain: ["dates", "holidays", "state", "core", "today-logic", "log-logic", "home-logic", "habits-logic", "reports-logic", "calendar-logic", "goals-logic", "habit-form-logic", "timer-logic", "badges", "coach", "templates", "sample"],
-    application: ["commit", "habit-commands", "settings-commands", "log-commands"],
+    application: ["commit", "guide-commands", "habit-commands", "settings-commands", "log-commands"],
     infrastructure: ["store", "sync-core", "vault"],
     ui: ["template", "ui-kit", "ui", "nav", "toast", "app", "main", "actions", "goals", "mentor", "insights", "timers",
-        "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-habits", "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today"],
+        "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-guide-ob", "view-habits", "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today"],
 };
 const KNOWN = [];
 

@@ -6,6 +6,7 @@ import { toast } from "./toast.js";
 import { TEMPLATES } from "./templates.js";
 import { commit } from "./commit.js";
 import { noteGet, vaultLock } from "./vault.js";
+import { removeProfile } from "./guide-commands.js";
 import { makeSample, makeSampleGoals } from "./sample.js";
 import { SYNC } from "./sync-core.js";
 
@@ -113,13 +114,7 @@ export async function restoreBackup() {
 }
 onAction("data-restore", () => restoreBackup());
 onAction("data-profreset", () => {
-    destroy(() => {
-        state.settings.profile = null;
-        state.settings.plan = {};
-        state.settings.reflections = {};
-        state.settings.rough = {};
-        state.settings.rest = {};
-    }, "Your profile and guidance data were removed.");
+    destroy(removeProfile, "Your profile and guidance data were removed.");
 });
 onAction("data-exp", el => {
     const out = document.getElementById("out");

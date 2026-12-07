@@ -100,6 +100,7 @@ test("the mentor can be renamed and recoloured from Profile", async ({ page }) =
     await page.goto("/");
     await tab(page, "more").click();
     await page.locator('[data-view="prof"]').first().click();
+    await page.locator('[data-pftoggle="mentor"]').click();
     await page.locator("#mn-name").fill("Big Sis");
     await page.locator("#mn-name").dispatchEvent("change");
     await page.locator('[data-mn-color="#0f9f8f"]').click();

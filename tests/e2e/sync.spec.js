@@ -20,7 +20,9 @@ test("the sync sheet opens from Profile, closes, and the avatar face can be chan
     await page.locator('.bnav button[data-view="more"]').click();
     await page.locator('[data-view="prof"]').first().click();
 
+    await page.locator('[data-pftoggle="profile"]').click();
     await page.locator('[data-pa="emoji"]').first().click();
+    await page.locator('[data-pftab="sync"]').click();
     await page.locator('[data-pa="receive"]').first().click();
     await expect(page.locator(".ov").first()).toBeVisible();
     await page.locator('[data-ov="close"]').first().click();

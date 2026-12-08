@@ -94,3 +94,14 @@ Rules for changing styles:
 
 - Notifications and timers only run while the page is open. A browser cannot run a true background timer without a server.
 
+## Local AI Coach & Habit Builder
+
+Optional, 100% local LLM integration via `llama-server` on `http://127.0.0.1:8080` (no cloud calls; everything stays on your device).
+
+- **Start the local server**: Run the VS Code task **Start Local AI (Qwen 2.5 Coder 1.5B)** in `.vscode/tasks.json`, or start `llama-server` on port `8080`.
+- **AI Coach Chat (`js/coach-chat.js`, `js/coach.js`)**: Streaming `<dialog>` chat grounded in `coachContextSnapshot()`—includes today's due/remaining habits, rough/rest day status, per-habit goals, 7-day & 30-day completion rates, and current/best streaks.
+- **AI Habit & Sub-habit Builder (`js/view-habits.js`, `js/local-ai.js`)**:
+  - **✨ Parse (AI)**: Parses natural-language descriptions (e.g. `"Read 20 pages every weekday morning"`) into full habit fields (`name`, `cat`, `type`, `target`, `unit`, `fr`, `by`, `timer`, `bg`, `slots`, `tiny`).
+  - **✨ Break into sub-habits (AI)**: Generates 3 actionable steps via `generateSubtasks()` and lets you one-click add them as sub-habits under a group.
+
+

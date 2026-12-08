@@ -15,7 +15,7 @@ export function mentorCard() {
     if (!coachOn())
         return "";
     const m = mentor();
-    return html`<section class="mentor" style="--m:${m.color}"><span class="mav" aria-hidden="true">${m.emoji}</span><div class="grow"><b class="mname">${m.name}</b><p class="mmsg">${coachNote()}</p></div></section>`;
+    return html`<section class="mentor" style="--m:${m.color}"><span class="mav" aria-hidden="true">${m.emoji}</span><div class="grow"><b class="mname">${m.name}</b><p class="mmsg">${coachNote()}</p></div><button type="button" class="nb mentor-chat-btn" data-coach-chat="1">Chat</button></section>`;
 }
 /* The persona editor, shown on the Profile screen. */
 export function mentorEditor() {

@@ -193,3 +193,36 @@ export function attentionPrompts() {
     return out.slice(0, 2);
 }
 
+/* Compact, privacy-safe summary of today's state and habit/goal history for the local AI coach. */
+export function coachContextSnapshot() {
+    const t = TODAY(), p = state.settings.profile || {}, m = state.settings.mentor || {};
+    const d7 = addDays(t, -6), d30 = addDays(t, -29);
+    const active = act().filter(h => h.type !== "group");
+    const due = active.filter(h => vis(h, t) && (isWeekly(h) || isDue(h, t)));
+    const done = due.filter(h => isDone(h, t));
+    const left = due.filter(h => !isDone(h, t) && !skipped(h, t)).map(h => h.name);
+    const rough = state.settings.rough?.[t];
+
+    const habitLines = active.slice(0, 15).map(h => {
+        const s7 = stats(h, d7, t), s30 = stats(h, d30, t);
+        const p7 = s7.el ? pct(s7.dn, s7.el) : 0;
+        const p30 = s30.el ? pct(s30.dn, s30.el) : 0;
+        const cur = streak(h), best = longest(h);
+        const goal = h.target ? `goal ${h.target}${h.unit ? " " + h.unit : ""}` : "yes/no";
+        const todayVal = h.done?.[t];
+        const status = isDone(h, t) ? "done" : skipped(h, t) ? "skipped" : (todayVal ? `partial(${todayVal})` : (isDue(h, t) || isWeekly(h) ? "pending" : "not-due"));
+        return `- ${h.name} (${goal}): today=${status}, 7d=${s7.dn}/${s7.el}(${p7}%), 30d=${s30.dn}/${s30.el}(${p30}%), streak=${cur}d, best=${best}d`;
+    });
+
+    const lines = [
+        `Coach name: ${m.name || "Big Bro"}. Tone: ${p.tone || "warm"}.`,
+        p.name ? `User: ${p.name}.` : "",
+        p.role ? `Life stage: ${p.role}.` : "",
+        rough === 2 ? "Today is marked as a rest day." : rough ? "Today is marked as a rough day." : "",
+        `Today (${t}): ${done.length}/${due.length} due habits done.`,
+        left.length ? `Remaining today: ${left.slice(0, 6).join(", ")}.` : (due.length ? "All due habits for today are done." : "No habits due today."),
+        habitLines.length ? `Habit & goal history:\n${habitLines.join("\n")}` : ""
+    ];
+    return lines.filter(Boolean).join("\n");
+}
+

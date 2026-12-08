@@ -1,5 +1,6 @@
 /* main.js: entry point. Imports every module in the order the app has always loaded them, so listeners register in the same sequence. */
 import "./toast.js";
+import "./local-ai.js";
 import "./dates.js";
 import "./commit.js";
 import "./store.js";
@@ -9,6 +10,7 @@ import "./today-logic.js";
 import "./badges.js";
 import "./coach.js";
 import "./mentor.js";
+import "./coach-chat.js";
 import "./holidays.js";
 import "./sample.js";
 import "./templates.js";

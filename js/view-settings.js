@@ -28,6 +28,24 @@ const backupSection = () => html`<p class="note">Data is stored in this browser 
 
 const testingSection = () => html`<p class="note">Load sample data to explore the app, or clear everything to start fresh. Both keep a backup you can undo right after.</p><div class="row wrap"><button type="button" class="btn" data-sample>Load sample data</button><button type="button" class="btn btn-danger" data-clear>Clear all data</button></div>`;
 
+import { checkLocalAI, generateSubtasks } from "./local-ai.js";
+
+const aiState = { status: "Not checked", busy: false, result: [], error: "" };
+
+const aiSection = () => html`
+    <p class="set-note">Connects to <code>http://127.0.0.1:8080</code> (llama-server).</p>
+    <div class="set-row">
+        <button type="button" class="btn" data-ai-check="1">Check connection</button>
+        <span class="set-note" id="aiStatusText">${aiState.status}</span>
+    </div>
+    <div class="set-row" style="margin-top:8px;display:flex;gap:8px;align-items:center;">
+        <input type="text" id="aiTestInput" class="inp" placeholder="e.g. Morning workout" value="Morning workout" style="flex:1;min-width:0;" />
+        <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>
+    </div>
+    ${aiState.error ? html`<p class="set-note" style="color:var(--bad, #c0392b);margin-top:6px;">${aiState.error}</p>` : ""}
+    ${aiState.result.length ? html`<ul class="nl" style="margin-top:8px;">${aiState.result.map(s => html`<li>${s}</li>`)}</ul>` : ""}
+`;
+
 const rulesSection = () => html`<ul class="nl"><li>A habit has a start date and appears for 66 days. You can add another 66 days at any time. Nothing is shown or counted before the start date or after the window ends.</li><li>The start date is chosen once when a habit is added, from 7 days before to 7 days after today, and can’t be changed afterwards.</li><li>The calendar and Log browse up to 3 months ahead and back to one month before your earliest record.</li><li>You cannot log future days.</li><li>Skipped days are not counted for or against you and do not break streaks.</li><li>Sub-habits belong to one group and one level only. A group never counts twice in totals.</li><li>Several sessions a day work for yes/no and number habits, not for time-of-day habits.</li><li>Reminders only fire while the app is open.</li><li>Guidance is general and rule-based. It is not medical, legal or financial advice.</li><li>Only one timer runs at a time; starting another pauses the first. A timer keeps counting while the app is closed, so pause or fix the entry if you forgot.</li><li>Timer entries keep their start times for 30 days by default (7 to 90 on Today). Older ones are merged into daily totals.</li><li>Data lives in this browser. Export to keep a copy.</li></ul>`;
 
 export function settingsView() {
@@ -41,6 +59,7 @@ export function settingsView() {
         ${sec("pref", "Week & day rollover", prefBadge, prefsSection())}
         ${sec("a11y", "Accessibility & display", a11yBadge, a11ySection())}
         ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
+        ${sec("ai", "Local AI (Qwen 2.5)", aiState.status, aiSection())}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("bak", "Backup & restore", "JSON / CSV", backupSection())}
@@ -61,6 +80,41 @@ onAction("data-notify", () => {
         .catch(() => toast("Notifications are not available here."));
 });
 onAction("data-notifyoff", () => setNotifications(false));
+
+/* ---- Local AI: connection check and subtask test */
+onAction("data-ai-check", async () => {
+    aiState.status = "Checking...";
+    aiState.error = "";
+    const ok = await checkLocalAI();
+    aiState.status = ok ? "Online" : "Offline";
+    toast(ok ? "Local AI is online." : "Local AI is offline. Start llama-server on port 8080.");
+    document.getElementById("aiStatusText")?.replaceWith(Object.assign(document.createElement("span"), { id: "aiStatusText", className: "set-note", textContent: aiState.status }));
+});
+
+onAction("data-ai-test", async () => {
+    if (aiState.busy) return;
+    const input = document.getElementById("aiTestInput");
+    const prompt = input?.value?.trim() || "Morning workout";
+    aiState.busy = true;
+    aiState.error = "";
+    aiState.result = [];
+    const btn = document.querySelector("[data-ai-test]");
+    if (btn) {
+        btn.disabled = true;
+        btn.textContent = "Generating...";
+    }
+    try {
+        aiState.result = await generateSubtasks(prompt);
+        aiState.status = "Online";
+    } catch (err) {
+        aiState.status = "Offline";
+        aiState.error = err?.message || "Failed to reach local AI.";
+    } finally {
+        aiState.busy = false;
+    }
+    const { render } = await import("./ui-kit.js");
+    render();
+});
 
 /* ---- Settings: preferences and accessibility */
 onInput("ws", el => setWeekStart(el.value));

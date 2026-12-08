@@ -24,6 +24,8 @@ Four layers, inner to outer. A module may import from its own layer and from the
 | Layer | Contains | Rule |
 |---|---|---|
 | domain | `dates`, `holidays`, `state`, `core`, `today-logic`, `log-logic`, `home-logic`, `habits-logic`, `reports-logic`, `calendar-logic`, `goals-logic`, `habit-form-logic`, `timer-logic`, `badges`, `coach`, `templates`, `sample` | the rules and the data. No screen, no storage, no browser. Every module loads in plain Node and is tested there. The `*-logic` modules turn the data into what a screen shows, as plain data (view-models), never as HTML |
+| infrastructure | `local-ai` | optional local `llama-server` client (`http://127.0.0.1:8080`) for health checks, streaming chat, subtask generation, and natural-language habit parsing |
+| presentation | `coach-chat`, `view-*` | screen rendering and `<dialog>` UI; `coach-chat` connects `coach.coachContextSnapshot()` with `local-ai.streamCoachChat()` |
 | application | `commit`, `habit-commands`, `settings-commands`, `log-commands`, `guide-commands` | what happens when something is done. `commit` saves and tells whoever is listening. `habit-commands`, `settings-commands`, `log-commands` and `guide-commands` are every change a person can make to a habit, or in Settings, or on the Log as functions that return a plain result |
 | infrastructure | `store`, `sync-core`, `vault`, `qr` | adapters to the outside world: storage, encryption, device sync, QR codes. May use the domain, never a screen |
 | ui | `template`, `ui-kit`, `ui`, `nav`, `toast`, `app`, `main`, `actions`, `goals`, `mentor`, `insights`, `timers`, `lan-sync`, `sync-ui`, every `view-*` | the template front end: draws screens, handles clicks, shows toasts. A Vue or Svelte front end replaces this layer |
@@ -232,6 +234,13 @@ To find string-built markup again, search for a quoted or untagged back-tick str
 11. Deploy to GitHub Pages
     
     Only from main, following successful validation.
+
+## Local AI Coach & Habit Builder
+
+`local-ai.js` (infrastructure) talks to a local `llama-server` on `http://127.0.0.1:8080` with no cloud dependency:
+- `checkLocalAI()` probes `/health` and falls back to `/v1/models` (3.5s timeout).
+- `streamCoachChat()` streams SSE deltas to `coach-chat.js`, which injects `coachContextSnapshot()` from `coach.js` (today's due/remaining habits, rough/rest day status, per-habit goals, 7-day & 30-day completion rates, and current/best streaks).
+- `parseHabitPrompt()` and `generateSubtasks()` power the AI Habit & Sub-habit Builder in `view-habits.js`, pre-filling the new-habit form and creating groups + sub-habits via `addHabit()` in `habit-commands.js`.
 
 ## Tests
 

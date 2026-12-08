@@ -9,7 +9,7 @@ sys.path.insert(0, HERE)
 from diff_json import compare
 
 FIXTURES = ["dom_html", "computed_styles", "fixture_rich_log", "fixture_log_cards", "fixture_log_edits", "fixture_timers", "fixture_goals", "fixture_chrome", "fixture_seams", "fixture_reports",
-            "fixture_habits", "fixture_habit_edits", "fixture_calendar", "fixture_settings", "fixture_settings_edits", "fixture_guide", "fixture_profile", "fixture_lock", "fixture_pickers", "fixture_sync"]
+            "fixture_habits", "fixture_habit_edits", "fixture_calendar", "fixture_settings", "fixture_settings_edits", "fixture_guide", "fixture_guide_edits", "fixture_profile", "fixture_lock", "fixture_pickers", "fixture_sync"]
 
 
 def free_port():

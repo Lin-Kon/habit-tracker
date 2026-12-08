@@ -80,3 +80,16 @@ test("removing the profile clears the guidance data and nothing else, and leaves
     assert.deepEqual([state.settings.profile, state.settings.plan, state.settings.reflections, state.settings.rough, state.settings.rest], [null, {}, {}, {}, {}]);
     assert.deepEqual([state.habits.length, state.settings.goals.length, state.settings.coachOn], [1, 1, true]);
 });
+
+test("add everything does not add a suggestion again after its habit was renamed, and does not count a suggestion whose name an unrelated habit already uses", () => {
+    reset({ habits: [H({ id: "x", name: "Drink water" })] });                 // not made from the suggestion, but it takes the name
+    state.settings.profile = answers({ focus: ["move", "food"] });
+    G.addPlanStep("m_walk");
+    state.habits.find(h => h.step === "m_walk").name = "My own walk";         // renamed: only its step id still says where it came from
+    const plan = buildPlan(state.settings.profile);
+    assert.ok(plan.some(s => s.id === "f_water") && plan.some(s => s.id === "m_walk"));
+    const r = G.addAllPlanSteps();
+    assert.equal(state.habits.filter(h => h.step === "m_walk").length, 1);
+    assert.equal(state.habits.filter(h => h.name === "Drink water").length, 1);
+    assert.equal(r.added, plan.length - 2);
+});

@@ -44,6 +44,7 @@ js/commit.js            finish a change: save, then tell the listeners (the scre
 js/habit-commands.js    every change a person can make to a habit, as functions with plain results; no DOM
 js/settings-commands.js the same for Settings: preferences, periods, categories, off days; no DOM
 js/log-commands.js      the same for the Log: values, small steps, skips, grace days, what the Log shows; no DOM
+js/guide-commands.js    the same for the Guide: the finished questionnaire, the starter plan, remove my profile; no DOM
 js/ui.js                render() and the screen table
 js/ui-kit.js            shared rings, handler registry, chip rows
 js/view-*.js            one file per screen

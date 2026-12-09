@@ -1,4 +1,4 @@
-import { checkLocalAI, streamCoachChat } from "./local-ai.js";
+import { checkLocalAI, describeModel, getAvailableModels, getSelectedModel, getShowModelInChat, setSelectedModel, streamCoachChat } from "./local-ai.js";
 import { coachContextSnapshot } from "./coach.js";
 import { mentor } from "./mentor.js";
 import { toast } from "./toast.js";
@@ -18,6 +18,7 @@ const chat = {
     online: null,
     streaming: false,
     abort: null,
+    models: [],
     history: [] // { role: "user" | "assistant", content: string }
 };
 
@@ -65,6 +66,21 @@ function ensureDialog() {
     return dlgEl;
 }
 
+const formatModelName = id => String(id || "").split(/[/\\]/).pop().replace(/\.gguf$/i, "");
+
+function renderModelControl() {
+    if (!getShowModelInChat() || !chat.online || !chat.models.length) return "";
+    if (chat.models.length === 1) {
+        const id = chat.models[0];
+        return `<span class="cchat-model-name" title="${esc(describeModel(id))}">${esc(formatModelName(id))}</span>`;
+    }
+    return `<select class="cchat-model" id="cchatModel" aria-label="AI model"${chat.streaming ? " disabled" : ""}>${chat.models.map(id => {
+        const label = formatModelName(id);
+        const tag = describeModel(id);
+        return `<option value="${esc(id)}"${id === getSelectedModel() ? " selected" : ""}>${esc(label)} (${esc(tag)})</option>`;
+    }).join("")}</select>`;
+}
+
 function renderDialog() {
     const dlg = ensureDialog();
     const m = mentor();
@@ -107,13 +123,14 @@ function renderDialog() {
                     </div>
                 </div>
                 <div class="cchat-hd-acts">
+                    ${renderModelControl()}
                     ${chat.history.length ? `<button type="button" class="cchat-iconbtn" data-cc-clear="1" title="Clear chat"${chat.streaming ? " disabled" : ""}>Clear</button>` : ""}
                     <button type="button" class="cchat-iconbtn" data-cc-close="1" aria-label="Close chat">✕</button>
                 </div>
             </header>
             <div class="cchat-log" id="cchatLog">${bodyHtml}</div>
             <form class="cchat-foot" id="cchatForm">
-                <textarea id="cchatInput" rows="1" placeholder="${chat.online === false ? "Local AI is offline (start llama-server on 8080)..." : `Message ${esc(m.name)}...`}"${chat.streaming ? " disabled" : ""}></textarea>
+                <textarea id="cchatInput" rows="1" placeholder="${chat.online === false ? "Local AI is offline (start your local AI server on port 8080)..." : `Message ${esc(m.name)}...`}"${chat.streaming ? " disabled" : ""}></textarea>
                 ${chat.streaming
                     ? `<button type="button" class="cchat-send stop" data-cc-stop="1">Stop</button>`
                     : `<button type="submit" class="cchat-send">Send</button>`}
@@ -143,6 +160,10 @@ function renderDialog() {
         if (!chat.streaming) inp.focus();
     }
 
+    const modelSel = dlg.querySelector("#cchatModel");
+    if (modelSel) {
+        modelSel.addEventListener("change", () => setSelectedModel(modelSel.value));
+    }
     dlg.querySelectorAll("[data-cc-close]").forEach(b => b.addEventListener("click", closeChat));
     dlg.querySelectorAll("[data-cc-clear]").forEach(b => b.addEventListener("click", () => {
         chat.history = [];
@@ -218,7 +239,8 @@ async function sendPrompt(raw) {
             if (!cur) chat.history.pop();
         } else {
             chat.online = false;
-            chat.history[chat.history.length - 1].content = "Local AI is offline. Start `llama-server` on port 8080 and try again.";
+            chat.models = [];
+            chat.history[chat.history.length - 1].content = "Local AI is offline. Start your local AI server on port 8080 and try again.";
         }
     } finally {
         chat.streaming = false;
@@ -234,6 +256,12 @@ export async function openCoachChat() {
     renderDialog();
     if (!dlg.open) dlg.showModal();
     chat.online = await checkLocalAI();
+    if (chat.online) {
+        chat.models = await getAvailableModels();
+        if (chat.models.length && !chat.models.includes(getSelectedModel())) setSelectedModel(chat.models[0]);
+    } else {
+        chat.models = [];
+    }
     if (chat.open && !chat.streaming) renderDialog();
 }
 

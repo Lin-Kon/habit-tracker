@@ -266,7 +266,7 @@ onAction("data-ai-parse", async () => {
         aiBuilder.tiny = parsed.tiny;
         toast("Pre-filled from AI! Review and click Add habit.");
     } catch {
-        toast("Local AI is offline or couldn't parse that. Start llama-server on 8080.");
+        toast("Local AI is offline or couldn't parse that. Start your local AI server on port 8080.");
     } finally {
         aiBuilder.busy = false;
         const nVal = document.getElementById("n")?.value;
@@ -298,7 +298,7 @@ onAction("data-ai-subtasks", async () => {
         aiBuilder.steps = await generateSubtasks(raw);
         if (!aiBuilder.steps.length) toast("Couldn't generate sub-habits.");
     } catch {
-        toast("Local AI is offline. Start llama-server on 8080.");
+        toast("Local AI is offline. Start your local AI server on port 8080.");
     } finally {
         aiBuilder.busy = false;
         render();
@@ -340,7 +340,7 @@ onAction("data-ai-edit-subtasks", async el => {
         aiBuilder.steps = await generateSubtasks(h.name);
         if (!aiBuilder.steps.length) toast("Couldn't generate sub-habits.");
     } catch {
-        toast("Local AI is offline. Start llama-server on 8080.");
+        toast("Local AI is offline. Start your local AI server on port 8080.");
     } finally {
         aiBuilder.busy = false;
         render();

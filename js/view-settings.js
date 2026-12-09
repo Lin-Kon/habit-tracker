@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { lockPanelHtml } from "./view-lock.js";
 import { vaultLocked, vaultOn } from "./vault.js";
 import { html } from "./template.js";
-import { onAction, onInput } from "./ui-kit.js";
+import { onAction, onInput, render } from "./ui-kit.js";
 import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "./settings-commands.js";
 import { toast } from "./toast.js";
 
@@ -28,16 +28,28 @@ const backupSection = () => html`<p class="note">Data is stored in this browser 
 
 const testingSection = () => html`<p class="note">Load sample data to explore the app, or clear everything to start fresh. Both keep a backup you can undo right after.</p><div class="row wrap"><button type="button" class="btn" data-sample>Load sample data</button><button type="button" class="btn btn-danger" data-clear>Clear all data</button></div>`;
 
-import { checkLocalAI, generateSubtasks } from "./local-ai.js";
+import { checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getShowModelInChat, setAIApiKey, setAIBaseUrl, setShowModelInChat } from "./local-ai.js";
 
 const aiState = { status: "Not checked", busy: false, result: [], error: "" };
 
 const aiSection = () => html`
-    <p class="set-note">Connects to <code>http://127.0.0.1:8080</code> (llama-server).</p>
+    <p class="set-note">Connects to <code>${getAIBaseUrl()}</code>.</p>
     <div class="set-row">
         <button type="button" class="btn" data-ai-check="1">Check connection</button>
         <span class="set-note" id="aiStatusText">${aiState.status}</span>
     </div>
+    <label class="set-row" style="margin-top:8px;display:flex;align-items:center;gap:8px;cursor:pointer;">
+        <input type="checkbox" data-ai-show-model="1"${getShowModelInChat() ? " checked" : ""} />
+        <span class="set-note">Show model in coach chat</span>
+    </label>
+    <details style="margin-top:8px;">
+        <summary class="set-note" style="cursor:pointer;">Advanced: Custom endpoint &amp; API key</summary>
+        <div class="set-row" style="margin-top:6px;display:grid;gap:6px;">
+            <input type="url" id="aiUrl" class="inp" value="${getAIBaseUrl()}" placeholder="http://127.0.0.1:8080" aria-label="AI Endpoint URL" />
+            <input type="password" id="aiKey" class="inp" value="${getAIApiKey()}" placeholder="API key (optional, stored locally)" aria-label="API Key" />
+            <button type="button" class="btn" data-ai-save="1">Save &amp; Check</button>
+        </div>
+    </details>
     <div class="set-row" style="margin-top:8px;display:flex;gap:8px;align-items:center;">
         <input type="text" id="aiTestInput" class="inp" placeholder="e.g. Morning workout" value="Morning workout" style="flex:1;min-width:0;" />
         <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>
@@ -59,7 +71,7 @@ export function settingsView() {
         ${sec("pref", "Week & day rollover", prefBadge, prefsSection())}
         ${sec("a11y", "Accessibility & display", a11yBadge, a11ySection())}
         ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
-        ${sec("ai", "Local AI (Qwen 2.5)", aiState.status, aiSection())}
+        ${sec("ai", "Local AI", aiState.status, aiSection())}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("bak", "Backup & restore", "JSON / CSV", backupSection())}
@@ -87,10 +99,20 @@ onAction("data-ai-check", async () => {
     aiState.error = "";
     const ok = await checkLocalAI();
     aiState.status = ok ? "Online" : "Offline";
-    toast(ok ? "Local AI is online." : "Local AI is offline. Start llama-server on port 8080.");
+    toast(ok ? "Local AI is online." : "Local AI is offline. Start your local AI server on port 8080.");
     document.getElementById("aiStatusText")?.replaceWith(Object.assign(document.createElement("span"), { id: "aiStatusText", className: "set-note", textContent: aiState.status }));
 });
 
+onInput("data-ai-show-model", el => setShowModelInChat(el.checked));
+
+onAction("data-ai-save", async () => {
+    setAIBaseUrl(document.getElementById("aiUrl")?.value);
+    setAIApiKey(document.getElementById("aiKey")?.value);
+    const ok = await checkLocalAI();
+    aiState.status = ok ? "Online" : "Offline";
+    toast(ok ? "Saved! AI is online." : "Saved, but AI is offline.");
+    render();
+});
 onAction("data-ai-test", async () => {
     if (aiState.busy) return;
     const input = document.getElementById("aiTestInput");

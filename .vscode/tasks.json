@@ -2,18 +2,14 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Start Local AI (Qwen 2.5 Coder 1.5B)",
+            "label": "Switch / Start Local AI Model",
             "type": "shell",
-            "command": "D:\\InstalledApps\\llama.cpp\\llama-server.exe",
+            "command": "powershell",
             "args": [
-                "-m",
-                "D:\\AI-Models\\qwen2.5-coder-1.5b-instruct-q4_k_m.gguf",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                "8080",
-                "-c",
-                "4096"
+                "-ExecutionPolicy",
+                "Bypass",
+                "-File",
+                "${workspaceFolder}\\tools\\switch-ai.ps1"
             ],
             "isBackground": true,
             "problemMatcher": [],

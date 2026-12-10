@@ -1,6 +1,21 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { checkLocalAI, generateSubtasks, parseHabitPrompt, streamCoachChat } from "../js/local-ai.js";
+import {
+    checkLocalAI,
+    describeModel,
+    generateSubtasks,
+    getAIApiKey,
+    getAIBaseUrl,
+    getAvailableModels,
+    getSelectedModel,
+    getShowModelInChat,
+    parseHabitPrompt,
+    setAIApiKey,
+    setAIBaseUrl,
+    setSelectedModel,
+    setShowModelInChat,
+    streamCoachChat
+} from "../js/local-ai.js";
 import { coachContextSnapshot } from "../js/coach.js";
 import { state } from "../js/state.js";
 import { TODAY, addDays } from "../js/core.js";
@@ -93,6 +108,45 @@ describe("local-ai.js", () => {
         });
         assert.equal(full, "Hello world!");
         assert.deepEqual(seen, [["Hello ", "Hello "], ["world!", "Hello world!"]]);
+    });
+
+    it("setAIBaseUrl trims trailing slashes and falls back to default", () => {
+        setAIBaseUrl("http://localhost:11434///");
+        assert.equal(getAIBaseUrl(), "http://localhost:11434");
+        setAIBaseUrl("");
+        assert.equal(getAIBaseUrl(), "http://127.0.0.1:8080");
+    });
+
+    it("setAIApiKey sends Bearer auth header in getAvailableModels", async () => {
+        setAIApiKey("sk-test-123");
+        assert.equal(getAIApiKey(), "sk-test-123");
+        let authHeader = "";
+        globalThis.fetch = async (_url, opts) => {
+            authHeader = opts?.headers?.Authorization || "";
+            return new Response(JSON.stringify({ data: [{ id: "qwen2.5-3b-instruct.gguf" }] }), { status: 200 });
+        };
+        const models = await getAvailableModels();
+        assert.equal(authHeader, "Bearer sk-test-123");
+        assert.deepEqual(models, ["qwen2.5-3b-instruct.gguf"]);
+        setAIApiKey("");
+    });
+
+    it("setSelectedModel and setShowModelInChat update state", () => {
+        setSelectedModel("llama-3.2-3b");
+        assert.equal(getSelectedModel(), "llama-3.2-3b");
+        setSelectedModel("");
+        assert.equal(getSelectedModel(), "");
+
+        setShowModelInChat(false);
+        assert.equal(getShowModelInChat(), false);
+        setShowModelInChat(true);
+        assert.equal(getShowModelInChat(), true);
+    });
+
+    it("describeModel classifies role and power tier", () => {
+        assert.equal(describeModel("qwen2.5-coder-1.5b-instruct"), "Logical · Fast · Light");
+        assert.equal(describeModel("Llama-3.2-3B-Instruct"), "Conversational · Balanced");
+        assert.equal(describeModel("deepseek-r1-14b"), "Logical · High Power");
     });
 });
 

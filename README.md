@@ -103,5 +103,13 @@ Optional, 100% local LLM integration via `llama-server` on `http://127.0.0.1:808
 - **AI Habit & Sub-habit Builder (`js/view-habits.js`, `js/local-ai.js`)**:
   - **✨ Parse (AI)**: Parses natural-language descriptions (e.g. `"Read 20 pages every weekday morning"`) into full habit fields (`name`, `cat`, `type`, `target`, `unit`, `fr`, `by`, `timer`, `bg`, `slots`, `tiny`).
   - **✨ Break into sub-habits (AI)**: Generates 3 actionable steps via `generateSubtasks()` and lets you one-click add them as sub-habits under a group.
+- **Adding or Switching Models**:
+  - Place `.gguf` models in `./models` or `~/AI-Models` (for 8 GB RAM CPUs, `qwen2.5-3b-instruct-q4_k_m.gguf` or `Llama-3.2-3B-Instruct-Q4_K_M.gguf` are recommended).
+  - Run **Switch / Start Local AI Model** in VS Code (`tools/switch-ai.ps1`) to pick and start a model on port `8080`.
+  - To customize the server binary, models directory, host, or port, copy `.env.example` to `.env`, or configure a custom endpoint & API key under **Settings → Local AI**.
+- **Notes for Future Upgrades**:
+  - Client settings are stored in `localStorage` under `ai_base_url`, `ai_api_key`, `ai_model`, and `ai_show_model`.
+  - Any OpenAI-compatible server exposing `/v1/models` and `/v1/chat/completions` (SSE streaming) works out of the box.
+  - Model capability/tier labels in the chat selector are derived from model IDs in `describeModel()` (`js/local-ai.js`).
 
 

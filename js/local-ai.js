@@ -1,17 +1,81 @@
 /* local-ai.js: local LLM integration via llama-server (OpenAI-compatible API on 127.0.0.1:8080). */
 
-const AI_BASE_URL = "http://127.0.0.1:8080";
+const DEFAULT_BASE_URL = "http://127.0.0.1:8080";
 const HEALTH_TIMEOUT_MS = 3500;
 const REQUEST_TIMEOUT_MS = 45000;
+const LS = typeof localStorage !== "undefined" ? localStorage : null;
+
+let aiBaseUrl = LS?.getItem("ai_base_url") || DEFAULT_BASE_URL;
+let aiApiKey = LS?.getItem("ai_api_key") || "";
+let selectedModel = LS?.getItem("ai_model") || "";
+let showModelInChat = LS?.getItem("ai_show_model") !== "0";
+
+export function getAIBaseUrl() { return aiBaseUrl; }
+export function setAIBaseUrl(url) {
+    aiBaseUrl = String(url || DEFAULT_BASE_URL).trim().replace(/\/+$/, "") || DEFAULT_BASE_URL;
+    LS?.setItem("ai_base_url", aiBaseUrl);
+}
+export function getAIApiKey() { return aiApiKey; }
+export function setAIApiKey(key) {
+    aiApiKey = String(key || "").trim();
+    if (aiApiKey) LS?.setItem("ai_api_key", aiApiKey);
+    else LS?.removeItem("ai_api_key");
+}
+export function getSelectedModel() { return selectedModel; }
+export function setSelectedModel(modelId) {
+    selectedModel = String(modelId || "").trim();
+    if (selectedModel) LS?.setItem("ai_model", selectedModel);
+    else LS?.removeItem("ai_model");
+}
+export function getShowModelInChat() { return showModelInChat; }
+export function setShowModelInChat(show) {
+    showModelInChat = Boolean(show);
+    LS?.setItem("ai_show_model", showModelInChat ? "1" : "0");
+}
 
 /**
- * Checks whether the local llama-server instance is reachable and healthy.
+ * Returns a short capability tag for a model ID (e.g. "Logical · Fast", "Conversational · Balanced").
+ */
+export function describeModel(modelId) {
+    const s = String(modelId || "").toLowerCase();
+    const role = s.includes("coder") || s.includes("deepseek") || s.includes("r1") ? "Logical" : "Conversational";
+    const tier = /(?:7b|8b|14b|32b|70b|gpt-4|claude|pro)/.test(s) ? "High Power"
+        : /(?:3b|4b)/.test(s) ? "Balanced"
+        : /(?:0\.5b|1b|1\.5b|2b|mini|flash|lite)/.test(s) ? "Fast · Light"
+        : "";
+    return tier ? `${role} · ${tier}` : role;
+}
+
+function authHeaders(extra = {}) {
+    return aiApiKey ? { ...extra, Authorization: `Bearer ${aiApiKey}` } : extra;
+}
+
+/**
+ * Fetches available models from the configured OpenAI-compatible server (/v1/models).
+ */
+export async function getAvailableModels() {
+    try {
+        const res = await fetch(`${aiBaseUrl}/v1/models`, {
+            headers: authHeaders(),
+            signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS)
+        });
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data?.data) ? data.data.map(m => m.id).filter(Boolean) : [];
+    } catch {
+        return [];
+    }
+}
+
+/**
+ * Checks whether the configured AI server is reachable and healthy.
  * Tries /health first, then /v1/models as a fallback.
  */
 export async function checkLocalAI() {
     for (const path of ["/health", "/v1/models"]) {
         try {
-            const res = await fetch(`${AI_BASE_URL}${path}`, {
+            const res = await fetch(`${aiBaseUrl}${path}`, {
+                headers: authHeaders(),
                 signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS)
             });
             if (res.ok) return true;
@@ -26,11 +90,12 @@ export async function checkLocalAI() {
  * Sends a chat completion request to the local Qwen 2.5 Coder 1.5B server.
  */
 async function chatCompletion(systemPrompt, userPrompt, { temperature = 0.2, maxTokens = 120 } = {}) {
-    const res = await fetch(`${AI_BASE_URL}/v1/chat/completions`, {
+    const res = await fetch(`${aiBaseUrl}/v1/chat/completions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         body: JSON.stringify({
+            ...(selectedModel ? { model: selectedModel } : {}),
             messages: [
                 { role: "system", content: systemPrompt },
                 { role: "user", content: userPrompt }
@@ -128,11 +193,12 @@ Output ONLY valid JSON, no markdown or explanation.`,
  * Calls onToken(deltaText) as tokens arrive and returns the full response text.
  */
 export async function streamCoachChat(messages, { onToken, signal, temperature = 0.4, maxTokens = 260 } = {}) {
-    const res = await fetch(`${AI_BASE_URL}/v1/chat/completions`, {
+    const res = await fetch(`${aiBaseUrl}/v1/chat/completions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         signal,
         body: JSON.stringify({
+            ...(selectedModel ? { model: selectedModel } : {}),
             messages,
             temperature,
             max_tokens: maxTokens,

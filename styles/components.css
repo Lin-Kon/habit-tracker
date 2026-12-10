@@ -1706,4 +1706,27 @@
         gap: 6px;
     }
     .ai-subbox ul { margin: 0; padding-left: 18px; font-size: 13px; }
+    .cchat-model {
+        max-width: 150px;
+        padding: 4px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .cchat-model-name {
+        max-width: 150px;
+        padding: 4px 8px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
 }

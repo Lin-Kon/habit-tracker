@@ -540,8 +540,8 @@ export function syncApply(plan) {
         if (r.tomb) {
             if (n === "profile")
                 state.settings.profile = null;
-            else if (n === "avatarImg")
-                delete state.settings.avatarImg;
+            else
+                delete state.settings[n];
             ok(r);
             return;
         }

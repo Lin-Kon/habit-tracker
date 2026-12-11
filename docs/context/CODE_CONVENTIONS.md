@@ -109,7 +109,11 @@ export function badFunction(id) {
 | `tokens.css` | All color, radius, shadow definitions |
 | `base.css` | Element defaults (type, forms, details) |
 | `layout.css` | Page frame, nav bar, run bar, toast |
-| `components.css` | Reusable parts (buttons, chips, rings) |
+| `components.css` | Shared text, buttons, chips, cards and rings |
+| `habits.css` | Habit rows, cards and completion controls |
+| `management.css` | Profile, forms, categories and reorder controls |
+| `overlays.css` | Sync media and adjustment toasts |
+| `coach.css` | AI coach chat and assisted habit-creation controls |
 | `screens.css` | Rules for one screen only |
 
 **Rationale:** Prevents "style spaghetti" where a single component's styles are scattered across files.

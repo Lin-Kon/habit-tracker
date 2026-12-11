@@ -7,7 +7,18 @@ import path from "node:path";
 import { ROOT_DIR } from "./shell-list.mjs";
 
 const dir = path.join(ROOT_DIR, "styles");
-const LAYERS = { "tokens.css": "tokens", "base.css": "base", "layout.css": "layout", "components.css": "components", "screens.css": "screens", "accessibility.css": "accessibility" };
+const LAYERS = {
+    "tokens.css": "tokens",
+    "base.css": "base",
+    "layout.css": "layout",
+    "components.css": "components",
+    "habits.css": "components",
+    "management.css": "components",
+    "overlays.css": "components",
+    "coach.css": "components",
+    "screens.css": "screens",
+    "accessibility.css": "accessibility"
+};
 const COLOUR_OK = new Set(["tokens.css", "accessibility.css"]);
 const IMPORTANT_OK = new Set(["base.css", "accessibility.css"]);
 const problems = [];

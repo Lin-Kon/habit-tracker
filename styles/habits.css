@@ -1,0 +1,376 @@
+/* habits.css: habit cards, progress fields and session controls. */
+@layer components {
+    /* ---- habit cards */
+    .habit {
+        margin-bottom: 12px;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-left: 6px solid var(--c);
+        border-radius: var(--r-2xl);
+        background: var(--card);
+        box-shadow: var(--shadow-soft);
+    }
+
+    .habit.sm {
+        margin-bottom: 8px;
+        padding: 10px 12px;
+    }
+
+    .habit.skipd {
+        opacity: .65;
+    }
+
+    .top {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .top > .chk,
+    .top > .gbadge,
+    .top > .skipbox {
+        align-self: center;
+    }
+
+    .pnl {
+        display: grid;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .kids {
+        margin-top: 10px;
+        padding-left: 10px;
+        border-left: 2px solid var(--line);
+    }
+
+    .kids .habit {
+        margin-bottom: 6px;
+        background: var(--bg);
+    }
+
+    /* the habit's meta line: category, objective, deadline, streak */
+    .mline {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        color: var(--mute);
+        font-size: .82rem;
+    }
+
+    .mline > span + span::before {
+        content: "·";
+        margin-right: 6px;
+        opacity: .5;
+    }
+
+    .cchip {
+        color: var(--mute);
+    }
+
+    .objn {
+        opacity: .8;
+    }
+
+    .dl2 {
+        color: var(--mute);
+    }
+
+    .dl2.late {
+        color: var(--amber);
+        font-weight: 600;
+    }
+
+    .streak {
+        margin-left: 6px;
+        color: var(--mute);
+        font-size: .82rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    /* round controls: a checkbox, a count badge, a skip mark. Same size everywhere so they are never oval. */
+    .chk,
+    .gbadge,
+    .skipbox {
+        --s: 46px;
+        display: flex;
+        flex: 0 0 var(--s);
+        align-items: center;
+        justify-content: center;
+        width: var(--s);
+        height: var(--s);
+        min-width: var(--s);
+        min-height: var(--s);
+        max-width: var(--s);
+        max-height: var(--s);
+        aspect-ratio: 1 / 1;
+        margin: 0;
+        padding: 0;
+        border-radius: 50%;
+        line-height: 1;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .habit.sm .chk,
+    .habit.sm .gbadge,
+    .habit.sm .skipbox {
+        --s: 44px;
+    }
+
+    .chk {
+        border: 2px solid var(--c);
+        background: transparent;
+        color: var(--on-fill);
+        font-size: 1.4rem;
+    }
+
+    .habit.sm .chk {
+        font-size: 1.2rem;
+    }
+
+    .chk[aria-pressed="true"] {
+        background: var(--c);
+    }
+
+    .chk:disabled {
+        opacity: .4;
+    }
+
+    .gbadge {
+        border: 2px solid var(--c);
+        font-size: .9rem;
+        font-weight: 700;
+    }
+
+    .gbadge.ok {
+        background: var(--c);
+        color: var(--on-fill);
+    }
+
+    .skipbox {
+        border: 2px dashed var(--line);
+        color: var(--mute);
+        font-size: .7rem;
+    }
+
+    .tbtn {
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0;
+        border: 2px solid var(--c);
+        border-radius: 50%;
+        background: transparent;
+        font-size: .9rem;
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    .tbtn.on {
+        background: var(--c);
+        color: var(--on-fill);
+    }
+
+    /* number and time fields on a habit row */
+    .numin {
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 72px;
+    }
+
+    .numin input {
+        padding: 5px 6px;
+        border: 1px solid var(--line);
+        font-size: .95rem;
+        font-weight: 600;
+        text-align: center;
+        transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .12s ease;
+    }
+
+    .numin input:hover {
+        border-color: var(--mute);
+    }
+
+    .numin input:focus-visible {
+        outline: none;
+        border-color: var(--c, var(--moss));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--moss)) 22%, transparent);
+    }
+
+    .numin.ok input {
+        background: var(--c);
+        border-color: transparent;
+        color: var(--on-fill);
+    }
+
+    .numin span {
+        margin-top: 2px;
+        color: var(--mute);
+        font-size: .7rem;
+        line-height: 1.1;
+        text-align: center;
+    }
+
+    .numin.wide,
+    .numin.wide input {
+        width: 112px;
+    }
+
+    .numin .tval {
+        width: 72px;
+        padding: 5px 6px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--card);
+        font-size: .95rem;
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
+        transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .12s ease;
+    }
+
+    .numin .tval:hover {
+        border-color: var(--mute);
+    }
+
+    .numin .tval:focus-visible {
+        outline: none;
+        border-color: var(--c, var(--moss));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--moss)) 22%, transparent);
+    }
+
+    .numin .tval:active {
+        transform: scale(.97);
+    }
+
+    .numin.ok .tval {
+        background: var(--c);
+        border-color: transparent;
+        color: var(--on-fill);
+    }
+
+    .slots {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .slot {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        color: var(--mute);
+        font-size: .78rem;
+        text-align: center;
+    }
+
+    .slot em {
+        display: block;
+        font-size: .68rem;
+        font-style: normal;
+    }
+
+    .slot input {
+        padding: 8px 2px;
+        border-color: var(--c);
+        text-align: center;
+    }
+
+    .slot .chk {
+        --s: 44px;
+    }
+
+    .slrows .row {
+        align-items: center;
+    }
+
+    .slrow {
+        display: grid;
+        grid-template-columns: minmax(72px, 34%) 1fr;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+    }
+
+    .slrow span {
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    /* a habit row in the Habits list */
+    .hrow {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 6px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-left: 6px solid var(--c);
+        border-radius: var(--r-lg);
+        background: var(--card);
+    }
+
+    .hrow.kid {
+        margin-left: 22px;
+    }
+
+    /* the habit "Today" row: done state */
+    .trow .name {
+        font-size: 1.02rem;
+        font-weight: 700;
+    }
+
+    .trow.done {
+        opacity: .55;
+        transition: opacity .4s ease;
+    }
+
+    .trow.done .name {
+        text-decoration: line-through;
+    }
+
+    .trow .chk[aria-pressed="true"] {
+        border-color: var(--emerald);
+        background: var(--emerald);
+        color: var(--on-fill);
+    }
+
+    .trow .gbadge.ok {
+        border-color: var(--emerald);
+        background: var(--emerald);
+    }
+
+    /* ---- sort and filter chips */
+    .tchips {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding: 2px 0 10px;
+        scrollbar-width: none;
+    }
+
+    .tchips::-webkit-scrollbar {
+        display: none;
+    }
+
+    .tchips .chip {
+        flex: none;
+        padding: 6px 12px;
+        font-size: .85rem;
+    }
+
+}

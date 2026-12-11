@@ -1,8 +1,8 @@
 name: Setup app
-description: Setup Node.js, configure Git auth for private dependency, and install dependencies.
+description: Setup Node.js and install dependencies from GitHub Packages.
 inputs:
     gh-token:
-        description: GitHub token for private dependency access
+        description: GitHub token for GitHub Packages access
         required: true
 runs:
     using: composite
@@ -12,17 +12,9 @@ runs:
               node-version: 22
               cache: npm
 
-        - name: Configure Git for private dependency
-          env:
-              GH_TOKEN: ${{ inputs.gh-token }}
-          shell: bash
-          run: |
-              set -e
-              git config --local --unset-all http.https://github.com/.extraheader || true
-              git config --global --unset-all http.https://github.com/.extraheader || true
-              AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)
-              git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic $AUTH"
-
         - name: Install dependencies
+          env:
+              GITHUB_TOKEN: ${{ inputs.gh-token }}
+              NODE_AUTH_TOKEN: ${{ inputs.gh-token }}
           shell: bash
           run: npm ci --no-audit --no-fund

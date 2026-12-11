@@ -13,6 +13,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function mockLocalAI(page, modelIds) {
+    await page.addInitScript(() => {
+        localStorage.setItem("ai_plugin_mode", "local");
+    });
     await page.route("http://127.0.0.1:8080/health", route =>
         route.fulfill({ status: 200, contentType: "text/plain", body: "ok" })
     );

@@ -3,7 +3,7 @@ import { state } from "./state.js";
 import { lockPanelHtml } from "./view-lock.js";
 import { vaultLocked, vaultOn } from "./vault.js";
 import { html } from "./template.js";
-import { onAction, onInput, render } from "./ui-kit.js";
+import { onAction, onChange, onInput, render } from "./ui-kit.js";
 import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "./settings-commands.js";
 import { toast } from "./toast.js";
 
@@ -28,13 +28,23 @@ const backupSection = () => html`<p class="note">Data is stored in this browser 
 
 const testingSection = () => html`<p class="note">Load sample data to explore the app, or clear everything to start fresh. Both keep a backup you can undo right after.</p><div class="row wrap"><button type="button" class="btn" data-sample>Load sample data</button><button type="button" class="btn btn-danger" data-clear>Clear all data</button></div>`;
 
-import { checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getShowModelInChat, setAIApiKey, setAIBaseUrl, setShowModelInChat } from "./local-ai.js";
+import { checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, setAIApiKey, setAIBaseUrl, setAIMode, setShowModelInChat, updateAISettings } from "./local-ai.js";
 
 const aiState = { status: "Not checked", busy: false, result: [], error: "" };
 
-const aiSection = () => html`
-    <p class="set-note">Connects to <code>${getAIBaseUrl()}</code>.</p>
-    <div class="set-row">
+const aiSection = () => {
+    const mode = getAIMode();
+    const s = getAISettings();
+    return html`
+    <label class="note" for="aiMode">AI Provider</label>
+    <select id="aiMode" aria-label="AI Provider">
+        ${opts([
+            ["proxy", "Free Cloud (Ready)"],
+            ["byok", "Google API Key (BYOK)"],
+            ["local", "Local AI Server"]
+        ], mode)}
+    </select>
+    <div class="set-row" style="margin-top:8px;">
         <button type="button" class="btn" data-ai-check="1">Check connection</button>
         <span class="set-note" id="aiStatusText">${aiState.status}</span>
     </div>
@@ -42,21 +52,27 @@ const aiSection = () => html`
         <input type="checkbox" data-ai-show-model="1"${getShowModelInChat() ? " checked" : ""} />
         <span class="set-note">Show model in coach chat</span>
     </label>
-    <details style="margin-top:8px;">
-        <summary class="set-note" style="cursor:pointer;">Advanced: Custom endpoint &amp; API key</summary>
-        <div class="set-row" style="margin-top:6px;display:grid;gap:6px;">
+    ${mode === "byok" ? html`
+        <div class="set-row" style="margin-top:8px;display:grid;gap:6px;">
+            <input type="password" id="aiByokKey" class="inp" value="${s.byokApiKey}" placeholder="Google AI Studio API key" aria-label="Google API Key" />
+            <input type="text" id="aiByokModel" class="inp" value="${s.byokModel}" placeholder="gemma-4-31b-it" aria-label="Google Model" />
+            <button type="button" class="btn" data-ai-save="1">Save &amp; Check</button>
+        </div>
+    ` : mode === "local" ? html`
+        <div class="set-row" style="margin-top:8px;display:grid;gap:6px;">
             <input type="url" id="aiUrl" class="inp" value="${getAIBaseUrl()}" placeholder="http://127.0.0.1:8080" aria-label="AI Endpoint URL" />
             <input type="password" id="aiKey" class="inp" value="${getAIApiKey()}" placeholder="API key (optional, stored locally)" aria-label="API Key" />
             <button type="button" class="btn" data-ai-save="1">Save &amp; Check</button>
         </div>
-    </details>
+    ` : html`<p class="set-note" style="margin-top:6px;">Uses the default Google Gemini Cloud model. Switch provider above to add your own Google API key or a local server.</p>`}
     <div class="set-row" style="margin-top:8px;display:flex;gap:8px;align-items:center;">
         <input type="text" id="aiTestInput" class="inp" placeholder="e.g. Morning workout" value="Morning workout" style="flex:1;min-width:0;" />
         <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>
     </div>
     ${aiState.error ? html`<p class="set-note" style="color:var(--bad, #c0392b);margin-top:6px;">${aiState.error}</p>` : ""}
-    ${aiState.result.length ? html`<ul class="nl" style="margin-top:8px;">${aiState.result.map(s => html`<li>${s}</li>`)}</ul>` : ""}
+    ${aiState.result.length ? html`<ul class="nl" style="margin-top:8px;">${aiState.result.map(item => html`<li>${item}</li>`)}</ul>` : ""}
 `;
+};
 
 const rulesSection = () => html`<ul class="nl"><li>A habit has a start date and appears for 66 days. You can add another 66 days at any time. Nothing is shown or counted before the start date or after the window ends.</li><li>The start date is chosen once when a habit is added, from 7 days before to 7 days after today, and can’t be changed afterwards.</li><li>The calendar and Log browse up to 3 months ahead and back to one month before your earliest record.</li><li>You cannot log future days.</li><li>Skipped days are not counted for or against you and do not break streaks.</li><li>Sub-habits belong to one group and one level only. A group never counts twice in totals.</li><li>Several sessions a day work for yes/no and number habits, not for time-of-day habits.</li><li>Reminders only fire while the app is open.</li><li>Guidance is general and rule-based. It is not medical, legal or financial advice.</li><li>Only one timer runs at a time; starting another pauses the first. A timer keeps counting while the app is closed, so pause or fix the entry if you forgot.</li><li>Timer entries keep their start times for 30 days by default (7 to 90 on Today). Older ones are merged into daily totals.</li><li>Data lives in this browser. Export to keep a copy.</li></ul>`;
 
@@ -103,11 +119,25 @@ onAction("data-ai-check", async () => {
     document.getElementById("aiStatusText")?.replaceWith(Object.assign(document.createElement("span"), { id: "aiStatusText", className: "set-note", textContent: aiState.status }));
 });
 
-onInput("data-ai-show-model", el => setShowModelInChat(el.checked));
+onInput("aiMode", el => {
+    setAIMode(el.value);
+    aiState.status = "Not checked";
+    render();
+});
+
+onChange("data-ai-show-model", el => setShowModelInChat(el.checked));
 
 onAction("data-ai-save", async () => {
-    setAIBaseUrl(document.getElementById("aiUrl")?.value);
-    setAIApiKey(document.getElementById("aiKey")?.value);
+    const mode = getAIMode();
+    if (mode === "byok") {
+        updateAISettings({
+            byokApiKey: document.getElementById("aiByokKey")?.value ?? "",
+            byokModel: document.getElementById("aiByokModel")?.value ?? "gemma-4-31b-it"
+        });
+    } else if (mode === "local") {
+        setAIBaseUrl(document.getElementById("aiUrl")?.value);
+        setAIApiKey(document.getElementById("aiKey")?.value);
+    }
     const ok = await checkLocalAI();
     aiState.status = ok ? "Online" : "Offline";
     toast(ok ? "Saved! AI is online." : "Saved, but AI is offline.");

@@ -1,4 +1,4 @@
-import { describe, it, afterEach } from "node:test";
+import { describe, it, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
     checkLocalAI,
@@ -12,6 +12,7 @@ import {
     parseHabitPrompt,
     setAIApiKey,
     setAIBaseUrl,
+    setAIMode,
     setSelectedModel,
     setShowModelInChat,
     streamCoachChat
@@ -27,6 +28,9 @@ afterEach(() => {
 });
 
 describe("local-ai.js", () => {
+    beforeEach(() => {
+        setAIMode("local");
+    });
     it("checkLocalAI returns true when /health is ok", async () => {
         globalThis.fetch = async (url) => {
             assert.match(String(url), /\/health$/);

@@ -1,32 +1,38 @@
-/* local-ai.js: local LLM integration via llama-server (OpenAI-compatible API on 127.0.0.1:8080). */
+/* local-ai.js: AI integration powered by vendor/ai-provider (Proxy default, Google BYOK, or Local OpenAI-compatible server). */
 
-const DEFAULT_BASE_URL = "http://127.0.0.1:8080";
-const HEALTH_TIMEOUT_MS = 3500;
-const REQUEST_TIMEOUT_MS = 45000;
+import { createAIClient, LocalProvider } from "../vendor/@lin-kon/ai-provider/index.js";
+
+const DEFAULT_PROXY_URL = "";
 const LS = typeof localStorage !== "undefined" ? localStorage : null;
 
-let aiBaseUrl = LS?.getItem("ai_base_url") || DEFAULT_BASE_URL;
-let aiApiKey = LS?.getItem("ai_api_key") || "";
-let selectedModel = LS?.getItem("ai_model") || "";
+const aiClient = createAIClient({
+    defaultProxyUrl: DEFAULT_PROXY_URL,
+    storagePrefix: "ai_plugin_"
+});
+
 let showModelInChat = LS?.getItem("ai_show_model") !== "0";
 
-export function getAIBaseUrl() { return aiBaseUrl; }
+export function getAIMode() { return aiClient.getMode(); }
+export function setAIMode(mode) { aiClient.setMode(mode); }
+export function getAISettings() { return aiClient.getSettings(); }
+export function updateAISettings(patch) { aiClient.updateSettings(patch); }
+
+export function getAIBaseUrl() { return aiClient.getSettings().localBaseUrl; }
 export function setAIBaseUrl(url) {
-    aiBaseUrl = String(url || DEFAULT_BASE_URL).trim().replace(/\/+$/, "") || DEFAULT_BASE_URL;
-    LS?.setItem("ai_base_url", aiBaseUrl);
+    const normalized = String(url || "http://127.0.0.1:8080").trim().replace(/\/+$/, "") || "http://127.0.0.1:8080";
+    aiClient.updateSettings({ localBaseUrl: normalized });
 }
-export function getAIApiKey() { return aiApiKey; }
+
+export function getAIApiKey() { return aiClient.getSettings().localApiKey; }
 export function setAIApiKey(key) {
-    aiApiKey = String(key || "").trim();
-    if (aiApiKey) LS?.setItem("ai_api_key", aiApiKey);
-    else LS?.removeItem("ai_api_key");
+    aiClient.updateSettings({ localApiKey: String(key || "").trim() });
 }
-export function getSelectedModel() { return selectedModel; }
+
+export function getSelectedModel() { return aiClient.getSettings().localModel; }
 export function setSelectedModel(modelId) {
-    selectedModel = String(modelId || "").trim();
-    if (selectedModel) LS?.setItem("ai_model", selectedModel);
-    else LS?.removeItem("ai_model");
+    aiClient.updateSettings({ localModel: String(modelId || "").trim() });
 }
+
 export function getShowModelInChat() { return showModelInChat; }
 export function setShowModelInChat(show) {
     showModelInChat = Boolean(show);
@@ -46,75 +52,35 @@ export function describeModel(modelId) {
     return tier ? `${role} · ${tier}` : role;
 }
 
-function authHeaders(extra = {}) {
-    return aiApiKey ? { ...extra, Authorization: `Bearer ${aiApiKey}` } : extra;
-}
-
 /**
- * Fetches available models from the configured OpenAI-compatible server (/v1/models).
+ * Fetches available models from the configured local OpenAI-compatible server (/v1/models).
  */
 export async function getAvailableModels() {
-    try {
-        const res = await fetch(`${aiBaseUrl}/v1/models`, {
-            headers: authHeaders(),
-            signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS)
-        });
-        if (!res.ok) return [];
-        const data = await res.json();
-        return Array.isArray(data?.data) ? data.data.map(m => m.id).filter(Boolean) : [];
-    } catch {
-        return [];
-    }
+    const settings = aiClient.getSettings();
+    const local = new LocalProvider({
+        baseUrl: settings.localBaseUrl,
+        apiKey: settings.localApiKey,
+        model: settings.localModel
+    });
+    return local.getAvailableModels();
 }
 
 /**
- * Checks whether the configured AI server is reachable and healthy.
- * Tries /health first, then /v1/models as a fallback.
+ * Checks whether the configured AI provider is reachable.
  */
 export async function checkLocalAI() {
-    for (const path of ["/health", "/v1/models"]) {
-        try {
-            const res = await fetch(`${aiBaseUrl}${path}`, {
-                headers: authHeaders(),
-                signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS)
-            });
-            if (res.ok) return true;
-        } catch {
-            // try next endpoint
-        }
-    }
-    return false;
+    return aiClient.testConnection();
 }
 
 /**
- * Sends a chat completion request to the local Qwen 2.5 Coder 1.5B server.
+ * Sends a chat completion request through the active AI provider.
  */
 async function chatCompletion(systemPrompt, userPrompt, { temperature = 0.2, maxTokens = 120 } = {}) {
-    const res = await fetch(`${aiBaseUrl}/v1/chat/completions`, {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        body: JSON.stringify({
-            ...(selectedModel ? { model: selectedModel } : {}),
-            messages: [
-                { role: "system", content: systemPrompt },
-                { role: "user", content: userPrompt }
-            ],
-            temperature,
-            max_tokens: maxTokens
-        })
-    });
-
-    if (!res.ok) {
-        throw new Error(`Local AI server error: ${res.status}`);
-    }
-
-    const data = await res.json();
-    const content = data?.choices?.[0]?.message?.content;
-    if (typeof content !== "string") {
-        throw new Error("Unexpected response format from local AI server");
-    }
-    return content.trim();
+    return aiClient.sendMessage(
+        [{ role: "user", content: userPrompt }],
+        systemPrompt,
+        { temperature, maxTokens }
+    );
 }
 
 /**
@@ -139,8 +105,6 @@ export async function generateSubtasks(taskTitle) {
 
 /**
  * Parses a natural-language habit description into structured habit fields.
- * Example: "Read 20 pages every weekday morning" ->
- * { name: "Read", type: "num", target: 20, unit: "pages", fr: "wd", by: "morning" }
  */
 export async function parseHabitPrompt(promptText, categories = []) {
     const input = String(promptText || "").trim();
@@ -189,59 +153,16 @@ Output ONLY valid JSON, no markdown or explanation.`,
 }
 
 /**
- * Streams a multi-turn coach chat completion from llama-server via SSE.
- * Calls onToken(deltaText) as tokens arrive and returns the full response text.
+ * Streams a multi-turn coach chat completion through the active AI provider.
+ * Calls onToken(deltaText, fullText) as tokens arrive and returns the full response text.
  */
 export async function streamCoachChat(messages, { onToken, signal, temperature = 0.4, maxTokens = 260 } = {}) {
-    const res = await fetch(`${aiBaseUrl}/v1/chat/completions`, {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
+    const sysMsg = Array.isArray(messages) ? messages.find(m => m?.role === "system") : null;
+    const chatMessages = Array.isArray(messages) ? messages.filter(m => m?.role !== "system") : [];
+    return aiClient.sendMessage(chatMessages, sysMsg?.content || "", {
+        onToken,
         signal,
-        body: JSON.stringify({
-            ...(selectedModel ? { model: selectedModel } : {}),
-            messages,
-            temperature,
-            max_tokens: maxTokens,
-            stream: true
-        })
+        temperature,
+        maxTokens
     });
-
-    if (!res.ok) {
-        throw new Error(`Local AI server error: ${res.status}`);
-    }
-    if (!res.body) {
-        throw new Error("Streaming not supported by response");
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    let fullText = "";
-
-    while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split("\n");
-        buffer = lines.pop() || "";
-
-        for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (!line.startsWith("data:")) continue;
-            const payload = line.slice(5).trim();
-            if (!payload || payload === "[DONE]") continue;
-            try {
-                const json = JSON.parse(payload);
-                const delta = json?.choices?.[0]?.delta?.content;
-                if (typeof delta === "string" && delta.length > 0) {
-                    fullText += delta;
-                    onToken?.(delta, fullText);
-                }
-            } catch {
-                // Ignore incomplete or non-JSON SSE keepalive lines
-            }
-        }
-    }
-
-    return fullText.trim();
 }

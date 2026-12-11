@@ -65,10 +65,13 @@ const SHELL = [
       "./js/view-reports.js",
       "./js/view-settings.js",
       "./js/view-today.js",
-      "./vendor/qr-data-share/lan-sync.js",
-      "./vendor/qr-data-share/qr.js",
-      "./vendor/qr-data-share/sync-ui.js",
-      "./vendor/qr-data-share/template.js"
+      "./vendor/@lin-kon/ai-provider/client.js",
+      "./vendor/@lin-kon/ai-provider/index.js",
+      "./vendor/@lin-kon/ai-provider/providers.js",
+      "./vendor/@lin-kon/qr-data-share/lan-sync.js",
+      "./vendor/@lin-kon/qr-data-share/qr.js",
+      "./vendor/@lin-kon/qr-data-share/sync-ui.js",
+      "./vendor/@lin-kon/qr-data-share/template.js"
     ];
 
 self.addEventListener("install", event => {

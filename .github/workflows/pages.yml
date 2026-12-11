@@ -11,6 +11,7 @@ on:
 
 permissions:
     contents: read
+    packages: read
     pages: write
     id-token: write
 
@@ -27,7 +28,7 @@ jobs:
                   persist-credentials: false
             - uses: ./.github/actions/setup-app
               with:
-                  gh-token: ${{ secrets.QR_DATA_SHARE }}
+                  gh-token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Verify vendor sync
               shell: bash
@@ -51,7 +52,7 @@ jobs:
                   persist-credentials: false
             - uses: ./.github/actions/setup-app
               with:
-                  gh-token: ${{ secrets.QR_DATA_SHARE }}
+                  gh-token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Install Chromium
               run: npx playwright install --with-deps chromium

@@ -74,7 +74,7 @@ test("service worker registers, precaches assets, and supports offline reload", 
     expect(swState.supported).toBe(true);
     expect(swState.active).toBe(true);
     expect(swState.keys.length).toBeGreaterThan(0);
-    expect(swState.cachedUrls.some(u => u.endsWith("/vendor/qr-data-share/qr.js"))).toBe(true);
+    expect(swState.cachedUrls.some(u => u.endsWith("/vendor/@lin-kon/qr-data-share/qr.js"))).toBe(true);
 
     // Verify offline reload works from precache.
     await context.setOffline(true);

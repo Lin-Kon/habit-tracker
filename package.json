@@ -12,11 +12,12 @@
     "sync:vendor": "node tools/sync-vendor.mjs && node tools/build-sw.mjs",
     "check": "node tools/check-vendor.mjs && node tools/check-sw.mjs && node tools/check-cycles.mjs && node tools/check-layers.mjs && node tools/check-css.mjs && node tools/check-js.mjs && node --test tests/*.test.js"
   },
-  "dependencies": {
-    "qr-data-share": "github:Lin-Kon/qr-data-share"
-  },
   "devDependencies": {
     "@playwright/test": "^1.63.0"
   },
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@lin-kon/ai-provider": "^1.0.0",
+    "@lin-kon/qr-data-share": "^1.0.0"
+  }
 }

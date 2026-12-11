@@ -1,8 +1,17 @@
 {
   "packages": {
-    "qr-data-share": {
+    "@lin-kon/ai-provider": {
       "version": "1.0.0",
-      "resolved": "git+ssh://git@github.com/Lin-Kon/qr-data-share.git#1ac0aa34949d96252c52e638c26c8cc4458d2095",
+      "resolved": "https://npm.pkg.github.com/download/@lin-kon/ai-provider/1.0.0/e2ac23f59cdb20444dd86d08b250fc7c9b951859",
+      "files": [
+        "client.js",
+        "index.js",
+        "providers.js"
+      ]
+    },
+    "@lin-kon/qr-data-share": {
+      "version": "1.0.0",
+      "resolved": "https://npm.pkg.github.com/download/@lin-kon/qr-data-share/1.0.0/32fe6a86dd6cffbd8cacb2f1d31180be84278683",
       "files": [
         "lan-sync.js",
         "qr.js",

@@ -1,0 +1,46 @@
+---
+id: product-direction
+title: Product Direction
+purpose: Define the current product category, principles, AI constraints, and unresolved product choices.
+type: specification
+status: active
+owner: product
+audience: [user, developer, agent, maintainer]
+authoritative_for: [product-direction]
+source_of_truth: true
+---
+
+# Product direction
+
+**Status:** Current product direction. This document records intent; source code and tests determine what is implemented today.
+
+## Purpose
+
+Life OS helps a person track habits and related personal routines in a browser based app. The product is designed to remain useful on its own, with personal data stored in the user's browser and optional device-to-device sharing features.
+
+## Product principles
+
+1. **The core works without AI.** Habit tracking and other core app behavior must not depend on an AI provider, API key, network service, or model being available.
+2. **AI is an optional plugin.** AI may improve selected experiences when connected. It is an enhancement, not a prerequisite for using Life OS.
+3. **Cloud is the default AI direction.** The default AI experience is intended to use a cloud model, primarily through free tiers for the foreseeable future.
+4. **Advanced configuration lives in Settings.** Advanced users may provide their own API key or configure a local model there.
+5. **Current local model plan: Qwen 7B.** Qwen 35B is not part of the current plan.
+
+6. **Two audience orientations:** Serve people with a chosen direction who need help organizing and following through, and people still discovering their direction, skills, and potential. They share one core system and may move between these orientations.
+7. **Focused scope:** Life OS may use life phases as context, but it should not attempt to become a separate tracker for every possible life phase.
+
+## Product scope and implementation status
+
+The repository contains habit, goal, timer, reflection, reports, and device sync code, along with AI-assisted coaching and habit creation code. This is an implementation inventory, not a promise that every capability is complete or available in every environment. Confirm behavior in the app and tests before making release claims.
+
+The AI provider implementation does not yet fully express the direction above. In particular, the effective default cloud provider/model and its endpoint need to be made explicit, and the Settings experience needs to reflect the intended advanced-user configuration boundary. Track implementation work as GitHub issues once the owner and acceptance criteria are agreed.
+
+## Open product decisions
+
+- Which cloud provider/model and service endpoint will implement the default free-tier experience?
+- What AI context is sent off-device, and what disclosure and user controls should accompany that?
+- How should Settings distinguish standard AI use from advanced provider configuration?
+- Which AI features, if any, should have a local Qwen 7B mode at launch?
+- What user need does a “promise” serve that is not already handled by a goal, objective, habit, or routine?
+
+These questions do not change the accepted invariant that the core app works without AI.

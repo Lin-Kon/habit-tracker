@@ -1,3 +1,15 @@
+---
+id: life-phase-becoming
+title: Becoming
+purpose: Define how the Becoming life phase is represented and supported in Life OS.
+type: specification
+status: active
+owner: product
+audience: [user, developer, agent, maintainer]
+authoritative_for: [life-phase-becoming]
+source_of_truth: true
+---
+
 # Life Phase: The Becoming (Identity / Self-Discovery)
 
 Status: draft spec (2026-12-09). The phase where all ends and everything

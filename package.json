@@ -10,7 +10,7 @@
     "e2e": "playwright test",
     "sw": "node tools/build-sw.mjs",
     "sync:vendor": "node tools/sync-vendor.mjs && node tools/build-sw.mjs",
-    "check": "node tools/check-vendor.mjs && node tools/check-sw.mjs && node tools/check-cycles.mjs && node tools/check-layers.mjs && node tools/check-css.mjs && node tools/check-js.mjs && node --test tests/*.test.js"
+    "check": "node tools/check-vendor.mjs && node tools/check-sw.mjs && node tools/check-cycles.mjs && node tools/check-layers.mjs && node tools/check-css.mjs && node tools/check-js.mjs && node tools/check-docs.mjs && node --test tests/*.test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.63.0"

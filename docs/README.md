@@ -1,0 +1,54 @@
+---
+id: docs-entry
+title: Life OS Documentation — Start Here
+purpose: Route readers to the right Life OS documentation without duplicating its content.
+type: reference
+status: active
+owner: engineering
+audience: [user, developer, agent, maintainer]
+authoritative_for: [docs-navigation]
+source_of_truth: true
+---
+
+# Life OS documentation — Start here
+
+This is the single entry point for maintained Life OS documentation. Choose the path that matches what you are trying to do; each path links to the same authoritative documents rather than maintaining audience-specific copies.
+
+## Choose your path
+
+| I am… | Start with | Then follow… |
+|---|---|---|
+| **Using Life OS** | [Product vision](product-vision.md) | [Features](features.md); user guides as they are written |
+| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), then the relevant code and tests |
+| **An AI coding agent** | [AI agent reading guide](ai/agent-guide.md) | This index, then the task-specific owner docs and source files listed in the guide |
+| **Maintaining documentation** | [Documentation standards](standards/documentation.md) | Check the owner table below; docs validation must be wired into `npm run check` in the repository |
+
+For a quick orientation: Life OS is a **Personal Life Management System**. Product vision explains why; Features maps the five systems; Architecture describes the implementation; AI integration describes the optional intelligence path.
+
+## Document owners
+
+| Document | Owns |
+|---|---|
+| [Product](product.md) | Current product definition and constraints |
+| [Product vision](product-vision.md) | Long-term direction, user promise, pillars, and continuity thesis |
+| [Features](features.md) | Feature map, five systems, implementation boundaries, and target AI architecture |
+| [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
+| [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
+| [API and data](api.md) | Interface map; code and tests define exact behavior |
+| [Development](development.md) | Setup, checks, and contribution guidance |
+| [AI integration](ai.md) | AI direction, provider implementation, context, and permissions |
+| [AI agent reading guide](ai/agent-guide.md) | Task-specific reading paths and authority order for coding agents |
+| [Documentation standards](standards/documentation.md) | Governance policy, metadata, lifecycle, and checks |
+| [ADR 0001](adr/0001-optional-ai-plugin.md) | Accepted optional-AI decision and rationale |
+| [Archive](archive/README.md) | Rules for historical and non-authoritative records |
+
+The root [README](../README.md) is the short repository overview and links here. New detailed content belongs with the owner above; add a document only when the standards policy's justification rule is met.
+
+## Authority and maintenance
+
+- **Product intent:** `product.md` and accepted ADRs. A newer explicit product decision supersedes an older proposal.
+- **Implementation:** source code, tests, `package.json`, and CI configuration. Prose references those files but does not override them.
+- **Work to do:** GitHub issues. Do not maintain a second informal backlog in Markdown.
+- **Historical reviews:** archived records only; they are not specifications or implementation evidence.
+
+When code changes, update the relevant reference in the same change. Mark claims as planned, implemented, or unverified when those states differ. Remove claims that cannot be traced to a current decision or implementation. This index is the only navigation hub; role paths should point into it and its owner documents.

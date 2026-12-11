@@ -1,0 +1,566 @@
+version: 1
+features:
+  - id: APP-SHELL
+    title: App shell and navigation
+    group: experience
+    purpose: Give users a clear home view and consistent movement among app areas.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [execution, understanding, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: current
+    deliverables: [APP-001, APP-002]
+    spec: ../features.md
+    evidence: [js/view-home.js, js/nav.js, js/ui.js]
+  - id: USER-IDENTITY
+    title: User profile and onboarding
+    group: experience
+    purpose: Let users provide and manage personal context and start using the system.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [direction, understanding, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [PROF-001, ONBOARD-001]
+    spec: ../features.md
+    evidence: [js/view-profile.js, js/view-guide.js, js/guide-commands.js]
+  - id: SETTINGS
+    title: Settings and preferences
+    group: experience
+    purpose: Give users control over schedules, accessibility, privacy, notifications, and integrations.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [execution, adaptation, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: current
+    deliverables: [SET-001]
+    spec: ../features.md
+    evidence: [js/view-settings.js, js/settings-commands.js]
+  - id: LIFE-AREAS
+    title: Reusable life areas and categories
+    group: domain
+    purpose: Organize user-created goals and routines in reusable areas without hardcoding a separate tracker for each domain.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [direction, execution, understanding, shared]
+    applies_to: [health, learning, work, relationships, home, finances, creativity, custom]
+    maturity: foundation
+    deliverables: [LIFE-001, LIFE-002]
+    spec: ../features.md
+    evidence: [js/settings-commands.js, js/view-settings.js, js/core.js]
+  - id: LIFE-PHASES
+    title: Life phase context
+    group: domain
+    purpose: Let life circumstances inform planning without creating duplicated phase-specific app features.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [direction, understanding, adaptation]
+    applies_to: [any-life-phase]
+    maturity: planned
+    deliverables: [PHASE-001, PHASE-002]
+    spec: ../product-vision.md
+    evidence: [docs/life-phases/becoming.md]
+  - id: EXEC-HABITS
+    title: Habits and routines
+    group: execution
+    purpose: Create, schedule, and manage repeated actions across life areas.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [execution, adaptation, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: current
+    deliverables: [EXEC-001]
+    spec: ../features.md
+    evidence: [js/habit-commands.js, js/view-habits.js]
+  - id: EXEC-LOG
+    title: Activity and progress logging
+    group: execution
+    purpose: Record actions and outcomes with enough history to support review and continuity.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [execution, understanding, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: current
+    deliverables: [EXEC-002]
+    spec: ../features.md
+    evidence: [js/log-commands.js, js/view-day.js]
+  - id: EXEC-GOALS
+    title: Goals and milestones
+    group: execution
+    purpose: Help users represent desired outcomes and review progress toward them.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [direction, execution, adaptation, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [EXEC-003]
+    spec: ../features.md
+    evidence: [js/goals.js, js/view-goals.js]
+  - id: EXEC-TASKS
+    title: Tasks and responsibilities
+    group: execution
+    purpose: Organize finite actions that support goals and daily responsibilities.
+    audiences: [direction_set, all_users]
+    systems: [execution, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: planned
+    deliverables: [EXEC-004]
+    spec: ../features.md
+    evidence: []
+  - id: JOURNAL
+    title: Journal and reflection
+    group: understanding
+    purpose: Preserve user-authored experiences and reflections for later review.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [understanding, adaptation, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [UNDER-001]
+    spec: ../features.md
+    evidence: [js/vault.js, js/coach.js]
+  - id: ANALYTICS
+    title: Progress analytics
+    group: intelligence
+    purpose: Summarize tracked activity so users can understand changes over time.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [intelligence, understanding, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [INTEL-001]
+    spec: ../features.md
+    evidence: [js/reports-logic.js, js/view-reports.js]
+  - id: CONTINUITY
+    title: Continuity across pauses and changes
+    group: intelligence
+    purpose: Preserve the story of a person's efforts as goals and circumstances change.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [direction, execution, understanding, adaptation, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: planned
+    deliverables: [CONT-001, CONT-002]
+    spec: ../product-vision.md
+    evidence: []
+  - id: DISCOVERY
+    title: Self-discovery experiments and observations
+    group: intelligence
+    purpose: Help users explore interests and strengths through small experiments and evidence-led reflection.
+    audiences: [self_discovery]
+    systems: [understanding, intelligence, adaptation]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: planned
+    deliverables: [DISC-001, DISC-002, DISC-003]
+    spec: ../features.md
+    evidence: []
+  - id: AI-INTELLIGENCE
+    title: Optional data-informed intelligence
+    group: intelligence
+    purpose: Use relevant user context to produce grounded responses and permissioned actions through replaceable providers.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [intelligence, adaptation, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [AI-001, AI-002, AI-003, AI-004, AI-005]
+    spec: ../ai.md
+    evidence: [js/local-ai.js, js/coach.js, vendor/@lin-kon/ai-provider]
+  - id: PLATFORM-DATA
+    title: Persistence, backup, and portability
+    group: platform
+    purpose: Keep personal records available and let users preserve or move their data.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [DATA-001, DATA-002]
+    spec: ../architecture.md
+    evidence: [js/store.js, js/actions.js]
+  - id: PLATFORM-OFFLINE
+    title: Offline use and device sync
+    group: platform
+    purpose: Keep core use available offline and support user-controlled device continuity.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [PLAT-001, PLAT-002]
+    spec: ../architecture.md
+    evidence: [sw.js, js/sync-core.js, vendor/@lin-kon/qr-data-share]
+  - id: PLATFORM-ACCESS
+    title: Accessibility and respectful engagement
+    group: platform
+    purpose: Support accessible use and prevent guidance from becoming pressuring or dependency-forming.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [ACCESS-001, ENGAGE-001]
+    spec: ../features.md
+    evidence: [js/view-settings.js, styles/accessibility.css]
+  - id: CORE-ENGINE
+    title: AI-independent personal life engine
+    group: core
+    purpose: Keep records and essential app workflows usable without any AI provider.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [execution, understanding, shared]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [CORE-001]
+    spec: ../product.md
+    evidence: [js/state.js, js/commit.js, js/store.js]
+  - id: DIRECTION-PLANNING
+    title: Direction and planning pathway
+    group: direction
+    purpose: Help users with an existing direction translate it into goals, routines, and review.
+    audiences: [direction_set]
+    systems: [direction, execution, adaptation]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: foundation
+    deliverables: [DIR-001]
+    spec: ../features.md
+    evidence: [js/goals.js, js/habit-commands.js]
+  - id: MENTOR-IDENTITY
+    title: Persistent mentor identity
+    group: intelligence
+    purpose: Let users choose a recognizable mentor style that can adapt while respecting user boundaries.
+    audiences: [direction_set, self_discovery, all_users]
+    systems: [understanding, intelligence, adaptation]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: planned
+    deliverables: [MENTOR-001, MENTOR-002]
+    spec: ../product-vision.md
+    evidence: []
+  - id: PROMISE-CONCEPT
+    title: Personal promise concept
+    group: direction
+    purpose: Validate whether a user-authored promise provides value distinct from a goal or routine.
+    audiences: [direction_set, self_discovery]
+    systems: [direction, adaptation]
+    applies_to: [all-life-areas, any-life-phase]
+    maturity: exploratory
+    deliverables: [PROMISE-001]
+    spec: ../features.md
+    evidence: []
+deliverables:
+  - id: CORE-001
+    title: Core tracking works without an AI provider
+    system: core
+    audience: [direction, discovery, shared]
+    status: foundation
+    acceptance: [Core tracking flows do not require a model or API key, AI provider failure leaves tracking usable]
+    evidence: [js/main.js, js/local-ai.js, tests]
+    spec: ../product.md
+    issue: ""
+  - id: EXEC-001
+    title: Create and manage scheduled habits
+    system: execution
+    audience: [direction, discovery, shared]
+    status: implemented
+    acceptance: [Create and edit habits with supported schedules, archive or restore habits]
+    evidence: [js/habit-commands.js, js/view-habits.js, tests/habit-commands.test.js]
+    spec: ../features.md
+    issue: ""
+  - id: EXEC-002
+    title: Log daily habit activity
+    system: execution
+    audience: [direction, discovery, shared]
+    status: implemented
+    acceptance: [Record completion and supported values by date, record skips and small steps]
+    evidence: [js/log-commands.js, js/view-day.js, tests/log-commands.test.js]
+    spec: ../features.md
+    depends_on: [EXEC-001]
+    issue: ""
+  - id: EXEC-003
+    title: Set and track goals
+    system: execution
+    audience: [direction, discovery, shared]
+    status: foundation
+    acceptance: [Create and edit supported goals, view progress against a goal]
+    evidence: [js/goals.js, js/view-goals.js, tests]
+    spec: ../features.md
+    issue: ""
+  - id: EXEC-004
+    title: Manage standalone tasks and responsibilities
+    system: execution
+    audience: [direction, shared]
+    status: planned
+    acceptance: [Create tasks with due dates, connect tasks to goals or projects, complete and review tasks]
+    evidence: []
+    spec: ../features.md
+    depends_on: [EXEC-003]
+    issue: ""
+  - id: UNDER-001
+    title: Record reflections and private notes
+    system: understanding
+    audience: [direction, discovery, shared]
+    status: foundation
+    acceptance: [Create and revisit reflections, protect supported private notes with the vault]
+    evidence: [js/vault.js, js/coach.js, tests]
+    spec: ../features.md
+    issue: ""
+  - id: INTEL-001
+    title: Review progress through reports and analytics
+    system: intelligence
+    audience: [direction, discovery, shared]
+    status: foundation
+    acceptance: [Show supported progress summaries, allow review by relevant date range and scope]
+    evidence: [js/reports-logic.js, js/view-reports.js, tests/reports-logic.test.js]
+    spec: ../features.md
+    issue: ""
+  - id: CONT-001
+    title: Preserve effort history across pauses
+    system: continuity
+    audience: [direction, discovery, shared]
+    status: planned
+    acceptance: [A return after a pause retains prior activity, the user can review the timeline without a broken streak erasing context]
+    evidence: []
+    spec: ../product-vision.md
+    depends_on: [EXEC-001, EXEC-002, EXEC-003]
+    issue: ""
+  - id: CONT-002
+    title: Connect goal changes to prior plans and progress
+    system: continuity
+    audience: [direction, discovery, shared]
+    status: planned
+    acceptance: [Retain prior goal and plan context when a goal changes, show the user what carries forward and what is replaced]
+    evidence: []
+    spec: ../features.md
+    issue: ""
+  - id: DIR-001
+    title: Direction-set pathway turns goals into routines
+    system: direction
+    audience: [direction]
+    status: foundation
+    acceptance: [Translate a chosen goal into user-approved habits or routines, review execution in relation to the chosen goal]
+    evidence: [js/goals.js, js/guide-commands.js, js/habit-commands.js]
+    spec: ../features.md
+    issue: ""
+  - id: DISC-001
+    title: Self-discovery pathway supports low-pressure experiments
+    system: understanding
+    audience: [discovery]
+    status: planned
+    acceptance: [Let a user define an experiment or question, record observations and review what they learned without requiring a fixed life goal]
+    evidence: []
+    spec: ../features.md
+    issue: ""
+  - id: DISC-002
+    title: Present personal pattern observations with evidence
+    system: intelligence
+    audience: [discovery, shared]
+    status: planned
+    acceptance: [Show the records supporting an observation, phrase uncertain patterns as hypotheses, let the user correct or dismiss an observation]
+    evidence: []
+    spec: ../features.md
+    depends_on: [DISC-001, UNDER-001, INTEL-001]
+    issue: ""
+  - id: DISC-003
+    title: Explore situational patterns in sleep and routines
+    system: understanding
+    audience: [discovery]
+    status: exploratory
+    acceptance: [Validate that users want this analysis, define consent and evidence thresholds before inferring a pattern]
+    evidence: []
+    spec: ../features.md
+    issue: ""
+  - id: AI-001
+    title: AI remains optional and provider failures degrade gracefully
+    system: intelligence
+    audience: [direction, discovery, shared]
+    status: foundation
+    acceptance: [Core flows remain available when AI is offline, AI requests occur only for AI-assisted features]
+    evidence: [js/local-ai.js, js/coach-chat.js, vendor/@lin-kon/ai-provider]
+    spec: ../ai.md
+    issue: ""
+  - id: AI-002
+    title: Build request-specific context from relevant Life OS records
+    system: intelligence
+    audience: [direction, discovery, shared]
+    status: foundation
+    acceptance: [Select only context relevant to the request, identify the records summarized to the model]
+    evidence: [js/coach.js, js/coach-chat.js]
+    spec: ../ai.md
+    depends_on: [UNDER-001, INTEL-001]
+    issue: ""
+  - id: AI-003
+    title: Retrieve relevant history for user questions
+    system: intelligence
+    audience: [direction, discovery, shared]
+    status: planned
+    acceptance: [Retrieve relevant user-approved history, show or summarize which evidence informed the response]
+    evidence: []
+    spec: ../ai.md
+    depends_on: [AI-002]
+    issue: ""
+  - id: AI-004
+    title: Require permission before AI-triggered changes
+    system: intelligence
+    audience: [direction, discovery, shared]
+    status: planned
+    acceptance: [AI may propose supported writes, user explicitly approves before mutation, app reports the result]
+    evidence: []
+    spec: ../ai.md
+    depends_on: [AI-002, EXEC-001, EXEC-003]
+    issue: ""
+  - id: AI-005
+    title: Align default cloud and advanced provider configuration with product direction
+    system: intelligence
+    audience: [direction, discovery, shared]
+    status: planned
+    acceptance: [Default cloud endpoint and model are explicit, advanced API key and local model configuration are available in Settings, local model plan reflects Qwen 7B]
+    evidence: [js/view-settings.js, js/local-ai.js, vendor/@lin-kon/ai-provider]
+    spec: ../ai.md
+    issue: ""
+  - id: APP-001
+    title: Show a useful daily home overview
+    system: shared
+    status: foundation
+    audience: [all_users]
+    acceptance: [Surface a concise view of relevant priorities and activity, let users reach key actions without navigating through unrelated screens]
+    evidence: [js/view-home.js, js/home-logic.js]
+    spec: ../features.md
+    issue: ""
+  - id: APP-002
+    title: Navigate consistently among app areas
+    system: shared
+    status: implemented
+    audience: [all_users]
+    acceptance: [Open the main app areas from the shared navigation, preserve clear active-screen and back navigation behavior]
+    evidence: [js/nav.js, js/ui.js, tests]
+    spec: ../architecture.md
+    issue: ""
+  - id: PROF-001
+    title: View and edit personal profile details
+    system: direction
+    status: foundation
+    audience: [all_users]
+    acceptance: [View and edit supported profile information and avatar, keep profile changes separate from AI provider credentials]
+    evidence: [js/view-profile.js, js/coach.js]
+    spec: ../features.md
+    issue: ""
+  - id: ONBOARD-001
+    title: Guide new users through profile setup and a starter plan
+    system: direction
+    status: foundation
+    audience: [all_users]
+    acceptance: [Complete or dismiss the guide, save profile answers and starter-plan progress]
+    evidence: [js/view-guide.js, js/guide-commands.js, tests/guide-commands.test.js]
+    spec: ../features.md
+    issue: ""
+  - id: SET-001
+    title: Configure app preferences in Settings
+    system: shared
+    status: foundation
+    audience: [all_users]
+    acceptance: [Configure supported calendar, schedule, accessibility, notification, privacy, and AI preferences, explain effects of settings that affect day boundaries or reminders]
+    evidence: [js/view-settings.js, js/settings-commands.js, tests/settings-commands.test.js]
+    spec: ../features.md
+    issue: ""
+  - id: LIFE-001
+    title: Create and manage reusable life-area categories
+    system: execution
+    status: implemented
+    audience: [all_users]
+    acceptance: [Create and edit categories used to organize habits, prevent deletion when it would leave invalid required data]
+    evidence: [js/settings-commands.js, js/view-settings.js, tests/settings-commands.test.js]
+    spec: ../features.md
+    issue: ""
+  - id: LIFE-002
+    title: Offer reusable life-area starter templates
+    system: direction
+    status: planned
+    audience: [all_users]
+    acceptance: [Offer optional starting templates for common areas such as health learning work relationships home finances and creativity, allow users to customize or ignore each template]
+    evidence: []
+    spec: ../features.md
+    issue: ""
+  - id: PHASE-001
+    title: Represent a life phase as optional user context
+    system: direction
+    status: planned
+    audience: [all_users]
+    acceptance: [Let users optionally name or select a current life phase, do not require a phase to use core tracking]
+    evidence: []
+    spec: ../product-vision.md
+    issue: ""
+  - id: PHASE-002
+    title: Reuse generic capabilities across life phases
+    system: shared
+    status: planned
+    audience: [all_users]
+    acceptance: [Use shared goals routines notes and review capabilities across phases, avoid maintaining a separate duplicate tracker implementation for each phase]
+    evidence: []
+    spec: ../features.md
+    issue: ""
+  - id: DATA-001
+    title: Persist personal data locally
+    system: shared
+    status: foundation
+    audience: [all_users]
+    acceptance: [Save app state in browser storage, recover through the supported fallback when IndexedDB is unavailable]
+    evidence: [js/store.js, tests/persistence.test.js]
+    spec: ../architecture.md
+    issue: ""
+  - id: DATA-002
+    title: Export, import, and restore user data
+    system: shared
+    status: foundation
+    audience: [all_users]
+    acceptance: [Export supported data, validate imports before applying them, allow recovery from the saved backup path]
+    evidence: [js/actions.js, js/view-settings.js, tests]
+    spec: ../features.md
+    issue: ""
+  - id: PLAT-001
+    title: Cache essential app assets for offline use
+    system: shared
+    status: foundation
+    audience: [all_users]
+    acceptance: [Keep the core app assets available after an online load, check that the generated service-worker asset list matches the repository]
+    evidence: [sw.js, tools/build-sw.mjs, tools/check-sw.mjs]
+    spec: ../architecture.md
+    issue: ""
+  - id: PLAT-002
+    title: Sync personal data between user devices
+    system: shared
+    status: foundation
+    audience: [all_users]
+    acceptance: [Pair user devices through a supported sync method, review incoming changes before applying them]
+    evidence: [js/sync-core.js, tests/e2e/sync.spec.js]
+    spec: ../architecture.md
+    issue: ""
+  - id: ACCESS-001
+    title: Provide user-configurable accessibility preferences
+    system: shared
+    status: foundation
+    audience: [all_users]
+    acceptance: [Configure available text contrast motion pattern and font preferences, apply settings consistently across screens]
+    evidence: [js/view-settings.js, styles/accessibility.css, tests/settings-commands.test.js]
+    spec: ../features.md
+    issue: ""
+  - id: ENGAGE-001
+    title: Keep proactive guidance optional and respectful
+    system: adaptation
+    status: planned
+    audience: [all_users]
+    acceptance: [Let users enable pause and tune proactive guidance, avoid repeated pressure or shame after missed activity]
+    evidence: []
+    spec: ../product-vision.md
+    issue: ""
+  - id: MENTOR-001
+    title: Let users choose a persistent mentor identity
+    system: intelligence
+    status: planned
+    audience: [direction_set, self_discovery]
+    acceptance: [Offer a small set of clearly differentiated mentor identities, explain each identity and its communication style]
+    evidence: []
+    spec: ../product-vision.md
+    issue: ""
+  - id: MENTOR-002
+    title: Adapt mentor familiarity without changing its core identity
+    system: adaptation
+    status: planned
+    audience: [direction_set, self_discovery]
+    acceptance: [Let users inspect and change personalization, retain user-selected boundaries and core style across sessions]
+    evidence: []
+    spec: ../product-vision.md
+    depends_on: [MENTOR-001, PROF-001]
+    issue: ""
+  - id: PROMISE-001
+    title: Define whether a promise is distinct from a goal
+    system: direction
+    audience: [direction, discovery]
+    status: exploratory
+    acceptance: [Validate user need, define lifecycle and difference from goal objective and habit, ensure changing a promise does not shame the user]
+    evidence: []
+    spec: ../features.md
+    issue: ""

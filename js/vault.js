@@ -9,6 +9,8 @@ import { save } from "./core.js";
    Format 2. Vaults from the first version are upgraded the first time they are unlocked. */
 export const VAULT_ITER = 310000, VAULT_TEST = "lifeos-vault-check";
 export let vaultKey = null, reflPlain = {}, notePlain = {};
+let vaultWriteEpoch = 0;
+const reflVersions = new Map(), noteVersions = new Map();
 export const vaultOn = () => !!(state.settings.vault && state.settings.vault.check);
 export const vaultLocked = () => vaultOn() && !vaultKey;
 export const isEnc = v => !!v && typeof v === "object";
@@ -195,7 +197,14 @@ export async function vaultNewRecovery() {
     save();
     return true;
 }
-export function vaultLock() { vaultKey = null; reflPlain = {}; notePlain = {}; }
+export function vaultLock() {
+    vaultWriteEpoch++;
+    reflVersions.clear();
+    noteVersions.clear();
+    vaultKey = null;
+    reflPlain = {};
+    notePlain = {};
+}
 /* Turns the lock off, storing everything as plain text again. Only possible while unlocked. */
 export function vaultOff() {
     if (!vaultKey)
@@ -232,9 +241,14 @@ export async function reflSet(k, v) {
     }
     if (!vaultKey)
         return false;
+    const dk = vaultKey, epoch = vaultWriteEpoch, version = (reflVersions.get(k) || 0) + 1;
+    reflVersions.set(k, version);
     if (v) {
         reflPlain[k] = v;
-        state.settings.reflections[k] = await vaultEnc(vaultKey, v);
+        const enc = await vaultEnc(dk, v);
+        if (epoch !== vaultWriteEpoch || vaultKey !== dk || reflVersions.get(k) !== version)
+            return true;
+        state.settings.reflections[k] = enc;
     }
     else {
         delete reflPlain[k];
@@ -258,12 +272,17 @@ export async function noteSet(h, d, v) {
     }
     if (!vaultKey)
         return false;
+    const dk = vaultKey, epoch = vaultWriteEpoch, k = nkey(h, d), version = (noteVersions.get(k) || 0) + 1;
+    noteVersions.set(k, version);
     if (v) {
-        notePlain[nkey(h, d)] = v;
-        h.notes[d] = await vaultEnc(vaultKey, v);
+        notePlain[k] = v;
+        const enc = await vaultEnc(dk, v);
+        if (epoch !== vaultWriteEpoch || vaultKey !== dk || noteVersions.get(k) !== version)
+            return true;
+        h.notes[d] = enc;
     }
     else {
-        delete notePlain[nkey(h, d)];
+        delete notePlain[k];
         delete h.notes[d];
     }
     return true;

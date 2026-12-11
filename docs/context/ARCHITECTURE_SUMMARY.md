@@ -140,6 +140,25 @@ The app uses **mutable state** for performance and simplicity:
 
 ---
 
+### CSS organization
+The former 41 KB `components.css` was split into smaller feature-focused stylesheets:
+- `components.css`: shared UI elements
+- `habits.css`: habit cards and controls
+- `management.css`: profile, forms, categories, and reordering
+- `overlays.css`: sync media and adjustment toasts
+- `coach.css`: AI coach chat and related controls
+
+Stylesheets remain in cascade layers. `index.html` loads the component files before `screens.css`, and the service-worker asset list is regenerated with `npm run sw`. Keep the file responsibilities documented in `CODE_CONVENTIONS.md` and the stylesheet list in `tools/check-css.mjs` in sync when adding or moving styles.
+
+### Verification
+`npm.cmd run check` passed after the stylesheet split, including all 180 Node tests. The browser test for hiding the AI model selector failed: the Settings checkbox handler is registered with `onInput`, but the checkbox is attribute-based and needs attribute-based change dispatch. That issue was identified but left unchanged.
+
+### Other reviewed fixes
+- Vault note and reflection encryption writes use per-key generations and a lock epoch to prevent stale asynchronous encryptions from overwriting newer edits.
+- Sync application deletes tombstoned scalar settings instead of silently ignoring them.
+
+---
+
 ## Service Worker Strategy
 
 ### Why Auto-Maintained List?

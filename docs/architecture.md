@@ -88,6 +88,15 @@ Also moved: the guide and onboarding, the starter plan, rest and rough days, gra
 
 **All clicks, changes and submits are on the action table.** `check-js.mjs` fails the build if an if-chain on attributes or element ids comes back. `app.js` now holds start-up, the screen-timer intervals, and one listener that remembers which sections are open.
 
+## Data model & API surface
+
+The app exposes a small, stable contract:
+- **State**: `state` (app data) + `ui` (screen state), exported from `js/state.js`.
+- **Commands**: pure functions in `*-commands.js` that mutate state and end with `commit()`.
+- **Commit/observe**: `commit()` saves to IndexedDB and notifies listeners; screens subscribe via `onCommit(fn)`.
+
+See [`docs/api.md`](docs/api.md) for the full reference: data shapes, command signatures, return types, and error codes.
+
 ## Formatting
 
 The source is formatted with the TypeScript printer, which reformats JavaScript with consistent indentation, one statement per line, and comments kept. Each file was checked to keep its meaning: the original and the formatted version parse to the same tree, ignoring positions and layout.

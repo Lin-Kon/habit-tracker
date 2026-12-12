@@ -1,9 +1,8 @@
-import { TODAY, behindList, fmtClock, hm2m, norm, nowMin, openSec, reorderSubset, setPersistence } from "./core.js";
+import { TODAY, behindList, hm2m, nowMin, openSec, setPersistence } from "./core.js";
 import { state, ui } from "./state.js";
-import { commit } from "./commit.js";
-import { behindHtml } from "./view-day.js";
 import { askPersistent, loadStored, persistState, storeErr, storeMode } from "./store.js";
-import { checkBadges } from "./badges.js";
+import { start } from "./start.js";
+import { reorder } from "./habit-commands.js";
 import { render } from "./ui-kit.js";
 import { toast } from "./toast.js";
 
@@ -45,11 +44,7 @@ export function notifyBehind() {
 export let drag = null;
 export function commitSort(box) {
     const ids = [...box.children].map(x => x.dataset.sid).filter(Boolean), kind = box.dataset.sortbox;
-    if (kind === "cats")
-        state.cats = ids.map(id => state.cats.find(c => c.id === id)).filter(Boolean).concat(state.cats.filter(c => !ids.includes(c.id)));
-    else
-        reorderSubset(ids);
-    commit();
+    reorder(kind, ids);
 }
 document.addEventListener("pointerdown", e => {
     const g = e.target.closest && e.target.closest(".grip");
@@ -118,27 +113,15 @@ if (["day", "cal", "rep", "guide", "hab", "set"].includes(qv))
     ui.view = qv;
 setPersistence(persistState);   /* the rules save through this; storage is plugged in here, at the start */
 export async function boot() {
-    const p = await loadStored();
+    const { storeMode: mode, storeErr: err } = await start({
+        load: async () => ({ data: await loadStored(), storeMode, storeErr }),
+        persist: askPersistent
+    });
     ui.storeReady = true;
-    if (p) {
-        const a = Array.isArray(p) ? p : p.habits;
-        state.habits = Array.isArray(a) ? a : [];
-        if (p.settings)
-            Object.assign(state.settings, p.settings);
-        if (Array.isArray(p.cats))
-            state.cats = p.cats;
-    }
-    if (!state.settings.v5) {
-        state.settings.weekStart = 6;
-        state.settings.v5 = 1;
-    }
-    norm();
-    askPersistent();
-    checkBadges(true);
     notifyBehind();
     render();
-    if (storeMode !== "idb")
-        toast("Using older browser storage. Your data is still saved. " + storeErr);
+    if (mode !== "idb")
+        toast("Using older browser storage. Your data is still saved. " + err);
 }
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.getRegistration().then(reg => {

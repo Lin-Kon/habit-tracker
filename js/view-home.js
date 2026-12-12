@@ -1,18 +1,18 @@
 import { homeTimers } from "./home-logic.js";
 import { html, markup } from "./template.js";
 import { adjustChips, orphCard } from "./timers.js";
-import { endSession, mmss, stillTimingDue } from "./timer-logic.js";
+import { mmss, stillTimingDue } from "./timer-logic.js";
 import { todayList } from "./view-today.js";
 import { ic } from "./view-day.js";
 import { dateStrip } from "./nav.js";
-import { TODAY, act, fmtClock, hmFmt, isDone, isDue, isWeekly, restDay, undoRest, vis } from "./core.js";
+import { TODAY, act, fmtClock, hmFmt, isDone, isDue, isWeekly, vis } from "./core.js";
 import { byName } from "./today-logic.js";
 import { onAction, onInput, render } from "./ui-kit.js";
 import { state, ui } from "./state.js";
-import { commit } from "./commit.js";
 import { toast } from "./toast.js";
 import { pomodoroSection } from "./insights.js";
 import { setKeepDays } from "./settings-commands.js";
+import { clearRoughDay, setRoughDay, takeRestDay, toggleSleep, undoRestDay } from "./home-commands.js";
 
 /* view-home.js: the Today tab's timer area (home-logic.js decides what shows). Running timers at the top, then today's habits, then the ready card, background timer and pomodoro. */
 const sleepButton = () => {
@@ -88,32 +88,19 @@ export function pomodoroButton(T) {
 /* ---- Today and Home: rest days, rough days and the coach's first-run prompt */
 onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });
 onAction("data-dismiss-nudge", () => { ui.nudgeDismissed = true; render(); });
-onAction("data-roughon", () => { state.settings.rough[TODAY()] = 1; ui.roughOpen = false; commit(); });
-onAction("data-roughoff", () => { delete state.settings.rough[TODAY()]; commit(); });
+onAction("data-roughon", () => { ui.roughOpen = false; setRoughDay(); });
+onAction("data-roughoff", () => { clearRoughDay(); });
 onAction("data-rest", () => {
-    const n = restDay();
-    state.settings.rough[TODAY()] = 2;
     ui.roughOpen = false;
-    commit();
+    const n = takeRestDay();
     toast(n ? "Rest day set. " + n + " habits are left out of today's totals." : "Rest day set.");
 });
-onAction("data-restundo", () => { undoRest(); delete state.settings.rough[TODAY()]; commit(); });
+onAction("data-restundo", () => { undoRestDay(); });
 onAction("data-sleeptog", () => {
-    const S = (state.settings.sleep ||= { start: "01:00", end: "09:00", on: true, active: null, log: {} });
-    const fmtHM = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
-    if (S.active) {
-        const now = Date.now(), mins = Math.max(1, Math.round((now - S.active) / 60000));
-        S.log = S.log || {};
-        S.log[TODAY()] = { start: fmtHM(S.active), end: fmtHM(now), mins };
-        S.active = null;
-        commit();
-        toast(`Good morning! Slept ${hmFmt(mins)}.`);
-    } else {
-        const paused = endSession();
-        S.active = Date.now();
-        commit();
-        toast(paused ? "Good night! Sleep started (active timer saved)." : "Good night! Sleep started.");
-    }
+    const r = toggleSleep();
+    toast(r.woke
+        ? `Good morning! Slept ${hmFmt(r.mins)}.`
+        : (r.paused ? "Good night! Sleep started (active timer saved)." : "Good night! Sleep started."));
 });
 onInput("kd", el => {
     const r = setKeepDays(el.value);

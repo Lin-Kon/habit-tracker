@@ -1,7 +1,6 @@
 import { html } from "./template.js";
-import { dueText, gl, goalProg, goalsOrder, objLinked, objProg } from "./goals-logic.js";
+import { dueText, gl, goalColor, goalProg, goalsOrder, objLinked, objProg } from "./goals-logic.js";
 import { ui } from "./state.js";
-import { PAL } from "./core.js";
 import { ring } from "./ui-kit.js";
 
 
@@ -26,7 +25,7 @@ export function objCard(o) {
         ? html`<button class="btn" data-xocheck="${o.id}">${o.done ? "Undo done" : "Mark done"}</button>` : ""}<div class="meta">${[links, dueText(o.due)].filter(Boolean).join(" · ")}</div><div class="row wrap"><button class="link" data-xoedit="${o.id}">Edit objective</button><button class="link" data-xodel="${o.id}">${ui.gArm === "o" + o.id ? "Tap again to delete" : "Delete objective"}</button></div></div>`;
 }
 export function goalCard(g, i) {
-    const p = goalProg(g), open = ui.gOpen === g.id, col = PAL[i % PAL.length], st = g.status;
+    const p = goalProg(g), open = ui.gOpen === g.id, col = goalColor(i), st = g.status;
     const meta = [st === "done" ? "Done" : st === "paused" ? "Paused" : "", dueText(g.due), g.obj.length + (g.obj.length === 1 ? " objective" : " objectives")].filter(Boolean).join(" · ");
     return html`<section class="habit sm" style="--c:${col}"><div class="top">${ring(p, col, 54, "g:" + g.id)}<div class="grow"><div class="name">${g.name}</div><div class="meta">${meta}</div></div><button class="link" data-xgopen="${g.id}">${open ? "Close" : "Open"}</button></div>${open
         ? html`<div class="pnl">${ui.gEdit === g.id ? goalForm(g) : g.desc ? html`<p class="desc">${g.desc}</p>` : ""}${g.obj.length ? g.obj.map(objCard) : html`<p class="meta">No objectives yet. Add one you can measure.</p>`}${ui.gObjNew === g.id ? objForm(g) : html`<button class="btn" data-xonew="${g.id}">+ Add objective</button>`}<div class="row wrap"><button class="link" data-xgedit="${g.id}">${ui.gEdit === g.id ? "Cancel edit" : "Edit goal"}</button><button class="link" data-xg="${g.id}" data-xgstat="${st === "paused" ? "active" : "paused"}">${st === "paused" ? "Resume" : "Pause"}</button><button class="link" data-xg="${g.id}" data-xgstat="${st === "done" ? "active" : "done"}">${st === "done" ? "Reopen" : "Mark goal done"}</button><button class="link" data-xgdel="${g.id}">${ui.gArm === "g" + g.id ? "Tap again to delete" : "Delete goal"}</button></div></div>`

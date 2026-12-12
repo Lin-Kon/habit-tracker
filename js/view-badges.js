@@ -1,6 +1,6 @@
 import { badgeState, metrics } from "./badges.js";
 import { state } from "./state.js";
-import { TODAY, fmt, pct, r1 } from "./core.js";
+import { TODAY, fmt, pct, r1 } from "./ui-kit.js";
 import { html } from "./template.js";
 
 /* view-badges.js: the Badges tab (level, XP, badge grid), drawn with html templates. */

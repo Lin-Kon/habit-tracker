@@ -7,8 +7,17 @@ import { onAction, render } from "./ui-kit.js";
    Imports only the render function and the ui state, so every screen can open another one (navPush) without a cycle. */
 export const navList = [null];
 export let navIdx = 0, navHS = false;
+// Screen-state keys persisted in in-app navigation history snapshots.
+const NAV_KEYS = ["view", "sel", "repScope", "rng", "calMode", "calScope", "calDate", "calPick", "editing"];
+
+/** Reset transient UI flags when switching screens or restoring history. */
+export function resetTransientUi() {
+    ui.armed = null;
+    ui.noteOpen = {};
+}
+
 // Capture the UI fields needed to restore a screen when navigating backward or forward.
-export const navSnap = () => ({ view: ui.view, sel: ui.sel, repScope: ui.repScope, rng: ui.rng, calMode: ui.calMode, calScope: ui.calScope, calDate: ui.calDate, calPick: ui.calPick, editing: ui.editing });
+export const navSnap = () => Object.fromEntries(NAV_KEYS.map(k => [k, ui[k]]));
 export function navPush() { navList[navIdx] = navSnap(); navList.length = navIdx + 1; navList.push(null); navIdx++; try {
     history.pushState({ navIdx }, "");
     navHS = true;
@@ -20,17 +29,8 @@ export function navApply(i) {
     const s = navList[i];
     if (!s)
         return;
-    ui.view = s.view;
-    ui.sel = s.sel;
-    ui.repScope = s.repScope;
-    ui.rng = s.rng;
-    ui.calMode = s.calMode;
-    ui.calScope = s.calScope;
-    ui.calDate = s.calDate;
-    ui.calPick = s.calPick;
-    ui.editing = s.editing;
-    ui.armed = null;
-    ui.noteOpen = {};
+    for (const k of NAV_KEYS) ui[k] = s[k];
+    resetTransientUi();
     render();
     window.scrollTo(0, 0);
 }
@@ -64,16 +64,26 @@ export function dateStrip(activeDate = TODAY()) {
         return html`<button type="button" class="date-pill${isActive ? " active" : ""}" data-pickday="${d}" aria-pressed="${String(isActive)}"><span>${isToday ? "Today" : DAY_NAMES[dt.getDay()]}</span><b>${dt.getDate()}</b></button>`;
     })}</div>`;
 }
+/** Transition to a view with optional selected date, history push, and scroll reset. */
+export function navigateTo(view, { sel, push = false, resetNotes = false, scrollTop = false } = {}) {
+    ui.moreOpen = false;
+    if (push && view !== ui.view) navPush();
+    if (sel !== undefined) ui.sel = sel;
+    ui.view = view;
+    if (resetNotes) ui.noteOpen = {};
+    ui.armed = null;
+    render();
+    if (scrollTop && typeof window !== "undefined") window.scrollTo(0, 0);
+}
+
 onAction("data-pickday", el => {
     const d = el.dataset.pickday;
     if (!d) return;
     if (d === TODAY()) {
-        ui.view = "home";
+        navigateTo("home");
     } else {
-        ui.sel = d;
-        ui.view = "day";
+        navigateTo("day", { sel: d });
     }
-    render();
 });
 if (typeof window !== "undefined")
     window.addEventListener("popstate", e => { const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length)
@@ -203,19 +213,9 @@ onAction("data-view", el => {
         syncMoreMenu();
         return;
     }
-    ui.moreOpen = false;
-    if (next !== ui.view) {
-        navPush();
-        ui.view = next;
-    }
-    ui.armed = null;
-    render();
+    navigateTo(next, { push: next !== ui.view });
 });
 onAction("data-open", el => {
     navPush();
-    ui.sel = el.dataset.open;
-    ui.view = "day";
-    ui.noteOpen = {};
-    render();
-    window.scrollTo(0, 0);
+    navigateTo("day", { sel: el.dataset.open, resetNotes: true, scrollTop: true });
 });

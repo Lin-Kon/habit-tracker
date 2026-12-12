@@ -1,9 +1,8 @@
-import { openSec } from "./core.js";
 import { state } from "./state.js";
 import { lockPanelHtml } from "./view-lock.js";
 import { vaultLocked, vaultOn } from "./vault.js";
 import { html } from "./template.js";
-import { onAction, onChange, onInput, render } from "./ui-kit.js";
+import { onAction, onChange, onInput, openSec, render } from "./ui-kit.js";
 import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "./settings-commands.js";
 import { toast } from "./toast.js";
 

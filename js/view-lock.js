@@ -1,8 +1,8 @@
 import { onAction, onInput, render } from "./ui-kit.js";
 import { toast } from "./toast.js";
 import { fmtRec, idleMins, onLocked, vaultKey, vaultLock, vaultNewRecovery, vaultOff, vaultOn, vaultRekey, vaultSetup, vaultUnlock, vaultUnlockRecovery } from "./vault.js";
-import { state, ui } from "./state.js";
-import { commit } from "./commit.js";
+import { ui } from "./state.js";
+import { setIdleMinutes } from "./settings-commands.js";
 import { html } from "./template.js";
 
 /* view-lock.js: the reflections lock. Set a passphrase, unlock, lock, change the passphrase, use the recovery key, and print it.
@@ -92,5 +92,6 @@ export function lockPanelHtml() {
         return lockedPanel();
     return unlockedPanel();
 }
-/* the idle lock: minutes before the reflections lock again */
-onInput("lidle", el => { state.settings.lockMins = +el.value; commit(); });
+/* the idle lock: minutes before the reflections lock again (delegated to settings-commands.js)
+   TODO: if more lock settings are added, group them into a dedicated lock-settings command helper. */
+onInput("lidle", el => setIdleMinutes(+el.value));

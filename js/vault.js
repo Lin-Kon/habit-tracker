@@ -309,16 +309,18 @@ export function armIdle() {
     if (vaultKey)
         idleT = setTimeout(lockNow, idleMins() * 60e3);
 }
-["pointerdown", "keydown", "scroll", "input"].forEach(ev => document.addEventListener(ev, () => { if (vaultKey)
-    armIdle(); }, { capture: true, passive: true }));
-document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-        hiddenAt = Date.now();
-        return;
-    }
-    if (vaultKey && hiddenAt && Date.now() - hiddenAt > idleMins() * 60e3)
-        lockNow();
-    else if (vaultKey)
-        armIdle();
-    hiddenAt = 0;
-});
+if (typeof document !== "undefined") {
+    ["pointerdown", "keydown", "scroll", "input"].forEach(ev => document.addEventListener(ev, () => { if (vaultKey)
+        armIdle(); }, { capture: true, passive: true }));
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+            hiddenAt = Date.now();
+            return;
+        }
+        if (vaultKey && hiddenAt && Date.now() - hiddenAt > idleMins() * 60e3)
+            lockNow();
+        else if (vaultKey)
+            armIdle();
+        hiddenAt = 0;
+    });
+}

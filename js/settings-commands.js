@@ -16,6 +16,8 @@ export function setWeekStart(n) { state.settings.weekStart = +n; commit(); }
 export function setWeekend(csv) { state.settings.weekend = String(csv).split(",").map(Number); commit(); }
 export function setRollover(hour) { state.settings.rollover = +hour; commit(); }
 export function setGraceMax(n) { state.settings.grace.max = +n; commit(); }
+/* Minutes of inactivity before the reflections/notes vault locks automatically. */
+export function setIdleMinutes(n) { state.settings.lockMins = +n; commit(); }
 /* How many days timer entries keep their start times; older ones are merged into one total per day. shrunk says whether the number went down. */
 export function setSleep(field, value) {
     if (!["start", "end", "on"].includes(field))

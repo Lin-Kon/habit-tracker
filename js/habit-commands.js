@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { cycleEnd, freq, habitNameTaken, nameMsg, save, setSlots, slotNamesError } from "./core.js";
+import { cycleEnd, freq, habitNameTaken, nameMsg, reorderSubset, save, setSlots, slotNamesError } from "./core.js";
 import { runStop, stopBg } from "./timer-logic.js";
 import { commit } from "./commit.js";
 
@@ -258,3 +258,10 @@ export function setAllCollapsed(collapse) {
 }
 export function setHabitsViewMode(mode) { state.settings.hv.mode = mode; commit(); }
 export function setHabitsSort(sort) { state.settings.hv.sort = sort; commit(); }
+export function reorder(kind, ids) {
+    if (kind === "cats")
+        state.cats = ids.map(id => state.cats.find(c => c.id === id)).filter(Boolean).concat(state.cats.filter(c => !ids.includes(c.id)));
+    else
+        reorderSubset(ids);
+    commit();
+}

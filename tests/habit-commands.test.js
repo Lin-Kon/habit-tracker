@@ -198,3 +198,16 @@ test("a habit that does not exist is left alone: nothing changes, nothing is sav
     }
     assert.equal(JSON.stringify(state.habits), before);
 });
+
+
+test("reorder reorders habits or categories, keeps unlisted items, and commits", () => {
+    fresh([H({ id: "a" }), H({ id: "b" }), H({ id: "c" })]);
+    state.cats = [{ id: "c1", name: "One" }, { id: "c2", name: "Two" }, { id: "c3", name: "Three" }];
+    const t1 = tally(() => C.reorder("habits", ["c", "a"]));
+    assert.deepEqual([t1.saves, t1.commits], [1, 1]);
+    assert.deepEqual(state.habits.map(h => h.id), ["c", "b", "a"]);
+
+    const t2 = tally(() => C.reorder("cats", ["c3", "c1"]));
+    assert.deepEqual([t2.saves, t2.commits], [1, 1]);
+    assert.deepEqual(state.cats.map(c => c.id), ["c3", "c1", "c2"]);
+});

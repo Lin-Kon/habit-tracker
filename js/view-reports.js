@@ -21,10 +21,23 @@ export function dowBars(list, from, to) {
 }
 
 /* ---- scope */
+/** Resolve the active report scope without mutating ui.repScope during render. */
 export function scopeInfo() {
-    const S = resolveScope(ui.repScope);
-    ui.repScope = S.id;
-    return S;
+    return resolveScope(ui.repScope);
+}
+
+/** Update the active report range (days, or 0 for all time) and re-render. */
+export function setReportRange(rng) {
+    ui.rng = +rng;
+    render();
+}
+
+/** Update the active report scope, normalizing it and optionally pushing history. */
+export function setReportScope(scope, { push = false, scrollTop = false } = {}) {
+    if (push) navPush();
+    ui.repScope = resolveScope(scope).id;
+    render();
+    if (scrollTop && typeof window !== "undefined") window.scrollTo(0, 0);
 }
 const scopeOption = (value, name, on) => html`<option value="${value}"${on ? " selected" : ""}>${name}</option>`;
 const scopeSelect = (S, A, groups) => html`<select class="scope" id="scope" aria-label="Report scope"><option value="all">Combined: all habits</option><optgroup label="Categories">${state.cats.filter(c => A.some(x => x.cat === c.id)).map(c => scopeOption("c:" + c.id, c.name, S.c === c))}</optgroup>${groups.length ? html`<optgroup label="Groups">${groups.map(x => scopeOption(x.id, x.name, S.g === x))}</optgroup>` : ""}<optgroup label="Habits">${A.filter(x => x.type !== "group").map(x => scopeOption(x.id, x.name, S.one === x))}</optgroup></select>`;
@@ -113,6 +126,6 @@ export function whenSection(per) {
     return html`<h2>When you spend timed minutes</h2>${W.placed ? splitBar(rows, W.placed) : ""}<p class="legend">From ${W.n} timer ${W.n === 1 ? "entry" : "entries"}: ${hmFmt(W.all)} in total${W.unplaced ? ", of which " + hmFmt(W.unplaced) + " has no start time (added without one, or older than the " + keepDays() + "-day detail window)" : ""}. Each entry is placed by the time it started. Detailed entries are kept for ${keepDays()} days; older ones are merged into daily totals.</p>`;
 }
 /* ---- reports: the range (7, 30, 90 days, all time) and the drill-down into a scope */
-onAction("data-rng", el => { ui.rng = +el.dataset.rng; render(); });
-onAction("data-scope", el => { navPush(); ui.repScope = el.dataset.scope; render(); window.scrollTo(0, 0); });
-onInput("scope", el => { ui.repScope = el.value; render(); });
+onAction("data-rng", el => setReportRange(el.dataset.rng));
+onAction("data-scope", el => setReportScope(el.dataset.scope, { push: true, scrollTop: true }));
+onInput("scope", el => setReportScope(el.value));

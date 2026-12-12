@@ -1,0 +1,46 @@
+import { state } from "./state.js";
+import { TODAY, restDay, undoRest } from "./core.js";
+import { endSession } from "./timer-logic.js";
+import { commit } from "./commit.js";
+
+/* home-commands.js: rough day, rest day, and sleep toggle commands. No screen, no element, no toast. */
+
+export function setRoughDay() {
+    state.settings.rough[TODAY()] = 1;
+    commit();
+}
+
+export function clearRoughDay() {
+    delete state.settings.rough[TODAY()];
+    commit();
+}
+
+export function takeRestDay() {
+    const n = restDay();
+    state.settings.rough[TODAY()] = 2;
+    commit();
+    return n;
+}
+
+export function undoRestDay() {
+    undoRest();
+    delete state.settings.rough[TODAY()];
+    commit();
+}
+
+export function toggleSleep() {
+    const S = (state.settings.sleep ||= { start: "01:00", end: "09:00", on: true, active: null, log: {} });
+    const fmtHM = ts => { const d = new Date(ts); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    if (S.active) {
+        const now = Date.now(), mins = Math.max(1, Math.round((now - S.active) / 60000));
+        S.log = S.log || {};
+        S.log[TODAY()] = { start: fmtHM(S.active), end: fmtHM(now), mins };
+        S.active = null;
+        commit();
+        return { woke: true, mins };
+    }
+    const paused = endSession();
+    S.active = Date.now();
+    commit();
+    return { started: true, paused };
+}

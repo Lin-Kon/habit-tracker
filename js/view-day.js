@@ -261,12 +261,16 @@ onAction("data-nav", el => {
 });
 onAction("data-today", () => { ui.sel = TODAY(); render(); });
 /* a private note on a day (it goes through the vault), and the amounts and times typed into the Log */
+/* Vault / encrypted private note: kept in the view because vault.js is infrastructure and cannot be imported by *-commands.js. */
 onChange("data-note", el => {
     const h = state.habits.find(x => x.id === el.dataset.id);
     if (!h)
         return;
-    noteSet(h, el.dataset.d, el.value.trim()).then(ok => { if (!ok)
-        toast("Unlock to change private notes."); commit(); });
+    noteSet(h, el.dataset.d, el.value.trim()).then(ok => {
+        if (!ok)
+            toast("Unlock to change private notes.");
+        commit();
+    });
 });
 onChange("data-id", el => {
     // fields that belong to another handler are passed on

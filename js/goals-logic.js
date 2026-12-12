@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { TODAY, dayDiff, doneKeys, minsOf, pct, r1, span } from "./core.js";
+import { PAL, TODAY, dayDiff, doneKeys, minsOf, pct, r1, span } from "./core.js";
 
 /* goals-logic.js: how goals and their objectives are measured, and the order they show in. Decisions only: no HTML.
    view-goals.js draws the goals. */
@@ -43,3 +43,4 @@ export function goalsOrder() {
     const rank = { active: 0, paused: 1, done: 2 };
     return gl().map((g, i) => ({ g, i })).sort((a, c) => rank[a.g.status] - rank[c.g.status]);
 }
+export const goalColor = i => PAL[i % PAL.length];

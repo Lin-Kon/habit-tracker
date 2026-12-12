@@ -1,4 +1,4 @@
-import { act } from "./core.js";
+import { planSummary } from "./habits-logic.js";
 import { gl } from "./goals-logic.js";
 import { calView } from "./view-calendar.js";
 import { habitsScreen } from "./view-habits.js";
@@ -18,7 +18,7 @@ export const PLAN_TABS = [["cal", "🗓️ Calendar"], ["hab", "✅ Habits"], ["
 export const INS_TABS = [["rep", "📊 Reports"], ["badges", "🏅 Badges"]];
 export const subSwitch = (list, cur, attr) => html`<div class="rng subsw" role="tablist">${list.map(([v, l]) => html`<button class="tab" ${markup(attr)}="${v}" aria-pressed="${String(cur === v)}">${l}</button>`)}</div>`;
 export function planView() {
-    const hCount = act().filter(h => h.type !== "group").length;
+    const hCount = planSummary().habitCount;
     const gCount = gl().filter(g => g.status === "active").length;
     const summary = html`<p class="meta" style="margin:0 0 10px">${hCount} active ${hCount === 1 ? "habit" : "habits"} · ${gCount} active ${gCount === 1 ? "goal" : "goals"}</p>`;
     const body = { cal: calView, hab: habitsScreen, goals: goalsView }[planTab] || calView;

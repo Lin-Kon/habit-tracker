@@ -13,12 +13,17 @@ import { spawnSync } from "node:child_process";
 // grand total 46
 const LAYER = {
     domain: ["dates", "holidays", "state", "core", "today-logic", "log-logic", "home-logic", "habits-logic", "reports-logic", "calendar-logic", "goals-logic", "habit-form-logic", "timer-logic", "badges", "coach", "templates", "sample"],
-    application: ["commit", "guide-commands", "habit-commands", "settings-commands", "log-commands"],
+    application: ["commit", "start", "data-commands", "goals-commands", "guide-commands", "habit-commands", "home-commands", "mentor-commands", "settings-commands", "timer-commands", "log-commands"],
     infrastructure: ["store", "sync-core", "vault", "local-ai"],
     ui: ["template", "ui-kit", "ui", "nav", "toast", "app", "main", "actions", "goals", "mentor", "coach-chat", "insights", "timers",
         "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-guide-ob", "view-habits", "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today"],
 };
 const KNOWN = [];
+const KNOWN_VIEW_CORE = [
+    "view-calendar", "view-day", "view-guide",
+    "view-habits", "view-home", "view-reports",
+    "view-today",
+];
 
 const RANK = { domain: 0, application: 1, infrastructure: 2, ui: 3 };
 const layerOf = {};
@@ -37,6 +42,10 @@ for (const m of files.filter(f => layerOf[f])) {
 }
 for (const v of violations) if (!KNOWN.includes(v)) problems.push(`New layer violation: ${v} (${layerOf[v.split(" -> ")[0]]} must not import from ${layerOf[v.split(" -> ")[1]]}).`);
 for (const k of KNOWN) if (!violations.includes(k)) problems.push(`${k} is fixed. Remove it from KNOWN in tools/check-layers.mjs.`);
+
+const viewCore = files.filter(m => m.startsWith("view-") && [...strip(readFileSync(`js/${m}.js`, "utf8")).matchAll(/from "\.\/core\.js"/g)].length > 0);
+for (const m of viewCore) if (!KNOWN_VIEW_CORE.includes(m)) problems.push(`New view->core import: ${m} must not import core.js directly; use a *-logic.js view-model.`);
+for (const k of KNOWN_VIEW_CORE) if (!viewCore.includes(k)) problems.push(`${k} no longer imports core.js. Remove it from KNOWN_VIEW_CORE in tools/check-layers.mjs.`);
 
 /* Inside the inner layers there is no screen and no browser, in the code or at import time. */
 const BROWSER = /(?<![\w$.])(document|window|localStorage|sessionStorage|navigator|indexedDB|Notification|RTCPeerConnection|requestAnimationFrame|innerHTML|querySelector\w*|addEventListener)\b/;

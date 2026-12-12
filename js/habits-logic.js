@@ -1,4 +1,4 @@
-import { TODAY, addDays, hm2m, minsOf, periodOf, span, streak, tmin } from "./core.js";
+import { TODAY, act, addDays, hm2m, minsOf, periodOf, span, streak, tmin } from "./core.js";
 import { byName } from "./today-logic.js";
 import { state } from "./state.js";
 
@@ -35,3 +35,4 @@ export function habitsGroups(all) {
     if (archived.length) sections.push({ key: "_arch", category: null, items: archived.map(x => habitBranch(x, all)) });
     return sections;
 }
+export const planSummary = () => ({ habitCount: act().filter(h => h.type !== "group").length });

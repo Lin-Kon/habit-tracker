@@ -1,5 +1,5 @@
 import { DEVICE, HEX, deviceGuess, deviceList, ensureAccount } from "./sync-core.js";
-import { PAL, avatarSize, fmt } from "./core.js";
+import { PAL, avatarSize, fmt } from "./ui-kit.js";
 import { state } from "./state.js";
 import { ds } from "./dates.js";
 import { badgeState, metrics } from "./badges.js";

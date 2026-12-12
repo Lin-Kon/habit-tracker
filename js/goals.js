@@ -1,32 +1,31 @@
 import { onAction, onChange, render } from "./ui-kit.js";
-import { state, ui } from "./state.js";
+import { ui } from "./state.js";
 import { toast } from "./toast.js";
-import { findObj, gid, gl } from "./goals-logic.js";
-import { TODAY } from "./core.js";
-import { commit } from "./commit.js";
 import { destroy } from "./actions.js";
+import {
+    addGoal, editGoal, setGoalStatus, deleteGoal,
+    addObjective, editObjective, toggleObjectiveDone, setObjectiveProgress, deleteObjective,
+} from "./goals-commands.js";
 
 /* goals.js: everything the Goals screen changes. Goals hold objectives; objectives are measured by check, count or amount.
    Each action is registered with the shared action table (ui-kit.js), so this file is the single place for goal behaviour. */
 /* ---- goals */
 onAction("data-xgnew", () => { ui.gNew = !ui.gNew; render(); });
 onAction("data-xgsave", () => {
-    const name = document.getElementById("xg-name").value.trim();
-    if (!name) {
-        toast("Enter a name for the goal.");
+    const res = addGoal({
+        name: document.getElementById("xg-name").value,
+        desc: document.getElementById("xg-desc").value,
+        due: document.getElementById("xg-due").value,
+    });
+    if (!res.ok) {
+        if (res.error)
+            toast(res.error);
         return;
     }
-    const goal = {
-        id: gid(), name,
-        desc: document.getElementById("xg-desc").value.trim(),
-        due: document.getElementById("xg-due").value || "",
-        status: "active", created: TODAY(), obj: [],
-    };
-    gl().push(goal);
-    ui.gOpen = goal.id;
+    ui.gOpen = res.goal.id;
     ui.gNew = false;
-    ui.gObjNew = goal.id;
-    commit();
+    ui.gObjNew = res.goal.id;
+    render();
     toast("Goal added. Now add an objective you can measure.");
 });
 onAction("data-xgopen", el => {
@@ -42,28 +41,23 @@ onAction("data-xgedit", el => {
     render();
 });
 onAction("data-xgeditsave", el => {
-    const goal = gl().find(x => x.id === el.dataset.xgeditsave);
-    if (!goal)
-        return;
-    const name = document.getElementById("xge-name").value.trim();
-    if (!name) {
-        toast("Enter a name for the goal.");
+    const res = editGoal(el.dataset.xgeditsave, {
+        name: document.getElementById("xge-name").value,
+        desc: document.getElementById("xge-desc").value,
+        due: document.getElementById("xge-due").value,
+    });
+    if (!res.ok) {
+        if (res.error)
+            toast(res.error);
         return;
     }
-    goal.name = name;
-    goal.desc = document.getElementById("xge-desc").value.trim();
-    goal.due = document.getElementById("xge-due").value || "";
     ui.gEdit = null;
-    commit();
+    render();
     toast("Goal updated.");
 });
 /* data-xgstat holds the new status, data-xg the goal id */
 onAction("data-xgstat", el => {
-    const goal = gl().find(x => x.id === el.dataset.xg);
-    if (goal) {
-        goal.status = el.dataset.xgstat;
-        commit();
-    }
+    setGoalStatus(el.dataset.xg, el.dataset.xgstat);
 });
 /* two taps: the first arms the delete, the second deletes */
 onAction("data-xgdel", el => {
@@ -74,15 +68,9 @@ onAction("data-xgdel", el => {
         return;
     }
     ui.gArm = null;
-    const goal = gl().find(x => x.id === id);
-    if (!goal)
-        return;
     destroy(() => {
-        const ids = goal.obj.map(o => o.id);
-        state.habits.forEach(h => { if (ids.includes(h.obj))
-            delete h.obj; });
-        state.settings.goals = gl().filter(x => x !== goal);
-        if (ui.gOpen === goal.id)
+        const res = deleteGoal(id);
+        if (res.ok && ui.gOpen === id)
             ui.gOpen = null;
     }, "Goal deleted.");
 });
@@ -92,84 +80,44 @@ onAction("data-xonew", el => {
     render();
 });
 onAction("data-xosave", el => {
-    const goal = gl().find(x => x.id === el.dataset.xosave);
-    if (!goal)
-        return;
-    const name = document.getElementById("xo-name").value.trim();
-    const mode = document.getElementById("xo-mode").value;
-    const target = parseFloat(document.getElementById("xo-target").value);
-    if (!name) {
-        toast("Enter a name for the objective.");
-        return;
-    }
-    if (mode !== "check" && !(target > 0)) {
-        toast("Enter a target above 0.");
+    const res = addObjective(el.dataset.xosave, {
+        name: document.getElementById("xo-name").value,
+        mode: document.getElementById("xo-mode").value,
+        target: document.getElementById("xo-target").value,
+        unit: document.getElementById("xo-unit").value,
+        due: document.getElementById("xo-due").value,
+    });
+    if (!res.ok) {
+        if (res.error)
+            toast(res.error);
         return;
     }
-    const objective = { id: gid(), name, mode, created: TODAY(), due: document.getElementById("xo-due").value || "" };
-    if (mode !== "check")
-        objective.target = target;
-    if (mode === "num" || mode === "time")
-        objective.unit = document.getElementById("xo-unit").value.trim();
-    if (mode === "num")
-        objective.cur = 0;
-    goal.obj.push(objective);
     ui.gObjNew = null;
-    commit();
+    render();
 });
 onAction("data-xoedit", el => {
     ui.gObjEdit = ui.gObjEdit === el.dataset.xoedit ? null : el.dataset.xoedit;
     render();
 });
 onAction("data-xoeditsave", el => {
-    const found = findObj(el.dataset.xoeditsave);
-    if (!found)
+    const res = editObjective(el.dataset.xoeditsave, {
+        name: document.getElementById("xoe-name").value,
+        mode: document.getElementById("xoe-mode").value,
+        target: document.getElementById("xoe-target").value,
+        unit: document.getElementById("xoe-unit").value,
+        due: document.getElementById("xoe-due").value,
+    });
+    if (!res.ok) {
+        if (res.error)
+            toast(res.error);
         return;
-    const name = document.getElementById("xoe-name").value.trim();
-    const mode = document.getElementById("xoe-mode").value;
-    const target = parseFloat(document.getElementById("xoe-target").value);
-    if (!name) {
-        toast("Enter a name for the objective.");
-        return;
-    }
-    if (mode !== "check" && !(target > 0)) {
-        toast("Enter a target above 0.");
-        return;
-    }
-    const { o } = found;
-    o.name = name;
-    o.mode = mode;
-    o.due = document.getElementById("xoe-due").value || "";
-    if (mode === "check") {
-        delete o.target;
-        delete o.unit;
-        delete o.cur;
-    }
-    else {
-        o.target = target;
-        delete o.done;
-        if (mode === "num" || mode === "time")
-            o.unit = document.getElementById("xoe-unit").value.trim();
-        else
-            delete o.unit;
-        if (mode === "num") {
-            if (typeof o.cur !== "number")
-                o.cur = 0;
-        }
-        else {
-            delete o.cur;
-        }
     }
     ui.gObjEdit = null;
-    commit();
+    render();
     toast("Objective updated.");
 });
 onAction("data-xocheck", el => {
-    const found = findObj(el.dataset.xocheck);
-    if (found) {
-        found.o.done = !found.o.done;
-        commit();
-    }
+    toggleObjectiveDone(el.dataset.xocheck);
 });
 onAction("data-xodel", el => {
     const id = el.dataset.xodel;
@@ -179,20 +127,11 @@ onAction("data-xodel", el => {
         return;
     }
     ui.gArm = null;
-    const found = findObj(id);
-    if (!found)
-        return;
     destroy(() => {
-        found.g.obj = found.g.obj.filter(x => x !== found.o);
-        state.habits.forEach(h => { if (h.obj === found.o.id)
-            delete h.obj; });
+        deleteObjective(id);
     }, "Objective deleted.");
 });
 /* progress for a counted objective */
 onChange("data-xcur", el => {
-    const found = findObj(el.dataset.xcur);
-    if (found) {
-        found.o.cur = Math.max(0, parseFloat(el.value) || 0);
-        commit();
-    }
+    setObjectiveProgress(el.dataset.xcur, el.value);
 });

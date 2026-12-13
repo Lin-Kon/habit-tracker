@@ -10,7 +10,7 @@ import { commit } from "./commit.js";
 export function addGoal({ name, desc = "", due = "" }) {
     const trimmed = String(name || "").trim();
     if (!trimmed)
-        return { ok: false, error: "Enter a name for the goal." };
+        {return { ok: false, error: "Enter a name for the goal." };}
     const goal = {
         id: gid(),
         name: trimmed,
@@ -28,10 +28,10 @@ export function addGoal({ name, desc = "", due = "" }) {
 export function editGoal(id, { name, desc = "", due = "" }) {
     const goal = gl().find(x => x.id === id);
     if (!goal)
-        return { ok: false };
+        {return { ok: false };}
     const trimmed = String(name || "").trim();
     if (!trimmed)
-        return { ok: false, error: "Enter a name for the goal." };
+        {return { ok: false, error: "Enter a name for the goal." };}
     goal.name = trimmed;
     goal.desc = String(desc || "").trim();
     goal.due = due || "";
@@ -41,10 +41,10 @@ export function editGoal(id, { name, desc = "", due = "" }) {
 
 export function setGoalStatus(id, status) {
     if (!["active", "paused", "done"].includes(status))
-        return { ok: false };
+        {return { ok: false };}
     const goal = gl().find(x => x.id === id);
     if (!goal)
-        return { ok: false };
+        {return { ok: false };}
     goal.status = status;
     commit();
     return { ok: true, goal };
@@ -53,11 +53,11 @@ export function setGoalStatus(id, status) {
 export function deleteGoal(id) {
     const goal = gl().find(x => x.id === id);
     if (!goal)
-        return { ok: false };
+        {return { ok: false };}
     const ids = goal.obj.map(o => o.id);
     state.habits.forEach(h => {
         if (ids.includes(h.obj))
-            delete h.obj;
+            {delete h.obj;}
     });
     state.settings.goals = gl().filter(x => x !== goal);
     return { ok: true, goal };
@@ -66,20 +66,20 @@ export function deleteGoal(id) {
 function validateObjective({ name, mode, target }) {
     const trimmed = String(name || "").trim();
     if (!trimmed)
-        return { ok: false, error: "Enter a name for the objective." };
+        {return { ok: false, error: "Enter a name for the objective." };}
     const t = parseFloat(target);
     if (mode !== "check" && !(t > 0))
-        return { ok: false, error: "Enter a target above 0." };
+        {return { ok: false, error: "Enter a target above 0." };}
     return { ok: true, name: trimmed, target: t };
 }
 
 export function addObjective(goalId, { name, mode, target, unit = "", due = "" }) {
     const goal = gl().find(x => x.id === goalId);
     if (!goal)
-        return { ok: false };
+        {return { ok: false };}
     const v = validateObjective({ name, mode, target });
     if (!v.ok)
-        return v;
+        {return v;}
     const objective = {
         id: gid(),
         name: v.name,
@@ -88,11 +88,11 @@ export function addObjective(goalId, { name, mode, target, unit = "", due = "" }
         due: due || "",
     };
     if (mode !== "check")
-        objective.target = v.target;
+        {objective.target = v.target;}
     if (mode === "num" || mode === "time")
-        objective.unit = String(unit || "").trim();
+        {objective.unit = String(unit || "").trim();}
     if (mode === "num")
-        objective.cur = 0;
+        {objective.cur = 0;}
     goal.obj.push(objective);
     commit();
     return { ok: true, objective };
@@ -101,10 +101,10 @@ export function addObjective(goalId, { name, mode, target, unit = "", due = "" }
 export function editObjective(id, { name, mode, target, unit = "", due = "" }) {
     const found = findObj(id);
     if (!found)
-        return { ok: false };
+        {return { ok: false };}
     const v = validateObjective({ name, mode, target });
     if (!v.ok)
-        return v;
+        {return v;}
     const { o } = found;
     o.name = v.name;
     o.mode = mode;
@@ -118,12 +118,12 @@ export function editObjective(id, { name, mode, target, unit = "", due = "" }) {
         o.target = v.target;
         delete o.done;
         if (mode === "num" || mode === "time")
-            o.unit = String(unit || "").trim();
+            {o.unit = String(unit || "").trim();}
         else
-            delete o.unit;
+            {delete o.unit;}
         if (mode === "num") {
             if (typeof o.cur !== "number")
-                o.cur = 0;
+                {o.cur = 0;}
         }
         else {
             delete o.cur;
@@ -136,7 +136,7 @@ export function editObjective(id, { name, mode, target, unit = "", due = "" }) {
 export function toggleObjectiveDone(id) {
     const found = findObj(id);
     if (!found)
-        return { ok: false };
+        {return { ok: false };}
     found.o.done = !found.o.done;
     commit();
     return { ok: true, objective: found.o };
@@ -145,7 +145,7 @@ export function toggleObjectiveDone(id) {
 export function setObjectiveProgress(id, value) {
     const found = findObj(id);
     if (!found)
-        return { ok: false };
+        {return { ok: false };}
     found.o.cur = Math.max(0, parseFloat(value) || 0);
     commit();
     return { ok: true, objective: found.o };
@@ -154,11 +154,11 @@ export function setObjectiveProgress(id, value) {
 export function deleteObjective(id) {
     const found = findObj(id);
     if (!found)
-        return { ok: false };
+        {return { ok: false };}
     found.g.obj = found.g.obj.filter(x => x !== found.o);
     state.habits.forEach(h => {
         if (h.obj === found.o.id)
-            delete h.obj;
+            {delete h.obj;}
     });
     return { ok: true, objective: found.o };
 }

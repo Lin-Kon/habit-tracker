@@ -43,7 +43,6 @@ test("a single timed habit shows its average, earliest and latest times", () => 
 
 const TODAY_ = "2026-11-16";
 const days = (a, b) => Object.fromEntries(ev(`span(${JSON.stringify(a)}, ${JSON.stringify(b)})`).map(d => [d, 1]));
-const statsOf = (list, from = FROM) => ev(`rangeStats(${list}, ${JSON.stringify(from)}, ${JSON.stringify(TODAY_)})`);
 
 test("a scope holds its habits: all, a category, a group or one habit; an id that matches nothing means all, and says so", () => {
     reset({ habits: [H({ id: "g", type: "group" }), H({ id: "k1", parent: "g" }), H({ id: "k2", parent: "g" }), H({ id: "x", cat: "health" }), H({ id: "old", archived: true })] });
@@ -56,7 +55,7 @@ test("a scope holds its habits: all, a category, a group or one habit; an id tha
     const one = ev(`resolveScope("x")`);
     assert.deepEqual([ids(one), one.one.id], [["x"], "x"]);
     for (const bad of ["c:nothing", "nothing", "old"])
-        assert.deepEqual([ev(`resolveScope(${JSON.stringify(bad)})`).id, ids(ev(`resolveScope(${JSON.stringify(bad)})`))], ["all", ["k1", "k2", "x"]]);
+        {assert.deepEqual([ev(`resolveScope(${JSON.stringify(bad)})`).id, ids(ev(`resolveScope(${JSON.stringify(bad)})`))], ["all", ["k1", "k2", "x"]]);}
 });
 
 test("the range is the last days up to today, or from the earliest start; the stats add up scheduled and done days", () => {

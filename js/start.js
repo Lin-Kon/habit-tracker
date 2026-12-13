@@ -12,9 +12,9 @@ export async function start({ load, persist } = {}) {
         const a = Array.isArray(data) ? data : data.habits;
         state.habits = Array.isArray(a) ? a : [];
         if (data.settings)
-            Object.assign(state.settings, data.settings);
+            {Object.assign(state.settings, data.settings);}
         if (Array.isArray(data.cats))
-            state.cats = data.cats;
+            {state.cats = data.cats;}
     }
     if (!state.settings.v5) {
         state.settings.weekStart = 6;
@@ -22,7 +22,7 @@ export async function start({ load, persist } = {}) {
     }
     norm();
     if (persist)
-        persist();
+        {persist();}
     checkBadges(true);
     return { storeMode, storeErr };
 }

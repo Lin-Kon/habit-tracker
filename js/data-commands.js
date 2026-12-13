@@ -54,7 +54,7 @@ export function exportCsv(getNote = () => "") {
 export function applyTemplate(id) {
     const T = TEMPLATES.find(x => x.id === id);
     if (!T)
-        return { added: 0, name: "" };
+        {return { added: 0, name: "" };}
     let n = 0, grp = null;
     const catFor = name => {
         let c = state.cats.find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -74,24 +74,24 @@ export function applyTemplate(id) {
     }
     T.habits.forEach(d => {
         if (state.habits.some(h => h.name.toLowerCase() === d.name.toLowerCase()))
-            return;
+            {return;}
         const c = grp ? state.cats.find(x => x.id === grp.cat) : catFor(d.cat);
         const h = { id: Date.now().toString(36) + n, name: d.name, type: d.type, cat: c.id, color: PAL[state.habits.length % PAL.length], created: TODAY(), cycles: 1, done: {}, notes: {} };
         const i = guessIcon(d.name);
         if (i)
-            h.icon = i;
+            {h.icon = i;}
         if (d.freq)
-            h.freq = d.freq;
+            {h.freq = d.freq;}
         if (d.by)
-            h.by = d.by;
+            {h.by = d.by;}
         if (d.unit)
-            h.unit = d.unit;
+            {h.unit = d.unit;}
         if (d.mpu)
-            h.mpu = d.mpu;
+            {h.mpu = d.mpu;}
         if (d.target)
-            h.target = d.target;
+            {h.target = d.target;}
         if (grp)
-            h.parent = grp.id;
+            {h.parent = grp.id;}
         state.habits.push(h);
         n++;
     });
@@ -109,9 +109,9 @@ export function importHabits(parsed) {
     }
     state.habits = list;
     if (parsed && Array.isArray(parsed.cats) && parsed.cats.length)
-        state.cats = parsed.cats;
+        {state.cats = parsed.cats;}
     if (parsed && parsed.settings)
-        Object.assign(state.settings, parsed.settings);
+        {Object.assign(state.settings, parsed.settings);}
     return { ok: true, error: null, count: list.length };
 }
 
@@ -134,7 +134,7 @@ export function loadSampleData() {
     state.settings.goals = makeSampleGoals();
     resetTransientSettings();
     if (!state.settings.profile)
-        state.settings.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: TODAY() };
+        {state.settings.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: TODAY() };}
 }
 
 /** Clear all user habits, goals, profile, and transient settings. */

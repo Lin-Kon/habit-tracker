@@ -8,10 +8,10 @@ export const DB_NAME = "lifeos", DB_STORE = "kv", DB_ROW = "state";
 export let storeDB = null, storeChain = Promise.resolve(), storeMode = "idb", storeErr = "";
 export function openStoreDB() {
     if (storeDB)
-        return storeDB;
+        {return storeDB;}
     storeDB = new Promise((res, rej) => {
         if (!self.indexedDB)
-            return rej(new Error("IndexedDB is not available"));
+            {return rej(new Error("IndexedDB is not available"));}
         const r = indexedDB.open(DB_NAME, 1);
         r.onupgradeneeded = () => r.result.createObjectStore(DB_STORE);
         r.onsuccess = () => res(r.result);
@@ -27,7 +27,7 @@ export function idbRequest(mode, fn) {
         let out = null;
         const q = fn(st);
         if (q)
-            q.onsuccess = () => { out = q.result; };
+            {q.onsuccess = () => { out = q.result; };}
         t.oncomplete = () => res(out);
         t.onerror = () => rej(t.error);
         t.onabort = () => rej(t.error || new Error("transaction aborted"));
@@ -52,15 +52,15 @@ export async function loadStored() {
     try {
         const cur = await idbRead();
         if (cur)
-            return cur;
+            {return cur;}
         const raw = localStorage.getItem(KEY);
         if (!raw)
-            return null;
+            {return null;}
         const old = JSON.parse(raw);
         await idbWrite(old);
         const check = await idbRead();
         if (JSON.stringify(check) !== JSON.stringify(old))
-            throw new Error("copy check failed");
+            {throw new Error("copy check failed");}
         localStorage.setItem(KEY + "-migrated", "1");
         return old;
     }
@@ -79,17 +79,17 @@ export async function loadStored() {
 /* Every save queues a full write, so the last write always wins. */
 export function persistState(state) {
     if (!ui.storeReady)
-        return;
+        {return;}
     storeChain = storeChain.then(() => {
         if (storeMode === "idb")
-            return idbWrite(state).catch(e => { storeMode = "local"; storeErr = String((e && e.message) || e); localWrite(state); });
+            {return idbWrite(state).catch(e => { storeMode = "local"; storeErr = String((e && e.message) || e); localWrite(state); });}
         localWrite(state);
     });
 }
 export function askPersistent() {
     try {
         if (navigator.storage && navigator.storage.persist)
-            navigator.storage.persist();
+            {navigator.storage.persist();}
     }
     catch (e) { }
 }

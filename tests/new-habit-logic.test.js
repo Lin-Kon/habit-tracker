@@ -1,7 +1,7 @@
 // The rules behind the new-habit form: the fields each type shows, the start-date window, the errors, and the habit made.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ev, reset, H } from "./helpers.js";
+import { ev, reset } from "./helpers.js";
 
 const build = v => { reset({ habits: [] }); return JSON.parse(ev(`JSON.stringify(buildNewHabit(${JSON.stringify(v)}, "2026-11-16", 0))`)); };
 const base = { name: "Read", type: "yes", cat: "study", start: "", unit: "", goal: NaN, time: "" };

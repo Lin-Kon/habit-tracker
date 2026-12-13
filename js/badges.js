@@ -5,32 +5,32 @@ import { state } from "./state.js";
 export function metrics() {
     const A = act(), t = TODAY(), m = { cycles: 0, total: 0, best: 0, bestW: 0, mins: 0, notes: 0, perfectRun: 0, perfectDays: 0, maxCats: 0, timeRun: 0, rate: 0, habits: state.habits.length, cats: new Set(state.habits.map(h => h.cat)).size };
     state.habits.filter(h => h.type !== "group").forEach(h => { m.total += totalDone(h); const L = longest(h); if (isWeekly(h))
-        m.bestW = Math.max(m.bestW, L);
+        {m.bestW = Math.max(m.bestW, L);}
     else
-        m.best = Math.max(m.best, L); if (h.type === "time")
-        m.timeRun = Math.max(m.timeRun, L); m.notes += Object.keys(h.notes).length; m.mins += [...new Set(Object.keys(h.done).concat(Object.keys(h.ent || {})))].reduce((a, d) => a + minsOf(h, d), 0); });
+        {m.best = Math.max(m.best, L);} if (h.type === "time")
+        {m.timeRun = Math.max(m.timeRun, L);} m.notes += Object.keys(h.notes).length; m.mins += [...new Set(Object.keys(h.done).concat(Object.keys(h.ent || {})))].reduce((a, d) => a + minsOf(h, d), 0); });
     state.habits.forEach(h => { if (h.type !== "group" && t > cycleEnd(h)) {
         const s = stats(h, winStart(h), cycleEnd(h));
         if (pct(s.dn, s.el) >= 60)
-            m.cycles++;
+            {m.cycles++;}
     } });
     if (A.length) {
         let run = 0;
         span(state.habits.map(h => h.created).sort()[0], t).forEach(d => {
             const s = dayStat(A, d);
             if (!s.t)
-                return;
+                {return;}
             if (s.n === s.t) {
                 run++;
                 m.perfectRun = Math.max(m.perfectRun, run);
                 if (s.t >= 3)
-                    m.perfectDays++;
+                    {m.perfectDays++;}
             }
             else
-                run = 0;
+                {run = 0;}
             const cs = new Set();
             A.forEach(h => { if (isDone(h, d))
-                cs.add(h.cat); });
+                {cs.add(h.cat);} });
             m.maxCats = Math.max(m.maxCats, cs.size);
         });
         const f = addDays(t, -29), per = A.map(h => stats(h, f, t)), el = per.reduce((a, p) => a + p.el, 0);
@@ -76,7 +76,7 @@ export function checkBadges(quiet) {
     if (fresh.length) {
         persist();
         if (!quiet)
-            unlockListeners.forEach(fn => fn(fresh));
+            {unlockListeners.forEach(fn => fn(fresh));}
     }
 }
 /* Re-check badges after every save. */

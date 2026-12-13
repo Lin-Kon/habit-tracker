@@ -27,7 +27,7 @@ export function todayControls(plan) {
 
 /* A titled block of habit rows. Nothing is drawn for an empty list. */
 export function section(title, list, t) {
-    if (!list.length) return "";
+    if (!list.length) {return "";}
     const allDone = list.every(h => isDone(h, t));
     if (allDone) {
         return html`<details class="tsec-wrap"><summary class="tsec">${title} · ✓ All ${list.length} done</summary>${list.map(h => row(h, t, { today: 1 }))}</details>`;
@@ -44,7 +44,7 @@ export function goalBlock({ goal, objectives }, t) {
 export function todayList() {
     const t = TODAY(), p = todayPrefs(), plan = planToday({ sort: p.sort, cat: p.cat, t });
     if (!plan.all.length)
-        return html`${mentorCard()}${todayHeader(plan.all)}<p class="empty">Nothing is scheduled for today. Add habits in the Habits tab, or enjoy the free day.</p>`;
+        {return html`${mentorCard()}${todayHeader(plan.all)}<p class="empty">Nothing is scheduled for today. Add habits in the Habits tab, or enjoy the free day.</p>`;}
     const nothingLeft = !plan.pending.length && !plan.finished.length, allDone = !plan.pending.length;
     return html`${mentorCard()}${todayHeader(plan.all)}${todayControls(plan)}${section("Due soon", plan.due, t)}${plan.goals.map(g => goalBlock(g, t))}${section("Standalone habits", plan.standalone, t)}${nothingLeft
         ? html`<p class="empty">Nothing in this category today.</p>`

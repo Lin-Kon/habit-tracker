@@ -20,29 +20,29 @@ const kidsOf = h => state.habits.filter(k => k.parent === h.id);
 export function setHabitFlag(id, flag, on) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     if (flag === "bg") {
         if (on)
-            h.bg = true;
+            {h.bg = true;}
         else {
             delete h.bg;
             if (state.settings.bg && state.settings.bg.id === h.id)
-                stopBg();
+                {stopBg();}
         }
     }
     else if (flag === "timer") {
         if (on)
-            h.timer = true;
+            {h.timer = true;}
         else {
             if (state.settings.run && state.settings.run.id === h.id)
-                runStop();
+                {runStop();}
             delete h.timer;
         }
     }
     else if (flag === "holPause" || flag === "weekPause")
-        h[flag] = on;
+        {h[flag] = on;}
     else
-        return { ok: false };
+        {return { ok: false };}
     commit();
     return { ok: true };
 }
@@ -50,36 +50,36 @@ export function setHabitFlag(id, flag, on) {
 export function setHabitField(id, field, text) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     if (field === "obj") {
         if (text)
-            h.obj = text;
+            {h.obj = text;}
         else
-            delete h.obj;
+            {delete h.obj;}
         commit();
         return { ok: true };
     }
     const v = String(text).trim();
     if (field === "name") {
         if (!v)
-            return { ok: false, error: "A habit needs a name.", restore: h.name };
+            {return { ok: false, error: "A habit needs a name.", restore: h.name };}
         const dup = habitNameTaken(v, h.id);
         if (dup)
-            return { ok: false, error: nameMsg(v, dup), restore: h.name };
+            {return { ok: false, error: nameMsg(v, dup), restore: h.name };}
         h.name = v;
     }
     else if (field === "desc") {
         if (v)
-            h.desc = v;
+            {h.desc = v;}
         else
-            delete h.desc;
+            {delete h.desc;}
     }
     else if (field === "unit")
-        h.unit = v;
+        {h.unit = v;}
     else if (field === "cat") {
         h.cat = v;
         if (h.type === "group")
-            kidsOf(h).forEach(k => { k.cat = v; });
+            {kidsOf(h).forEach(k => { k.cat = v; });}
         commit();
         return { ok: true };
     }
@@ -90,14 +90,14 @@ export function setHabitField(id, field, text) {
             h.cat = g.cat;
         }
         else
-            delete h.parent;
+            {delete h.parent;}
         commit();
         return { ok: true };
     }
     else if (field === "freq") {
         h.freq = v === "days" ? { t: "days", days: freq(h).days || [] } : v === "weekly" ? { t: "weekly", n: freq(h).n || 3 } : { t: v };
         if (v === "weekly")
-            delete h.by;
+            {delete h.by;}
         commit();
         return { ok: true };
     }
@@ -109,9 +109,9 @@ export function setHabitField(id, field, text) {
     }
     else if (field === "by") {
         if (v)
-            h.by = v;
+            {h.by = v;}
         else
-            delete h.by;
+            {delete h.by;}
     }
     else if (field === "need") {
         const n = Math.min((h.slots || []).length || 1, Math.max(1, parseInt(v) || 1));
@@ -122,11 +122,11 @@ export function setHabitField(id, field, text) {
     else if (field === "slots") {
         const names = v.split(",").map(s => s.trim()).filter(Boolean), err = slotNamesError(names);
         if (err)
-            return { ok: false, error: err, restore: (h.slots || []).map(s => s.name).join(", ") };
+            {return { ok: false, error: err, restore: (h.slots || []).map(s => s.name).join(", ") };}
         let notice;
         if (names.length >= 2 && h.timer) {
             if (state.settings.run && state.settings.run.id === h.id)
-                runStop();
+                {runStop();}
             delete h.timer;
             notice = "Timer turned off: it is not available with several times a day.";
         }
@@ -136,13 +136,13 @@ export function setHabitField(id, field, text) {
     }
     else if (field === "tiny") {
         if (!v)
-            delete h.tiny;
+            {delete h.tiny;}
         else {
             const g = parseFloat(v);
             if (g > 0 && (!h.target || g < h.target))
-                h.tiny = g;
+                {h.tiny = g;}
             else
-                return { ok: false, error: "The small step must be smaller than your goal (" + h.target + "). Your earlier value was kept.", redraw: true };
+                {return { ok: false, error: "The small step must be smaller than your goal (" + h.target + "). Your earlier value was kept.", redraw: true };}
         }
         commit();
         return { ok: true };
@@ -150,23 +150,23 @@ export function setHabitField(id, field, text) {
     else if (field === "mpu") {
         const g = parseFloat(v);
         if (g > 0)
-            h.mpu = g;
+            {h.mpu = g;}
         else
-            delete h.mpu;
+            {delete h.mpu;}
     }
     else if (field === "target") {
         if (h.type === "time") {
             if (v)
-                h.target = v;
+                {h.target = v;}
             else
-                delete h.target;
+                {delete h.target;}
         }
         else {
             const g = parseFloat(v);
             if (g > 0)
-                h.target = g;
+                {h.target = g;}
             else
-                delete h.target;
+                {delete h.target;}
         }
     }
     save();
@@ -176,7 +176,7 @@ export function setHabitField(id, field, text) {
 export function setSlotDeadline(id, slotId, by) {
     const h = find(id), s = h && (h.slots || []).find(x => x.id === slotId);
     if (!s)
-        return { ok: false };
+        {return { ok: false };}
     s.by = by;
     save();
     return { ok: true };
@@ -186,7 +186,7 @@ export function setSlotDeadline(id, slotId, by) {
 export function setHabitColor(id, color) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     h.color = color;
     commit();
     return { ok: true };
@@ -194,11 +194,11 @@ export function setHabitColor(id, color) {
 export function setHabitIcon(id, icon) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     if (icon)
-        h.icon = icon;
+        {h.icon = icon;}
     else
-        delete h.icon;
+        {delete h.icon;}
     commit();
     return { ok: true };
 }
@@ -206,7 +206,7 @@ export function setHabitIcon(id, icon) {
 export function toggleArchived(id) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     h.archived = !h.archived;
     kidsOf(h).forEach(k => { k.archived = h.archived; });
     commit();
@@ -216,7 +216,7 @@ export function toggleArchived(id) {
 export function deleteHabit(id) {
     state.habits = state.habits.filter(h => h.id !== id);
     state.habits.forEach(h => { if (h.parent === id)
-        delete h.parent; });
+        {delete h.parent;} });
     commit();
     return { ok: true };
 }
@@ -224,7 +224,7 @@ export function deleteHabit(id) {
 export function toggleWeekday(id, weekday) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     const days = freq(h).days || [];
     h.freq = { t: "days", days: days.includes(weekday) ? days.filter(x => x !== weekday) : days.concat(weekday) };
     commit();
@@ -234,7 +234,7 @@ export function toggleWeekday(id, weekday) {
 export function extendCycle(id) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     h.cycles = (h.cycles || 1) + 1;
     commit();
     return { ok: true, habit: h, until: cycleEnd(h) };
@@ -260,8 +260,8 @@ export function setHabitsViewMode(mode) { state.settings.hv.mode = mode; commit(
 export function setHabitsSort(sort) { state.settings.hv.sort = sort; commit(); }
 export function reorder(kind, ids) {
     if (kind === "cats")
-        state.cats = ids.map(id => state.cats.find(c => c.id === id)).filter(Boolean).concat(state.cats.filter(c => !ids.includes(c.id)));
+        {state.cats = ids.map(id => state.cats.find(c => c.id === id)).filter(Boolean).concat(state.cats.filter(c => !ids.includes(c.id)));}
     else
-        reorderSubset(ids);
+        {reorderSubset(ids);}
     commit();
 }

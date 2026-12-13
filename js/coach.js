@@ -97,19 +97,19 @@ export function stepHabit(s) {
     const c = catByName(s.cat), fr = s.fr === "d" ? { t: "daily" } : s.fr === "wd" ? { t: "weekdays" } : { t: "weekly", n: +s.fr.slice(1) };
     const h = { id: Date.now().toString(36) + Math.floor(Math.random() * 999), name: s.name, type: s.type, cat: c.id, color: PAL[state.habits.length % PAL.length], created: TODAY(), cycles: 1, done: {}, notes: {}, icon: s.icon, desc: s.why, freq: fr, step: s.id };
     if (s.unit)
-        h.unit = s.unit;
+        {h.unit = s.unit;}
     if (s.target)
-        h.target = s.target;
+        {h.target = s.target;}
     if (s.tiny)
-        h.tiny = s.tiny;
+        {h.tiny = s.tiny;}
     if (s.by && fr.t !== "weekly")
-        h.by = s.by;
+        {h.by = s.by;}
     if (s.slots)
-        setSlots(h, s.slots);
+        {setSlots(h, s.slots);}
     return h;
 }
 export function addStep(s) { if (habitNameTaken(s.name))
-    return null; const h = stepHabit(s); state.habits.push(h); state.settings.plan[s.id] = h.id; return h; }
+    {return null;} const h = stepHabit(s); state.habits.push(h); state.settings.plan[s.id] = h.id; return h; }
 /* ---- coach voice */
 export const MSG = {
     warm: { morning: "Good morning, {n}. Take today one small step at a time. I am proud of you for showing up.", day: "Hello, {n}. However the day has gone so far, you can start fresh with one small thing.", evening: "Good evening, {n}. Be gentle with yourself. Whatever you did today was enough for today.", progress: "{k} done today, {n}. That is real progress, and I am proud of you.", all: "Everything done, {n}! Rest well tonight. You earned it.", back: "Welcome back, {n}. I am glad you are here. Coming back is the hardest part, and you did it. Start with your smallest step.", rough: "Some days are heavy, {n}, and that is okay. Do only what you can. Rest is part of the plan.", first: "That is your first one today, {n}. Well done.", small: "A small step, and it counts. Showing up matters more than size, {n}." },
@@ -122,28 +122,28 @@ export function say(kind, v) { const tone = (state.settings.profile && state.set
 export function lastActive() { const t = TODAY(); for (let i = 1; i <= 30; i++) {
     const d = addDays(t, -i);
     if (act().some(h => h.type !== "group" && inWin(h, d) && logged(h, d)))
-        return d;
+        {return d;}
 } return null; }
 export function coachNote() {
     const t = TODAY(), due = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t))), done = due.filter(h => isDone(h, t)).length;
     if (state.settings.rough[t] === 2)
-        return "Today is a rest day. Nothing counts against you. Look after yourself.";
+        {return "Today is a rest day. Nothing counts against you. Look after yourself.";}
     if (state.settings.rough[t])
-        return say("rough");
+        {return say("rough");}
     const last = lastActive();
     if (last && dayDiff(last, t) >= 3 && !done)
-        return say("back");
+        {return say("back");}
     if (due.length && done === due.length)
-        return say("all");
+        {return say("all");}
     if (done)
-        return say("progress", { k: done });
+        {return say("progress", { k: done });}
     const hr = new Date().getHours();
     return say(hr < 12 ? "morning" : hr < 18 ? "day" : "evening");
 }
 /* The encouraging line to show after a habit was logged today, or "" when there is none. */
 export function logMessage(h, d, was) {
     if (!coachOn() || d !== TODAY() || was || !isDone(h, d))
-        return "";
+        {return "";}
     const t = TODAY(), due = act().filter(x => x.type !== "group" && vis(x, t) && (isWeekly(x) || isDue(x, t))), n = due.filter(x => isDone(x, t)).length;
     return due.length && n === due.length ? say("all") : isSmall(h, d) ? say("small") : n === 1 ? say("first") : "";
 }
@@ -155,12 +155,12 @@ export function weekLetter() {
     const low = A.map(h => ({ h, s: stats(h, ws, t) })).filter(x => x.s.el >= 2).map(x => ({ h: x.h, p: pct(x.s.dn, x.s.el) })).sort((a, b) => a.p - b.p)[0];
     const out = [];
     if (N)
-        out.push({ warm: "Dear " + N + ",", steady: N + ",", friend: "Hey " + N + "!" }[tone]);
+        {out.push({ warm: "Dear " + N + ",", steady: N + ",", friend: "Hey " + N + "!" }[tone]);}
     out.push({ warm: "Here is how your week looked, and I want you to hear this first: showing up on " + on + " of " + days.length + " days is something to be proud of.", steady: "A quick look at your week. You showed up on " + on + " of " + days.length + " days.", friend: "Week check-in! You showed up on " + on + " of " + days.length + " days." }[tone]);
     if (small)
-        out.push(small + (small === 1 ? " of your wins was" : " of your wins were") + " a small step. Those count, and they are how big habits begin.");
+        {out.push(small + (small === 1 ? " of your wins was" : " of your wins were") + " a small step. Those count, and they are how big habits begin.");}
     if (best && best.s >= 2)
-        out.push("Your steadiest habit is " + best.h.name + ", " + best.s + " days in a row.");
+        {out.push("Your steadiest habit is " + best.h.name + ", " + best.s + " days in a row.");}
     out.push(low && low.p < 50 ? low.h.name + " had a harder week. Try its smaller version, or move it to a different time of day. Hard weeks are part of the journey." : "Nothing needs fixing this week. Keep what is working.");
     out.push({ warm: "Whatever this week held, you are doing better than you think. Rest, and start again when you are ready.", steady: "Keep the pace steady. One small step at a time.", friend: "Proud of you. Same again next week, or even a little gentler!" }[tone]);
     return out;
@@ -169,26 +169,26 @@ export function weekLetter() {
 export const dismissKey = k => TODAY() + "|" + k;
 export const dismissed = k => !!(state.settings.dismissed && state.settings.dismissed[dismissKey(k)]);
 export function pruneDismissed() { const t = TODAY(); Object.keys(state.settings.dismissed || {}).forEach(k => { if (k.slice(0, 10) < t)
-    delete state.settings.dismissed[k]; }); }
+    {delete state.settings.dismissed[k];} }); }
 export const catMinsOn = (catId, d) => act().filter(h => h.cat === catId && h.type !== "group").reduce((a, h) => a + minsOf(h, d), 0);
 export function attentionPrompts() {
     if (state.settings.prompts === false)
-        return [];
+        {return [];}
     pruneDismissed();
     const t = TODAY(), y = addDays(t, -1), out = [];
     state.cats.forEach(c => {
         const b = (state.settings.budgets || {})[c.id];
         if (!b)
-            return;
+            {return;}
         const m = catMinsOn(c.id, t);
         if (m >= b && !dismissed("budget:" + c.id))
-            out.push({ k: "budget:" + c.id, text: "You have spent " + hmFmt(m) + " on " + c.name + " today. Your budget is " + hmFmt(b) + ". Nothing is blocked. If it helps, choose what comes next on purpose." });
+            {out.push({ k: "budget:" + c.id, text: "You have spent " + hmFmt(m) + " on " + c.name + " today. Your budget is " + hmFmt(b) + ". Nothing is blocked. If it helps, choose what comes next on purpose." });}
     });
     act().filter(h => h.type !== "group" && !isWeekly(h)).forEach(h => {
         if (out.length >= 2)
-            return;
+            {return;}
         if (!dismissed("miss:" + h.id) && isDue(h, y) && !isDone(h, y) && !skipped(h, y) && longest(h) >= 3)
-            out.push({ k: "miss:" + h.id, text: h.name + " was missed yesterday. Your earlier run still counts. A pause is not a failure: pick the smallest version and begin again." });
+            {out.push({ k: "miss:" + h.id, text: h.name + " was missed yesterday. Your earlier run still counts. A pause is not a failure: pick the smallest version and begin again." });}
     });
     return out.slice(0, 2);
 }

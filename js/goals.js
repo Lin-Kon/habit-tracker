@@ -19,7 +19,7 @@ onAction("data-xgsave", () => {
     });
     if (!res.ok) {
         if (res.error)
-            toast(res.error);
+            {toast(res.error);}
         return;
     }
     ui.gOpen = res.goal.id;
@@ -48,7 +48,7 @@ onAction("data-xgeditsave", el => {
     });
     if (!res.ok) {
         if (res.error)
-            toast(res.error);
+            {toast(res.error);}
         return;
     }
     ui.gEdit = null;
@@ -71,7 +71,7 @@ onAction("data-xgdel", el => {
     destroy(() => {
         const res = deleteGoal(id);
         if (res.ok && ui.gOpen === id)
-            ui.gOpen = null;
+            {ui.gOpen = null;}
     }, "Goal deleted.");
 });
 /* ---- objectives */
@@ -89,7 +89,7 @@ onAction("data-xosave", el => {
     });
     if (!res.ok) {
         if (res.error)
-            toast(res.error);
+            {toast(res.error);}
         return;
     }
     ui.gObjNew = null;
@@ -109,7 +109,7 @@ onAction("data-xoeditsave", el => {
     });
     if (!res.ok) {
         if (res.error)
-            toast(res.error);
+            {toast(res.error);}
         return;
     }
     ui.gObjEdit = null;

@@ -28,13 +28,13 @@ onAction("data-vunlock", () => {
         toast("Unlocked for this session.");
     }
     else
-        toast("That passphrase is not right."); })
+        {toast("That passphrase is not right.");} })
         .catch(() => toast("This browser cannot decrypt here. Open the app over https or localhost."));
 });
 onAction("data-vlock", () => { vaultLock(); render(); });
 onAction("data-voff", () => {
     if (confirm("Turn off the lock? Your reflections will be stored unencrypted on this device.") && vaultOff())
-        render();
+        {render();}
 });
 onAction("data-vchange", () => {
     const p = document.getElementById("vn").value, p2 = document.getElementById("vn2").value;
@@ -58,13 +58,13 @@ onAction("data-vunlockrec", () => {
             toast("Unlocked with your recovery key. You can set a new passphrase in Settings.");
         }
         else
-            toast("That recovery key is not right.");
+            {toast("That recovery key is not right.");}
     })
         .catch(() => toast("This browser cannot decrypt here. Open the app over https or localhost."));
 });
 onAction("data-vnewrec", () => {
     if (!confirm("Create a new recovery key? The old one will stop working."))
-        return;
+        {return;}
     vaultNewRecovery().then(() => { render(); toast("New recovery key created. Write it down now."); });
 });
 onAction("data-vrecack", () => { ui.vaultRecovery = ""; render(); });
@@ -87,9 +87,9 @@ const lockedPanel = () => html`${recoveryBox()}<p class="note">Locked. Enter you
 const unlockedPanel = () => html`${recoveryBox()}<p class="note">Unlocked for this session. The app locks after no activity for the time below, and whenever you return after being away that long.</p><label class="note" for="lidle">Lock after no activity</label><select id="lidle">${IDLE_CHOICES.map(([v, l]) => html`<option value="${v}"${idleMins() === v ? " selected" : ""}>${l}</option>`)}</select><div class="row wrap" style="margin-top:8px"><button class="btn" data-vlock>Lock now</button><button class="btn" data-voff>Turn off lock</button></div><p class="note">Change your passphrase. Your recovery key still works.</p><input id="vn" type="password" autocomplete="new-password" placeholder="New passphrase (at least 8 characters)" aria-label="New passphrase"><input id="vn2" type="password" autocomplete="new-password" placeholder="Repeat new passphrase" aria-label="Repeat new passphrase" style="margin-top:8px"><div class="row wrap" style="margin-top:8px"><button class="btn" data-vchange>Change passphrase</button><button class="btn" data-vnewrec>New recovery key</button></div>`;
 export function lockPanelHtml() {
     if (!vaultOn())
-        return lockOffPanel();
+        {return lockOffPanel();}
     if (!vaultKey)
-        return lockedPanel();
+        {return lockedPanel();}
     return unlockedPanel();
 }
 /* the idle lock: minutes before the reflections lock again (delegated to settings-commands.js)

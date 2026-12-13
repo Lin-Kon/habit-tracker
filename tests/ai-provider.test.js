@@ -33,8 +33,8 @@ describe("ai-provider plugin", () => {
         const calls = [];
         globalThis.fetch = async (url) => {
             calls.push(url);
-            if (url.endsWith("/health")) return { ok: false, status: 404 };
-            if (url.endsWith("/v1/models")) return { ok: true, status: 200 };
+            if (url.endsWith("/health")) {return { ok: false, status: 404 };}
+            if (url.endsWith("/v1/models")) {return { ok: true, status: 200 };}
             return { ok: false, status: 500 };
         };
 

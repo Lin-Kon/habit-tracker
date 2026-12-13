@@ -10,7 +10,7 @@ export { MENTOR_AVATARS, MENTOR_COLOURS, mentor, saveMentor };
 /* The persona card shown at the top of Today. Hidden when coach notes are turned off. */
 export function mentorCard() {
     if (!coachOn())
-        return "";
+        {return "";}
     const m = mentor();
     return html`<section class="mentor" style="--m:${m.color}"><span class="mav" aria-hidden="true">${m.emoji}</span><div class="grow"><b class="mname">${m.name}</b><p class="mmsg">${coachNote()}</p></div><button type="button" class="nb mentor-chat-btn" data-coach-chat="1">Chat</button></section>`;
 }

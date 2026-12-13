@@ -32,7 +32,7 @@ export function habitsGroups(all) {
         const items = active.filter(x => !x.parent && x.cat === c.id);
         return items.length ? { key: c.id, category: c, items: items.map(x => habitBranch(x, all)) } : null;
     }).filter(Boolean);
-    if (archived.length) sections.push({ key: "_arch", category: null, items: archived.map(x => habitBranch(x, all)) });
+    if (archived.length) {sections.push({ key: "_arch", category: null, items: archived.map(x => habitBranch(x, all)) });}
     return sections;
 }
 export const planSummary = () => ({ habitCount: act().filter(h => h.type !== "group").length });

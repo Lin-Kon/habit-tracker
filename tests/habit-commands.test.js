@@ -21,11 +21,11 @@ function fresh(habits) {
 test("typing in a text field saves without a redraw; a choice or a box saves and redraws", () => {
     fresh([H({ id: "a", type: "num", unit: "min", slots: [{ id: "s0", name: "Am" }, { id: "s1", name: "Pm" }] })]);
     for (const [field, text] of [["name", "Reading"], ["desc", "x"], ["unit", "u"], ["by", "morning"], ["mpu", "5"], ["target", "9"], ["fn", "3"], ["need", "2"]])
-        assert.deepEqual([tally(() => C.setHabitField("a", field, text)).saves, commits], [1, 0], field);
+        {assert.deepEqual([tally(() => C.setHabitField("a", field, text)).saves, commits], [1, 0], field);}
     for (const [field, text] of [["cat", "health"], ["parent", ""], ["freq", "weekdays"], ["obj", "o1"], ["tiny", "2"], ["slots", "Am, Pm, Eve"]])
-        assert.deepEqual([tally(() => C.setHabitField("a", field, text)).saves, commits], [1, 1], field);
+        {assert.deepEqual([tally(() => C.setHabitField("a", field, text)).saves, commits], [1, 1], field);}
     for (const flag of ["bg", "timer", "holPause", "weekPause"])
-        assert.deepEqual([tally(() => C.setHabitFlag("a", flag, true)).saves, commits], [1, 1], flag);
+        {assert.deepEqual([tally(() => C.setHabitFlag("a", flag, true)).saves, commits], [1, 1], flag);}
 });
 
 test("a name must be there and unused (archived habits count); it is trimmed; its own name is fine; a refusal puts the old name back", () => {
@@ -89,9 +89,9 @@ test("changing how often keeps the chosen days, remembers days per week, and dro
 test("days per week and sessions needed are kept inside their range, and the kept value is returned", () => {
     fresh([H({ id: "a", slots: [{ id: "s0", name: "Am" }, { id: "s1", name: "Pm" }, { id: "s2", name: "Ev" }] })]);
     for (const [text, kept] of [["0", 1], ["9", 7], ["-3", 1], ["abc", 1], ["4", 4]])
-        assert.deepEqual([C.setHabitField("a", "fn", text).value, habit("a").freq], [kept, { t: "weekly", n: kept }], text);
+        {assert.deepEqual([C.setHabitField("a", "fn", text).value, habit("a").freq], [kept, { t: "weekly", n: kept }], text);}
     for (const [text, kept] of [["0", 1], ["9", 3], ["2", 2]])
-        assert.deepEqual([C.setHabitField("a", "need", text).value, habit("a").need], [kept, kept], text);
+        {assert.deepEqual([C.setHabitField("a", "need", text).value, habit("a").need], [kept, kept], text);}
 });
 
 test("sessions: refused names are explained and the old names come back; several sessions turn the timer off and stop it if it runs", () => {

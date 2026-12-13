@@ -5,8 +5,8 @@ const RealDate = Date;
 
 globalThis.Date = class extends RealDate {
     constructor(...args) {
-        if (args.length) super(...args);
-        else super(FIXED);
+        if (args.length) {super(...args);}
+        else {super(FIXED);}
     }
     static now() { return FIXED; }
 };

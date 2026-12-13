@@ -11,7 +11,7 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 http.createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     let file = path.join(ROOT, decodeURIComponent(url.pathname));
-    if (url.pathname.endsWith("/")) file = path.join(file, "index.html");
+    if (url.pathname.endsWith("/")) {file = path.join(file, "index.html");}
     if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
         res.writeHead(404, { "content-type": "text/plain" }).end("not found");
         return;

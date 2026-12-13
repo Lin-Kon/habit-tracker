@@ -12,13 +12,13 @@ export function resolveScope(scopeId) {
     if (scopeId.startsWith("c:")) {
         const c = state.cats.find(x => x.id === scopeId.slice(2));
         if (c)
-            return { id: scopeId, L: A.filter(x => x.cat === c.id && x.type !== "group"), c };
+            {return { id: scopeId, L: A.filter(x => x.cat === c.id && x.type !== "group"), c };}
     }
     const x = A.find(y => y.id === scopeId);
     if (x && x.type === "group")
-        return { id: scopeId, L: kids(x), g: x };
+        {return { id: scopeId, L: kids(x), g: x };}
     if (x)
-        return { id: scopeId, L: [x], one: x };
+        {return { id: scopeId, L: [x], one: x };}
     return { id: "all", L: A.filter(y => y.type !== "group") };
 }
 /* The first day of the range: the last `range` days up to today, or (range 0) the earliest start among the habits. */
@@ -45,7 +45,7 @@ export function weeklyCompletion(list, today, weekStart) {
 export function weekdayCompletion(list, from, to) {
     const e = Array(7).fill(0), n = Array(7).fill(0);
     list.filter(x => !isWeekly(x)).forEach(x => stats(x, from, to).due.forEach(d => { const w = parse(d).getDay(); e[w]++; if (isDone(x, d))
-        n[w]++; }));
+        {n[w]++;} }));
     return wdOrder().map(w => ({ w, p: pct(n[w], e[w]) }));
 }
 
@@ -56,7 +56,7 @@ export function timeSpent(per, one, S) {
     const rows = per.map(p => ({ h: p.h, m: p.days.reduce((a, d) => a + minsOf(p.h, d), 0) })), total = rows.reduce((a, x) => a + x.m, 0);
     const missing = per.filter(p => p.h.type !== "time" && !isTimed(p.h)).map(p => p.h.name);
     if (one || !total)
-        return { total, missing, parts: [] };
+        {return { total, missing, parts: [] };}
     const parts = ((S.c || S.g)
         ? rows.filter(x => x.m > 0).map(x => ({ h: x.h, m: x.m }))
         : state.cats.map(c => ({ c, m: rows.filter(x => x.h.cat === c.id).reduce((a, x) => a + x.m, 0) })).filter(g => g.m > 0)).sort((a, b) => b.m - a.m);
@@ -66,8 +66,8 @@ export function timeSpent(per, one, S) {
 export function periodIdx(t) {
     const P = state.settings.periods;
     for (let i = P.length - 1; i >= 0; i--)
-        if (hm2m(t) >= hm2m(P[i].from))
-            return i;
+        {if (hm2m(t) >= hm2m(P[i].from))
+            {return i;}}
     return 0;
 }
 /* Timer minutes by the time of day each entry started, or null when there are no timer entries. all and n count every entry; placed is the minutes that have a start time,
@@ -76,12 +76,12 @@ export function timedByPeriod(per) {
     const P = state.settings.periods, tot = P.map(() => 0);
     let unplaced = 0, all = 0, n = 0;
     per.forEach(p => { const E = p.h.ent; if (!E || !p.h.timer)
-        return; p.days.forEach(d => (E[d] || []).forEach(e => { const m = e.d / 60; all += m; n++; if (e.t)
-        tot[periodIdx(e.t)] += m;
+        {return;} p.days.forEach(d => (E[d] || []).forEach(e => { const m = e.d / 60; all += m; n++; if (e.t)
+        {tot[periodIdx(e.t)] += m;}
     else
-        unplaced += m; })); });
+        {unplaced += m;} })); });
     if (!all)
-        return null;
+        {return null;}
     return { all, n, unplaced, placed: tot.reduce((a, b) => a + b, 0), parts: P.map((period, index) => ({ period, index, m: tot[index] })).filter(x => x.m > 0) };
 }
 
@@ -110,7 +110,7 @@ export function habitStatLine(x, p) {
     else if (x.type === "time") {
         const ts = timeStats(x, p.days);
         if (ts)
-            out.time = ts;
+            {out.time = ts;}
     }
     return out;
 }
@@ -126,7 +126,7 @@ export function reportCards(S, L, one, per, dn, el) {
         const U = isWeekly(one) ? "weeks" : "days";
         cards.push([streak(one), "Current streak (" + U + ")"], [longest(one), "Longest streak (" + U + ")"]);
         const sk = Object.keys(one.skip || {}).filter(d => per[0].days.includes(d)).length;
-        if (sk) cards.push([sk, "Days skipped on purpose"]);
+        if (sk) {cards.push([sk, "Days skipped on purpose"]);}
         if (one.type === "num") {
             const p = per[0], tot = p.days.reduce((a, d) => a + (dayVal(one, d) || 0), 0), n = p.days.filter(d => dayVal(one, d) > 0).length;
             const mx = Math.max(0, ...p.days.map(d => dayVal(one, d) || 0));
@@ -138,10 +138,10 @@ export function reportCards(S, L, one, per, dn, el) {
         }
     } else {
         const Dd = L.filter(x => !isWeekly(x));
-        if (S.g) cards.push([streak(S.g), "Group streak (days)"], [longest(S.g), "Longest group streak (days)"]);
+        if (S.g) {cards.push([streak(S.g), "Group streak (days)"], [longest(S.g), "Longest group streak (days)"]);}
         cards.push([Dd.length ? Math.max(...Dd.map(streak)) : "–", "Best current streak (days)"], [Dd.length ? Math.max(...Dd.map(longest)) : "–", "Longest streak ever (days)"]);
     }
     const smallSteps = per.reduce((a, p) => a + p.days.filter(d => isSmall(p.h, d)).length, 0);
-    if (smallSteps) cards.push([smallSteps, "Small steps counted"]);
+    if (smallSteps) {cards.push([smallSteps, "Small steps counted"]);}
     return cards;
 }

@@ -16,7 +16,7 @@ const cat = id => state.cats.find(c => c.id === id);
 test("the preferences keep what was chosen as numbers, and each redraws the screen", () => {
     reset({});
     for (const run of [() => S.setWeekStart("6"), () => S.setWeekend("6,0"), () => S.setRollover("3"), () => S.setGraceMax("7")])
-        assert.equal(tally(run).commits, 1);
+        {assert.equal(tally(run).commits, 1);}
     assert.deepEqual([state.settings.weekStart, state.settings.weekend, state.settings.rollover, state.settings.grace.max], [6, [6, 0], 3, 7]);
 });
 

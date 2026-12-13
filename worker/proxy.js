@@ -58,7 +58,7 @@ export default {
 
         if (Array.isArray(messages)) {
             for (const m of messages) {
-                if (!m || typeof m.content !== "string") continue;
+                if (!m || typeof m.content !== "string") {continue;}
                 const role = m.role === "assistant" || m.role === "model" ? "model" : "user";
                 let text = m.content;
                 if (role === "user" && sys && !sysPrepended) {
@@ -74,8 +74,8 @@ export default {
         }
 
         const generationConfig = {};
-        if (typeof options.temperature === "number") generationConfig.temperature = options.temperature;
-        if (typeof options.maxTokens === "number") generationConfig.maxOutputTokens = options.maxTokens;
+        if (typeof options.temperature === "number") {generationConfig.temperature = options.temperature;}
+        if (typeof options.maxTokens === "number") {generationConfig.maxOutputTokens = options.maxTokens;}
 
         const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
         const upstream = await fetch(apiUrl, {

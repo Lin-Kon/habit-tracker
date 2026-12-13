@@ -143,7 +143,7 @@ onAction("data-ai-save", async () => {
     render();
 });
 onAction("data-ai-test", async () => {
-    if (aiState.busy) return;
+    if (aiState.busy) {return;}
     const input = document.getElementById("aiTestInput");
     const prompt = input?.value?.trim() || "Morning workout";
     aiState.busy = true;

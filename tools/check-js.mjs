@@ -10,13 +10,13 @@ const problems = [];
 for (const f of fs.readdirSync(dir).filter(f => f.endsWith(".js") && f !== "commit.js")) {
     const src = fs.readFileSync(path.join(dir, f), "utf8");
     const pairs = src.match(/\bsave\(\);\s*render\(\);/g);
-    if (pairs) problems.push(`${f}: ${pairs.length} save() then render() pair(s). Use commit()`);
+    if (pairs) {problems.push(`${f}: ${pairs.length} save() then render() pair(s). Use commit()`);}
     // click branches are retired: they must not come back
     const clicks = src.match(/\bif \(\s*D\.\w+|\bif \(b\.hasAttribute\(/g);
-    if (clicks) problems.push(`${f}: ${clicks.length} click branch(es). Register an action with onAction()`);
+    if (clicks) {problems.push(`${f}: ${clicks.length} click branch(es). Register an action with onAction()`);}
     // changes and submits are handled by the action table too
     const changes = src.match(/\bif \(\s*(i|e\.target)\.(dataset|id)\b/g);
-    if (changes) problems.push(`${f}: ${changes.length} change branch(es). Register with onChange(), onInput() or onSubmit()`);
+    if (changes) {problems.push(`${f}: ${changes.length} change branch(es). Register with onChange(), onInput() or onSubmit()`);}
 }
 if (problems.length) {
     console.error("JavaScript convention problems:\n  " + problems.join("\n  "));

@@ -40,7 +40,7 @@ export function dismissQuestionnaire() {
 export function addPlanStep(stepId) {
     const s = STEPS.find(x => x.id === stepId);
     if (!s)
-        return { ok: false };
+        {return { ok: false };}
     const habit = addStep(s);
     commit();
     return { ok: true, habit };
@@ -50,9 +50,9 @@ export function addAllPlanSteps() {
     let added = 0;
     buildPlan(state.settings.profile).forEach(s => {
         if (state.settings.plan[s.id] === "skip")
-            return;
+            {return;}
         if (!state.habits.some(h => h.step === s.id) && addStep(s))
-            added++;
+            {added++;}
     });
     commit();
     return { ok: true, added };

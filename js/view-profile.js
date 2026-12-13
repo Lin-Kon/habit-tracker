@@ -30,7 +30,7 @@ export { avatarSize };
 export function avatarHtml(px = avatarSize("nav")) {
     const a = ensureAccount(), v = a.avatar, colour = HEX.test(v.color) ? v.color : PAL[0];
     if (v.photo && state.settings.avatarImg)
-        return html`<span class="avatar" style="--s:${px}px;--c:${colour}"><img alt="" src="${state.settings.avatarImg}"></span>`;
+        {return html`<span class="avatar" style="--s:${px}px;--c:${colour}"><img alt="" src="${state.settings.avatarImg}"></span>`;}
     return html`<span class="avatar" style="--s:${px}px;--c:${colour}">${v.emoji || initials(a.name)}</span>`;
 }
 
@@ -46,7 +46,7 @@ function profileStats() {
     const xp = m.total * 10 + earned * 50;
     let level = 1;
     while (xp >= 100 * level * level)
-        level++;
+        {level++;}
     return { level, earned, total: st.length };
 }
 
@@ -180,10 +180,10 @@ onAction("data-pftab", el => { profileTab = el.dataset.pftab; render(); });
 onAction("data-pftoggle", el => {
     if (el.dataset.pftoggle === "profile") {
         editingProfile = !editingProfile;
-        if (editingProfile) editingMentor = false;
+        if (editingProfile) {editingMentor = false;}
     } else {
         editingMentor = !editingMentor;
-        if (editingMentor) editingProfile = false;
+        if (editingMentor) {editingProfile = false;}
     }
     render();
 });

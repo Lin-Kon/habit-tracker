@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ev, reset, H } from "./helpers.js";
+import { reset, H } from "./helpers.js";
 import { onSave, persist, save, setPersistence } from "../js/core.js";
 import { state } from "../js/state.js";
 

@@ -9,7 +9,7 @@ self.addEventListener("install", event => {
 });
 
 self.addEventListener("message", event => {
-    if (event.data === "SKIP_WAITING") self.skipWaiting();
+    if (event.data === "SKIP_WAITING") {self.skipWaiting();}
 });
 
 self.addEventListener("activate", event => {
@@ -19,11 +19,11 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
-    if (event.request.method !== "GET") return;
-    if (new URL(event.request.url).origin !== self.location.origin) return; // fonts and other sites go to the network
+    if (event.request.method !== "GET") {return;}
+    if (new URL(event.request.url).origin !== self.location.origin) {return;} // fonts and other sites go to the network
     event.respondWith(caches.match(event.request, { ignoreSearch: true }).then(hit => {
         const network = fetch(event.request).then(res => {
-            if (res.ok) caches.open(VERSION).then(cache => cache.put(event.request, res.clone()));
+            if (res.ok) {caches.open(VERSION).then(cache => cache.put(event.request, res.clone()));}
             return res;
         }).catch(() => hit);
         return hit || network;

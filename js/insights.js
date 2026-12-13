@@ -14,7 +14,7 @@ export function overlapSection() {
     const D = overlapData(ui.rng), nm = id => { const h = state.habits.find(x => x.id === id); return h ? html`${ic(h)}${h.name}` : "(deleted)"; };
     const pairs = Object.entries(D.pair).sort((a, b) => b[1] - a[1]);
     if (!pairs.length)
-        return rsec("ov", "Combinations: main and background", html`<p class="empty">No overlap yet. Start a background timer on the Home tab while a main timer runs, and the combinations appear here.</p>`, false);
+        {return rsec("ov", "Combinations: main and background", html`<p class="empty">No overlap yet. Start a background timer on the Home tab while a main timer runs, and the combinations appear here.</p>`, false);}
     const P = Object.keys(D.pWith).sort((a, b) => D.pWith[b] - D.pWith[a]), B = Object.keys(D.bTot).filter(b => pairs.some(x => x[0].endsWith("|" + b)));
     const top = b => pairs.filter(x => x[0].endsWith("|" + b)).slice(0, 3).map((x, i) => html`${i ? ", " : ""}${nm(x[0].split("|")[0])} (${hmFmt(x[1])})`);
     const body = html`<h2 style="margin-top:0">Top combinations</h2>${pairs.slice(0, 5).map(([k, m]) => { const [p, b] = k.split("|"); return pairRow(html`${nm(p)} + ${nm(b)}`, hmFmt(m)); })}<h2>Main tasks: share of time with a background</h2>${P.map(p => pairRow(nm(p), Math.min(100, pct(D.pWith[p], D.pTot[p])) + "%"))}<h2>Background habits: what you are usually doing</h2>${B.map(b => html`<div class="dl tl"><span>${nm(b)}</span><b class="meta">${top(b)}</b></div>`)}<p class="legend">Based on timers you ran live in the selected range. Manual entries are not included. Intervals are kept for 180 days.</p>`;
@@ -27,15 +27,15 @@ const fmtMinAmPm = m => { const mm = ((m % 1440) + 1440) % 1440, h = Math.floor(
 export function timelineHtml(d) {
     const E = [];
     state.habits.forEach(h => { if (h.type === "group")
-        return; ((h.ent && h.ent[d]) || []).forEach(e => { if (e.t && !e.c)
-        E.push({ h, e }); }); });
+        {return;} ((h.ent && h.ent[d]) || []).forEach(e => { if (e.t && !e.c)
+        {E.push({ h, e });} }); });
     if (!E.length)
-        return "";
+        {return "";}
     const r = state.settings.rollover * 60, pos = t => (hm2m(t) - r + 1440) % 1440, bg = x => x.e.s === "b";
     const S = state.settings.sleep || { start: "01:00", end: "09:00", on: true };
     const sleepBands = () => {
         if (S.on === false || !S.start || !S.end)
-            return "";
+            {return "";}
         const s0 = pos(S.start), s1 = pos(S.end), lbl = `Sleep: ${fmtMinAmPm(hm2m(S.start))} – ${fmtMinAmPm(hm2m(S.end))}`;
         const segs = s0 < s1 ? [[s0, s1 - s0]] : [[s0, 1440 - s0], [0, s1]];
         return segs.filter(([, w]) => w > 0).map(([l, w]) => html`<span class="sleep-band" title="${lbl}" style="left:${l / 14.4}%;width:${w / 14.4}%"></span>`);

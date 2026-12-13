@@ -130,7 +130,7 @@ test("only an ordinary, visible, once-a-day habit can be timed", () => {
     fresh([]);
     assert.equal(ev(`canTime(${JSON.stringify(H({ type: "num" }))})`), true);
     for (const o of [{ type: "group" }, { type: "time" }, { archived: true }, { slots: [{ id: "a", name: "Am" }, { id: "b", name: "Pm" }] }, { created: "2027-01-01" }])
-        assert.equal(ev(`canTime(${JSON.stringify(H(o))})`), false, JSON.stringify(o));
+        {assert.equal(ev(`canTime(${JSON.stringify(H(o))})`), false, JSON.stringify(o));}
 });
 
 test("the clock text, and when a running timer counts as forgotten", () => {

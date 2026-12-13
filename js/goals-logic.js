@@ -10,30 +10,30 @@ export const objLinked = o => state.habits.filter(h => h.obj === o.id);
 export const findObj = id => { for (const g of gl()) {
     const o = g.obj.find(x => x.id === id);
     if (o)
-        return { g, o };
+        {return { g, o };}
 } return null; };
 export const dueText = d => { if (!d)
-    return ""; const n = dayDiff(TODAY(), d); return n < 0 ? "overdue by " + (-n) + (n === -1 ? " day" : " days") : n === 0 ? "due today" : "due in " + n + (n === 1 ? " day" : " days"); };
+    {return "";} const n = dayDiff(TODAY(), d); return n < 0 ? "overdue by " + (-n) + (n === -1 ? " day" : " days") : n === 0 ? "due today" : "due in " + n + (n === 1 ? " day" : " days"); };
 export function objProg(o) {
     const L = objLinked(o), t0 = o.created || TODAY(), today = TODAY();
     let v = 0;
     if (o.mode === "time") {
         if (t0 <= today)
-            L.forEach(h => span(t0, today).forEach(d => { v += minsOf(h, d); }));
+            {L.forEach(h => span(t0, today).forEach(d => { v += minsOf(h, d); }));}
         const u = (o.unit || "").trim().toLowerCase();
         if (u === "min" || u === "mins" || u === "minute" || u === "minutes" || u === "m")
-            v = r1(v);
+            {v = r1(v);}
         else if (u === "day" || u === "days" || u === "d")
-            v = r1(v / 1440);
+            {v = r1(v / 1440);}
         else
-            v = r1(v / 60);
+            {v = r1(v / 60);}
     }
     else if (o.mode === "days")
-        L.forEach(h => { v += doneKeys(h).filter(d => d >= t0).length; });
+        {L.forEach(h => { v += doneKeys(h).filter(d => d >= t0).length; });}
     else if (o.mode === "num")
-        v = o.cur || 0;
+        {v = o.cur || 0;}
     else
-        v = o.done ? 1 : 0;
+        {v = o.done ? 1 : 0;}
     const t = o.mode === "check" ? 1 : (o.target || 0);
     return { v, t, p: t ? Math.min(100, pct(v, t)) : 0 };
 }

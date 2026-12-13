@@ -52,19 +52,19 @@ export async function recoveryWrap(dk) {
 export async function sealAll(dk, pr, pn) {
     const r = {};
     for (const k of Object.keys(pr))
-        r[k] = await vaultEnc(dk, pr[k]);
+        {r[k] = await vaultEnc(dk, pr[k]);}
     state.settings.reflections = r;
     const np = {};
     for (const h of state.habits)
-        for (const d of Object.keys(h.notes || {})) {
+        {for (const d of Object.keys(h.notes || {})) {
             const k = nkey(h, d), txt = isEnc(h.notes[d]) ? pn[k] : h.notes[d];
             if (txt) {
                 h.notes[d] = await vaultEnc(dk, txt);
                 np[k] = txt;
             }
             else
-                delete h.notes[d];
-        }
+                {delete h.notes[d];}
+        }}
     vaultKey = dk;
     reflPlain = pr;
     notePlain = np;
@@ -77,7 +77,7 @@ export async function openWith(dk) {
     }
     catch (e) { }
     if (!ok)
-        return false;
+        {return false;}
     vaultKey = dk;
     reflPlain = {};
     notePlain = {};
@@ -88,14 +88,14 @@ export async function openWith(dk) {
         catch (e) { }
     }
     for (const h of state.habits)
-        for (const d of Object.keys(h.notes || {})) {
+        {for (const d of Object.keys(h.notes || {})) {
             if (isEnc(h.notes[d])) {
                 try {
                     notePlain[nkey(h, d)] = await vaultDec(dk, h.notes[d]);
                 }
                 catch (e) { }
             }
-        }
+        }}
     return true;
 }
 /* ---- setup, unlock, upgrade */
@@ -105,7 +105,7 @@ export async function vaultSetup(pass) {
     Object.keys(state.settings.reflections || {}).forEach(k => { pr[k] = state.settings.reflections[k]; });
     const pn = {};
     state.habits.forEach(h => Object.keys(h.notes || {}).forEach(d => { if (!isEnc(h.notes[d]))
-        pn[nkey(h, d)] = h.notes[d]; }));
+        {pn[nkey(h, d)] = h.notes[d];} }));
     await sealAll(dk, pr, pn);
     state.settings.vault = { v: 2, iter: VAULT_ITER, salt: pw.salt, check: await vaultEnc(dk, VAULT_TEST), wrapP: pw.wrap, wrapR: rc.wrap };
     ui.vaultRecovery = rc.code;
@@ -114,10 +114,10 @@ export async function vaultSetup(pass) {
 }
 export async function vaultUnlock(pass) {
     if (!vaultOn())
-        return false;
+        {return false;}
     const v = state.settings.vault;
     if (v.v !== 2)
-        return upgradeV1(pass);
+        {return upgradeV1(pass);}
     const kek = await vaultDeriveKey(pass, fromB64(v.salt), v.iter || VAULT_ITER);
     let dk;
     try {
@@ -130,10 +130,10 @@ export async function vaultUnlock(pass) {
 }
 export async function vaultUnlockRecovery(code) {
     if (!vaultOn() || state.settings.vault.v !== 2)
-        return false;
+        {return false;}
     const hex = String(code).toLowerCase().replace(/[^0-9a-f]/g, "");
     if (hex.length !== 32)
-        return false;
+        {return false;}
     const rk = await crypto.subtle.importKey("raw", fromHex(hex), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
     let dk;
     try {
@@ -153,7 +153,7 @@ export async function upgradeV1(pass) {
     }
     catch (e) { }
     if (!ok)
-        return false;
+        {return false;}
     const pr = {}, pn = {};
     for (const k of Object.keys(state.settings.reflections || {})) {
         try {
@@ -162,14 +162,14 @@ export async function upgradeV1(pass) {
         catch (e) { }
     }
     for (const h of state.habits)
-        for (const d of Object.keys(h.notes || {})) {
+        {for (const d of Object.keys(h.notes || {})) {
             if (isEnc(h.notes[d])) {
                 try {
                     pn[nkey(h, d)] = await vaultDec(kek, h.notes[d]);
                 }
                 catch (e) { }
             }
-        }
+        }}
     const dk = await newDataKey(), pw = await passWrap(pass, dk), rc = await recoveryWrap(dk);
     await sealAll(dk, pr, pn);
     state.settings.vault = { v: 2, iter: VAULT_ITER, salt: pw.salt, check: await vaultEnc(dk, VAULT_TEST), wrapP: pw.wrap, wrapR: rc.wrap };
@@ -180,7 +180,7 @@ export async function upgradeV1(pass) {
 /* ---- changing keys, locking, turning off */
 export async function vaultRekey(pass) {
     if (!vaultKey)
-        return false;
+        {return false;}
     const pw = await passWrap(pass, vaultKey);
     state.settings.vault.salt = pw.salt;
     state.settings.vault.iter = VAULT_ITER;
@@ -190,7 +190,7 @@ export async function vaultRekey(pass) {
 }
 export async function vaultNewRecovery() {
     if (!vaultKey)
-        return false;
+        {return false;}
     const rc = await recoveryWrap(vaultKey);
     state.settings.vault.wrapR = rc.wrap;
     ui.vaultRecovery = rc.code;
@@ -208,20 +208,20 @@ export function vaultLock() {
 /* Turns the lock off, storing everything as plain text again. Only possible while unlocked. */
 export function vaultOff() {
     if (!vaultKey)
-        return false;
+        {return false;}
     const r = {};
     Object.keys(reflPlain).forEach(k => { r[k] = reflPlain[k]; });
     state.settings.reflections = r;
     for (const h of state.habits)
-        for (const d of Object.keys(h.notes || {})) {
+        {for (const d of Object.keys(h.notes || {})) {
             if (isEnc(h.notes[d])) {
                 const t = notePlain[nkey(h, d)];
                 if (t)
-                    h.notes[d] = t;
+                    {h.notes[d] = t;}
                 else
-                    delete h.notes[d];
+                    {delete h.notes[d];}
             }
-        }
+        }}
     delete state.settings.vault;
     ui.vaultRecovery = "";
     vaultLock();
@@ -233,21 +233,21 @@ export const reflGet = k => vaultOn() ? (vaultKey ? (reflPlain[k] || "") : "") :
 export async function reflSet(k, v) {
     if (!vaultOn()) {
         if (v)
-            state.settings.reflections[k] = v;
+            {state.settings.reflections[k] = v;}
         else
-            delete state.settings.reflections[k];
+            {delete state.settings.reflections[k];}
         save();
         return true;
     }
     if (!vaultKey)
-        return false;
+        {return false;}
     const dk = vaultKey, epoch = vaultWriteEpoch, version = (reflVersions.get(k) || 0) + 1;
     reflVersions.set(k, version);
     if (v) {
         reflPlain[k] = v;
         const enc = await vaultEnc(dk, v);
         if (epoch !== vaultWriteEpoch || vaultKey !== dk || reflVersions.get(k) !== version)
-            return true;
+            {return true;}
         state.settings.reflections[k] = enc;
     }
     else {
@@ -259,26 +259,26 @@ export async function reflSet(k, v) {
 }
 /* Daily note: plain text, or '' when locked. Use noteLocked to show the lock. */
 export function noteGet(h, d) { const v = h.notes && h.notes[d]; if (!v)
-    return ""; return isEnc(v) ? (notePlain[nkey(h, d)] || "") : v; }
+    {return "";} return isEnc(v) ? (notePlain[nkey(h, d)] || "") : v; }
 export const noteLocked = (h, d) => isEnc(h.notes && h.notes[d]) && !vaultKey;
 export async function noteSet(h, d, v) {
     h.notes = h.notes || {};
     if (!vaultOn()) {
         if (v)
-            h.notes[d] = v;
+            {h.notes[d] = v;}
         else
-            delete h.notes[d];
+            {delete h.notes[d];}
         return true;
     }
     if (!vaultKey)
-        return false;
+        {return false;}
     const dk = vaultKey, epoch = vaultWriteEpoch, k = nkey(h, d), version = (noteVersions.get(k) || 0) + 1;
     noteVersions.set(k, version);
     if (v) {
         notePlain[k] = v;
         const enc = await vaultEnc(dk, v);
         if (epoch !== vaultWriteEpoch || vaultKey !== dk || noteVersions.get(k) !== version)
-            return true;
+            {return true;}
         h.notes[d] = enc;
     }
     else {
@@ -297,7 +297,7 @@ const lockListeners = [];
 export const onLocked = fn => lockListeners.push(fn);
 export function lockNow() {
     if (!vaultKey)
-        return;
+        {return;}
     vaultLock();
     clearTimeout(idleT);
     idleT = null;
@@ -307,20 +307,20 @@ export function armIdle() {
     clearTimeout(idleT);
     idleT = null;
     if (vaultKey)
-        idleT = setTimeout(lockNow, idleMins() * 60e3);
+        {idleT = setTimeout(lockNow, idleMins() * 60e3);}
 }
 if (typeof document !== "undefined") {
     ["pointerdown", "keydown", "scroll", "input"].forEach(ev => document.addEventListener(ev, () => { if (vaultKey)
-        armIdle(); }, { capture: true, passive: true }));
+        {armIdle();} }, { capture: true, passive: true }));
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
             hiddenAt = Date.now();
             return;
         }
         if (vaultKey && hiddenAt && Date.now() - hiddenAt > idleMins() * 60e3)
-            lockNow();
+            {lockNow();}
         else if (vaultKey)
-            armIdle();
+            {armIdle();}
         hiddenAt = 0;
     });
 }

@@ -34,7 +34,7 @@ export function finishOb(onComplete) {
     ob = null;
     ui.view = "guide";
     if (onComplete)
-        onComplete();
+        {onComplete();}
     saveProfile(answers);      // commits, which redraws: screen state is already set
     window.scrollTo(0, 0);
     toast("Thank you. Here is a gentle starting plan. Add only what feels doable.");
@@ -102,11 +102,11 @@ onAction("data-obset", el => {
 onAction("data-obfocus", el => {
     const focus = ob.a.focus, i = focus.indexOf(el.dataset.obfocus);
     if (i >= 0)
-        focus.splice(i, 1);
+        {focus.splice(i, 1);}
     else if (focus.length < 5)
-        focus.push(el.dataset.obfocus);
+        {focus.push(el.dataset.obfocus);}
     else
-        toast("Choose up to five. You can change them later.");
+        {toast("Choose up to five. You can change them later.");}
     render();
 });
 

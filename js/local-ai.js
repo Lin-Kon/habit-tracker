@@ -88,7 +88,7 @@ async function chatCompletion(systemPrompt, userPrompt, { temperature = 0.2, max
  */
 export async function generateSubtasks(taskTitle) {
     const title = String(taskTitle || "").trim();
-    if (!title) return [];
+    if (!title) {return [];}
 
     const raw = await chatCompletion(
         "Break the user's habit or task into exactly 3 short, actionable subtasks. Output only 3 lines, one subtask per line, with no numbering, bullets, or extra text.",
@@ -108,7 +108,7 @@ export async function generateSubtasks(taskTitle) {
  */
 export async function parseHabitPrompt(promptText, categories = []) {
     const input = String(promptText || "").trim();
-    if (!input) throw new Error("Enter a habit description first.");
+    if (!input) {throw new Error("Enter a habit description first.");}
 
     const catHint = categories.length ? `Available categories: ${categories.join(", ")}.` : "";
     const raw = await chatCompletion(

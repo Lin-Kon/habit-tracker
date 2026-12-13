@@ -21,7 +21,7 @@ export const isPending = (h, t = TODAY()) => !isDone(h, t) && !skipped(h, t);
 /* The time a habit is due today ("HH:MM"), or "" when it has none. A session habit uses its earliest unfinished session. */
 export function deadlineOf(h, t = TODAY()) {
     if (h.type === "time")
-        return h.target || "";
+        {return h.target || "";}
     if (hasSlots(h)) {
         const v = h.done[t] || {};
         const p = h.slots.filter(s => !v[s.id]).map(s => periodOf(s.by)).filter(Boolean).sort((a, c) => hm2m(a.to) - hm2m(c.to))[0];
@@ -39,11 +39,11 @@ export function minutesLeft(h, now = nowMin(), t = TODAY()) {
 export function smartRank(h, now, t) {
     const left = minutesLeft(h, now, t);
     if (left < 0)
-        return 0;
+        {return 0;}
     if (left <= 60)
-        return 1;
+        {return 1;}
     if (left !== Infinity)
-        return 2;
+        {return 2;}
     return streak(h) >= 2 ? 3 : 4;
 }
 export function compareBy(sort, now = nowMin(), t = TODAY()) {

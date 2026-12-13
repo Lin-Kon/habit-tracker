@@ -57,7 +57,7 @@ export function stepCard(s) {
 const planArea = (areaId, shown) => {
     const items = shown.filter(s => s.area === areaId);
     if (!items.length)
-        return "";
+        {return "";}
     const focus = FOCUS.find(x => x[0] === areaId);
     return html`
         <h2 class="cat static" style="margin-top:14px">${focus[2]} ${focus[1]}</h2>
@@ -123,9 +123,9 @@ const GUIDE_TABS = [["today", "Today"], ["plan", "My plan"], ["week", "This week
 
 export function guideView() {
     if (ob)
-        return obView();
+        {return obView();}
     if (!state.settings.profile)
-        return html`<div class="gcard"><h2>Guidance that fits your life</h2><p>Answer a few short questions about your age range, what life is like now and what you want help with. You get small, doable steps for where you are, and a coach who cheers for small wins. It takes about two minutes, you can skip anything, and everything stays on this device.</p><button class="add" data-obstart>Take the questionnaire</button></div>`;
+        {return html`<div class="gcard"><h2>Guidance that fits your life</h2><p>Answer a few short questions about your age range, what life is like now and what you want help with. You get small, doable steps for where you are, and a coach who cheers for small wins. It takes about two minutes, you can skip anything, and everything stays on this device.</p><button class="add" data-obstart>Take the questionnaire</button></div>`;}
     const body = { today: guideToday, plan: guidePlan, week: guideWeek }[guideTab] || guideToday;
     return html`<div class="rng">${GUIDE_TABS.map(([v, l]) => html`<button class="tab" data-gtab="${v}" aria-pressed="${String(guideTab === v)}">${l}</button>`)}</div>${body()}${coachSettingsCard()}${disclaimer}`;
 }
@@ -139,7 +139,7 @@ onAction("data-obfinish", () => finishOb(() => { guideTab = "plan"; }));
 onAction("data-stepadd", el => {
     const r = addPlanStep(el.dataset.stepadd);
     if (r.ok)
-        toast(r.habit ? "Added “" + r.habit.name + "”. You will find it in your Log." : "That habit already exists.");
+        {toast(r.habit ? "Added “" + r.habit.name + "”. You will find it in your Log." : "That habit already exists.");}
 });
 onAction("data-stepall", () => {
     const n = addAllPlanSteps().added;

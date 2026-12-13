@@ -16,7 +16,7 @@ export function logPlan(day = ui.sel) {
     const want = x => ui.showOff ? vis(x, day) : logScheduled(x, day);
     const sections = state.cats.map(c => {
         const top = active.filter(x => !x.parent && x.cat === c.id && want(x));
-        if (!top.length) return null;
+        if (!top.length) {return null;}
         const leaves = top.flatMap(x => x.type === "group" ? kids(x).filter(want) : [x]);
         const items = top.map(x => {
             if (x.type === "group") {

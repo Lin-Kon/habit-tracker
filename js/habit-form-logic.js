@@ -41,15 +41,15 @@ export function newHabitFields(type) {
 /* Turn the form's values into a new habit. Returns { habit }, or { error } when the form cannot be used.
    onName marks the errors that belong under the name field; the others are shown as a notice. */
 export function buildNewHabit(v, now = TODAY(), count = state.habits.length) {
-    if (!v.name) return { error: "Enter a name for the habit.", onName: true };
+    if (!v.name) {return { error: "Enter a name for the habit.", onName: true };}
     const dup = habitNameTaken(v.name);
-    if (dup) return { error: nameMsg(v.name, dup), onName: true };
+    if (dup) {return { error: nameMsg(v.name, dup), onName: true };}
     const fields = newHabitFields(v.type);
     let start = now;
     if (fields.startDate && v.start) {
         const w = startWindow(now);
         if (v.start < w.min || v.start > w.max)
-            return { error: "Start date can only be 7 days before or after today. It can’t be changed after the habit is added." };
+            {return { error: "Start date can only be 7 days before or after today. It can’t be changed after the habit is added." };}
         start = v.start;
     }
     const habit = {
@@ -60,11 +60,11 @@ export function buildNewHabit(v, now = TODAY(), count = state.habits.length) {
         done: {}, notes: {}, freq: { t: "daily" },
     };
     const icon = v.type === "group" ? "📁" : guessIcon(v.name);
-    if (icon) habit.icon = icon;
+    if (icon) {habit.icon = icon;}
     if (fields.numeric) {
         habit.unit = v.unit.trim();
-        if (v.goal > 0) habit.target = v.goal;
+        if (v.goal > 0) {habit.target = v.goal;}
     }
-    if (fields.timed && v.time) habit.target = v.time;
+    if (fields.timed && v.time) {habit.target = v.time;}
     return { habit };
 }

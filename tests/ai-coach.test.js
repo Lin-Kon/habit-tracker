@@ -43,7 +43,7 @@ describe("local-ai.js", () => {
         const calls = [];
         globalThis.fetch = async (url) => {
             calls.push(String(url));
-            if (String(url).endsWith("/health")) return new Response("busy", { status: 503 });
+            if (String(url).endsWith("/health")) {return new Response("busy", { status: 503 });}
             return new Response(JSON.stringify({ data: [] }), { status: 200 });
         };
         assert.equal(await checkLocalAI(), true);

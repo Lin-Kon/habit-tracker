@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { shellList, ROOT_DIR } from "./shell-list.mjs";
 
-const VERSION = "lifeos-v9";
+const VERSION = "lifeos-v1.0.1"; 
 const template = fs.readFileSync(path.join(ROOT_DIR, "tools", "sw.template.js"), "utf8");
 const out = template
     .replace("__VERSION__", VERSION)

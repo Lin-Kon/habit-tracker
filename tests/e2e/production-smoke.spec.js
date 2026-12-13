@@ -9,7 +9,7 @@ test("app boots cleanly with no uncaught errors, failed requests, or bad JS MIME
     // Attach all listeners BEFORE navigating so early startup errors are caught.
     page.on("pageerror", err => pageErrors.push(err.message));
     page.on("console", msg => {
-        if (msg.type() === "error") consoleErrors.push(msg.text());
+        if (msg.type() === "error") {consoleErrors.push(msg.text());}
     });
     page.on("requestfailed", req => {
         failedRequests.push(`${req.url()} (${req.failure()?.errorText || "failed"})`);
@@ -54,7 +54,7 @@ test("service worker registers, precaches assets, and supports offline reload", 
     await page.goto("/");
 
     const swState = await page.evaluate(async () => {
-        if (!("serviceWorker" in navigator)) return { supported: false };
+        if (!("serviceWorker" in navigator)) {return { supported: false };}
         const reg = await navigator.serviceWorker.ready;
         const keys = await caches.keys();
         const cachedUrls = [];

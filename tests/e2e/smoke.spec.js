@@ -20,7 +20,8 @@ test.beforeEach(async ({ page }, testInfo) => {
     testInfo.errors = [];
     page.on("pageerror", e => testInfo.errors.push(String(e)));
 });
-test.afterEach(async ({}, testInfo) => {
+test.afterEach(async ({ page }, testInfo) => {
+    void page;
     expect(testInfo.errors, "uncaught page errors").toEqual([]);
 });
 

@@ -23,7 +23,7 @@ export const dayDiff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmt = (s, o) => parse(s).toLocaleDateString(undefined, o);
 export const span = (a, b) => { const r = []; for (let d = a; d <= b; d = addDays(d, 1))
-    r.push(d); return r; };
+    {r.push(d);} return r; };
 export const r1 = n => Math.round(n * 10) / 10;
 export const pct = (a, b) => b ? Math.round(100 * a / b) : 0;
 export const hm2m = s => { const [a, b] = s.split(":").map(Number); return a * 60 + b; };
@@ -33,7 +33,7 @@ export const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n
 export const tmin = v => { const [a, b] = v.split(":").map(Number), m = a * 60 + b; return m < state.settings.rollover * 60 ? m + 1440 : m; };
 export const tstr = m => { m = Math.round(m) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 
-export let openSec = {};
+export const openSec = {};
 // the load from localStorage runs at boot now
 // try{const p=JSON.parse(localStorage.getItem(KEY));habits=Array.isArray(p)?p:(p&&p.habits)||[];if(p&&p.settings)Object.assign(settings,p.settings);if(p&&Array.isArray(p.cats))cats=p.cats}catch(e){habits=[]}
 // if(!settings.v5){settings.weekStart=6;settings.v5=1}
@@ -45,12 +45,12 @@ export const catNameTaken = (n, exceptId) => state.cats.find(c => c.id !== excep
 export const nameMsg = (n, dup) => "“" + n.trim() + "” is already used by another " + (dup.type === "group" ? "group" : "habit") + (dup.archived ? " (archived)" : "") + ". Habit and group names must be different, otherwise reports and the calendar would be confusing.";
 export function slotNamesError(names) {
     if (names.length === 1)
-        return "Add at least two session names, or leave the box empty for a habit done once a day.";
+        {return "Add at least two session names, or leave the box empty for a habit done once a day.";}
     const seen = {};
     for (const n of names) {
         const k = normName(n);
         if (seen[k])
-            return "Session names must be different: “" + n + "” is used twice.";
+            {return "Session names must be different: “" + n + "” is used twice.";}
         seen[k] = 1;
     }
     return "";
@@ -59,7 +59,7 @@ export function fixTo() { const P = state.settings.periods; P.forEach((p, i) => 
 export function fixPeriods() {
     let P = Array.isArray(state.settings.periods) ? state.settings.periods.filter(p => p && p.id && p.name && /^\d\d:\d\d$/.test(p.from || "")) : [];
     if (P.length && !P.some(p => p.id === "latenight"))
-        P = [{ id: "latenight", name: "Late night", from: "00:00" }].concat(P.filter(p => p.from !== "00:00"));
+        {P = [{ id: "latenight", name: "Late night", from: "00:00" }].concat(P.filter(p => p.from !== "00:00"));}
     P.sort((a, b) => hm2m(a.from) - hm2m(b.from));
     const names = new Set(P.map(p => normName(p.name)));
     const ok = P.length >= 2 && P[0].from === "00:00" && names.size === P.length && P.every((p, i) => i === 0 || hm2m(p.from) - hm2m(P[i - 1].from) >= PMIN) && hm2m("23:59") - hm2m(P[P.length - 1].from) >= PMIN;
@@ -69,15 +69,15 @@ export function fixPeriods() {
 export function periodStartError(i, v) {
     const P = state.settings.periods;
     if (i === 0)
-        return "Late night always starts at 00:00.";
+        {return "Late night always starts at 00:00.";}
     const lo = hm2m(P[i - 1].from) + PMIN, hi = (i < P.length - 1 ? hm2m(P[i + 1].from) : hm2m("23:59")) - PMIN, m = hm2m(v);
     if (m < lo || m > hi)
-        return P[i].name + " must start between " + tstr(lo) + " and " + tstr(hi) + ": after " + P[i - 1].name + " has been running at least " + PMIN + " minutes, and " + (i < P.length - 1 ? "at least " + PMIN + " minutes before " + P[i + 1].name + " starts" : "before the day ends") + ". Periods can’t overlap or leave gaps.";
+        {return P[i].name + " must start between " + tstr(lo) + " and " + tstr(hi) + ": after " + P[i - 1].name + " has been running at least " + PMIN + " minutes, and " + (i < P.length - 1 ? "at least " + PMIN + " minutes before " + P[i + 1].name + " starts" : "before the day ends") + ". Periods can’t overlap or leave gaps.";}
     return "";
 }
 export function periodNameError(i, v) {
     if (!v)
-        return "A period needs a name.";
+        {return "A period needs a name.";}
     const dup = state.settings.periods.find((p, j) => j !== i && normName(p.name) === normName(v));
     return dup ? "“" + v + "” is already used by another time of day. Names must be different." : "";
 }
@@ -108,16 +108,16 @@ export function norm() {
     state.settings.holOverride = state.settings.holOverride || {};
     state.settings.grace = state.settings.grace || { max: 6, days: {} };
     if (!Array.isArray(state.settings.weekend))
-        state.settings.weekend = [5, 6];
+        {state.settings.weekend = [5, 6];}
     fixPeriods();
     if (typeof state.settings.rollover !== "number")
-        state.settings.rollover = 4;
+        {state.settings.rollover = 4;}
     if (!["small", "medium", "large"].includes(state.settings.avatarSize))
-        state.settings.avatarSize = "medium";
+        {state.settings.avatarSize = "medium";}
     if (!state.cats.length)
-        state.cats = DEFAULT_CATS.map(c => ({ ...c }));
+        {state.cats = DEFAULT_CATS.map(c => ({ ...c }));}
     state.cats.forEach(c => { if (c.icon === undefined)
-        c.icon = CAT_ICON[c.name] || "📁"; });
+        {c.icon = CAT_ICON[c.name] || "📁";} });
     state.habits.forEach((h, i) => {
         h.type = h.type || "yes";
         h.done = h.done || {};
@@ -125,19 +125,19 @@ export function norm() {
         h.color = h.color || PAL[i % PAL.length];
         h.created = h.created || TODAY();
         if (!h.cycles)
-            h.cycles = Math.max(1, Math.ceil((dayDiff(h.created, TODAY()) + 1) / WINDOW));
+            {h.cycles = Math.max(1, Math.ceil((dayDiff(h.created, TODAY()) + 1) / WINDOW));}
         if (!state.cats.some(c => c.id === h.cat))
-            h.cat = state.cats[state.cats.length - 1].id;
+            {h.cat = state.cats[state.cats.length - 1].id;}
     });
     if (typeof state.settings.keepDays !== "number")
-        state.settings.keepDays = 30;
+        {state.settings.keepDays = 30;}
     if (state.settings.run && !state.habits.some(h => h.id === state.settings.run.id))
-        state.settings.run = null;
+        {state.settings.run = null;}
     compactEntries();
     normHooks.forEach(fn => fn());
 }
 // const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({v:6,settings,cats,habits}))}catch(e){}};
-export let persistFailed = false;
+export const persistFailed = false;
 /* How the data reaches the disk is not the rules' business: whoever starts the app plugs a function in (app.js does). Until then, saving writes nothing. */
 let persistence = () => { };
 export const setPersistence = fn => { persistence = fn; };
@@ -169,39 +169,39 @@ export const hasSlots = h => (h.type === "yes" || h.type === "num") && Array.isA
 export const skipped = (h, d) => !!(h.skip && h.skip[d]);
 /* ---- off days (public holidays and personal days): not scheduled. Streaks skip them, as they skip unscheduled days. */
 export function setOffDay(d, k, n) { state.settings.days = state.settings.days || {}; if (k)
-    state.settings.days[d] = { k, n: String(n || "").trim().slice(0, 40) };
+    {state.settings.days[d] = { k, n: String(n || "").trim().slice(0, 40) };}
 else
-    delete state.settings.days[d]; }
+    {delete state.settings.days[d];} }
 /* Each habit gets one of four patterns, from its palette colour, so done states do not rely on colour alone. */
 export const patOf = h => Math.max(0, PAL.indexOf(h.color)) % 4;
 /* Value for a day: raw value, or for session habits the number of sessions done (yes) or the total (num). */
 export function dayVal(h, d) { if (tmValue(h) && h.ent && h.ent[d] && h.ent[d].length)
-    return r2(entMins(h, d) / unitMins(h)); const v = h.done[d]; if (!hasSlots(h))
-    return v; if (!v || typeof v !== "object")
-    return 0; let t = 0; h.slots.forEach(s => { const x = v[s.id]; if (x)
-    t += h.type === "num" ? x : 1; }); return t; }
+    {return r2(entMins(h, d) / unitMins(h));} const v = h.done[d]; if (!hasSlots(h))
+    {return v;} if (!v || typeof v !== "object")
+    {return 0;} let t = 0; h.slots.forEach(s => { const x = v[s.id]; if (x)
+    {t += h.type === "num" ? x : 1;} }); return t; }
 export function setVal(h, d, slot, v) {
     if (slot) {
         let o = h.done[d];
         if (!o || typeof o !== "object")
-            o = {};
+            {o = {};}
         if (v)
-            o[slot] = v;
+            {o[slot] = v;}
         else
-            delete o[slot];
+            {delete o[slot];}
         if (Object.keys(o).length)
-            h.done[d] = o;
+            {h.done[d] = o;}
         else
-            delete h.done[d];
+            {delete h.done[d];}
     }
     else {
         if (v)
-            h.done[d] = v;
+            {h.done[d] = v;}
         else
-            delete h.done[d];
+            {delete h.done[d];}
     }
     if (v && h.skip)
-        delete h.skip[d];
+        {delete h.skip[d];}
 }
 /* Turn a once-a-day habit into a several-times-a-day habit (or back) without losing data. */
 export function setSlots(h, names) {
@@ -211,9 +211,9 @@ export function setSlots(h, names) {
             Object.keys(h.done).forEach(d => { const v = h.done[d]; if (v && typeof v === "object") {
                 const t = h.type === "num" ? Object.values(v).reduce((a, b) => a + b, 0) : (Object.keys(v).length ? 1 : 0);
                 if (t)
-                    h.done[d] = t;
+                    {h.done[d] = t;}
                 else
-                    delete h.done[d];
+                    {delete h.done[d];}
             } });
             delete h.slots;
             delete h.need;
@@ -223,11 +223,11 @@ export function setSlots(h, names) {
     const mk = (n, i) => old[i] ? { id: old[i].id, name: n, by: old[i].by } : { id: "s" + i + Date.now().toString(36), name: n, by: guessPeriod(n) };
     const next = names.map(mk);
     if (!old.length)
-        Object.keys(h.done).forEach(d => { const v = h.done[d]; if (v && typeof v !== "object")
-            h.done[d] = { [next[0].id]: v }; });
+        {Object.keys(h.done).forEach(d => { const v = h.done[d]; if (v && typeof v !== "object")
+            {h.done[d] = { [next[0].id]: v };} });}
     h.slots = next;
     if (h.need > next.length)
-        h.need = next.length;
+        {h.need = next.length;}
 }
 /* ---- frequency */
 export const freq = h => h.freq || { t: "daily" };
@@ -237,20 +237,20 @@ export const needOf = (h, ws) => Math.max(0, (freq(h).n || 1) - offsIn(h, ws));
 export const isWeekly = h => freq(h).t === "weekly";
 export function isDue(h, d) {
     if (h.type === "group")
-        return kids(h).some(c => !isWeekly(c) && isDue(c, d));
+        {return kids(h).some(c => !isWeekly(c) && isDue(c, d));}
     if (!isWeekly(h) && skipped(h, d))
-        return false;
+        {return false;}
     if (!inWin(h, d))
-        return false;
+        {return false;}
     if (!isWeekly(h) && offFor(h, d))
-        return false;
+        {return false;}
     const f = freq(h), w = parse(d).getDay();
     if (f.t === "weekdays")
-        return !state.settings.weekend.includes(w);
+        {return !state.settings.weekend.includes(w);}
     if (f.t === "weekends")
-        return state.settings.weekend.includes(w);
+        {return state.settings.weekend.includes(w);}
     if (f.t === "days")
-        return (f.days || []).includes(w);
+        {return (f.days || []).includes(w);}
     return true;
 }
 /* Counts toward a day's totals when scheduled that day (days-per-week habits only when done). Groups never count (their sub-habits do). */
@@ -264,9 +264,9 @@ export function isDone(h, d) {
     }
     const v = dayVal(h, d);
     if (h.type === "num")
-        return v > 0 && (!h.target || v >= (h.tiny > 0 && h.tiny < h.target ? h.tiny : h.target));
+        {return v > 0 && (!h.target || v >= (h.tiny > 0 && h.tiny < h.target ? h.tiny : h.target));}
     if (h.type === "time")
-        return !!v && (!h.target || tmin(v) <= tmin(h.target));
+        {return !!v && (!h.target || tmin(v) <= tmin(h.target));}
     return hasSlots(h) ? v >= (h.need || h.slots.length) : !!v;
 }
 export const logged = (h, d) => h.type === "group" ? isDone(h, d) : h.type === "time" ? !!h.done[d] : dayVal(h, d) > 0;
@@ -283,7 +283,7 @@ export const earliest = h => Object.keys(h.done).concat(Object.keys(h.ent || {})
 export function nextDue(h, d) { for (let i = 1; i <= 7; i++) {
     const x = addDays(d, i);
     if (isDue(h, x))
-        return x;
+        {return x;}
 } return null; }
 /* Streak: consecutive scheduled days done (unscheduled and skipped days are skipped over); for days-per-week habits, consecutive weeks meeting the goal. */
 export function streak(h) {
@@ -291,7 +291,7 @@ export function streak(h) {
     let n = 0;
     if (isWeekly(h)) {
         if (weekDone(h, t) >= needOf(h, t))
-            n++;
+            {n++;}
         let ws = addDays(weekStartOf(t), -7);
         while (ws >= weekStartOf(lim) && weekDone(h, ws) >= needOf(h, ws)) {
             n++;
@@ -301,13 +301,13 @@ export function streak(h) {
     }
     let d = t;
     if (isDue(h, t) && !isDone(h, t))
-        d = addDays(t, -1);
+        {d = addDays(t, -1);}
     while (d >= lim) {
         if (isDue(h, d)) {
             if (isDone(h, d))
-                n++;
+                {n++;}
             else
-                break;
+                {break;}
         }
         d = addDays(d, -1);
     }
@@ -316,7 +316,7 @@ export function streak(h) {
 export function longest(h) {
     const keys = doneKeys(h).sort();
     if (!keys.length)
-        return 0;
+        {return 0;}
     let best = 0, run = 0, prev = null;
     if (isWeekly(h)) {
         const wk = {};
@@ -332,10 +332,10 @@ export function longest(h) {
 export function stats(h, from, to) {
     const e = cycleEnd(h), ws = winStart(h);
     if (to > e)
-        to = e;
+        {to = e;}
     const s = ws > from ? ws : from;
     if (s > to)
-        return { el: 0, dn: 0, days: [], due: [] };
+        {return { el: 0, dn: 0, days: [], due: [] };}
     const days = span(s, to);
     const t = TODAY(), segs = {};
     let el = 0, dn = 0;
@@ -365,10 +365,10 @@ export function stats(h, from, to) {
     return { el, dn, days, due: days };
 }
 export function dayStat(list, d) { let n = 0, t = 0; if (d > TODAY())
-    return { n, t }; list.forEach(h => { if (dueOn(h, d)) {
+    {return { n, t };} list.forEach(h => { if (dueOn(h, d)) {
     t++;
     if (isDone(h, d))
-        n++;
+        {n++;}
 } }); return { n, t }; }
 export function timeStats(h, days) { const v = days.filter(d => h.done[d]).map(d => tmin(h.done[d])); return v.length ? { n: v.length, avg: v.reduce((a, b) => a + b, 0) / v.length, min: Math.min(...v), max: Math.max(...v) } : null; }
 /* Time spent. A number habit counts if its unit is minutes or hours, or if "minutes per unit" (mpu) is set (e.g. 40 per TV episode).
@@ -376,27 +376,27 @@ export function timeStats(h, days) { const v = days.filter(d => h.done[d]).map(d
 export const unitMins = h => { const u = (h.unit || "").toLowerCase(); return /^min/.test(u) ? 1 : /^(h$|hr|hour)/.test(u) ? 60 : 0; };
 export const isTimed = h => h.timer ? true : h.type === "yes" ? h.mpu > 0 : h.type === "num" ? (unitMins(h) > 0 || h.mpu > 0) : false;
 export const minsOf = (h, d) => { if (h.type === "group" || h.type === "time" || !inWin(h, d))
-    return 0; if (h.timer) {
+    {return 0;} if (h.timer) {
     const E = entMins(h, d);
     if (E > 0)
-        return E;
+        {return E;}
 } const v = dayVal(h, d) || 0; if (h.type === "yes")
-    return h.mpu > 0 ? v * h.mpu : 0; const u = unitMins(h); return u ? v * u : (h.mpu > 0 ? v * h.mpu : 0); };
+    {return h.mpu > 0 ? v * h.mpu : 0;} const u = unitMins(h); return u ? v * u : (h.mpu > 0 ? v * h.mpu : 0); };
 /* ---- time-of-day deadlines ("finish by the end of the morning") */
 export function behindList() {
     const t = TODAY(), now = nowMin(), out = [];
     act().forEach(h => {
         if (h.type === "group" || isWeekly(h) || !vis(h, t) || !isDue(h, t) || isDone(h, t))
-            return;
+            {return;}
         if (hasSlots(h)) {
             const v = h.done[t] || {};
             h.slots.forEach(s => { const p = periodOf(s.by); if (p && hm2m(p.to) < now && !v[s.id])
-                out.push({ h, slot: s, p }); });
+                {out.push({ h, slot: s, p });} });
         }
         else {
             const p = periodOf(h.by);
             if (p && hm2m(p.to) < now)
-                out.push({ h, p });
+                {out.push({ h, p });}
         }
     });
     return out;
@@ -407,7 +407,7 @@ export function bounds() {
     const t = TODAY();
     let first = t;
     state.habits.forEach(h => { [h.created].concat(Object.keys(h.done)).concat(Object.keys(h.ent || {})).forEach(x => { if (x < first)
-        first = x; }); });
+        {first = x;} }); });
     const min = monthShift(first.slice(0, 7), -1) + "-01", max = addDays(monthShift(t.slice(0, 7), 4) + "-01", -1);
     return { min, max, minYM: min.slice(0, 7), maxYM: max.slice(0, 7) };
 }
@@ -415,7 +415,7 @@ export function bounds() {
 export function reorderSubset(ids) {
     const pos = [];
     state.habits.forEach((h, i) => { if (ids.includes(h.id))
-        pos.push(i); });
+        {pos.push(i);} });
     const ord = ids.map(id => state.habits.find(h => h.id === id)).filter(Boolean);
     pos.forEach((p, k) => { state.habits[p] = ord[k]; });
 }
@@ -433,7 +433,7 @@ export function compactEntries() {
     const lim = addDays(TODAY(), -keepDays());
     state.habits.forEach(h => {
         if (!h.ent)
-            return;
+            {return;}
         Object.keys(h.ent).forEach(d => {
             const es = h.ent[d];
             if (!es || !es.length) {
@@ -441,7 +441,7 @@ export function compactEntries() {
                 return;
             }
             if (d < lim && !(es.length === 1 && es[0].c))
-                h.ent[d] = [{ t: "", d: es.reduce((a, e) => a + e.d, 0), c: 1 }];
+                {h.ent[d] = [{ t: "", d: es.reduce((a, e) => a + e.d, 0), c: 1 }];}
         });
     });
 }
@@ -455,20 +455,20 @@ export function addEntry(h, d, e) {
     cur.push(e);
     cur.sort((a, b) => (a.t || "").localeCompare(b.t || ""));
     if (h.type === "yes" && !h.done[d] && e.d >= 60)
-        h.done[d] = 1;
+        {h.done[d] = 1;}
     if (h.skip)
-        delete h.skip[d];
+        {delete h.skip[d];}
 }
 export function runH() { return state.settings.run ? state.habits.find(h => h.id === state.settings.run.id) : null; }
 /* ---- small steps: a number habit can have a small step (h.tiny). Reaching it counts as done and keeps the streak; reaching the full goal is tracked separately. */
 export function isFull(h, d) { if (h.type !== "num" || !(h.tiny > 0))
-    return isDone(h, d); const v = dayVal(h, d); return v > 0 && (!h.target || v >= h.target); }
+    {return isDone(h, d);} const v = dayVal(h, d); return v > 0 && (!h.target || v >= h.target); }
 export function isSmall(h, d) { return h.type === "num" && h.tiny > 0 && isDone(h, d) && !isFull(h, d); }
 /* ---- rest day: leave every scheduled habit out of today's totals (streaks are protected) */
 export function restDay() { const t = TODAY(), ids = []; act().forEach(h => { if (h.type === "group" || isWeekly(h) || !vis(h, t) || !isDue(h, t) || isDone(h, t))
-    return; h.skip = h.skip || {}; h.skip[t] = 1; ids.push(h.id); }); state.settings.rest[t] = ids; return ids.length; }
+    {return;} h.skip = h.skip || {}; h.skip[t] = 1; ids.push(h.id); }); state.settings.rest[t] = ids; return ids.length; }
 export function undoRest() { const t = TODAY(); (state.settings.rest[t] || []).forEach(id => { const h = state.habits.find(x => x.id === id); if (h && h.skip)
-    delete h.skip[t]; }); delete state.settings.rest[t]; }
+    {delete h.skip[t];} }); delete state.settings.rest[t]; }
 /* ---- grace days: settings.grace.max per 66 days, for medical, personal or work reasons. A grace day skips every daily-type habit due that day, so streaks are kept. Weekly habits are not changed. Stored on this device only. */
 export const GRACE_REASONS = [["medical", "Medical"], ["personal", "Personal"], ["work", "Work"]];
 export const graceFrom = () => addDays(TODAY(), -(WINDOW - 1));
@@ -477,9 +477,9 @@ export const graceLeft = () => Math.max(0, state.settings.grace.max - graceUsed(
 export function useGrace(d, reason) {
     const g = state.settings.grace;
     if (g.days[d])
-        return "already";
+        {return "already";}
     if (graceLeft() <= 0)
-        return "none";
+        {return "none";}
     g.days[d] = reason;
     act().forEach(h => { if (h.type !== "group" && !isWeekly(h) && isDue(h, d) && !isDone(h, d)) {
         h.skip = h.skip || {};
@@ -490,10 +490,10 @@ export function useGrace(d, reason) {
 export function undoGrace(d) {
     const g = state.settings.grace;
     if (!g.days[d])
-        return;
+        {return;}
     delete g.days[d];
     act().forEach(h => { if (h.skip && h.skip[d] && !isDone(h, d))
-        delete h.skip[d]; });
+        {delete h.skip[d];} });
 }
 /* start-up values that depend on functions defined above */
 ui.sel = TODAY();

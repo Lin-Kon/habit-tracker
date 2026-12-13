@@ -16,19 +16,19 @@ export function tNorm() {
     state.settings.pomo = Object.assign({ on: false, focus: 25, short: 5, long: 15, every: 4, n: 0, nd: "", bgKeep: true, autoPause: 4, phase: null, at: 0, brk: null, bgPaused: null }, state.settings.pomo || {});
     const P = state.settings.pomo;
     if (!Array.isArray(state.settings.ivs))
-        state.settings.ivs = [];
+        {state.settings.ivs = [];}
     if (!Array.isArray(state.settings.goals))
-        state.settings.goals = [];
+        {state.settings.goals = [];}
     if (!state.settings.hv)
-        state.settings.hv = { mode: "list", sort: "manual" };
+        {state.settings.hv = { mode: "list", sort: "manual" };}
     if (state.settings.bg && !state.habits.some(h => h.id === state.settings.bg.id))
-        state.settings.bg = null;
+        {state.settings.bg = null;}
     if (typeof state.settings.orph !== "number")
-        state.settings.orph = 0;
+        {state.settings.orph = 0;}
     if (!state.settings.run && !P.brk)
-        P.phase = null;
+        {P.phase = null;}
     if (state.settings.bg && !state.settings.run && !P.brk && !state.settings.orph)
-        state.settings.orph = Date.now();
+        {state.settings.orph = Date.now();}
     const lim = Date.now() - 180 * 864e5;
     state.settings.ivs = state.settings.ivs.filter(v => v.b >= lim);
 }
@@ -48,12 +48,12 @@ export function runStart(h) {
     P.phase = P.on ? "focus" : null;
     P.at = state.settings.run.at;
     if (state.settings.bg && state.settings.bg.id === h.id)
-        stopBg();
+        {stopBg();}
     if (P.bgPaused) {
         const b = state.habits.find(x => x.id === P.bgPaused);
         P.bgPaused = null;
         if (b && b.id !== h.id && !state.settings.bg)
-            state.settings.bg = { id: b.id, at: Date.now() };
+            {state.settings.bg = { id: b.id, at: Date.now() };}
     }
 }
 export function runStop(endAt = Date.now()) {
@@ -61,18 +61,18 @@ export function runStop(endAt = Date.now()) {
     if (x && r) {
         logIv(r.id, r.at, endAt, "p");
         if (state.settings.bg && !state.settings.pomo.brk)
-            state.settings.orph = Date.now();
+            {state.settings.orph = Date.now();}
     }
     return x;
 }
 export function endPrimaryRun(endAt = Date.now()) {
     const r = state.settings.run;
     if (!r)
-        return null;
+        {return null;}
     state.settings.run = null;
     const h = state.habits.find(x => x.id === r.id);
     if (!h)
-        return null;
+        {return null;}
     const secs = Math.max(1, Math.round((endAt - r.at) / 1000)), s = new Date(r.at);
     addEntry(h, ds(s), { t: pad2(s.getHours()) + ":" + pad2(s.getMinutes()), d: secs });
     compactEntries();
@@ -99,7 +99,7 @@ export function getRemainingAdjBudget(now = Date.now()) {
 
 export function getNextAdjUnlockMin(now = Date.now()) {
     const log = (state.settings.adjLog || []).filter(e => now - e.at < ADJ_WINDOW);
-    if (!log.length) return 0;
+    if (!log.length) {return 0;}
     const oldest = Math.min(...log.map(e => e.at));
     return Math.ceil((oldest + ADJ_WINDOW - now) / 60000);
 }
@@ -110,10 +110,10 @@ export function lastAdjId() {
 }
 export function adjustTimer(which, deltaMin, now = Date.now()) {
     const r = which === "bg" ? state.settings.bg : state.settings.run;
-    if (!r) return false;
+    if (!r) {return false;}
 
     const absDelta = Math.abs(deltaMin);
-    if (absDelta === 0 || absDelta > getRemainingAdjBudget(now)) return false;
+    if (absDelta === 0 || absDelta > getRemainingAdjBudget(now)) {return false;}
 
     // const elapsedMin = Math.floor((now - r.at) / 60000);
     // if (deltaMin < 0 && absDelta > elapsedMin) return false;
@@ -131,12 +131,12 @@ export function adjustTimer(which, deltaMin, now = Date.now()) {
 
 export function undoTimerAdjust(which, entryId, deltaMin, now = Date.now()) {
     const r = which === "bg" ? state.settings.bg : state.settings.run;
-    if (!r) return false;
+    if (!r) {return false;}
 
     // Only allow undo if this adjustment is still in the active log (prevents double-undo)
     const log = state.settings.adjLog || [];
     const idx = log.findIndex(e => e.id === entryId);
-    if (idx === -1) return false;
+    if (idx === -1) {return false;}
 
     // Reverse the delta on the running timer
     r.at = Math.min(now, r.at + deltaMin * 60000);
@@ -155,19 +155,19 @@ export function endSession() {
     P.brk = null;
     P.bgPaused = null;
     if (state.settings.run)
-        return runStop();
+        {return runStop();}
     if (state.settings.bg)
-        state.settings.orph = Date.now();
+        {state.settings.orph = Date.now();}
     return null;
 }
 /* ---- background */
 export function startBg(h) {
     if (!state.settings.run && !state.settings.pomo.brk)
-        return false;
+        {return false;}
     if (state.settings.run && state.settings.run.id === h.id)
-        return false;
+        {return false;}
     if (state.settings.bg)
-        stopBg();
+        {stopBg();}
     h.timer = true;
     state.settings.bg = { id: h.id, at: Date.now() };
     state.settings.orph = 0;
@@ -176,12 +176,12 @@ export function startBg(h) {
 export function stopBg() {
     const r = state.settings.bg;
     if (!r)
-        return null;
+        {return null;}
     state.settings.bg = null;
     state.settings.orph = 0;
     const h = state.habits.find(x => x.id === r.id);
     if (!h)
-        return null;
+        {return null;}
     const now = Date.now(), secs = Math.max(1, Math.round((now - r.at) / 1000)), s = new Date(r.at);
     addEntry(h, ds(s), { t: pad2(s.getHours()) + ":" + pad2(s.getMinutes()), d: secs, s: "b" });
     logIv(h.id, r.at, now, "b");
@@ -194,20 +194,20 @@ export function promoteBg() { const x = stopBg(); if (x) {
 } return null; }
 export function switchBgToMain() {
     if (!state.settings.bg)
-        return null;
+        {return null;}
     const stopped = state.settings.run ? runStop() : null;
     const promoted = promoteBg();
     return { stopped, promoted };
 }
 export function stillTimingDue (now = Date.now()) {
     const P = state.settings.pomo, r = state.settings.run;
-    if (!P.autoPause || !r) return false;
+    if (!P.autoPause || !r) {return false;}
     const base = r.ackAt || r.at;
     return !!r.warned || (now - base >= P.autoPause * 3600000);
 }
 export function ackTiming(now = Date.now()) {
     const r = state.settings.run;
-    if (!r) return false;
+    if (!r) {return false;}
     r.ackAt = now;   // starts a fresh 2h/4h/6h/8h countdown from right now
     r.warned = 0;    // clears the warning flag so the 2nd, 3rd, etc. check-ins can fire
     return true;
@@ -215,10 +215,10 @@ export function ackTiming(now = Date.now()) {
 export function checkAutoPause(now = Date.now()) {
     const P = state.settings.pomo, r = state.settings.run;
     if (!P.autoPause || !r)
-        return null;
+        {return null;}
     const base = r.ackAt || r.at, limitMs = P.autoPause * 3600000;
     if (now - base < limitMs) {
-        if (r.warned) r.warned = 0;  
+        if (r.warned) {r.warned = 0;}  
         return null;
     }
     const h = state.habits.find(x => x.id === r.id) || null;
@@ -240,7 +240,7 @@ export const orphDue = () => !!state.settings.bg && !state.settings.run && !stat
 export function endFocus() {
     const P = state.settings.pomo, r = state.settings.run;
     if (!r)
-        return null;
+        {return null;}
     const h = state.habits.find(x => x.id === r.id);
     state.settings.run = null;
     if (h) {

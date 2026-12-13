@@ -88,7 +88,7 @@ test("skipping a day removes the value logged for it, and skipping again brings 
 test("every change to a habit's value saves and redraws the screen once", () => {
     reset({ habits: [H({ id: "a" }), H({ id: "n", type: "num", unit: "pages", target: 20, tiny: 5 }), H({ id: "t", type: "time", target: "06:30" })] });
     for (const run of [() => L.toggleDone("a", today()), () => L.setAmount("n", today(), "9"), () => L.setTimeOfDay("t", today(), "06:00"), () => L.takeSmallStep("n", today()), () => L.toggleSkip("a", today())])
-        assert.deepEqual([tally(run).saves, commits], [1, 1]);
+        {assert.deepEqual([tally(run).saves, commits], [1, 1]);}
 });
 
 test("the grace-day commands pass the answer on and redraw (the rules themselves are tested with the grace days)", () => {

@@ -17,7 +17,7 @@ export const objForm = (g, o) => {
 };
 export function objCard(o) {
     if (ui.gObjEdit === o.id)
-        return objForm(null, o);
+        {return objForm(null, o);}
     const p = objProg(o), L = objLinked(o), auto = o.mode === "time" || o.mode === "days";
     const links = auto ? (L.length ? "Linked: " + L.map(x => x.name).join(", ") : "No habits linked yet. Open a habit’s edit panel and choose this objective under “Supports objective”.") : "";
     return html`<div class="obj"><div class="mh"><b>${o.name}</b><span class="meta">${objText(o, p)}</span></div><div class="meter" style="--c:var(--moss)"><i style="width:${p.p}%"></i></div>${o.mode === "num"
@@ -34,6 +34,6 @@ export function goalCard(g, i) {
 export function goalsView() {
     const head = html`<div class="nav"><b style="text-align:left;font-size:1.15rem">Your goals</b><button class="add" data-xgnew>${ui.gNew ? "Cancel" : "+ New goal"}</button></div>${ui.gNew ? goalForm() : ""}`;
     if (!gl().length)
-        return html`${head}${ui.gNew ? "" : html`<div class="gcard"><b>Start with one goal</b><p class="meta">A goal is the outcome you want, like “Pass the BCS preliminary”. Break it into objectives you can measure, then link your habits to them. Habits work fine without any of this.</p></div>`}`;
+        {return html`${head}${ui.gNew ? "" : html`<div class="gcard"><b>Start with one goal</b><p class="meta">A goal is the outcome you want, like “Pass the BCS preliminary”. Break it into objectives you can measure, then link your habits to them. Habits work fine without any of this.</p></div>`}`;}
     return html`${head}${goalsOrder().map(x => goalCard(x.g, x.i))}`;
 }

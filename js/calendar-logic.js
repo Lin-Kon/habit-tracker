@@ -10,13 +10,13 @@ export function calInfo() {
     if (ui.calScope.startsWith("c:")) {
         const c = state.cats.find(x => x.id === ui.calScope.slice(2));
         if (c)
-            return { L: A.filter(x => x.cat === c.id && x.type !== "group"), c };
+            {return { L: A.filter(x => x.cat === c.id && x.type !== "group"), c };}
     }
     const x = A.find(y => y.id === ui.calScope);
     if (x && x.type === "group")
-        return { L: kids(x), g: x };
+        {return { L: kids(x), g: x };}
     if (x)
-        return { L: [x], one: x };
+        {return { L: [x], one: x };}
     ui.calScope = "all";
     return { L: A.filter(y => y.type !== "group") };
 }
@@ -24,7 +24,7 @@ export function calInfo() {
 export function calRows(S, keep) {
     const A = act(), leaf = S.L.filter(keep);
     if (S.one)
-        return leaf.length ? [{ c: catOf(S.one.cat), items: [{ g: null, list: leaf }] }] : [];
+        {return leaf.length ? [{ c: catOf(S.one.cat), items: [{ g: null, list: leaf }] }] : [];}
     const cs = S.g ? [catOf(S.g.cat)] : S.c ? [S.c] : state.cats, out = [];
     cs.forEach(c => {
         const items = [];
@@ -32,20 +32,20 @@ export function calRows(S, keep) {
             if (x.type === "group") {
                 const K = kids(x).filter(k => leaf.includes(k));
                 if (K.length && (!S.g || S.g === x))
-                    items.push({ g: x, list: K });
+                    {items.push({ g: x, list: K });}
             }
             else if (leaf.includes(x) && !S.g)
-                items.push({ g: null, list: [x] });
+                {items.push({ g: null, list: [x] });}
         });
         if (items.length)
-            out.push({ c, items });
+            {out.push({ c, items });}
     });
     return out;
 }
 /* The state of one habit on one day: whether it is outside its window, skipped, done, partly done, in the future, or off. */
 export function cellState(h, d) {
     if (!inWin(h, d))
-        return { na: true };
+        {return { na: true };}
     const sk = skipped(h, d), done = isDone(h, d), part = !done && logged(h, d);
     return {
         na: false,

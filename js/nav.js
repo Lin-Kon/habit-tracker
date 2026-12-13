@@ -28,22 +28,22 @@ export function navApply(i) {
     navIdx = i;
     const s = navList[i];
     if (!s)
-        return;
-    for (const k of NAV_KEYS) ui[k] = s[k];
+        {return;}
+    for (const k of NAV_KEYS) {ui[k] = s[k];}
     resetTransientUi();
     render();
     window.scrollTo(0, 0);
 }
 export function navGo(i) {
     if (i < 0 || i >= navList.length || i === navIdx)
-        return;
+        {return;}
     if (navHS) {
         const before = navIdx;
         try {
             // Prefer native browser history; apply locally if no popstate arrives.
             history.go(i - navIdx);
             setTimeout(() => { if (navIdx === before)
-                navApply(i); }, 300);
+                {navApply(i);} }, 300);
             return;
         }
         catch (e) { }
@@ -67,18 +67,18 @@ export function dateStrip(activeDate = TODAY()) {
 /** Transition to a view with optional selected date, history push, and scroll reset. */
 export function navigateTo(view, { sel, push = false, resetNotes = false, scrollTop = false } = {}) {
     ui.moreOpen = false;
-    if (push && view !== ui.view) navPush();
-    if (sel !== undefined) ui.sel = sel;
+    if (push && view !== ui.view) {navPush();}
+    if (sel !== undefined) {ui.sel = sel;}
     ui.view = view;
-    if (resetNotes) ui.noteOpen = {};
+    if (resetNotes) {ui.noteOpen = {};}
     ui.armed = null;
     render();
-    if (scrollTop && typeof window !== "undefined") window.scrollTo(0, 0);
+    if (scrollTop && typeof window !== "undefined") {window.scrollTo(0, 0);}
 }
 
 onAction("data-pickday", el => {
     const d = el.dataset.pickday;
-    if (!d) return;
+    if (!d) {return;}
     if (d === TODAY()) {
         navigateTo("home");
     } else {
@@ -86,8 +86,8 @@ onAction("data-pickday", el => {
     }
 });
 if (typeof window !== "undefined")
-    window.addEventListener("popstate", e => { const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length)
-        navApply(i); });
+    {window.addEventListener("popstate", e => { const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length)
+        {navApply(i);} });}
 
 /**
     Sub Menu 
@@ -97,16 +97,16 @@ export const MORE_VIEWS = ["more", "guide", "set", "prof"];
 const MORE_ITEMS = [["guide", "🧭", "Guide"], ["set", "⚙️", "Settings"], ["prof", "👤", "Profile"]];
 export function moreView() {
     // return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}"><span class="mi">${i}</span>${t}<small>${s}</small></button>`)}</div>`;
-    return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}">${i}</button>`)}</div>`;
+    return html`<div class="more">${MORE_ITEMS.map(([v, i, _t, _s]) => html`<button class="btn tpl" data-view="${v}">${i}</button>`)}</div>`;
 }
 
 export function syncMoreMenu() {
     if (typeof document === "undefined")
-        return;
+        {return;}
     const menu = document.getElementById("more-menu");
     const btn = document.querySelector('.bnav button[data-view="more"]');
     if (!menu || !btn)
-        return;
+        {return;}
     if (!menu.hasChildNodes()) {
         menu.innerHTML = html`${MORE_ITEMS.map(([v, i, t, s=""]) => html`<button class="more-item" role="menuitem" data-view="${v}"><span class="mi">${i}</span><span><b>${t}</b><small>${s}</small></span></button>`)}`;
     }
@@ -120,7 +120,7 @@ if (typeof document !== "undefined") {
     const isMouseDevice = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     const openMoreOnHover = e => {
-        if (e.pointerType !== "mouse" || !isMouseDevice()) return;
+        if (e.pointerType !== "mouse" || !isMouseDevice()) {return;}
         clearTimeout(moreHoverT);
         if (!ui.moreOpen) {
             ui.moreOpen = true;
@@ -129,7 +129,7 @@ if (typeof document !== "undefined") {
     };
 
     const closeMoreOnLeave = e => {
-        if (e.pointerType !== "mouse" || !isMouseDevice()) return;
+        if (e.pointerType !== "mouse" || !isMouseDevice()) {return;}
         clearTimeout(moreHoverT);
         moreHoverT = setTimeout(() => {
             if (ui.moreOpen) {
@@ -142,7 +142,7 @@ if (typeof document !== "undefined") {
     const bindMoreHover = () => {
         const btn = document.querySelector('.bnav button[data-view="more"]');
         const menu = document.getElementById("more-menu");
-        if (!btn || !menu || btn.dataset.hoverBound) return;
+        if (!btn || !menu || btn.dataset.hoverBound) {return;}
         btn.dataset.hoverBound = "1";
 
         btn.addEventListener("pointerenter", openMoreOnHover);
@@ -160,9 +160,9 @@ if (typeof document !== "undefined") {
 
     document.addEventListener("click", e => {
         if (!ui.moreOpen)
-            return;
+            {return;}
         if (e.target.closest && (e.target.closest("#more-menu") || e.target.closest('.bnav button[data-view="more"]')))
-            return;
+            {return;}
         ui.moreOpen = false;
         syncMoreMenu();
     });
@@ -173,7 +173,7 @@ if (typeof document !== "undefined") {
             syncMoreMenu();
             const btn = document.querySelector('.bnav button[data-view="more"]');
             if (btn)
-                btn.focus();
+                {btn.focus();}
         }
     });
 }
@@ -184,14 +184,14 @@ export function applyA11y() {
     const motion = A.motion || "auto";
     const theme = A.theme || "auto";
     if (theme === "light" || theme === "dark")
-        root.dataset.theme = theme;
+        {root.dataset.theme = theme;}
     else
-        delete root.dataset.theme;
+        {delete root.dataset.theme;}
     const accent = A.accent || "moss";
     if (accent !== "moss")
-        root.dataset.accent = accent;
+        {root.dataset.accent = accent;}
     else
-        delete root.dataset.accent;
+        {delete root.dataset.accent;}
     b.toggle("hc", !!A.contrast);
     b.toggle("reduce", motion === "reduce" || (motion !== "full" && sysReduce));
     b.toggle("pat", !!A.patterns);
@@ -203,9 +203,9 @@ export function applyA11y() {
 }
 /* ---- navigation: the bottom bar, the header's Back and Forward, and opening a day */
 onAction("data-history", el => { if (el.dataset.history === "back")
-    goBack();
+    {goBack();}
 else
-    goForward(); });
+    {goForward();} });
 onAction("data-view", el => {
     const next = el.dataset.view;
     if (next === "more") {

@@ -49,24 +49,24 @@ export function showAdjToast(msg, { isWarn = false, duration = 3200, onUndo = nu
     let timer;
 
     const dismiss = () => {
-        if (closed) return;
+        if (closed) {return;}
         closed = true;
         clearTimeout(timer);
         item.classList.remove("show");
         setTimeout(() => {
             item.remove();
-            if (!stack.children.length) stack.remove();
+            if (!stack.children.length) {stack.remove();}
         }, 200);
     };
 
     const resume = () => {
-        if (closed) return;
+        if (closed) {return;}
         startTime = Date.now();
         timer = setTimeout(dismiss, remaining);
     };
 
     const pause = () => {
-        if (closed) return;
+        if (closed) {return;}
         clearTimeout(timer);
         remaining = Math.max(0, remaining - (Date.now() - startTime));
     };

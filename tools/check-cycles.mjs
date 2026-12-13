@@ -17,15 +17,15 @@ const visit = v => {
     idx[v] = low[v] = index++; stack.push(v); onStack.add(v);
     for (const w of deps[v] || []) {
         if (idx[w] === undefined) { visit(w); low[v] = Math.min(low[v], low[w]); }
-        else if (onStack.has(w)) low[v] = Math.min(low[v], idx[w]);
+        else if (onStack.has(w)) {low[v] = Math.min(low[v], idx[w]);}
     }
     if (low[v] === idx[v]) {
         const group = []; let w;
         do { w = stack.pop(); onStack.delete(w); group.push(w); } while (w !== v);
-        if (group.length > 1) cycles.push(group.sort());
+        if (group.length > 1) {cycles.push(group.sort());}
     }
 };
-files.forEach(f => { if (idx[f] === undefined) visit(f); });
+files.forEach(f => { if (idx[f] === undefined) {visit(f);} });
 
 if (cycles.length) {
     console.error("Import cycles found:", cycles.map(c => c.join(" <-> ")));

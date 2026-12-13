@@ -21,7 +21,7 @@ const sleepButton = () => {
 };
 
 export function coachNudge() {
-    if (ui.nudgeDismissed) return "";
+    if (ui.nudgeDismissed) {return "";}
     const t = TODAY();
     const next = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t)) && !isDone(h, t))[0];
     const msg = next ? html`Next up: <b>${ic(next)}${next.name}</b>` : "All scheduled habits are done today.";

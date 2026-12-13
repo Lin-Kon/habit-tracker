@@ -11,7 +11,7 @@ export function saveMentor(patch) {
     if ("name" in next) {
         const name = String(next.name ?? "").trim().slice(0, 30);
         if (!name)
-            return { ok: false, error: "Your mentor needs a name.", restore: mentor().name };
+            {return { ok: false, error: "Your mentor needs a name.", restore: mentor().name };}
         next.name = name;
     }
     Object.assign(mentor(), next);

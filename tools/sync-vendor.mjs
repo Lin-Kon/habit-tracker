@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function collectFiles(dir, base = dir) {
-    if (!fs.existsSync(dir)) return [];
+    if (!fs.existsSync(dir)) {return [];}
     const results = [];
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
@@ -58,7 +58,7 @@ export function syncVendor({ rootDir = DEFAULT_ROOT } = {}) {
         for (const oldFile of prevFiles) {
             if (!files.includes(oldFile)) {
                 const oldPath = path.join(targetDir, oldFile);
-                if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+                if (fs.existsSync(oldPath)) {fs.unlinkSync(oldPath);}
             }
         }
 

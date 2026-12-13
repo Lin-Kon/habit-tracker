@@ -10,9 +10,9 @@ export class SafeHtml {
 }
 export function raw(markup) { return new SafeHtml(String(markup)) }
 export function escapeForHtml(v) {
-    if (v === null || v === undefined || v === false) return "";
-    if (Array.isArray(v)) return v.map(escapeForHtml).join("");
-    if (v instanceof SafeHtml) return v.markup;
+    if (v === null || v === undefined || v === false) {return "";}
+    if (Array.isArray(v)) {return v.map(escapeForHtml).join("");}
+    if (v instanceof SafeHtml) {return v.markup;}
     return esc(v);
 }
 export function html(strings, ...values) {

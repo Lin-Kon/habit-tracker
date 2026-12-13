@@ -1,4 +1,6 @@
 /* main.js: entry point. Imports every module in the order the app has always loaded them, so listeners register in the same sequence. */
+
+// 1. Core runtime, dates, state & UI primitives
 import "./toast.js";
 import "./local-ai.js";
 import "./dates.js";
@@ -6,6 +8,8 @@ import "./commit.js";
 import "./store.js";
 import "./core.js";
 import "./ui-kit.js";
+
+// 2. Domain logic, AI coaching & storage
 import "./today-logic.js";
 import "./badges.js";
 import "./coach.js";
@@ -17,6 +21,8 @@ import "./templates.js";
 import "./timers.js";
 import "./vault.js";
 import "./sync-core.js";
+
+// 3. Screens (views)
 import "./view-badges.js";
 import "./view-calendar.js";
 import "./view-day.js";
@@ -29,6 +35,8 @@ import "./view-profile.js";
 import "./view-settings.js";
 import "./view-reports.js";
 import "./view-plan.js";
+
+// 4. Insights, shell, actions & boot
 import "./insights.js";
 import "./nav.js";
 import "./ui.js";
@@ -42,7 +50,7 @@ import "./app.js";
  * Plugins
  */
 
-// QR Data Share plugin
+// 5. Plugin imports & app bindings
 import "qr-data-share/qr";
 import { initSyncUI } from "qr-data-share";
 import { initLanSync } from "qr-data-share/lan-sync";
@@ -55,6 +63,7 @@ import { destroy } from "./actions.js";
 import { TODAY } from "./core.js";
 import { state } from "./state.js";
 
+function initPlugins() {
 initSyncUI({
     core: syncCore,
     commit,
@@ -75,3 +84,5 @@ initLanSync({
     onAction,
     onOverlayClose,
 });
+}
+initPlugins();

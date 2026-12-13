@@ -47,7 +47,7 @@ export async function restoreBackup() {
         try {
             const raw = localStorage.getItem(KEY + "-backup");
             if (raw)
-                row = { at: 0, data: raw };
+                {row = { at: 0, data: raw };}
         }
         catch (e) { }
     }
@@ -57,7 +57,7 @@ export async function restoreBackup() {
     }
     const when = row.at ? new Date(row.at).toLocaleString() : "an earlier session";
     if (!confirm("Restore the backup from " + when + "? Current data will be replaced. You can undo this right after."))
-        return;
+        {return;}
     let s;
     try {
         s = JSON.parse(row.data);
@@ -139,7 +139,7 @@ onAction("data-clear", () => {
 });
 onAction("data-undo", () => {
     if (!ui.snap)
-        return;
+        {return;}
     const s = JSON.parse(ui.snap);
     state.habits = s.habits;
     state.cats = s.cats;
@@ -147,7 +147,7 @@ onAction("data-undo", () => {
     Object.assign(state.settings, s.settings);
     vaultLock();
     if (s.stamps)
-        SYNC.stamps = s.stamps;
+        {SYNC.stamps = s.stamps;}
     norm();
     commit();
     toast("Restored.");

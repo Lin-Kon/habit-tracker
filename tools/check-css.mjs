@@ -25,12 +25,12 @@ const problems = [];
 
 for (const [file, layer] of Object.entries(LAYERS)) {
     const css = fs.readFileSync(path.join(dir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-    if (!new RegExp(`@layer ${layer}\\s*\\{`).test(css)) problems.push(`${file}: missing @layer ${layer} { }`);
+    if (!new RegExp(`@layer ${layer}\\s*\\{`).test(css)) {problems.push(`${file}: missing @layer ${layer} { }`);}
     if (!COLOUR_OK.has(file)) {
         const hits = css.match(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/g);
-        if (hits) problems.push(`${file}: colour literal(s) ${[...new Set(hits)].join(", ")}. Use a token from tokens.css`);
+        if (hits) {problems.push(`${file}: colour literal(s) ${[...new Set(hits)].join(", ")}. Use a token from tokens.css`);}
     }
-    if (!IMPORTANT_OK.has(file) && /!important/.test(css)) problems.push(`${file}: !important is only allowed in base.css and accessibility.css`);
+    if (!IMPORTANT_OK.has(file) && /!important/.test(css)) {problems.push(`${file}: !important is only allowed in base.css and accessibility.css`);}
 }
 
 if (problems.length) {

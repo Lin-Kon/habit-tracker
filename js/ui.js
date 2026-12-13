@@ -1,7 +1,7 @@
 import { applyA11y, moreView, navIdx, navList, navSnap, syncMoreMenu } from "./nav.js";
 import { holReset } from "./holidays.js";
 import { act, fmt, isDone, TODAY } from "./core.js";
-import { state, ui } from "./state.js";
+import { ui } from "./state.js";
 import { runHtml, tSigSync } from "./timers.js";
 import { barOf, insightsView, planView } from "./view-plan.js";
 import { avatarHtml, avatarSize, profileView } from "./view-profile.js";
@@ -23,17 +23,17 @@ import { armIdle } from "./vault.js";
 /* ui.js: render(), the More menu and in-app navigation history (Back and Forward buttons, kept in sync with the browser history when it is available). */
 function focusKey(root) {
     const el = document.activeElement;
-    if (!el || !root.contains(el)) return null;
-    if (el.id) return { sel: "#" + CSS.escape(el.id), start: el.selectionStart, end: el.selectionEnd };
+    if (!el || !root.contains(el)) {return null;}
+    if (el.id) {return { sel: "#" + CSS.escape(el.id), start: el.selectionStart, end: el.selectionEnd };}
     const attrs = ["data-id", "data-d", "data-slot", "data-f", "data-cmode", "data-view", "data-tsort", "data-tcat"];
     const parts = attrs.filter(a => el.hasAttribute(a)).map(a => `[${a}="${CSS.escape(el.getAttribute(a))}"]`);
     return parts.length ? { sel: el.tagName.toLowerCase() + parts.join(""), start: el.selectionStart, end: el.selectionEnd } : null;
 }
 
 function restoreFocus(root, fk) {
-    if (!fk) return;
+    if (!fk) {return;}
     const next = root.querySelector(fk.sel);
-    if (!next || next === document.activeElement) return;
+    if (!next || next === document.activeElement) {return;}
     next.focus({ preventScroll: true });
     if (typeof fk.start === "number" && typeof next.setSelectionRange === "function") {
         try { next.setSelectionRange(fk.start, fk.end); } catch (e) { }
@@ -46,14 +46,14 @@ function syncProps(oldEl, newEl) {
     const tag = oldEl.tagName;
     if (tag === "INPUT") {
         if (oldEl.type === "checkbox" || oldEl.type === "radio") {
-            if (oldEl.checked !== newEl.checked) oldEl.checked = newEl.checked;
+            if (oldEl.checked !== newEl.checked) {oldEl.checked = newEl.checked;}
         } else if (oldEl !== document.activeElement && oldEl.value !== newEl.value) {
             oldEl.value = newEl.value;
         }
     } else if (tag === "TEXTAREA" && oldEl !== document.activeElement) {
-        if (oldEl.value !== newEl.value) oldEl.value = newEl.value;
+        if (oldEl.value !== newEl.value) {oldEl.value = newEl.value;}
     } else if (tag === "SELECT" && oldEl !== document.activeElement) {
-        if (oldEl.value !== newEl.value) oldEl.value = newEl.value;
+        if (oldEl.value !== newEl.value) {oldEl.value = newEl.value;}
     }
 }
 
@@ -69,12 +69,12 @@ function morphChildren(oldParent, newParent) {
         } else if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) {
             oldParent.replaceChild(n, o);
         } else if (o.nodeType === Node.TEXT_NODE || o.nodeType === Node.COMMENT_NODE) {
-            if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue;
+            if (o.nodeValue !== n.nodeValue) {o.nodeValue = n.nodeValue;}
         } else if (o.nodeName.toLowerCase() === "svg") {
-            if (o.outerHTML !== n.outerHTML) oldParent.replaceChild(n, o);
+            if (o.outerHTML !== n.outerHTML) {oldParent.replaceChild(n, o);}
         } else {
-            for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
-            for (const a of [...n.attributes]) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+            for (const a of [...o.attributes]) {if (!n.hasAttribute(a.name)) {o.removeAttribute(a.name);}}
+            for (const a of [...n.attributes]) {if (o.getAttribute(a.name) !== a.value) {o.setAttribute(a.name, a.value);}}
             morphChildren(o, n);
             syncProps(o, n);
         }
@@ -97,7 +97,7 @@ export function renderScreen() {
     document.getElementById("sub").textContent = subs[ui.view];
     const hd = document.getElementById("hdr-date");
     if (hd)
-        hd.textContent = fmt(TODAY(), { weekday: "long", month: "short", day: "numeric" });
+        {hd.textContent = fmt(TODAY(), { weekday: "long", month: "short", day: "numeric" });}
     // document.getElementById("back").disabled = navIdx <= 0;
     // document.getElementById("fwd").disabled = navIdx >= navList.length - 1;
     document.querySelectorAll(".bnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === barOf(ui.view)));
@@ -112,17 +112,17 @@ export function renderScreen() {
     const fk = focusKey(viewEl);
     const nextHtml = screens[ui.view]();
     if (lastView === ui.view)
-        morphHtml(viewEl, nextHtml);
+        {morphHtml(viewEl, nextHtml);}
     else
-        viewEl.innerHTML = nextHtml;
+        {viewEl.innerHTML = nextHtml;}
     lastView = ui.view;
     mountRings(viewEl);
     restoreFocus(viewEl, fk);
     const av = document.getElementById("avatar");
     if (av)
-        av.innerHTML = avatarHtml(avatarSize("nav"));
+        {av.innerHTML = avatarHtml(avatarSize("nav"));}
     if (typeof tSigSync === "function")
-        tSigSync();
+        {tSigSync();}
     armIdle();
 }
 setRenderer(renderScreen);

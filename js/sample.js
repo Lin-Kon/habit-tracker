@@ -39,31 +39,31 @@ export function makeSample() {
         const h = { id: "s" + i, name: d.name, cat: d.cat, type: d.type, color: PAL[i % PAL.length], created: addDays(t, -d.start), cycles: Math.max(1, Math.ceil((d.start + 1) / WINDOW)), done: {}, notes: {} };
         const ic = d.type === "group" ? "🎓" : guessIcon(d.name);
         if (ic)
-            h.icon = ic;
+            {h.icon = ic;}
         if (d.freq)
-            h.freq = d.freq;
+            {h.freq = d.freq;}
         if (d.unit)
-            h.unit = d.unit;
+            {h.unit = d.unit;}
         if (d.mpu)
-            h.mpu = d.mpu;
+            {h.mpu = d.mpu;}
         if (d.tiny)
-            h.tiny = d.tiny;
+            {h.tiny = d.tiny;}
         if (d.target)
-            h.target = d.target;
+            {h.target = d.target;}
         if (d.by)
-            h.by = d.by;
+            {h.by = d.by;}
         if (d.desc)
-            h.desc = d.desc;
+            {h.desc = d.desc;}
         if (d.parent)
-            h.parent = idOf[d.parent];
+            {h.parent = idOf[d.parent];}
         if (d.slots)
-            h.slots = d.slots.map((n, j) => ({ id: "s" + j, name: n, by: guessPeriod(n) }));
+            {h.slots = d.slots.map((n, j) => ({ id: "s" + j, name: n, by: guessPeriod(n) }));}
         if (d.type === "group")
-            return h;
+            {return h;}
         for (let k = d.start; k >= 0; k--) {
             const date = addDays(t, -k), w = parse(date).getDay(), we = w === 0 || w === 6;
             if (!isWeekly(h) && !isDue(h, date))
-                continue;
+                {continue;}
             if (d.type === "time") {
                 if (d.skipP && rnd() < d.skipP) {
                     h.skip = h.skip || {};
@@ -71,23 +71,23 @@ export function makeSample() {
                     continue;
                 }
                 if (rnd() < .92)
-                    h.done[date] = tstr(d.mean - d.gain * (1 - k / d.start) + (rnd() - .5) * 2 * d.sd + (we ? 25 : 0));
+                    {h.done[date] = tstr(d.mean - d.gain * (1 - k / d.start) + (rnd() - .5) * 2 * d.sd + (we ? 25 : 0));}
                 continue;
             }
             const p = Math.min(.97, Math.max(.05, d.base + d.gain * (1 - k / d.start) + (we ? d.we : 0)));
             if (d.slots) {
                 const o = {};
                 h.slots.forEach(sl => { if (rnd() < p)
-                    o[sl.id] = Math.round(d.lo + rnd() * (d.hi - d.lo)); });
+                    {o[sl.id] = Math.round(d.lo + rnd() * (d.hi - d.lo));} });
                 if (Object.keys(o).length)
-                    h.done[date] = o;
+                    {h.done[date] = o;}
             }
             else if (rnd() < p)
-                h.done[date] = d.type === "num" ? Math.round(d.lo + rnd() * (d.hi - d.lo)) : 1;
+                {h.done[date] = d.type === "num" ? Math.round(d.lo + rnd() * (d.hi - d.lo)) : 1;}
             else if (d.type === "num" && d.target && rnd() < .3)
-                h.done[date] = Math.max(1, Math.round(d.target * (.2 + rnd() * .5)));
+                {h.done[date] = Math.max(1, Math.round(d.target * (.2 + rnd() * .5)));}
             if (h.done[date] && rnd() < .07)
-                h.notes[date] = notes[Math.floor(rnd() * notes.length)];
+                {h.notes[date] = notes[Math.floor(rnd() * notes.length)];}
         }
         if (d.timer) {
             h.timer = true;
@@ -100,9 +100,9 @@ export function makeSample() {
                     delete h.done[date];
                 }
                 else if (h.type === "yes")
-                    mins = 10 + Math.floor(rnd() * 11);
+                    {mins = 10 + Math.floor(rnd() * 11);}
                 else
-                    mins = Math.max(10, Math.round(v * 1.8));
+                    {mins = Math.max(10, Math.round(v * 1.8));}
                 h.ent[date] = mkEnt(mins, d.hrs);
             });
         }

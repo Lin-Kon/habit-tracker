@@ -22,7 +22,7 @@ export const scopeSel = (id, cur) => {
 export const holDot = d => {
     const L = holidaysOn(d).filter(x => x.src !== "personal");
     if (!L.length)
-        return "";
+        {return "";}
     return html`<i class="hdot${L.some(x => x.src !== "home") ? "" : " home"}" title="${L.map(x => x.name).join(", ")}"></i>`;
 };
 export const holLine = d => { const dot = holDot(d); return dot ? html`<em class="hl">${dot}</em>` : ""; };
@@ -32,7 +32,7 @@ export const holCls = d => { const L = holidaysOn(d); return L.some(x => x.src !
 export function wcell(h, d) {
     const s = cellState(h, d);
     if (s.na)
-        return html`<div class="wc na"></div>`;
+        {return html`<div class="wc na"></div>`;}
     return html`<button class="wc${s.ok ? " ok" : s.part ? " part" : ""}${s.fut ? " fut" : ""}${s.off ? " off" : ""}" style="--c:${h.color}" data-open="${d}" data-pat="${patOf(h)}" aria-label="${h.name}, ${d}">${s.skip ? "skip" : valText(h, d) || "·"}</button>`;
 }
 const dayHead = (d, t) => html`<div class="wh${d === t ? " today" : ""}">${fmt(d, { weekday: "short" })}<b>${parse(d).getDate()}</b>${holDot(d)}</div>`;
@@ -47,20 +47,20 @@ export function weekGrid(S) {
     const ws = weekStartOf(ui.calDate), we = addDays(ws, 6), days = span(ws, we), t = TODAY(), ov = x => winStart(x) <= we && cycleEnd(x) >= ws;
     const rows = calRows(S, ov);
     if (!rows.length)
-        return html`<p class="empty">No habits are active in this week.</p>`;
+        {return html`<p class="empty">No habits are active in this week.</p>`;}
     return html`<div class="wg"><div></div>${days.map(d => dayHead(d, t))}${rows.map(r => html`${catRow(r, days)}${r.items.map(it => html`${it.g ? groupRow(it.g, it.list, days) : ""}${it.list.map(x => habitRow(x, !!it.g, days))}`)}`)}</div>`;
 }
 
 /* ---- month grid */
 function dayBody(S, d) {
     if (S.one)
-        return html`<em>${skipped(S.one, d) ? "skip" : valText(S.one, d) || ""}</em>`;
+        {return html`<em>${skipped(S.one, d) ? "skip" : valText(S.one, d) || ""}</em>`;}
     if (S.c || S.g)
-        return html`<div class="dots">${S.L.filter(x => dueOn(x, d)).map(x => html`<i class="d${isDone(x, d) ? " full" : ""}" style="--c:${x.color}"></i>`)}</div>`;
+        {return html`<div class="dots">${S.L.filter(x => dueOn(x, d)).map(x => html`<i class="d${isDone(x, d) ? " full" : ""}" style="--c:${x.color}"></i>`)}</div>`;}
     return html`<div class="dots">${state.cats.map(c => {
         const L = S.L.filter(x => x.cat === c.id && dueOn(x, d));
         if (!L.length)
-            return "";
+            {return "";}
         const k = L.filter(x => isDone(x, d)).length;
         return html`<i class="d${k === L.length ? " full" : ""}" style="--c:${c.color}${k && k < L.length ? ";opacity:.55" : ""}"></i>`;
     })}</div>`;
@@ -120,7 +120,7 @@ const calNav = (lbl, canPrev, canNext) => html`<div class="nav"><button class="n
 const MONTH_LEGEND = { one: "Each cell shows what you logged. Colour shows done days.", group: "Each dot is a sub-habit of the group: filled when done, ring when not. Shading shows how much of the group was done.", cat: "Each dot is a habit: filled when done, ring when not. Shading shows overall completion.", all: "Each dot is a category: filled when all its habits are done, faded when some are, ring when none. Shading shows overall completion. Choose a group in the menu to see its sub-habits, or tap a day to see categories and groups by name. Holidays are marked with a pink outline. Home-country holidays are dimmed. Tap a day to see its holidays and your custom days." };
 export function calView() {
     if (!act().length)
-        return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>${calSetup()}`;
+        {return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>${calSetup()}`;}
     const S = calInfo(), wk = ui.calMode === "week", ws = weekStartOf(ui.calDate), bd = bounds();
     const canPrev = wk ? addDays(ws, -1) >= bd.min : ui.calDate.slice(0, 7) > bd.minYM, canNext = wk ? addDays(ws, 7) <= bd.max : ui.calDate.slice(0, 7) < bd.maxYM;
     const modes = html`<div class="rng"><button class="tab" data-cmode="week" aria-pressed="${String(wk)}">Week</button><button class="tab" data-cmode="month" aria-pressed="${String(!wk)}">Month</button></div>${scopeSel("calScope", ui.calScope)}`;
@@ -142,13 +142,13 @@ onAction("data-cnav", el => {
     if (ui.calMode === "week") {
         const next = addDays(ui.calDate, 7 * k), ws = weekStartOf(next);
         if (addDays(ws, 6) < range.min || ws > range.max)
-            return;
+            {return;}
         ui.calDate = next;
     }
     else {
         const ym = monthShift(ui.calDate.slice(0, 7), k);
         if (ym < range.minYM || ym > range.maxYM)
-            return;
+            {return;}
         ui.calDate = ym === TODAY().slice(0, 7) ? TODAY() : ym + "-01";
     }
     ui.calPick = null;
@@ -176,5 +176,5 @@ onSubmit("offf", () => {
     er.textContent = r.error || "";
     er.hidden = !r.error;
     if (r.ok)
-        toast(r.count === 1 ? "Off day saved." : r.count + " off days saved.");
+        {toast(r.count === 1 ? "Off day saved." : r.count + " off days saved.");}
 });

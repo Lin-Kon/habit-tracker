@@ -39,7 +39,7 @@ export const holReset = () => { holCache = {}; };
 export const hyear = d => +d.slice(0, 4);
 export function ruleDate(r, y) {
     if (r.t === "fixed")
-        return ds(new Date(y, r.m - 1, r.d));
+        {return ds(new Date(y, r.m - 1, r.d));}
     if (r.t === "nth") {
         const off = (r.wd - new Date(y, r.m - 1, 1).getDay() + 7) % 7;
         return ds(new Date(y, r.m - 1, 1 + off + 7 * (r.n - 1)));
@@ -55,20 +55,20 @@ export function presetDate(code, h, y) { const o = (state.settings.holOverride |
 /* Preset holidays for one year, keyed by date. Current country first, then home country if it differs. */
 export function holMap(y) {
     if (holCache[y])
-        return holCache[y];
+        {return holCache[y];}
     const m = {}, p = state.settings.place || {}, codes = [["cur", p.country]];
     if (p.home && p.home !== p.country)
-        codes.push(["home", p.home]);
+        {codes.push(["home", p.home]);}
     codes.forEach(([src, code]) => {
         const pk = HOLIDAY_PACKS[code];
         if (!pk)
-            return;
+            {return;}
         pk.holidays.forEach(h => {
             if ((state.settings.holOff || {})[code + "|" + h.id])
-                return;
+                {return;}
             const dt = presetDate(code, h, y);
             if (!dt)
-                return;
+                {return;}
             (m[dt] = m[dt] || []).push({ name: h.name, src, code, id: h.id });
         });
     });
@@ -78,7 +78,7 @@ export function holMap(y) {
 export function holidaysOn(d) {
     const out = (holMap(hyear(d))[d] || []).slice();
     if (state.settings.days && state.settings.days[d])
-        out.push({ name: state.settings.days[d].n || "Off day", src: state.settings.days[d].k === "holiday" ? "own" : "personal" });
+        {out.push({ name: state.settings.days[d].n || "Off day", src: state.settings.days[d].k === "holiday" ? "own" : "personal" });}
     return out;
 }
 /* Current-country holidays are not scheduled unless the user turns that off. Home-country holidays are only shown. */

@@ -31,9 +31,9 @@ export const freqSel = x => html`<label class="note">How often</label><select da
 export function freqExtra(x) {
     const f = freq(x);
     if (f.t === "days")
-        return html`<div class="dsel">${wdOrder().map(w => html`<button type="button" data-ed="${w}" data-id="${x.id}" aria-pressed="${String((f.days || []).includes(w))}">${WD[w]}</button>`)}</div>`;
+        {return html`<div class="dsel">${wdOrder().map(w => html`<button type="button" data-ed="${w}" data-id="${x.id}" aria-pressed="${String((f.days || []).includes(w))}">${WD[w]}</button>`)}</div>`;}
     if (f.t === "weekly")
-        return html`<div><label class="note">Days per week</label><input data-f="fn" data-id="${x.id}" type="number" min="1" max="7" value="${f.n || 3}"></div>`;
+        {return html`<div><label class="note">Days per week</label><input data-f="fn" data-id="${x.id}" type="number" min="1" max="7" value="${f.n || 3}"></div>`;}
     return "";
 }
 const slotRow = (x, s) => html`<div class="slrow"><span>${s.name}</span>${periodSel(html`data-slby="${s.id}" data-id="${x.id}"`, s.by)}</div>`;
@@ -47,7 +47,7 @@ export const leftText = h => { const d = daysLeft(h); return d < 0 ? "Cycle comp
 export const cycNote = h => h.type === "group" ? "" : h.created > TODAY() ? "Starts " + fmt(h.created, { day: "numeric", month: "short" }) : nearEnd(h) ? warnChip(leftText(h)) : "";
 export function cycUI(x) {
     if (!nearEnd(x))
-        return "";
+        {return "";}
     const e = cycleEnd(x), d = daysLeft(x), end = fmt(e, { day: "numeric", month: "short", year: "numeric" });
     return html`<div class="cycbox">${warnChip(leftText(x))} ${d < 0 ? "The cycle is complete. The habit stopped appearing on " + end + "." : "Day " + dayNo(x, TODAY()) + " of " + WINDOW * (x.cycles || 1) + ". The habit appears until " + end + "."} <button type="button" class="link" data-extend="${x.id}">Add 66 more days</button></div>`;
 }
@@ -121,7 +121,7 @@ const budgetRow = c => html`<div class="crow"><span class="grow">${ci(c)}${c.nam
 const budgetsPanel = () => html`<div class="set-body"><p class="note">Set a daily time limit per category, in minutes. Going over shows a gentle note on the Log tab. Nothing is blocked.</p>${state.cats.map(budgetRow)}<label class="chkrow"><input type="checkbox" id="prm"${state.settings.prompts !== false ? " checked" : ""}> Show gentle prompts on the Log tab</label></div>`;
 function habManagePanel() {
     if (!ui.habManage)
-        return "";
+        {return "";}
     const body = { cats: categoriesPanel, tpl: templatesPanel, tod: periodsPanel, bud: budgetsPanel }[ui.habManage] || categoriesPanel;
     return html`<section class="gcard hab-mgr" aria-label="Habit setup and categories"><div class="rng subsw" role="tablist">${HAB_MANAGE_TABS.map(([v, l]) => html`<button type="button" class="tab" data-hmgtab="${v}" aria-pressed="${String(ui.habManage === v)}">${l}</button>`)}</div>${body()}</section>`;
 }
@@ -129,12 +129,12 @@ function habManagePanel() {
 export function habitsView(all = state.habits) {
     const head = html`<div class="nav"><b style="text-align:left;font-size:1.15rem">Your habits</b><span class="row"><button type="button" class="nb" data-habmanage aria-expanded="${String(!!ui.habManage)}">${ui.habManage ? "Done" : "Manage"}</button><button type="button" class="nb" data-reorder>${ui.reorder ? "Done" : "Reorder"}</button>${ui.reorder ? "" : html`<button type="button" class="add" data-newtoggle>${ui.showNew ? "Cancel" : "+ New habit"}</button>`}</span></div>`;
     if (ui.reorder)
-        return html`${head}${reorderView()}`;
+        {return html`${head}${reorderView()}`;}
     const mgr = habManagePanel();
     const form = ui.showNew ? newForm() : "";
     const model = habitsGroups(all);
     if (!all.length)
-        return html`${head}${mgr}${form}<p class="empty">No habits yet. Add one above, or start from a template under Manage.</p>`;
+        {return html`${head}${mgr}${form}<p class="empty">No habits yet. Add one above, or start from a template under Manage.</p>`;}
     const anyOpen = state.cats.some(c => !state.settings.hcollapsed[c.id]);
     const archived = model.find(s => s.key === "_arch");
     return html`${head}${mgr}${form}<p style="text-align:right;margin:0"><button class="link" data-hall="${anyOpen ? "collapse" : "expand"}">${anyOpen ? "Collapse all" : "Expand all"}</button></p>${model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, s.category.color, s.items))}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items) : ""}`;
@@ -145,7 +145,7 @@ export const HV_MODES = [["list", "List"], ["cards", "Cards"], ["compact", "Comp
 /* Habits screen: the sort and view bar, then the list in the chosen order. The saved manual order is untouched. */
 export function habitsScreen() {
     if (ui.reorder)
-        return habitsView();
+        {return habitsView();}
     const hv = state.settings.hv, list = habitsOrder(state.habits, hv);
     return html`<div class="hvbar"><div class="rng">${HV_MODES.map(([v, l]) => html`<button class="tab" data-xhvm="${v}" aria-pressed="${String(hv.mode === v)}">${l}</button>`)}</div><select id="hvsort" aria-label="Sort habits">${HV_SORTS.map(([v, l]) => html`<option value="${v}"${hv.sort === v ? " selected" : ""}>${l}</option>`)}</select></div><div class="hv hv-${hv.mode}">${habitsView(list)}</div>`;
 }
@@ -154,10 +154,10 @@ export function habitsScreen() {
 export const objOpts = cur => gl().filter(g => g.obj.length).map(g => html`<optgroup label="${g.name}">${g.obj.map(o => html`<option value="${o.id}"${o.id === cur ? " selected" : ""}>${o.name}</option>`)}</optgroup>`);
 export function habitExtras(x) {
     if (x.type === "group")
-        return "";
+        {return "";}
     const oo = objOpts(x.obj), bgOk = habitFieldPlan(x).background;
     if (!oo.length && !bgOk)
-        return "";
+        {return "";}
     const objective = html`<div><label class="note">Supports objective</label><select data-f="obj" data-id="${x.id}" aria-label="Supports objective"><option value="">None</option>${oo}</select></div>`;
     const background = html`<div><label class="chkrow"><input type="checkbox" data-f="bg" data-id="${x.id}"${x.bg ? " checked" : ""}> Can run in background</label><p class="hint">For things that play while you do something else, like a TV series or music. Shows up as a quick pick on Home.</p></div>`;
     return html`<div class="cols">${oo.length ? objective : ""}${bgOk ? background : ""}</div>`;
@@ -170,15 +170,15 @@ const FLAGS = new Set(["bg", "timer", "holPause", "weekPause"]);
 onChange("data-f", el => {
     const r = FLAGS.has(el.dataset.f) ? setHabitFlag(el.dataset.id, el.dataset.f, el.checked) : setHabitField(el.dataset.id, el.dataset.f, el.value);
     if (r.restore !== undefined)
-        el.value = r.restore;
+        {el.value = r.restore;}
     if (r.value !== undefined)
-        el.value = r.value;
+        {el.value = r.value;}
     if (r.error)
-        toast(r.error);
+        {toast(r.error);}
     if (r.notice)
-        toast(r.notice);
+        {toast(r.notice);}
     if (r.redraw)
-        render();
+        {render();}
 });
 onChange("data-slby", el => setSlotDeadline(el.dataset.id, el.dataset.slby, el.value));
 /* the new-habit form: the type decides which fields apply */
@@ -203,11 +203,11 @@ onSubmit("f", () => {
     if (aiBuilder.fr) {
         made.habit.freq = aiBuilder.fr === "d" ? { t: "daily" } : aiBuilder.fr === "wd" ? { t: "weekdays" } : { t: "weekly", n: +aiBuilder.fr.slice(1) };
     }
-    if (aiBuilder.by && made.habit.freq?.t !== "weekly") made.habit.by = aiBuilder.by;
-    if (aiBuilder.timer && made.habit.type !== "group") made.habit.timer = true;
-    if (aiBuilder.bg && made.habit.type !== "group") made.habit.bg = true;
-    if (aiBuilder.tiny && made.habit.type === "num") made.habit.tiny = aiBuilder.tiny;
-    if (aiBuilder.slots.length && made.habit.type !== "group") setSlots(made.habit, aiBuilder.slots);
+    if (aiBuilder.by && made.habit.freq?.t !== "weekly") {made.habit.by = aiBuilder.by;}
+    if (aiBuilder.timer && made.habit.type !== "group") {made.habit.timer = true;}
+    if (aiBuilder.bg && made.habit.type !== "group") {made.habit.bg = true;}
+    if (aiBuilder.tiny && made.habit.type === "num") {made.habit.tiny = aiBuilder.tiny;}
+    if (aiBuilder.slots.length && made.habit.type !== "group") {setSlots(made.habit, aiBuilder.slots);}
     aiBuilder.fr = "";
     aiBuilder.by = "";
     aiBuilder.timer = false;
@@ -221,7 +221,7 @@ onSubmit("f", () => {
     addHabit(made.habit);
     const el = document.querySelector(".edit");
     if (el)
-        el.scrollIntoView({ block: "center" });
+        {el.scrollIntoView({ block: "center" });}
     toast("Added. Set how often, several sessions a day, a finish-by time and more below.");
 });
 /* ---- what is open, armed or shown is the screen's own state; the rest are commands */
@@ -241,10 +241,10 @@ onAction("data-ai-parse", async () => {
     try {
         const parsed = await parseHabitPrompt(raw, state.cats.map(c => c.name));
         const nEl = document.getElementById("n"), tEl = document.getElementById("t"), catEl = document.getElementById("cat");
-        if (nEl) nEl.value = parsed.name;
+        if (nEl) {nEl.value = parsed.name;}
         if (catEl && parsed.cat) {
             const match = state.cats.find(c => c.name.toLowerCase() === parsed.cat.toLowerCase());
-            if (match) catEl.value = match.id;
+            if (match) {catEl.value = match.id;}
         }
         if (tEl) {
             tEl.value = parsed.type;
@@ -252,11 +252,11 @@ onAction("data-ai-parse", async () => {
         }
         if (parsed.type === "num") {
             const uEl = document.getElementById("u"), gEl = document.getElementById("g");
-            if (uEl) uEl.value = parsed.unit;
-            if (gEl && parsed.target) gEl.value = String(parsed.target);
+            if (uEl) {uEl.value = parsed.unit;}
+            if (gEl && parsed.target) {gEl.value = String(parsed.target);}
         } else if (parsed.type === "time" && parsed.target) {
             const ttEl = document.getElementById("tt");
-            if (ttEl) ttEl.value = parsed.target;
+            if (ttEl) {ttEl.value = parsed.target;}
         }
         aiBuilder.fr = parsed.fr;
         aiBuilder.by = parsed.by;
@@ -276,15 +276,15 @@ onAction("data-ai-parse", async () => {
         const gVal = document.getElementById("g")?.value;
         const ttVal = document.getElementById("tt")?.value;
         render();
-        if (nVal !== undefined && document.getElementById("n")) document.getElementById("n").value = nVal;
-        if (catVal && document.getElementById("cat")) document.getElementById("cat").value = catVal;
+        if (nVal !== undefined && document.getElementById("n")) {document.getElementById("n").value = nVal;}
+        if (catVal && document.getElementById("cat")) {document.getElementById("cat").value = catVal;}
         if (tVal && document.getElementById("t")) {
             document.getElementById("t").value = tVal;
             document.getElementById("t").dispatchEvent(new Event("change", { bubbles: true }));
         }
-        if (uVal !== undefined && document.getElementById("u")) document.getElementById("u").value = uVal;
-        if (gVal !== undefined && document.getElementById("g")) document.getElementById("g").value = gVal;
-        if (ttVal !== undefined && document.getElementById("tt")) document.getElementById("tt").value = ttVal;
+        if (uVal !== undefined && document.getElementById("u")) {document.getElementById("u").value = uVal;}
+        if (gVal !== undefined && document.getElementById("g")) {document.getElementById("g").value = gVal;}
+        if (ttVal !== undefined && document.getElementById("tt")) {document.getElementById("tt").value = ttVal;}
     }
 });
 onAction("data-ai-subtasks", async () => {
@@ -296,14 +296,14 @@ onAction("data-ai-subtasks", async () => {
     render();
     try {
         aiBuilder.steps = await generateSubtasks(raw);
-        if (!aiBuilder.steps.length) toast("Couldn't generate sub-habits.");
+        if (!aiBuilder.steps.length) {toast("Couldn't generate sub-habits.");}
     } catch {
         toast("Local AI is offline. Start your local AI server on port 8080.");
     } finally {
         aiBuilder.busy = false;
         render();
         const nEl = document.getElementById("n");
-        if (nEl && !nEl.value) nEl.value = raw;
+        if (nEl && !nEl.value) {nEl.value = raw;}
     }
 });
 onAction("data-ai-add-group", () => {
@@ -332,13 +332,13 @@ onAction("data-ai-add-group", () => {
 onAction("data-ai-edit-subtasks", async el => {
     const id = el.dataset.aiEditSubtasks;
     const h = state.habits.find(x => x.id === id);
-    if (!h) return;
+    if (!h) {return;}
     aiBuilder.busy = "edit-subtasks";
     aiBuilder.parentId = id;
     render();
     try {
         aiBuilder.steps = await generateSubtasks(h.name);
-        if (!aiBuilder.steps.length) toast("Couldn't generate sub-habits.");
+        if (!aiBuilder.steps.length) {toast("Couldn't generate sub-habits.");}
     } catch {
         toast("Local AI is offline. Start your local AI server on port 8080.");
     } finally {
@@ -349,7 +349,7 @@ onAction("data-ai-edit-subtasks", async el => {
 onAction("data-ai-add-subhabits", el => {
     const id = el.dataset.aiAddSubhabits;
     const h = state.habits.find(x => x.id === id);
-    if (!h) return;
+    if (!h) {return;}
     let targetGroupId = h.type === "group" ? h.id : null;
     if (!targetGroupId) {
         const grp = buildNewHabit({ name: `${h.name} (Group)`, type: "group", cat: h.cat, start: TODAY() });
@@ -390,16 +390,16 @@ onAction("data-cdel", el => {
 onChange("data-cf", el => {
     const r = setCategoryField(el.dataset.cid, el.dataset.cf, el.value);
     if (r.restore !== undefined)
-        el.value = r.restore;
+        {el.value = r.restore;}
     if (r.error)
-        toast(r.error);
+        {toast(r.error);}
 });
 onChange("data-pi", el => {
     const r = setPeriodField(el.dataset.pi, el.dataset.pf, el.value);
     if (r.restore !== undefined)
-        el.value = r.restore;
+        {el.value = r.restore;}
     if (r.error)
-        toast(r.error);
+        {toast(r.error);}
 });
 onChange("data-bud", el => setBudget(el.dataset.bud, el.value));
 onInput("prm", el => setPrompts(el.checked));
@@ -429,5 +429,5 @@ onAction("data-hic", el => setHabitIcon(el.dataset.hic, el.dataset.v));
 onAction("data-extend", el => {
     const r = extendCycle(el.dataset.extend);
     if (r.ok)
-        toast(r.habit.name + " now runs until " + fmt(r.until, { day: "numeric", month: "short", year: "numeric" }) + ".");
+        {toast(r.habit.name + " now runs until " + fmt(r.until, { day: "numeric", month: "short", year: "numeric" }) + ".");}
 });

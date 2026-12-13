@@ -14,12 +14,12 @@ const find = id => state.habits.find(x => x.id === id);
 export function toggleDone(id, date, slot) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     const was = isDone(h, date);
     if (slot)
-        setVal(h, date, slot, (h.done[date] || {})[slot] ? 0 : 1);
+        {setVal(h, date, slot, (h.done[date] || {})[slot] ? 0 : 1);}
     else
-        setVal(h, date, null, h.done[date] ? 0 : 1);
+        {setVal(h, date, null, h.done[date] ? 0 : 1);}
     commit();
     return { ok: true, habit: h, was };
 }
@@ -28,10 +28,10 @@ export function toggleDone(id, date, slot) {
 export function setAmount(id, date, text, slot) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     const was = isDone(h, date);
     if (slot)
-        setVal(h, date, slot, parseFloat(text) || 0);
+        {setVal(h, date, slot, parseFloat(text) || 0);}
     else {
         const v = parseFloat(text);
         setVal(h, date, null, v > 0 ? v : 0);
@@ -43,7 +43,7 @@ export function setAmount(id, date, text, slot) {
 export function setTimeOfDay(id, date, text) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     const was = isDone(h, date);
     setVal(h, date, null, text);
     commit();
@@ -54,12 +54,12 @@ export function takeSmallStep(id, date, amount) {
     const h = find(id);
     const amt = amount != null ? +amount : h && h.tiny;
     if (!h || !amt)
-        return { ok: false };
+        {return { ok: false };}
     const was = isDone(h, date);
     if (tmValue(h))
-        addEntry(h, date, { t: "", d: Math.round(amt * unitMins(h) * 60), man: 1 });
+        {addEntry(h, date, { t: "", d: Math.round(amt * unitMins(h) * 60), man: 1 });}
     else
-        setVal(h, date, null, (dayVal(h, date) || 0) + amt);
+        {setVal(h, date, null, (dayVal(h, date) || 0) + amt);}
     commit();
     return { ok: true, habit: h, was };
 }
@@ -67,10 +67,10 @@ export function takeSmallStep(id, date, amount) {
 export function toggleSkip(id, date) {
     const h = find(id);
     if (!h)
-        return { ok: false };
+        {return { ok: false };}
     h.skip = h.skip || {};
     if (h.skip[date])
-        delete h.skip[date];
+        {delete h.skip[date];}
     else {
         h.skip[date] = 1;
         delete h.done[date];

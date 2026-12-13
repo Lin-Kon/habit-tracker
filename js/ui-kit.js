@@ -21,9 +21,9 @@ export function mountRings(root) {
     root.querySelectorAll(".tr-fg").forEach(el => {
         const { key, from, to, c } = el.dataset;
         if (key)
-            ringMemory.set(key, +to);
+            {ringMemory.set(key, +to);}
         if (from === to)
-            return;
+            {return;}
         requestAnimationFrame(() => requestAnimationFrame(() => {
             el.style.strokeDashoffset = (c * (1 - to / 100)).toFixed(2);
         }));
@@ -40,7 +40,7 @@ export function dispatchAction(e) {
     for (const [attr, fn] of ACTION_HANDLERS) {
         const el = e.target.closest && e.target.closest("[" + attr + "]");
         if (el && fn(el, e) !== false)
-            return true;
+            {return true;}
     }
     return false;
 }
@@ -50,14 +50,14 @@ export function onChange(attr, fn) { CHANGE_HANDLERS.push([attr, fn]); }
 export function dispatchChange(e) {
     for (const [attr, fn] of CHANGE_HANDLERS) {
         if (e.target.hasAttribute && e.target.hasAttribute(attr) && fn(e.target, e) !== false)
-            return true;
+            {return true;}
     }
     return false;
 }
 export function dispatchInput(e) {
     const fn = INPUT_HANDLERS.get(e.target.id);
     if (!fn)
-        return false;
+        {return false;}
     fn(e.target, e);
     return true;
 }
@@ -91,7 +91,7 @@ if (typeof document !== "undefined") {
         e.preventDefault();
         const fn = SUBMIT_HANDLERS.get(e.target.id);
         if (fn)
-            fn(e.target, e);
+            {fn(e.target, e);}
     });
 }
 /* Show a message under the habit form, or clear it when m is empty. */
@@ -104,7 +104,7 @@ export function formErr(m) {
     if (m) {
         const n = document.getElementById("n");
         if (n)
-            n.focus();
+            {n.focus();}
     }
 }
 /* Show a message under the category form, or clear it when m is empty. */

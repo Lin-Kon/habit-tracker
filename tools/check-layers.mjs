@@ -27,34 +27,34 @@ const KNOWN_VIEW_CORE = [
 
 const RANK = { domain: 0, application: 1, infrastructure: 2, ui: 3 };
 const layerOf = {};
-for (const [l, mods] of Object.entries(LAYER)) for (const m of mods) layerOf[m] = l;
+for (const [l, mods] of Object.entries(LAYER)) {for (const m of mods) {layerOf[m] = l;}}
 const files = readdirSync("js").filter(f => f.endsWith(".js")).map(f => f.slice(0, -3));
 const problems = [];
-for (const m of files) if (!layerOf[m]) problems.push(`js/${m}.js is not in any layer. Add it to LAYER in tools/check-layers.mjs.`);
-for (const m of Object.keys(layerOf)) if (!files.includes(m)) problems.push(`LAYER lists ${m}, which does not exist.`);
+for (const m of files) {if (!layerOf[m]) {problems.push(`js/${m}.js is not in any layer. Add it to LAYER in tools/check-layers.mjs.`);}}
+for (const m of Object.keys(layerOf)) {if (!files.includes(m)) {problems.push(`LAYER lists ${m}, which does not exist.`);}}
 
 const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
 const violations = [];
 for (const m of files.filter(f => layerOf[f])) {
     const src = strip(readFileSync(`js/${m}.js`, "utf8"));
     for (const [, to] of src.matchAll(/from "\.\/([\w-]+)\.js"/g))
-        if (layerOf[to] && RANK[layerOf[to]] > RANK[layerOf[m]]) violations.push(`${m} -> ${to}`);
+        {if (layerOf[to] && RANK[layerOf[to]] > RANK[layerOf[m]]) {violations.push(`${m} -> ${to}`);}}
 }
-for (const v of violations) if (!KNOWN.includes(v)) problems.push(`New layer violation: ${v} (${layerOf[v.split(" -> ")[0]]} must not import from ${layerOf[v.split(" -> ")[1]]}).`);
-for (const k of KNOWN) if (!violations.includes(k)) problems.push(`${k} is fixed. Remove it from KNOWN in tools/check-layers.mjs.`);
+for (const v of violations) {if (!KNOWN.includes(v)) {problems.push(`New layer violation: ${v} (${layerOf[v.split(" -> ")[0]]} must not import from ${layerOf[v.split(" -> ")[1]]}).`);}}
+for (const k of KNOWN) {if (!violations.includes(k)) {problems.push(`${k} is fixed. Remove it from KNOWN in tools/check-layers.mjs.`);}}
 
 const viewCore = files.filter(m => m.startsWith("view-") && [...strip(readFileSync(`js/${m}.js`, "utf8")).matchAll(/from "\.\/core\.js"/g)].length > 0);
-for (const m of viewCore) if (!KNOWN_VIEW_CORE.includes(m)) problems.push(`New view->core import: ${m} must not import core.js directly; use a *-logic.js view-model.`);
-for (const k of KNOWN_VIEW_CORE) if (!viewCore.includes(k)) problems.push(`${k} no longer imports core.js. Remove it from KNOWN_VIEW_CORE in tools/check-layers.mjs.`);
+for (const m of viewCore) {if (!KNOWN_VIEW_CORE.includes(m)) {problems.push(`New view->core import: ${m} must not import core.js directly; use a *-logic.js view-model.`);}}
+for (const k of KNOWN_VIEW_CORE) {if (!viewCore.includes(k)) {problems.push(`${k} no longer imports core.js. Remove it from KNOWN_VIEW_CORE in tools/check-layers.mjs.`);}}
 
 /* Inside the inner layers there is no screen and no browser, in the code or at import time. */
 const BROWSER = /(?<![\w$.])(document|window|localStorage|sessionStorage|navigator|indexedDB|Notification|RTCPeerConnection|requestAnimationFrame|innerHTML|querySelector\w*|addEventListener)\b/;
 for (const m of files.filter(f => ["domain", "application"].includes(layerOf[f]))) {
     const hit = strip(readFileSync(`js/${m}.js`, "utf8")).split("\n").findIndex(l => BROWSER.test(l));
-    if (hit >= 0 && !KNOWN.includes(`${m} uses the browser`)) problems.push(`${m} (${layerOf[m]}) uses the browser at js/${m}.js line ${hit + 1}.`);
+    if (hit >= 0 && !KNOWN.includes(`${m} uses the browser`)) {problems.push(`${m} (${layerOf[m]}) uses the browser at js/${m}.js line ${hit + 1}.`);}
     if (!KNOWN.includes(`${m} uses the browser`) && !KNOWN.includes(`${m} needs a browser to load`)) {
         const r = spawnSync(process.execPath, ["--input-type=module", "-e", `await import("./js/${m}.js")`], { encoding: "utf8" });
-        if (r.status !== 0) problems.push(`${m} (${layerOf[m]}) does not load in plain Node: ${(r.stderr.match(/\w*Error[^\n]*/) || ["error"])[0]}`);
+        if (r.status !== 0) {problems.push(`${m} (${layerOf[m]}) does not load in plain Node: ${(r.stderr.match(/\w*Error[^\n]*/) || ["error"])[0]}`);}
     }
 }
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }

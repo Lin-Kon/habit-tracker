@@ -32,7 +32,7 @@ export const rid = n => { let s = ""; try {
 }
 catch (e) {
     while (s.length < n)
-        s += Math.random().toString(36).slice(2);
+        {s += Math.random().toString(36).slice(2);}
 } return s.slice(0, n); };
 export function cyrb53(s) {
     let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -66,14 +66,14 @@ catch (e) {
     DEVICE = null;
 }
 if (!isObj(DEVICE) || !DEVICE.id)
-    DEVICE = { id: "d" + rid(10), name: "", opts: {}, last: null, log: [] };
+    {DEVICE = { id: "d" + rid(10), name: "", opts: {}, last: null, log: [] };}
 DEVICE.opts = Object.assign({ density: "m", speed: 4, photo: false }, isObj(DEVICE.opts) ? DEVICE.opts : {});
 if (!Array.isArray(DEVICE.log))
-    DEVICE.log = [];
+    {DEVICE.log = [];}
 if (!isObj(DEVICE.devices))
-    DEVICE.devices = {};
+    {DEVICE.devices = {};}
 if (!isObj(DEVICE.pending))
-    DEVICE.pending = {};
+    {DEVICE.pending = {};}
 export const saveDevice = () => { try {
     localStorage.setItem(DEV_KEY, JSON.stringify(DEVICE));
 }
@@ -89,7 +89,7 @@ export function ensureAccount() {
         state.settings.account = a;
     }
     if (!isObj(a.avatar))
-        a.avatar = { emoji: "🙂", color: PAL[0] };
+        {a.avatar = { emoji: "🙂", color: PAL[0] };}
     return a;
 }
 /* ---- records */
@@ -98,7 +98,7 @@ export function syncFlat() {
     state.habits.forEach(h => {
         const meta = {};
         Object.keys(h).forEach(k => { if (k !== "done" && k !== "skip" && k !== "notes" && k !== "ent")
-            meta[k] = h[k]; });
+            {meta[k] = h[k];} });
         F["h|" + h.id] = meta;
         Object.keys(h.done || {}).forEach(d => { F["d|" + h.id + "|" + d] = h.done[d]; });
         Object.keys(h.skip || {}).forEach(d => { F["k|" + h.id + "|" + d] = 1; });
@@ -109,11 +109,11 @@ export function syncFlat() {
     F["o|h"] = state.habits.map(h => h.id);
     F["o|c"] = state.cats.map(c => c.id);
     SYNC_SET.forEach(k => { if (state.settings[k] !== undefined && state.settings[k] !== null)
-        F["s|" + k] = state.settings[k]; });
+        {F["s|" + k] = state.settings[k];} });
     SYNC_MAP.forEach(m => { const o = state.settings[m]; if (isObj(o))
-        Object.keys(o).forEach(k => { F["m|" + m + "|" + k] = o[k]; }); });
+        {Object.keys(o).forEach(k => { F["m|" + m + "|" + k] = o[k]; });} });
     if (state.settings.account)
-        F["a|me"] = state.settings.account;
+        {F["a|me"] = state.settings.account;}
     return F;
 }
 /* Called by persist() before every save. The first run on a device stamps everything as old (BASE_T), so existing data never beats a real later edit. */
@@ -130,7 +130,7 @@ export function syncStamp() {
     }
     for (const k in S) {
         if (k in F)
-            continue;
+            {continue;}
         const s = S[k];
         if (s[1] !== 0) {
             S[k] = [now, 0];
@@ -143,7 +143,7 @@ export function syncStamp() {
     }
     SYNC.fresh = false;
     if (dirty)
-        writeStamps();
+        {writeStamps();}
 }
 /* ---- checking what arrives */
 export const SAFE = /^[\w.:-]{1,40}$/, DATE = /^\d{4}-\d\d-\d\d$/, HEX = /^#[0-9a-fA-F]{6}$/, TIME = /^\d\d:\d\d$/, PROTO = /__proto__|constructor|prototype/;
@@ -152,71 +152,71 @@ export const num = (v, lo, hi) => typeof v === "number" && isFinite(v) && v >= l
 export const str = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
 export function cleanHabit(v, id) {
     if (!isObj(v) || typeof v.name !== "string" || !["yes", "num", "time", "group"].includes(v.type) || !DATE.test(v.created || ""))
-        return;
+        {return;}
     const h = { id, name: v.name.trim().slice(0, 60) || "Habit", type: v.type, created: v.created, color: HEX.test(v.color) ? v.color : PAL[0], cat: SAFE.test(v.cat || "") ? v.cat : "other", cycles: num(v.cycles, 1, 60) ? Math.floor(v.cycles) : 1 };
     if (typeof v.desc === "string" && v.desc)
-        h.desc = v.desc.slice(0, 300);
+        {h.desc = v.desc.slice(0, 300);}
     if (typeof v.icon === "string" && v.icon)
-        h.icon = v.icon.slice(0, 8);
+        {h.icon = v.icon.slice(0, 8);}
     if (SAFE.test(v.parent || ""))
-        h.parent = v.parent;
+        {h.parent = v.parent;}
     if (typeof v.unit === "string")
-        h.unit = v.unit.slice(0, 14);
+        {h.unit = v.unit.slice(0, 14);}
     if (num(v.mpu, 0, 1440) && v.mpu > 0)
-        h.mpu = v.mpu;
+        {h.mpu = v.mpu;}
     if (h.type === "time") {
         if (TIME.test(v.target || ""))
-            h.target = v.target;
+            {h.target = v.target;}
     }
     else if (num(v.target, 0, 1e6) && v.target > 0)
-        h.target = v.target;
+        {h.target = v.target;}
     if (num(v.tiny, 0, 1e6) && v.tiny > 0)
-        h.tiny = v.tiny;
+        {h.tiny = v.tiny;}
     if (isObj(v.freq) && ["daily", "weekdays", "weekends", "days", "weekly"].includes(v.freq.t)) {
         const f = { t: v.freq.t };
         if (f.t === "days")
-            f.days = (Array.isArray(v.freq.days) ? v.freq.days : []).filter(x => Number.isInteger(x) && x >= 0 && x <= 6);
+            {f.days = (Array.isArray(v.freq.days) ? v.freq.days : []).filter(x => Number.isInteger(x) && x >= 0 && x <= 6);}
         if (f.t === "weekly")
-            f.n = Math.min(7, Math.max(1, Math.floor(v.freq.n) || 1));
+            {f.n = Math.min(7, Math.max(1, Math.floor(v.freq.n) || 1));}
         h.freq = f;
     }
     if (SAFE.test(v.by || ""))
-        h.by = v.by;
+        {h.by = v.by;}
     if (Array.isArray(v.slots) && v.slots.length > 1 && v.slots.length <= 12 && v.slots.every(s => isObj(s) && SAFE.test(s.id || "") && typeof s.name === "string")) {
         h.slots = v.slots.map(s => ({ id: s.id, name: s.name.slice(0, 30), by: SAFE.test(s.by || "") ? s.by : "" }));
         if (num(v.need, 1, 12))
-            h.need = Math.floor(v.need);
+            {h.need = Math.floor(v.need);}
     }
     if (v.archived)
-        h.archived = true;
+        {h.archived = true;}
     if (v.timer)
-        h.timer = true;
+        {h.timer = true;}
     if (SAFE.test(v.step || ""))
-        h.step = v.step;
+        {h.step = v.step;}
     return h;
 }
 /* Returns the cleaned value, or undefined when the record is not acceptable. */
 export function cleanValue(k, v) {
     const t = k[0];
     if (typeof vaultOn === "function" && vaultOn() && (t === "n" || (t === "m" && k.split("|")[1] === "reflections")))
-        return;
+        {return;}
     if (t === "h")
-        return cleanHabit(v, k.slice(2));
+        {return cleanHabit(v, k.slice(2));}
     if (t === "c") {
         if (!isObj(v) || typeof v.name !== "string" || !v.name.trim() || !HEX.test(v.color))
-            return;
+            {return;}
         return { id: k.slice(2), name: v.name.trim().slice(0, 30), color: v.color, icon: str(v.icon, 8) };
     }
     if (t === "d") {
         if (num(v, 0, 1e7))
-            return v;
+            {return v;}
         if (typeof v === "string")
-            return TIME.test(v) ? v : undefined;
+            {return TIME.test(v) ? v : undefined;}
         if (isObj(v)) {
             const o = {};
             for (const s in v) {
                 if (!SAFE.test(s) || !num(v[s], 0, 1e7))
-                    return;
+                    {return;}
                 o[s] = v[s];
             }
             return Object.keys(o).length ? o : undefined;
@@ -224,78 +224,78 @@ export function cleanValue(k, v) {
         return;
     }
     if (t === "k")
-        return v === 1 ? 1 : undefined;
+        {return v === 1 ? 1 : undefined;}
     if (t === "n")
-        return typeof v === "string" && v && v.length <= 400 ? v : undefined;
+        {return typeof v === "string" && v && v.length <= 400 ? v : undefined;}
     if (t === "e") {
         if (!Array.isArray(v) || !v.length || v.length > 200)
-            return;
+            {return;}
         const out = [];
         for (const e of v) {
             if (!isObj(e) || !num(e.d, 1, 86400 * 2) || (e.t && !TIME.test(e.t)))
-                return;
+                {return;}
             const x = { t: e.t || "", d: e.d };
             if (e.man)
-                x.man = 1;
+                {x.man = 1;}
             if (e.c)
-                x.c = 1;
+                {x.c = 1;}
             out.push(x);
         }
         return out;
     }
     if (t === "o")
-        return Array.isArray(v) && v.length <= 500 && v.every(x => typeof x === "string" && SAFE.test(x)) ? v : undefined;
+        {return Array.isArray(v) && v.length <= 500 && v.every(x => typeof x === "string" && SAFE.test(x)) ? v : undefined;}
     if (t === "a") {
         if (!isObj(v) || !SAFE.test(v.id || "") || !isObj(v.avatar))
-            return;
+            {return;}
         const a = v.avatar;
         return { id: v.id, name: str(v.name, 40), created: num(v.created, 0, 4e12) ? v.created : Date.now(), avatar: { emoji: str(a.emoji, 8), color: HEX.test(a.color) ? a.color : PAL[0], photo: !!a.photo } };
     }
     if (t === "m") {
         const m = k.split("|")[1];
         if (m === "plan")
-            return typeof v === "string" && SAFE.test(v) ? v : undefined;
+            {return typeof v === "string" && SAFE.test(v) ? v : undefined;}
         if (m === "reflections")
-            return typeof v === "string" && v && v.length <= 600 ? v : undefined;
+            {return typeof v === "string" && v && v.length <= 600 ? v : undefined;}
         if (m === "rough")
-            return v === 1 || v === 2 ? v : undefined;
+            {return v === 1 || v === 2 ? v : undefined;}
         if (m === "rest")
-            return Array.isArray(v) && v.length <= 200 && v.every(x => typeof x === "string" && SAFE.test(x)) ? v : undefined;
+            {return Array.isArray(v) && v.length <= 200 && v.every(x => typeof x === "string" && SAFE.test(x)) ? v : undefined;}
         if (m === "badges")
-            return typeof v === "string" && DATE.test(v) ? v : undefined;
+            {return typeof v === "string" && DATE.test(v) ? v : undefined;}
         return;
     }
     if (t === "s") {
         const n = k.slice(2);
         if (n === "avatarImg")
-            return typeof v === "string" && v.length < 80000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined;
+            {return typeof v === "string" && v.length < 80000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined;}
         if (n === "profile") {
             if (!isObj(v))
-                return;
+                {return;}
             const p = { name: str(v.name, 30), age: str(v.age, 10), role: str(v.role, 12), focus: (Array.isArray(v.focus) ? v.focus : []).filter(x => typeof x === "string" && SAFE.test(x)).slice(0, 5), rel: str(v.rel, 12), kids: str(v.kids, 12), money: str(v.money, 12), tone: str(v.tone, 12), at: DATE.test(v.at || "") ? v.at : TODAY() };
             return p;
         }
         if (n === "periods") {
             if (!Array.isArray(v) || v.length < 2 || v.length > 12)
-                return;
+                {return;}
             const o = [];
             for (const p of v) {
                 if (!isObj(p) || !SAFE.test(p.id || "") || typeof p.name !== "string" || !TIME.test(p.from || "") || !TIME.test(p.to || ""))
-                    return;
+                    {return;}
                 o.push({ id: p.id, name: p.name.slice(0, 20), from: p.from, to: p.to });
             }
             return o;
         }
         if (n === "weekend")
-            return Array.isArray(v) && v.length <= 7 && v.every(x => Number.isInteger(x) && x >= 0 && x <= 6) ? v : undefined;
+            {return Array.isArray(v) && v.length <= 7 && v.every(x => Number.isInteger(x) && x >= 0 && x <= 6) ? v : undefined;}
         if (n === "coachOn")
-            return typeof v === "boolean" ? v : undefined;
+            {return typeof v === "boolean" ? v : undefined;}
         if (n === "weekStart")
-            return Number.isInteger(v) && v >= 0 && v <= 6 ? v : undefined;
+            {return Number.isInteger(v) && v >= 0 && v <= 6 ? v : undefined;}
         if (n === "rollover")
-            return Number.isInteger(v) && v >= 0 && v <= 6 ? v : undefined;
+            {return Number.isInteger(v) && v >= 0 && v <= 6 ? v : undefined;}
         if (n === "keepDays")
-            return Number.isInteger(v) && v >= 1 && v <= 365 ? v : undefined;
+            {return Number.isInteger(v) && v >= 1 && v <= 365 ? v : undefined;}
     }
 }
 /* ---- packets */
@@ -306,7 +306,7 @@ export function syncPacket(o) {
     let n = 0;
     for (const k in S) {
         if (!o.photo && k === "s|avatarImg")
-            continue;
+            {continue;}
         const s = S[k];
         (g[s[0]] = g[s[0]] || []).push(s[1] === 0 ? [k] : [k, F[k]]);
         n++;
@@ -314,14 +314,14 @@ export function syncPacket(o) {
     const a = ensureAccount();
     const pkt = { app: "lifeos", v: 1, acct: a.id, an: a.name, dev: DEVICE.id, dn: DEVICE.name || deviceGuess(), at: Date.now(), n, r: g };
     if (o.pairSecret)
-        pkt.pair = { secret: o.pairSecret };
+        {pkt.pair = { secret: o.pairSecret };}
     return pkt;
 }
 export const b64u = bytes => { let s = ""; for (let i = 0; i < bytes.length; i += 8192)
-    s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+    {s += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));} return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
 export const unb64u = s => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4)
-    s += "="; const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++)
-    u[i] = b.charCodeAt(i); return u; };
+    {s += "=";} const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++)
+    {u[i] = b.charCodeAt(i);} return u; };
 export const pipeBytes = async (bytes, T) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T("gzip"))).arrayBuffer());
 /* Text form of a packet: "z" + compressed (or "r" + raw when the browser cannot compress) + base64url. */
 export async function syncPack(pkt) {
@@ -344,53 +344,53 @@ export async function syncEncrypt(pkt, secret) {
 export async function syncUnpack(text) {
     text = String(text || "").trim();
     if (text.startsWith(CODE_PREFIX))
-        text = text.slice(CODE_PREFIX.length);
+        {text = text.slice(CODE_PREFIX.length);}
     if (!/^[zre][\w-]+$/.test(text))
-        throw new Error("This is not a Life OS sync code.");
+        {throw new Error("This is not a Life OS sync code.");}
     let raw, auth = null;
     if (text[0] === "e") {
         if (!cryptoOk())
-            throw new Error("Encrypted codes need a secure page (https or localhost).");
+            {throw new Error("Encrypted codes need a secure page (https or localhost).");}
         const kid = text.slice(1, 12), rec = Object.values(DEVICE.devices).find(d => d.kid === kid), pend = DEVICE.pending[kid], secret = rec ? rec.secret : pend ? pend.secret : null;
         if (!secret)
-            throw new Error("This code is encrypted for a pairing this device does not have. Send from the other device to a new device first, or forget the old pairing there.");
+            {throw new Error("This code is encrypted for a pairing this device does not have. Send from the other device to a new device first, or forget the old pairing there.");}
         let pt;
         try {
             pt = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64u(text.slice(12, 28)) }, await aesKey(secret), unb64u(text.slice(28))));
         }
         catch (e) {
-            throw new Error("The code could not be decrypted. It may be damaged, cut short or from an old pairing.");
+            throw new Error("The code could not be decrypted. It may be damaged, cut short or from an old pairing.", { cause: e });
         }
         if (pt[0] === 1) {
             if (typeof DecompressionStream !== "function")
-                throw new Error("This browser cannot open compressed sync codes. Use a newer browser.");
+                {throw new Error("This browser cannot open compressed sync codes. Use a newer browser.");}
             raw = await pipeBytes(pt.subarray(1), DecompressionStream);
         }
         else
-            raw = pt.subarray(1);
+            {raw = pt.subarray(1);}
         auth = { kid, secret, device: rec || null, pending: !rec };
     }
     else {
         const b = unb64u(text.slice(1));
         if (text[0] === "z") {
             if (typeof DecompressionStream !== "function")
-                throw new Error("This browser cannot open compressed sync codes. Use a newer browser.");
+                {throw new Error("This browser cannot open compressed sync codes. Use a newer browser.");}
             raw = await pipeBytes(b, DecompressionStream);
         }
         else
-            raw = b;
+            {raw = b;}
     }
     let p;
     try {
         p = JSON.parse(new TextDecoder().decode(raw));
     }
     catch (e) {
-        throw new Error("The sync code is damaged. Try again.");
+        throw new Error("The sync code is damaged. Try again.", { cause: e });
     }
     if (isObj(p)) {
         delete p._auth;
         if (auth)
-            p._auth = auth;
+            {p._auth = auth;}
     }
     return p;
 }
@@ -399,16 +399,16 @@ export async function syncPayloadFor(target) {
     if (target && target !== "new") {
         const d = DEVICE.devices[target];
         if (!d)
-            throw new Error("That device is no longer in your list.");
+            {throw new Error("That device is no longer in your list.");}
         if (!cryptoOk())
-            throw new Error("Encryption needs a secure page (https or localhost). Use a plain send instead.");
+            {throw new Error("Encryption needs a secure page (https or localhost). Use a plain send instead.");}
         return syncEncrypt(syncPacket(), d.secret);
     }
     if (target === "new" && cryptoOk()) {
         const secret = newSecret(), kid = kidOf(secret), old = Date.now() - 7 * 864e5;
         DEVICE.pending[kid] = { secret, at: Date.now() };
         Object.keys(DEVICE.pending).sort((a, b) => DEVICE.pending[b].at - DEVICE.pending[a].at).forEach((k, i) => { if (i >= 5 || DEVICE.pending[k].at < old)
-            delete DEVICE.pending[k]; });
+            {delete DEVICE.pending[k];} });
         saveDevice();
         return syncPack(syncPacket({ pairSecret: secret }));
     }
@@ -420,7 +420,7 @@ export const deviceList = () => Object.values(DEVICE.devices).sort((a, b) => ((b
 export function syncFrames(payload, size) {
     const n = Math.ceil(payload.length / size), sid = rid(4), chk = cyrb53(payload).toString(36), out = [];
     for (let i = 0; i < n; i++)
-        out.push("LOS1|" + sid + "|" + i + "|" + n + "|" + chk + "|" + payload.slice(i * size, (i + 1) * size));
+        {out.push("LOS1|" + sid + "|" + i + "|" + n + "|" + chk + "|" + payload.slice(i * size, (i + 1) * size));}
     return out;
 }
 export function frameAssembler() {
@@ -430,14 +430,14 @@ export function frameAssembler() {
         add(t) {
             const m = /^LOS1\|(\w+)\|(\d+)\|(\d+)\|(\w+)\|([\w-]*)$/.exec(String(t).trim());
             if (!m)
-                return { bad: "notframe" };
+                {return { bad: "notframe" };}
             const sid = m[1], i = +m[2], n = +m[3], chk = m[4];
             if (!n || n > 2000 || i >= n)
-                return { bad: "notframe" };
+                {return { bad: "notframe" };}
             if (!cur || cur.sid !== sid)
-                cur = { sid, n, chk, parts: {}, got: 0 };
+                {cur = { sid, n, chk, parts: {}, got: 0 };}
             if (n !== cur.n)
-                return { bad: "notframe" };
+                {return { bad: "notframe" };}
             let fresh = false;
             if (cur.parts[i] === undefined) {
                 cur.parts[i] = m[5];
@@ -448,7 +448,7 @@ export function frameAssembler() {
             if (cur.got === cur.n) {
                 let p = "";
                 for (let k = 0; k < cur.n; k++)
-                    p += cur.parts[k];
+                    {p += cur.parts[k];}
                 if (cyrb53(p).toString(36) !== cur.chk) {
                     cur = null;
                     return { bad: "checksum" };
@@ -462,28 +462,28 @@ export function frameAssembler() {
 /* ---- merging */
 export function syncPlan(p) {
     if (!isObj(p) || p.app !== "lifeos" || p.v !== 1 || !isObj(p.r))
-        throw new Error("This is not a Life OS sync code, or it comes from a newer version of the app.");
+        {throw new Error("This is not a Life OS sync code, or it comes from a newer version of the app.");}
     const S = SYNC.stamps, F = syncFlat(), maxT = Date.now() + 300000, take = [], sum = { newHabits: [], goneHabits: [], entries: 0, other: 0, same: 0 }, me = ensureAccount();
     for (const ts in p.r) {
         const t = Math.min(+ts, maxT);
         if (!(t >= 0) || !Array.isArray(p.r[ts]))
-            continue;
+            {continue;}
         p.r[ts].forEach(rec => {
             if (!Array.isArray(rec) || typeof rec[0] !== "string")
-                return;
+                {return;}
             const k = rec[0];
             if (!KEYRE.test(k) || PROTO.test(k))
-                return;
+                {return;}
             const tomb = rec.length < 2;
             let v;
             if (!tomb) {
                 v = cleanValue(k, rec[1]);
                 if (v === undefined)
-                    return;
+                    {return;}
             }
             const h = tomb ? 0 : vh(v), l = S[k];
             if (l && (l[0] > t || (l[0] === t && l[1] >= h)))
-                return;
+                {return;}
             const had = F[k] !== undefined, diff = tomb ? had : (!had || canon(F[k]) !== canon(v));
             take.push({ k, t, tomb, v, diff });
             if (!diff) {
@@ -492,14 +492,14 @@ export function syncPlan(p) {
             }
             if (k[0] === "h") {
                 if (tomb)
-                    sum.goneHabits.push((state.habits.find(x => x.id === k.slice(2)) || {}).name || "a habit");
+                    {sum.goneHabits.push((state.habits.find(x => x.id === k.slice(2)) || {}).name || "a habit");}
                 else if (!had)
-                    sum.newHabits.push(v.name);
+                    {sum.newHabits.push(v.name);}
             }
             else if ("dkne".includes(k[0]))
-                sum.entries++;
+                {sum.entries++;}
             else
-                sum.other++;
+                {sum.other++;}
         });
     }
     const fromId = str(p.dev, 20), au = isObj(p._auth) ? p._auth : null, okId = /^d[a-z0-9]{3,19}$/.test(fromId) && fromId !== DEVICE.id, fname = str(p.dn, 40) || "another device";
@@ -509,13 +509,13 @@ export function syncPlan(p) {
 export const planText = pl => {
     const s = pl.sum, b = [];
     if (s.newHabits.length)
-        b.push("adds " + s.newHabits.length + (s.newHabits.length === 1 ? " habit" : " habits") + " (" + s.newHabits.slice(0, 4).join(", ") + (s.newHabits.length > 4 ? ", …" : "") + ")");
+        {b.push("adds " + s.newHabits.length + (s.newHabits.length === 1 ? " habit" : " habits") + " (" + s.newHabits.slice(0, 4).join(", ") + (s.newHabits.length > 4 ? ", …" : "") + ")");}
     if (s.goneHabits.length)
-        b.push("removes " + s.goneHabits.length + (s.goneHabits.length === 1 ? " habit" : " habits") + " (" + s.goneHabits.slice(0, 4).join(", ") + (s.goneHabits.length > 4 ? ", …" : "") + ")");
+        {b.push("removes " + s.goneHabits.length + (s.goneHabits.length === 1 ? " habit" : " habits") + " (" + s.goneHabits.slice(0, 4).join(", ") + (s.goneHabits.length > 4 ? ", …" : "") + ")");}
     if (s.entries)
-        b.push("changes " + s.entries + " daily " + (s.entries === 1 ? "record" : "records"));
+        {b.push("changes " + s.entries + " daily " + (s.entries === 1 ? "record" : "records"));}
     if (s.other)
-        b.push("updates " + s.other + " " + (s.other === 1 ? "setting or detail" : "settings and details"));
+        {b.push("updates " + s.other + " " + (s.other === 1 ? "setting or detail" : "settings and details"));}
     return b.length ? "This " + b.join(", ") + "." : "Nothing to change. This device already has everything in the code.";
 };
 /* Names must be unique. When two devices add different habits with the same name, the habit with the smaller id keeps the name and the
@@ -525,7 +525,7 @@ export function dedupeNames(list) {
     list.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).forEach(x => {
         let n = String(x.name), base = n.slice(0, 54), k = 2;
         while (seen.has(normName(n)))
-            n = base + " (" + k++ + ")";
+            {n = base + " (" + k++ + ")";}
         x.name = n;
         seen.add(normName(n));
     });
@@ -539,9 +539,9 @@ export function syncApply(plan) {
         const n = r.k.slice(2);
         if (r.tomb) {
             if (n === "profile")
-                state.settings.profile = null;
+                {state.settings.profile = null;}
             else
-                delete state.settings[n];
+                {delete state.settings[n];}
             ok(r);
             return;
         }
@@ -552,30 +552,30 @@ export function syncApply(plan) {
         const [, m, key] = r.k.split("|");
         state.settings[m] = isObj(state.settings[m]) ? state.settings[m] : {};
         if (r.tomb)
-            delete state.settings[m][key];
+            {delete state.settings[m][key];}
         else
-            state.settings[m][key] = r.v;
+            {state.settings[m][key] = r.v;}
         ok(r);
     });
     (by.c || []).forEach(r => {
         const id = r.k.slice(2), c = state.cats.find(x => x.id === id);
         if (r.tomb) {
             if (c && state.cats.length > 1)
-                state.cats.splice(state.cats.indexOf(c), 1);
+                {state.cats.splice(state.cats.indexOf(c), 1);}
             ok(r);
             return;
         }
         if (c)
-            Object.assign(c, r.v);
+            {Object.assign(c, r.v);}
         else
-            state.cats.push(Object.assign({}, r.v));
+            {state.cats.push(Object.assign({}, r.v));}
         ok(r);
     });
     (by.h || []).forEach(r => {
         const id = r.k.slice(2), h = H(id);
         if (r.tomb) {
             if (h)
-                state.habits.splice(state.habits.indexOf(h), 1);
+                {state.habits.splice(state.habits.indexOf(h), 1);}
             ok(r);
             return;
         }
@@ -585,27 +585,27 @@ export function syncApply(plan) {
             Object.keys(h).forEach(x => { delete h[x]; });
             Object.assign(h, meta);
             Object.keys(keep).forEach(x => { if (keep[x] !== undefined)
-                h[x] = keep[x]; });
+                {h[x] = keep[x];} });
         }
         else
-            state.habits.push(Object.assign(meta, { done: {}, notes: {} }));
+            {state.habits.push(Object.assign(meta, { done: {}, notes: {} }));}
         ok(r);
     });
     state.habits.forEach(h => { if (h.parent && !H(h.parent))
-        delete h.parent; });
+        {delete h.parent;} });
     dedupeNames(state.habits);
     dedupeNames(state.cats);
     const kinds = { d: "done", k: "skip", n: "notes", e: "ent" };
     ["d", "k", "n", "e"].forEach(t => (by[t] || []).forEach(r => {
         const [, id, date] = r.k.split("|"), h = H(id);
         if (!h)
-            return;
+            {return;}
         const f = kinds[t];
         if (r.tomb) {
             if (h[f]) {
                 delete h[f][date];
                 if (f === "ent" && !Object.keys(h.ent).length)
-                    delete h.ent;
+                    {delete h.ent;}
             }
             ok(r);
             return;
@@ -616,7 +616,7 @@ export function syncApply(plan) {
     }));
     (by.o || []).forEach(r => {
         if (r.tomb)
-            return;
+            {return;}
         const list = r.k === "o|h" ? state.habits : state.cats, pos = {};
         r.v.forEach((id, i) => { pos[id] = i; });
         const ord = list.map((x, i) => ({ x, i, p: pos[x.id] === undefined ? 1e9 + i : pos[x.id] })).sort((a, b) => a.p - b.p).map(o => o.x);
@@ -624,20 +624,20 @@ export function syncApply(plan) {
         ok(r);
     });
     (by.a || []).forEach(r => { if (r.tomb)
-        return; if (plan.acct.mismatch || state.settings.account.id === r.v.id) {
+        {return;} if (plan.acct.mismatch || state.settings.account.id === r.v.id) {
         state.settings.account = Object.assign({}, r.v);
         ok(r);
     } });
     if (plan.acct.mismatch && plan.acct.id && state.settings.account)
-        state.settings.account.id = plan.acct.id;
+        {state.settings.account.id = plan.acct.id;}
     norm();
     const F = syncFlat(), S = SYNC.stamps;
     done.forEach(r => { if (r.tomb) {
         if (!(r.k in F))
-            S[r.k] = [r.t, 0];
+            {S[r.k] = [r.t, 0];}
     }
     else if (r.k in F && canon(F[r.k]) === canon(r.v))
-        S[r.k] = [r.t, vh(F[r.k])]; });
+        {S[r.k] = [r.t, vh(F[r.k])];} });
     writeStamps();
     const pn = plan.pairNew || plan.promote;
     if (pn) {

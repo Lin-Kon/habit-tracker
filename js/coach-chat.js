@@ -47,12 +47,12 @@ function formatReply(text) {
 }
 
 function ensureDialog() {
-    if (dlgEl) return dlgEl;
+    if (dlgEl) {return dlgEl;}
     dlgEl = document.createElement("dialog");
     dlgEl.className = "cchat-dlg";
     dlgEl.setAttribute("aria-labelledby", "cchatTitle");
     dlgEl.addEventListener("click", e => {
-        if (e.target === dlgEl) closeChat();
+        if (e.target === dlgEl) {closeChat();}
     });
     dlgEl.addEventListener("close", () => {
         chat.open = false;
@@ -69,7 +69,7 @@ function ensureDialog() {
 const formatModelName = id => String(id || "").split(/[/\\]/).pop().replace(/\.gguf$/i, "");
 
 function renderModelControl() {
-    if (!getShowModelInChat() || !chat.online || !chat.models.length) return "";
+    if (!getShowModelInChat() || !chat.online || !chat.models.length) {return "";}
     if (chat.models.length === 1) {
         const id = chat.models[0];
         return `<span class="cchat-model-name" title="${esc(describeModel(id))}">${esc(formatModelName(id))}</span>`;
@@ -138,7 +138,7 @@ function renderDialog() {
         </div>`;
 
     const log = dlg.querySelector("#cchatLog");
-    if (log) log.scrollTop = log.scrollHeight;
+    if (log) {log.scrollTop = log.scrollHeight;}
 
     const form = dlg.querySelector("#cchatForm");
     const inp = dlg.querySelector("#cchatInput");
@@ -157,7 +157,7 @@ function renderDialog() {
             e.preventDefault();
             sendPrompt(inp.value);
         });
-        if (!chat.streaming) inp.focus();
+        if (!chat.streaming) {inp.focus();}
     }
 
     const modelSel = dlg.querySelector("#cchatModel");
@@ -185,14 +185,14 @@ function renderDialog() {
 function updateStreamingBubble(text) {
     const log = dlgEl?.querySelector("#cchatLog");
     const last = log?.querySelector(".cchat-msg.ai.streaming .cchat-bubble");
-    if (!last) return;
+    if (!last) {return;}
     last.innerHTML = formatReply(text);
     log.scrollTop = log.scrollHeight;
 }
 
 async function sendPrompt(raw) {
     const prompt = String(raw || "").trim();
-    if (!prompt || chat.streaming) return;
+    if (!prompt || chat.streaming) {return;}
 
     chat.history.push({ role: "user", content: prompt });
     chat.history.push({ role: "assistant", content: "" });
@@ -213,11 +213,11 @@ async function sendPrompt(raw) {
         const started = Date.now();
         let gotToken = false;
         const thinkTimer = setInterval(() => {
-            if (gotToken || !chat.streaming) return;
+            if (gotToken || !chat.streaming) {return;}
             const sec = Math.floor((Date.now() - started) / 1000);
             if (sec >= 2) {
                 const last = dlgEl?.querySelector(".cchat-msg.ai.streaming .cchat-bubble");
-                if (last) last.innerHTML = `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span> <span class="note">Thinking (${sec}s)…</span>`;
+                if (last) {last.innerHTML = `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span> <span class="note">Thinking (${sec}s)…</span>`;}
             }
         }, 1000);
 
@@ -236,7 +236,7 @@ async function sendPrompt(raw) {
     } catch (err) {
         if (err?.name === "AbortError") {
             const cur = chat.history[chat.history.length - 1].content;
-            if (!cur) chat.history.pop();
+            if (!cur) {chat.history.pop();}
         } else {
             chat.online = false;
             chat.models = [];
@@ -254,19 +254,19 @@ export async function openCoachChat() {
     chat.open = true;
     chat.online = null;
     renderDialog();
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) {dlg.showModal();}
     chat.online = await checkLocalAI();
     if (chat.online) {
         chat.models = await getAvailableModels();
-        if (chat.models.length && !chat.models.includes(getSelectedModel())) setSelectedModel(chat.models[0]);
+        if (chat.models.length && !chat.models.includes(getSelectedModel())) {setSelectedModel(chat.models[0]);}
     } else {
         chat.models = [];
     }
-    if (chat.open && !chat.streaming) renderDialog();
+    if (chat.open && !chat.streaming) {renderDialog();}
 }
 
 export function closeChat() {
-    if (dlgEl?.open) dlgEl.close();
+    if (dlgEl?.open) {dlgEl.close();}
 }
 
 onAction("data-coach-chat", () => {

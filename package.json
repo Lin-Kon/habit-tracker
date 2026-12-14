@@ -6,14 +6,19 @@
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs 8000",
+    "sw": "node tools/build-sw.mjs",
+    "sync:vendor": "node tools/sync-vendor.mjs && npm run sw",
+    "lint": "eslint .",
     "test": "node --test tests/*.test.js",
     "e2e": "playwright test",
-    "sw": "node tools/build-sw.mjs",
-    "sync:vendor": "node tools/sync-vendor.mjs && node tools/build-sw.mjs",
-    "lint": "eslint .",
-    "check": "node tools/check.mjs",
+    "docs:check": "node tools/check-docs.mjs",
+    "docs:sync": "node tools/check-docs.mjs --write-markdown",
+    "docs:json": "node tools/check-docs.mjs --json",
+    "check": "node tools/check.mjs", 
+    "check:docs": "node tools/check.mjs --docs-only",
     "check:verbose": "node tools/check.mjs --verbose",
-    "check:all": "npm run check && npm run e2e"
+    "check:all": "npm run check && npm run e2e",
+    "stage": "node tools/stage.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

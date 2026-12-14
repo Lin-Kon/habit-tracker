@@ -1,5 +1,5 @@
 # Runs static checks, unit tests, and Playwright e2e tests against the staged production artifact.
-# Deploys to GitHub Pages only on pushes to main after all checks pass.
+# Deploys to GitHub Pages only on pushes to main when app files change and all checks pass.
 name: Test and deploy
 
 on:
@@ -22,15 +22,35 @@ concurrency:
 jobs:
     checks:
         runs-on: ubuntu-latest
+        outputs:
+            app_changed: ${{ steps.filter.outputs.app }}
         steps:
             - uses: actions/checkout@v7
               with:
                   persist-credentials: false
+
+            - uses: dorny/paths-filter@v3
+              id: filter
+              with:
+                  filters: |
+                      app:
+                        - '**'
+                        - '!docs/**'
+                        - '!**.md'
+                        - '!.vscode/**'
+                        - '!.gitignore'
+
+            - name: Fast docs-only check
+              if: steps.filter.outputs.app != 'true' && github.event_name != 'workflow_dispatch'
+              run: npm run check:docs
+
             - uses: ./.github/actions/setup-app
+              if: steps.filter.outputs.app == 'true' || github.event_name == 'workflow_dispatch'
               with:
                   gh-token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Verify vendor sync
+              if: steps.filter.outputs.app == 'true' || github.event_name == 'workflow_dispatch'
               shell: bash
               run: |
                   npm run sync:vendor
@@ -41,10 +61,12 @@ jobs:
                   fi
 
             - name: Run static checks and unit tests
+              if: steps.filter.outputs.app == 'true' || github.event_name == 'workflow_dispatch'
               run: npm run check
 
     e2e:
         needs: checks
+        if: needs.checks.outputs.app_changed == 'true' || github.event_name == 'workflow_dispatch'
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
@@ -54,20 +76,37 @@ jobs:
               with:
                   gh-token: ${{ secrets.GITHUB_TOKEN }}
 
-            - name: Install Chromium
-              run: npx playwright install --with-deps chromium
+            - name: Cache Playwright browsers
+              id: playwright-cache
+              uses: actions/cache@v4
+              with:
+                  path: ~/.cache/ms-playwright
+                  key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
-            - name: Run Playwright tests against staged production artifact
+            - name: Install Chromium
+              run: |
+                  if [ "${{ steps.playwright-cache.outputs.cache-hit }}" != "true" ]; then
+                    npx playwright install --with-deps chromium
+                  else
+                    npx playwright install-deps chromium
+                  fi
+
+            - name: Stage and test production artifact
               shell: bash
               run: |
                   set -e
-                  STAGE_DIR=$(mktemp -d)
-                  cp -r index.html sw.js manifest.webmanifest icon.svg icon-180.png js styles vendor "$STAGE_DIR/"
-                  npx --yes http-server "$STAGE_DIR" -p 4173 -s &
+                  npm run stage
+                  npx --yes http-server _site -p 4173 -s &
                   SERVER_PID=$!
-                  trap "kill $SERVER_PID || true; rm -rf $STAGE_DIR" EXIT
+                  trap "kill $SERVER_PID || true" EXIT
                   sleep 2
                   PLAYWRIGHT_BASE_URL=http://127.0.0.1:4173 npm run e2e
+
+            - name: Upload Pages artifact
+              if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+              uses: actions/upload-pages-artifact@v3
+              with:
+                  path: _site
 
             - name: Upload Playwright report on failure
               if: failure()
@@ -85,10 +124,6 @@ jobs:
             name: github-pages
             url: ${{ steps.deployment.outputs.page_url }}
         steps:
-            - uses: actions/checkout@v7
             - uses: actions/configure-pages@v5
-            - uses: actions/upload-pages-artifact@v3
-              with:
-                  path: .
             - id: deployment
               uses: actions/deploy-pages@v4

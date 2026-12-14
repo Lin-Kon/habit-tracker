@@ -72,7 +72,7 @@ These are orientations, not fixed user types. A person may move between them or 
 - **Level 2 — Proactive companion:** Offers timely, optional guidance based on context.
 - **Level 3 — Adaptive life companion:** Builds a durable, user-controlled understanding that improves guidance over time.
 
-The product should use behavioral psychology, habit science, philosophy, and ethical engagement design. Long-term attachment must come from trust, continuity, discovery, and genuine usefulness—not manipulation or dependency.
+The product uses adaptive behavioral psychology, habit science, and relational conditioning to overcome human inertia and drive real transformation. Rather than relying on dry neutrality or one-size-fits-all nudges, Life OS calibrates its psychological levers (ego framing, loss tension, self-reflection, or candid accountability) to what actually moves each user—while keeping intensity user-controlled and history intact. See [Behavioral engagement](behavioral-engagement.md) for the adaptive conditioning model and boundaries.
 
 ## North Star
 
@@ -121,7 +121,7 @@ The companion helps users understand themselves, bring order to their lives, dis
 3. **Help you discover yourself:** Explore interests, passions, strengths, values, and possibilities.
 4. **Challenge you:** Question assumptions, identify blind spots, and offer honest perspectives.
 5. **Grow with you:** Adapt guidance as circumstances, goals, and the relationship evolve.
-6. **Respect you:** Never shame, manipulate, or make you feel dependent on the companion.
+6. **Calibrate to you:** Adapt intensity, challenge, and recovery to your real behavior—applying firm accountability on core anchors and flexible recovery during life disruptions, without erasing your history or breaking your agency.
 
 ## Emotional outcome
 

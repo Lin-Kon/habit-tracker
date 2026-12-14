@@ -28,7 +28,7 @@ If an active document conflicts with source or tests, report the mismatch and up
 
 | Task | Read first | Then inspect |
 |---|---|---|
-| Product feature or positioning | [Product](../product.md), [Product vision](../product-vision.md), [Features](../features.md) | Relevant implementation and tests |
+| Product feature or positioning | [Product](../product.md), [Product vision](../product-vision.md), [Features](../features.md), [Behavioral engagement](../behavioral-engagement.md) | Relevant implementation and tests |
 | Architecture or refactor | [Architecture](../architecture.md), [API map](../api.md) | `tools/check-layers.mjs`, modules, tests |
 | AI/provider work | [AI integration](../ai.md), [Features](../features.md), [ADR 0001](../adr/0001-optional-ai-plugin.md) | `js/local-ai.js`, `js/coach.js`, provider package, tests |
 | Bug fix or data change | [API map](../api.md), [Architecture](../architecture.md) | Code, normalization/import/sync paths, relevant tests |

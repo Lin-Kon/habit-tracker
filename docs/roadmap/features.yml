@@ -177,15 +177,15 @@ features:
     spec: ../architecture.md
     evidence: [sw.js, js/sync-core.js, vendor/@lin-kon/qr-data-share]
   - id: PLATFORM-ACCESS
-    title: Accessibility and respectful engagement
+    title: Accessibility and adaptive behavioral engagement
     group: platform
-    purpose: Support accessible use and prevent guidance from becoming pressuring or dependency-forming.
+    purpose: Support accessible use and provide user-tunable, adaptive behavioral conditioning that drives habit mastery without erasing history.
     audiences: [direction_set, self_discovery, all_users]
-    systems: [shared]
+    systems: [execution, adaptation, shared]
     applies_to: [all-life-areas, any-life-phase]
     maturity: foundation
-    deliverables: [ACCESS-001, ENGAGE-001]
-    spec: ../features.md
+    deliverables: [ACCESS-001, ENGAGE-001, ENGAGE-002, ENGAGE-003, ENGAGE-004, ENGAGE-005]
+    spec: ../behavioral-engagement.md
     evidence: [js/view-settings.js, styles/accessibility.css]
   - id: CORE-ENGINE
     title: AI-independent personal life engine
@@ -353,6 +353,7 @@ deliverables:
     evidence: []
     spec: ../features.md
     issue: ""
+    
   - id: AI-001
     title: AI remains optional and provider failures degrade gracefully
     system: intelligence
@@ -401,6 +402,7 @@ deliverables:
     evidence: [js/view-settings.js, js/local-ai.js, vendor/@lin-kon/ai-provider]
     spec: ../ai.md
     issue: ""
+
   - id: APP-001
     title: Show a useful daily home overview
     system: shared
@@ -446,6 +448,7 @@ deliverables:
     evidence: [js/view-settings.js, js/settings-commands.js, tests/settings-commands.test.js]
     spec: ../features.md
     issue: ""
+
   - id: LIFE-001
     title: Create and manage reusable life-area categories
     system: execution
@@ -482,6 +485,7 @@ deliverables:
     evidence: []
     spec: ../features.md
     issue: ""
+
   - id: DATA-001
     title: Persist personal data locally
     system: shared
@@ -500,6 +504,7 @@ deliverables:
     evidence: [js/actions.js, js/view-settings.js, tests]
     spec: ../features.md
     issue: ""
+
   - id: PLAT-001
     title: Cache essential app assets for offline use
     system: shared
@@ -527,15 +532,57 @@ deliverables:
     evidence: [js/view-settings.js, styles/accessibility.css, tests/settings-commands.test.js]
     spec: ../features.md
     issue: ""
+
   - id: ENGAGE-001
-    title: Keep proactive guidance optional and respectful
+    title: Calibrate guidance intensity across Supportive, Balanced, and Challenging tiers
     system: adaptation
-    status: planned
     audience: [all_users]
-    acceptance: [Let users enable pause and tune proactive guidance, avoid repeated pressure or shame after missed activity]
+    status: planned
+    acceptance: [Let users select or lock Supportive Balanced or Challenging intensity, adjust tone and visual pressure per tier without erasing lifetime history]
     evidence: []
-    spec: ../product-vision.md
+    spec: ../behavioral-engagement.md
     issue: ""
+  - id: ENGAGE-002
+    title: Represent habit momentum with visual vitality cooling and earned streak shields
+    system: execution
+    audience: [all_users]
+    status: planned
+    acceptance: [Map habit momentum across Radiant Warm Cooling and Dormant states, earn protective streak shields through consistency without wiping lifetime totals on misses]
+    evidence: []
+    spec: ../behavioral-engagement.md
+    depends_on: [EXEC-001, EXEC-002]
+    issue: ""
+  - id: ENGAGE-003
+    title: Support rigid anchor pacts and fluid 60-second micro-reps
+    system: execution
+    audience: [direction_set, all_users]
+    status: planned
+    acceptance: [Allow users to lock rigid anchor rules or timed commitment pacts on core habits, offer low-friction minimum-viable check-ins for secondary habits on busy days]
+    evidence: []
+    spec: ../behavioral-engagement.md
+    depends_on: [EXEC-001, EXEC-002]
+    issue: ""
+  - id: ENGAGE-004
+    title: Add cue-action triggers, endowed onboarding progress, and daily closure cues
+    system: execution
+    audience: [all_users]
+    status: planned
+    acceptance: [Support optional After-I-will cue-action fields on habits, start onboarding plans with 10-20 percent endowed progress, display remaining daily count near the day ring]
+    evidence: []
+    spec: ../behavioral-engagement.md
+    depends_on: [EXEC-001, ONBOARD-001]
+    issue: ""
+  - id: ENGAGE-005
+    title: Adapt motivational levers locally using completion signals and self-echoes
+    system: adaptation
+    audience: [direction_set, self_discovery, all_users]
+    status: planned
+    acceptance: [Score local prompt-to-completion conversion across motivational angles without external telemetry, shift to Supportive recovery on global drop-offs, surface user self-echoes and data-backed weekLetter insights]
+    evidence: []
+    spec: ../behavioral-engagement.md
+    depends_on: [ENGAGE-001, UNDER-001, INTEL-001]
+    issue: ""
+
   - id: MENTOR-001
     title: Let users choose a persistent mentor identity
     system: intelligence
@@ -552,9 +599,10 @@ deliverables:
     audience: [direction_set, self_discovery]
     acceptance: [Let users inspect and change personalization, retain user-selected boundaries and core style across sessions]
     evidence: []
-    spec: ../product-vision.md
+    spec: ../behavioral-engagement.md
     depends_on: [MENTOR-001, PROF-001]
     issue: ""
+
   - id: PROMISE-001
     title: Define whether a promise is distinct from a goal
     system: direction

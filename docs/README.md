@@ -19,7 +19,7 @@ This is the single entry point for maintained Life OS documentation. Choose the 
 | I am… | Start with | Then follow… |
 |---|---|---|
 | **Using Life OS** | [Product vision](product-vision.md) | [Features](features.md); user guides as they are written |
-| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), then the relevant code and tests |
+| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), [Behavioral engagement](behavioral-engagement.md), then the relevant code and tests |
 | **An AI coding agent** | [AI agent reading guide](ai/agent-guide.md) | This index, then the task-specific owner docs and source files listed in the guide |
 | **Maintaining documentation** | [Documentation standards](standards/documentation.md) | Check the owner table below; docs validation must be wired into `npm run check` in the repository |
 
@@ -31,6 +31,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 |---|---|
 | [Product](product.md) | Current product definition and constraints |
 | [Product vision](product-vision.md) | Long-term direction, user promise, pillars, and continuity thesis |
+| [Behavioral engagement](behavioral-engagement.md) | Behavioral psychology rationale, adaptive response model, and intensity guardrails |
 | [Features](features.md) | Feature map, five systems, implementation boundaries, and target AI architecture |
 | [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |

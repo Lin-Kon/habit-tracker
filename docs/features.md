@@ -42,6 +42,8 @@ Identity, values, principles, aspirations, life phases, and long-term goals. The
 
 Habits, routines, tasks, schedules, projects, and daily responsibilities. The current repository is strongest here, with habit tracking, scheduling, logging, goals, and timers.
 
+Planned retention mechanics include visual vitality/cooling states, earned streak shields, rigid anchor habits vs. fluid micro-reps, cue-action triggers (*"After I ___, I will ___"*), and 1-tap PWA shortcuts; see [Behavioral engagement](behavioral-engagement.md).
+
 ### Understanding — What is happening to me?
 
 Journal entries, mood, reflections, behavioural patterns, mistakes, and achievements. The repository includes reflections, notes, and progress reporting foundations; comprehensive mood and life-pattern understanding remains future work.
@@ -55,6 +57,8 @@ Statistics, progress analysis, recommendations, personal insights, and optional 
 Adjust goals, redesign routines, respond to setbacks, and evolve the system as life changes. This is a product direction; the full closed-loop adaptation system is not established as implemented.
 
 The cycle connecting the systems is **Direction → Planning → Action → Evidence → Reflection → Adaptation → Direction**. The design goal is for evidence and reflection to inform changes to direction and execution over time.
+
+Planned adaptive capabilities include local motivational lever scoring, 3-tier intensity calibration (`Supportive`, `Balanced`, `Challenging`), burnout vs. avoidance detection, self-echoes, and data-backed `weekLetter` insights; see [Behavioral engagement](behavioral-engagement.md).
 
 ## Continuity as the differentiator
 
@@ -164,7 +168,7 @@ Offer occasional, context-aware guidance when it is likely to help. Proactive be
 - Core tracking must work without AI.
 - AI remains an optional plugin and must fail gracefully.
 - Guidance should support independence rather than dependence.
-- The companion must not shame, manipulate, pressure, or pretend to be a human or clinician.
+- Behavioral conditioning must serve user-chosen skill mastery with user-tunable intensity (`Supportive`, `Balanced`, `Challenging`), never deceptive UI traps, fabricated peer stats, or history erasure; see [Behavioral engagement](behavioral-engagement.md).
 - Observations should be qualified, evidence-based where possible, and open to correction.
 - Users control what is remembered, what is sent to a provider, and whether proactive guidance is enabled.
 - The product is not an AI therapist, motivational guru, or generic chatbot. Keep guidance grounded in the user's recorded context and avoid claims of clinical authority.

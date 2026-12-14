@@ -28,6 +28,7 @@ Life OS helps a person track habits and related personal routines in a browser b
 
 6. **Two audience orientations:** Serve people with a chosen direction who need help organizing and following through, and people still discovering their direction, skills, and potential. They share one core system and may move between these orientations.
 7. **Focused scope:** Life OS may use life phases as context, but it should not attempt to become a separate tracker for every possible life phase.
+8. **Adaptive behavioral conditioning runs locally:** Life OS adapts motivational framing, accountability intensity, and habit friction using on-device behavioral patterns without requiring AI, cloud telemetry, or external social proof. See [Behavioral engagement](behavioral-engagement.md).
 
 ## Product scope and implementation status
 

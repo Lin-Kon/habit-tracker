@@ -3,44 +3,63 @@ defaults:
   group: platform
   spec: ../../behavioral-engagement.md
 features:
-  - do: BEHAVIORAL-ENGAGEMENT | planned | Adaptive behavioral conditioning and retention
+  - do: BEHAVIORAL-ENGAGEMENT | foundation | Adaptive behavioral conditioning and retention
     purpose: Provide user-tunable, local-first behavioral conditioning that drives habit mastery without erasing history.
-    systems: [execution, adaptation, shared]
+    systems: [execution, understanding, intelligence, adaptation, shared]
+    evidence: [js/core.js, js/view-day.js, js/coach.js, js/vault.js]
     items:
-      - item: ENGAGE-001 | planned | Calibrate guidance intensity across Supportive, Balanced, and Challenging tiers
-        system: adaptation
-        done: [Select or lock intensity tier in Settings, adjust tone and visual pressure without erasing lifetime history]
-      - item: ENGAGE-002 | planned | Represent habit momentum with visual vitality cooling and earned streak shields
+      - item: ENGAGE-001 | implemented | Protect streaks from isolated misses with grace days
         system: execution
-        depends_on: [EXEC-001, EXEC-002]
-        done: [Map habit momentum across Radiant Warm Cooling and Dormant states, earn streak shields without wiping totals]
-      - item: ENGAGE-003 | planned | Support rigid anchor pacts and fluid 60-second micro-reps
+        done: [Preserve lifetime habit totals across isolated misses, apply grace-day protection without erasing history]
+        evidence: [js/core.js, js/view-day.js, js/log-commands.js, tests/grace-days.test.js]
+      - item: ENGAGE-002 | planned | Calibrate guidance intensity across Supportive, Balanced, and Challenging tiers
+        system: adaptation
+        done: [Select lock or reset intensity tier in Settings, adjust tone and visual pressure per tier without erasing lifetime history]
+      - item: ENGAGE-003 | planned | Represent habit momentum with visual vitality cooling and earned streak shields
+        system: execution
+        depends_on: [EXEC-001, EXEC-002, ENGAGE-001]
+        done: [Map habit momentum across Radiant Warm Cooling and Dormant data-vitality states, earn protective streak shields through consistency]
+      - item: ENGAGE-004 | planned | Support rigid anchor pacts and fluid 60-second micro-reps
         system: execution
         audience: [direction_set, all_users]
         depends_on: [EXEC-001, EXEC-002]
-        done: [Lock rigid anchor pacts on core habits, offer 60-second minimum-viable check-ins for secondary habits]
-      - item: ENGAGE-004 | planned | Add cue-action triggers, endowed onboarding progress, and daily closure cues
+        done: [Lock rigid anchor rules or timed commitment pacts on core habits, offer 60-second minimum-viable check-ins on busy days]
+      - item: ENGAGE-005 | planned | Add cue-action triggers, endowed onboarding progress, and daily closure cues
         system: execution
         depends_on: [EXEC-001, ONBOARD-001]
-        done: [Support optional After-I-will cue fields, start onboarding at 10-20% endowed progress, show remaining daily count]
-      - item: ENGAGE-005 | planned | Adapt motivational levers locally using completion signals and self-echoes
+        done: [Support optional After-I-will cue fields, start onboarding at 10-20% endowed progress in view-guide-ob, show remaining daily count near day ring]
+      - item: ENGAGE-006 | planned | Adapt motivational levers locally with escalating interrupts and burnout detection
         system: adaptation
-        depends_on: [ENGAGE-001, UNDER-001, INTEL-001]
-        done: [Score local prompt-to-completion conversion, shift to Supportive on global drop-offs, surface self-echoes and weekLetter insights]
+        depends_on: [ENGAGE-002, ENGAGE-003, ENGAGE-004, UNDER-001]
+        done: [Score local prompt conversion across four levers, rotate Day 1-3 interrupts, shift to Supportive on global burnout vs Challenging on selective avoidance]
+      - item: ENGAGE-007 | planned | Surface self-echoes, variable weekLetter discoveries, and unannounced milestones
+        system: intelligence
+        depends_on: [UNDER-001, INTEL-001, ENGAGE-001]
+        done: [Echo user-written purpose on hard days, reveal data-backed weekLetter patterns, deliver sporadic hidden breakthroughs alongside deterministic badges]
+      - item: ENGAGE-008 | planned | Award identity-based profile titles, role badges, and local Year in Review narratives
+        system: understanding
+        depends_on: [PROF-001, UNDER-001, INTEL-001]
+        done: [Unlock role-based badges and evolving profile titles after milestone check-ins, synthesize local Year in Review turning points]
+      - item: ENGAGE-009 | planned | Provide 1-tap PWA manifest shortcuts and deep-link quick check-in routes
+        system: execution
+        depends_on: [APP-002, PLAT-001]
+        done: [Configure shortcuts in manifest.webmanifest, open direct URL routes straight to Today focus or 1-tap logging]
 
-  - do: MENTOR-IDENTITY | planned | Persistent mentor identity
+  - do: MENTOR-IDENTITY | foundation | Persistent mentor identity and relational bonding
     group: intelligence
     spec: ../../product-vision.md
-    purpose: Let users choose a recognizable mentor style that can adapt while respecting user boundaries.
+    purpose: Let users choose a recognizable mentor persona that remembers stated purpose and adapts while respecting user boundaries.
     systems: [understanding, intelligence, adaptation]
+    evidence: [js/mentor.js, js/mentor-commands.js, js/view-profile.js, js/vault.js]
     items:
-      - item: MENTOR-001 | planned | Let users choose a persistent mentor identity
+      - item: MENTOR-001 | implemented | Support customizable mentor personas and private reflection bonding
         system: intelligence
         audience: [direction_set, self_discovery]
-        done: [Offer clearly differentiated mentor identities, explain each identity and communication style]
-      - item: MENTOR-002 | planned | Adapt mentor familiarity without changing its core identity
+        done: [Select and customize mentor persona styles, keep private reflections stored locally in vault]
+        evidence: [js/mentor.js, js/mentor-commands.js, js/view-profile.js, tests/mentor-commands.test.js]
+      - item: MENTOR-002 | planned | Adapt mentor familiarity and deliberate silence without changing core identity
         system: adaptation
         spec: ../../behavioral-engagement.md
         audience: [direction_set, self_discovery]
-        depends_on: [MENTOR-001, PROF-001]
-        done: [Let users inspect and change personalization, retain user-selected boundaries and core style across sessions]
+        depends_on: [MENTOR-001, PROF-001, ENGAGE-002]
+        done: [Step back into deliberate silence when user is in flow, let users inspect or reset retained boundaries and persona style]

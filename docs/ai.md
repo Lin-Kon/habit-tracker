@@ -38,7 +38,8 @@ Any write action—such as changing a schedule—requires explicit user permissi
 
 ## Role boundaries
 
-Life OS should not present itself as an AI therapist, motivational guru, or generic chatbot. It should help users interpret their own accumulated context, consider realistic options, and take user-chosen actions. Avoid diagnosis, inflated claims of understanding, emotional pressure, or design that encourages dependence.
+Life OS is not an AI therapist, motivational guru, or generic chatbot. Its companion role is grounded in the user's own accumulated context: help interpret patterns, surface candid insights, and propose user-chosen actions. Coaching tone should follow the user's active intensity tier (`Supportive`, `Balanced`, or `Challenging`)—allowing direct accountability when enabled while avoiding clinical diagnosis, inflated claims of human emotion, or uncontrollable pressure; see [Behavioral engagement](behavioral-engagement.md).
+
 
 ## Current repository implementation
 

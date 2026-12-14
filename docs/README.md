@@ -41,6 +41,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [AI agent reading guide](ai/agent-guide.md) | Task-specific reading paths and authority order for coding agents |
 | [Documentation standards](standards/documentation.md) | Governance policy, metadata, lifecycle, and checks |
 | [ADR 0001](adr/0001-optional-ai-plugin.md) | Accepted optional-AI decision and rationale |
+| [ADR 0002](adr/0002-adaptive-behavioral-conditioning.md) | Accepted local-first adaptive behavioral conditioning decision and rationale |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |
 
 The root [README](../README.md) is the short repository overview and links here. New detailed content belongs with the owner above; add a document only when the standards policy's justification rule is met.

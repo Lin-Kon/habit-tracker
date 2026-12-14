@@ -12,7 +12,25 @@ source_of_truth: true
 
 # Product roadmap
 
-[`features.yml`](features.yml) is the single source of truth for the reusable capability catalog and its bounded deliverables. The catalog groups reusable product capabilities and maps them to audiences, the five systems, life areas/phases, and implementation evidence. Every deliverable has exactly one owning feature. The vision and feature docs explain intent; the registry tracks status and evidence.
+The domain YAML files under [`catalog/`](catalog/) (`core-platform.yml`, `execution-planning.yml`, `intelligence-continuity.yml`, and `engagement-mentor.yml`) are the single source of truth for the reusable capability catalog and its bounded deliverables.
+
+## Roadmap Registry
+
+This directory tracks bounded Life OS deliverables across domain catalogs.
+
+<!-- GENERATED:ROADMAP-SUMMARY:START -->
+<!-- generator: tools/check-docs.mjs — Do not edit manually (DOC-007) -->
+
+Progress: **4/38** scoped deliverables implemented (**11%**) across **22** capabilities (4 implemented, 16 foundation, 18 planned, 2 exploratory).
+
+| Domain File | Capabilities | Implemented | Foundation | Planned | Exploratory |
+|---|---:|---:|---:|---:|---:|
+| [core-platform.yml](catalog/core-platform.yml) | 7 | 1 | 10 | 0 | 0 |
+| [engagement-mentor.yml](catalog/engagement-mentor.yml) | 2 | 0 | 0 | 7 | 0 |
+| [execution-planning.yml](catalog/execution-planning.yml) | 8 | 3 | 2 | 4 | 1 |
+| [intelligence-continuity.yml](catalog/intelligence-continuity.yml) | 5 | 0 | 4 | 7 | 1 |
+
+<!-- GENERATED:ROADMAP-SUMMARY:END -->
 
 ## Status meanings
 
@@ -30,9 +48,11 @@ The implementation progress count is `implemented / (implemented + foundation + 
 
 1. Add a deliverable only when it has a clear user outcome and acceptance criteria.
 2. Keep each item small enough for one agent task or a small, reviewable change.
-3. Link the implementation spec and GitHub issue instead of copying long requirements here. Add `depends_on` when another deliverable must land first; dependencies must be valid and acyclic.
-4. Update status and evidence in the same change that completes the work.
-5. Run `node tools/check-docs.mjs` locally. In the repository, wire that command into `npm run check` and CI. Use `--docs-only` only when the application source tree is unavailable; it skips code evidence path checks.
+3. Update the owning domain file under `docs/roadmap/catalog/*.yml` when a deliverable changes status or evidence paths.
+4. Link the implementation spec and GitHub issue instead of copying long requirements into the cataglog. Add `depends_on` when another deliverable must land first; dependencies must be valid and acyclic.
+5. Update status and evidence in the same change that completes the work.
+6. Run `node tools/check-docs.mjs --write-markdown` after adding, removing, or changing the status of any capability or deliverable so the generated summary table stays in sync (per [Documentation Standards](../standards/documentation.md) `DOC-007`).
+7. Run `node tools/check-docs.mjs` locally to verify links, metadata, and summary freshness before committing. In the repository, wire that command into `npm run check` and CI. Use `--docs-only` only when the application source tree is unavailable; it skips code evidence path checks.
 
 The first registry is a bootstrap inventory, not a claim that the roadmap is complete. Its total reflects only the deliverables currently entered. Confirm scope with the product owner before using its count as a release commitment.
 

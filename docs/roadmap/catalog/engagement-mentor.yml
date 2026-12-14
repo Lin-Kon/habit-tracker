@@ -1,0 +1,46 @@
+version: 1
+defaults:
+  group: platform
+  spec: ../../behavioral-engagement.md
+features:
+  - do: BEHAVIORAL-ENGAGEMENT | planned | Adaptive behavioral conditioning and retention
+    purpose: Provide user-tunable, local-first behavioral conditioning that drives habit mastery without erasing history.
+    systems: [execution, adaptation, shared]
+    items:
+      - item: ENGAGE-001 | planned | Calibrate guidance intensity across Supportive, Balanced, and Challenging tiers
+        system: adaptation
+        done: [Select or lock intensity tier in Settings, adjust tone and visual pressure without erasing lifetime history]
+      - item: ENGAGE-002 | planned | Represent habit momentum with visual vitality cooling and earned streak shields
+        system: execution
+        depends_on: [EXEC-001, EXEC-002]
+        done: [Map habit momentum across Radiant Warm Cooling and Dormant states, earn streak shields without wiping totals]
+      - item: ENGAGE-003 | planned | Support rigid anchor pacts and fluid 60-second micro-reps
+        system: execution
+        audience: [direction_set, all_users]
+        depends_on: [EXEC-001, EXEC-002]
+        done: [Lock rigid anchor pacts on core habits, offer 60-second minimum-viable check-ins for secondary habits]
+      - item: ENGAGE-004 | planned | Add cue-action triggers, endowed onboarding progress, and daily closure cues
+        system: execution
+        depends_on: [EXEC-001, ONBOARD-001]
+        done: [Support optional After-I-will cue fields, start onboarding at 10-20% endowed progress, show remaining daily count]
+      - item: ENGAGE-005 | planned | Adapt motivational levers locally using completion signals and self-echoes
+        system: adaptation
+        depends_on: [ENGAGE-001, UNDER-001, INTEL-001]
+        done: [Score local prompt-to-completion conversion, shift to Supportive on global drop-offs, surface self-echoes and weekLetter insights]
+
+  - do: MENTOR-IDENTITY | planned | Persistent mentor identity
+    group: intelligence
+    spec: ../../product-vision.md
+    purpose: Let users choose a recognizable mentor style that can adapt while respecting user boundaries.
+    systems: [understanding, intelligence, adaptation]
+    items:
+      - item: MENTOR-001 | planned | Let users choose a persistent mentor identity
+        system: intelligence
+        audience: [direction_set, self_discovery]
+        done: [Offer clearly differentiated mentor identities, explain each identity and communication style]
+      - item: MENTOR-002 | planned | Adapt mentor familiarity without changing its core identity
+        system: adaptation
+        spec: ../../behavioral-engagement.md
+        audience: [direction_set, self_discovery]
+        depends_on: [MENTOR-001, PROF-001]
+        done: [Let users inspect and change personalization, retain user-selected boundaries and core style across sessions]

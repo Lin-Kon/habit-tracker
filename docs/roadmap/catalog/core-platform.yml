@@ -1,0 +1,93 @@
+version: 1
+defaults:
+  group: platform
+  spec: ../../features.md
+features:
+  - do: CORE-ENGINE | foundation | AI-independent personal life engine
+    group: core
+    spec: ../../product.md
+    purpose: Keep records and essential app workflows usable without any AI provider.
+    systems: [execution, understanding, shared]
+    evidence: [js/state.js, js/commit.js, js/store.js]
+    items:
+      - item: CORE-001 | foundation | Core tracking works without an AI provider
+        system: core
+        audience: [direction, discovery, shared]
+        done: [Core tracking flows do not require a model or API key, AI provider failure leaves tracking usable]
+        evidence: [js/main.js, js/local-ai.js, tests]
+
+  - do: APP-SHELL | current | App shell and navigation
+    group: experience
+    purpose: Give users a clear home view and consistent movement among app areas.
+    systems: [execution, understanding, shared]
+    evidence: [js/view-home.js, js/nav.js, js/ui.js]
+    items:
+      - item: APP-001 | foundation | Show a useful daily home overview
+        system: shared
+        done: [Surface a concise view of relevant priorities and activity, let users reach key actions without navigating through unrelated screens]
+        evidence: [js/view-home.js, js/home-logic.js]
+      - item: APP-002 | implemented | Navigate consistently among app areas
+        system: shared
+        spec: ../../architecture.md
+        done: [Open the main app areas from the shared navigation, preserve clear active-screen and back navigation behavior]
+        evidence: [js/nav.js, js/ui.js, tests]
+
+  - do: USER-IDENTITY | foundation | User profile and onboarding
+    group: experience
+    purpose: Let users provide and manage personal context and start using the system.
+    systems: [direction, understanding, shared]
+    evidence: [js/view-profile.js, js/view-guide.js, js/guide-commands.js]
+    items:
+      - item: PROF-001 | foundation | View and edit personal profile details
+        done: [View and edit supported profile information and avatar, keep profile changes separate from AI provider credentials]
+        evidence: [js/view-profile.js, js/coach.js]
+      - item: ONBOARD-001 | foundation | Guide new users through profile setup and a starter plan
+        done: [Complete or dismiss the guide, save profile answers and starter-plan progress]
+        evidence: [js/view-guide.js, js/guide-commands.js, tests/guide-commands.test.js]
+
+  - do: SETTINGS | current | Settings and preferences
+    group: experience
+    purpose: Give users control over schedules, accessibility, privacy, notifications, and integrations.
+    systems: [execution, adaptation, shared]
+    evidence: [js/view-settings.js, js/settings-commands.js]
+    items:
+      - item: SET-001 | foundation | Configure app preferences in Settings
+        system: shared
+        done: [Configure supported calendar, schedule, accessibility, notification, privacy, and AI preferences, explain effects of settings that affect day boundaries or reminders]
+        evidence: [js/view-settings.js, js/settings-commands.js, tests/settings-commands.test.js]
+
+  - do: PLATFORM-DATA | foundation | Persistence, backup, and portability
+    spec: ../../architecture.md
+    purpose: Keep personal records available and let users preserve or move their data.
+    systems: [shared]
+    evidence: [js/store.js, js/actions.js]
+    items:
+      - item: DATA-001 | foundation | Persist personal data locally
+        done: [Save app state in browser storage, recover through the supported fallback when IndexedDB is unavailable]
+        evidence: [js/store.js, tests/persistence.test.js]
+      - item: DATA-002 | foundation | Export, import, and restore user data
+        spec: ../../features.md
+        done: [Export supported data, validate imports before applying them, allow recovery from the saved backup path]
+        evidence: [js/actions.js, js/view-settings.js, tests]
+
+  - do: PLATFORM-OFFLINE | foundation | Offline use and device sync
+    spec: ../../architecture.md
+    purpose: Keep core use available offline and support user-controlled device continuity.
+    systems: [shared]
+    evidence: [sw.js, js/sync-core.js, vendor/@lin-kon/qr-data-share]
+    items:
+      - item: PLAT-001 | foundation | Cache essential app assets for offline use
+        done: [Keep the core app assets available after an online load, check that the generated service-worker asset list matches the repository]
+        evidence: [sw.js, tools/build-sw.mjs, tools/check-sw.mjs]
+      - item: PLAT-002 | foundation | Sync personal data between user devices
+        done: [Pair user devices through a supported sync method, review incoming changes before applying them]
+        evidence: [js/sync-core.js, tests/e2e/sync.spec.js]
+
+  - do: PLATFORM-ACCESS | foundation | Accessibility preferences
+    purpose: Support accessible use across text, contrast, motion, pattern, and font settings.
+    systems: [shared]
+    evidence: [js/view-settings.js, styles/accessibility.css]
+    items:
+      - item: ACCESS-001 | foundation | Provide user-configurable accessibility preferences
+        done: [Configure available text contrast motion pattern and font preferences, apply settings consistently across screens]
+        evidence: [js/view-settings.js, styles/accessibility.css, tests/settings-commands.test.js]

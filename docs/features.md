@@ -12,7 +12,7 @@ source_of_truth: true
 
 # Product systems and features
 
-Implementation progress and bounded deliverables are tracked in the [roadmap registry](roadmap/features.yml), not in this vision map.
+Implementation progress and bounded deliverables are tracked in the [roadmap registry](roadmap/README.md), not in this vision map.
 
 This document maps the product vision to feature areas. It distinguishes the current foundation from future companion capabilities so planned behavior is not mistaken for shipped behavior.
 

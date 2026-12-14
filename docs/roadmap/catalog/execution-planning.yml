@@ -1,0 +1,96 @@
+version: 1
+defaults:
+  group: execution
+  spec: ../../features.md
+features:
+  - do: EXEC-HABITS | current | Habits and routines
+    purpose: Create, schedule, and manage repeated actions across life areas.
+    systems: [execution, adaptation, shared]
+    evidence: [js/habit-commands.js, js/view-habits.js]
+    items:
+      - item: EXEC-001 | implemented | Create and manage scheduled habits
+        audience: [direction, discovery, shared]
+        done: [Create and edit habits with supported schedules, archive or restore habits]
+        evidence: [js/habit-commands.js, js/view-habits.js, tests/habit-commands.test.js]
+
+  - do: EXEC-LOG | current | Activity and progress logging
+    purpose: Record actions and outcomes with enough history to support review and continuity.
+    systems: [execution, understanding, shared]
+    evidence: [js/log-commands.js, js/view-day.js]
+    items:
+      - item: EXEC-002 | implemented | Log daily habit activity
+        audience: [direction, discovery, shared]
+        depends_on: [EXEC-001]
+        done: [Record completion and supported values by date, record skips and small steps]
+        evidence: [js/log-commands.js, js/view-day.js, tests/log-commands.test.js]
+
+  - do: EXEC-GOALS | foundation | Goals and milestones
+    purpose: Help users represent desired outcomes and review progress toward them.
+    systems: [direction, execution, adaptation, shared]
+    evidence: [js/goals.js, js/view-goals.js]
+    items:
+      - item: EXEC-003 | foundation | Set and track goals
+        system: execution
+        audience: [direction, discovery, shared]
+        done: [Create and edit supported goals, view progress against a goal]
+        evidence: [js/goals.js, js/view-goals.js, tests]
+
+  - do: EXEC-TASKS | planned | Tasks and responsibilities
+    purpose: Organize finite actions that support goals and daily responsibilities.
+    audiences: [direction_set, all_users]
+    systems: [execution, shared]
+    items:
+      - item: EXEC-004 | planned | Manage standalone tasks and responsibilities
+        audience: [direction, shared]
+        depends_on: [EXEC-003]
+        done: [Create tasks with due dates, connect tasks to goals or projects, complete and review tasks]
+
+  - do: LIFE-AREAS | foundation | Reusable life areas and categories
+    group: domain
+    purpose: Organize user-created goals and routines in reusable areas without hardcoding a separate tracker for each domain.
+    systems: [direction, execution, understanding, shared]
+    applies_to: [health, learning, work, relationships, home, finances, creativity, custom]
+    evidence: [js/settings-commands.js, js/view-settings.js, js/core.js]
+    items:
+      - item: LIFE-001 | implemented | Create and manage reusable life-area categories
+        system: execution
+        done: [Create and edit categories used to organize habits, prevent deletion when it would leave invalid required data]
+        evidence: [js/settings-commands.js, js/view-settings.js, tests/settings-commands.test.js]
+      - item: LIFE-002 | planned | Offer reusable life-area starter templates
+        done: [Offer optional starting templates for common areas such as health learning work relationships home finances and creativity, allow users to customize or ignore each template]
+
+  - do: LIFE-PHASES | planned | Life phase context
+    group: domain
+    spec: ../../product-vision.md
+    purpose: Let life circumstances inform planning without creating duplicated phase-specific app features.
+    systems: [direction, understanding, adaptation]
+    evidence: [docs/life-phases/becoming.md]
+    items:
+      - item: PHASE-001 | planned | Represent a life phase as optional user context
+        done: [Let users optionally name or select a current life phase, do not require a phase to use core tracking]
+      - item: PHASE-002 | planned | Reuse generic capabilities across life phases
+        system: shared
+        spec: ../../features.md
+        done: [Use shared goals routines notes and review capabilities across phases, avoid maintaining a separate duplicate tracker implementation for each phase]
+
+  - do: DIRECTION-PLANNING | foundation | Direction and planning pathway
+    group: direction
+    purpose: Help users with an existing direction translate it into goals, routines, and review.
+    audiences: [direction_set]
+    systems: [direction, execution, adaptation]
+    evidence: [js/goals.js, js/habit-commands.js]
+    items:
+      - item: DIR-001 | foundation | Direction-set pathway turns goals into routines
+        audience: [direction]
+        done: [Translate a chosen goal into user-approved habits or routines, review execution in relation to the chosen goal]
+        evidence: [js/goals.js, js/guide-commands.js, js/habit-commands.js]
+
+  - do: PROMISE-CONCEPT | exploratory | Personal promise concept
+    group: direction
+    purpose: Validate whether a user-authored promise provides value distinct from a goal or routine.
+    audiences: [direction_set, self_discovery]
+    systems: [direction, adaptation]
+    items:
+      - item: PROMISE-001 | exploratory | Define whether a promise is distinct from a goal
+        audience: [direction, discovery]
+        done: [Validate user need, define lifecycle and difference from goal objective and habit, ensure changing a promise does not shame the user]

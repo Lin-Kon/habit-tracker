@@ -34,6 +34,8 @@ If an active document conflicts with source or tests, report the mismatch and up
 | Bug fix or data change | [API map](../api.md), [Architecture](../architecture.md) | Code, normalization/import/sync paths, relevant tests |
 | Setup, checks, or CI | [Development](../development.md), [Documentation standards](../standards/documentation.md) | `package.json`, `tools/`, `.github/workflows/` |
 | Documentation change | [Documentation standards](../standards/documentation.md), [documentation hub](../README.md) | Current document owner, affected code/tests, links |
+| Roadmap status or deliverables | [Roadmap hub](../roadmap/README.md), domain files in `docs/roadmap/catalog/*.yml` | `tools/check-docs.mjs`, linked spec and evidence files. Agents can run node tools/check-docs.mjs --json to get the full status and dependency graph in minimal tokens without reading every YAML file manually. |
+
 
 ## Documentation behavior
 

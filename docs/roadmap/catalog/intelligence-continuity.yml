@@ -1,80 +1,192 @@
 version: 1
 defaults:
-  group: intelligence
   spec: ../../features.md
-  audience: [direction, discovery, shared]
+  audiences: [all_users]
 features:
-  - do: JOURNAL | foundation | Journal and reflection
+  - id: JOURNAL
+    title: Journal and reflection
     group: understanding
+    status: implemented
+    tier: foundation
     purpose: Preserve user-authored experiences and reflections for later review.
     systems: [understanding, adaptation, shared]
     evidence: [js/vault.js, js/coach.js]
     items:
-      - item: UNDER-001 | foundation | Record reflections and private notes
-        done: [Create and revisit reflections, protect supported private notes with the vault]
+      - id: UNDER-001
+        title: Record reflections and private notes
+        system: understanding
+        status: implemented
+        tier: foundation
+        depends_on: [VAULT-001]
+        acceptance: [Create and revisit reflections, protect supported private notes with the vault]
         evidence: [js/vault.js, js/coach.js, tests]
 
-  - do: ANALYTICS | foundation | Progress analytics
-    purpose: Summarize tracked activity so users can understand changes over time.
-    systems: [intelligence, understanding, shared]
-    evidence: [js/reports-logic.js, js/view-reports.js]
+  - id: ANALYTICS
+    title: Progress analytics, badges, and attention budgets
+    group: intelligence
+    status: implemented
+    tier: foundation
+    purpose: Summarize tracked activity, reward milestones with XP and badges, and surface non-blocking attention prompts.
+    systems: [intelligence, understanding, adaptation, shared]
+    evidence: [js/reports-logic.js, js/view-reports.js, js/badges.js, js/insights.js]
     items:
-      - item: INTEL-001 | foundation | Review progress through reports and analytics
-        done: [Show supported progress summaries, allow review by relevant date range and scope]
+      - id: INTEL-001
+        title: Review progress through reports and analytics
+        system: intelligence
+        status: implemented
+        tier: foundation
+        acceptance: [Show supported progress summaries, allow review by relevant date range and scope]
         evidence: [js/reports-logic.js, js/view-reports.js, tests/reports-logic.test.js]
+      - id: INTEL-002
+        title: Render multi-dimensional completion, time-split, and roll-up charts
+        system: intelligence
+        status: implemented
+        tier: foundation
+        depends_on: [INTEL-001]
+        acceptance: [Display summary cards 12-week completion weekday completion excluding days-per-week habits category/group/habit time splits and period roll-ups]
+        evidence: [js/reports-logic.js, js/view-reports.js, tests/reports-logic.test.js]
+      - id: BADGE-001
+        title: Award 22 badges across 5 groups with XP and level progression
+        system: intelligence
+        status: implemented
+        tier: foundation
+        depends_on: [EXEC-002]
+        acceptance: [Track 22 badges in 5 groups with earned dates, award 10 XP per check-in and 50 XP per badge using level threshold 100*lv^2, show unlock toast after startup]
+        evidence: [js/badges.js, js/view-profile.js]
+      - id: ATTN-001
+        title: Enforce optional category attention budgets and dismissible prompts
+        system: adaptation
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001, EXEC-002]
+        acceptance: [Show non-blocking note when daily category minutes exceed budget, surface at most 2 dismissible prompts including missed-yesterday after >=3-day streak]
+        evidence: [js/insights.js, js/view-home.js]
 
-  - do: CONTINUITY | planned | Continuity across pauses and changes
-    spec: ../../product-vision.md
-    purpose: Preserve the story of a person's efforts as goals and circumstances change.
-    systems: [direction, execution, understanding, adaptation, shared]
+  - id: COACH-GUIDANCE
+    title: Rule-based coach voice and starter plan recommendations
+    group: intelligence
+    status: implemented
+    tier: foundation
+    purpose: Deliver empathetic, tone-calibrated guidance and rule-based starter habits without requiring an LLM.
+    systems: [intelligence, understanding, adaptation]
+    evidence: [js/coach.js, js/view-guide.js, js/guide-commands.js]
     items:
-      - item: CONT-001 | planned | Preserve effort history across pauses
+      - id: COACH-001
+        title: Generate tone-calibrated daily lines, feedback, and weekly letters
+        system: intelligence
+        status: implemented
+        tier: foundation
+        acceptance: [Support warm steady and friend name-aware tones across daily line post-logging feedback welcome-back after >=3 idle days and weekly letter]
+        evidence: [js/coach.js, js/view-guide.js]
+      - id: GUIDE-001
+        title: Filter ~50 rule-based starter habit suggestions by user profile
+        system: understanding
+        status: implemented
+        tier: foundation
+        depends_on: [ONBOARD-001]
+        acceptance: [Filter ~50 starter suggestions by age situation children and relationship, support add-one add-all not-for-me and restoring hidden suggestions]
+        evidence: [js/view-guide.js, js/guide-commands.js, tests/guide-commands.test.js]
+
+  - id: CONTINUITY
+    title: Continuity across pauses and changes
+    group: understanding
+    spec: ../../product-vision.md
+    status: planned
+    tier: growth
+    purpose: Preserve the story of a person's efforts as goals and circumstances change.
+    systems: [continuity, direction, execution, understanding, adaptation, shared]
+    items:
+      - id: CONT-001
+        title: Preserve effort history across pauses
         system: continuity
+        status: planned
+        tier: growth
         depends_on: [EXEC-001, EXEC-002, EXEC-003]
-        done: [A return after a pause retains prior activity, the user can review the timeline without a broken streak erasing context]
-      - item: CONT-002 | planned | Connect goal changes to prior plans and progress
+        acceptance: [A return after a pause retains prior activity, user can review timeline without a broken streak erasing context]
+      - id: CONT-002
+        title: Connect goal changes to prior plans and progress
         system: continuity
         spec: ../../features.md
-        done: [Retain prior goal and plan context when a goal changes, show the user what carries forward and what is replaced]
+        status: planned
+        tier: growth
+        acceptance: [Retain prior goal and plan context when a goal changes, show what carries forward and what is replaced]
 
-  - do: DISCOVERY | planned | Self-discovery experiments and observations
+  - id: DISCOVERY
+    title: Self-discovery experiments and observations
+    group: intelligence
+    status: planned
+    tier: growth
     purpose: Help users explore interests and strengths through small experiments and evidence-led reflection.
     audiences: [self_discovery]
     systems: [understanding, intelligence, adaptation]
     items:
-      - item: DISC-001 | planned | Self-discovery pathway supports low-pressure experiments
+      - id: DISC-001
+        title: Support low-pressure self-discovery experiments
         system: understanding
-        audience: [discovery]
-        done: [Let a user define an experiment or question, record observations and review what they learned without requiring a fixed life goal]
-      - item: DISC-002 | planned | Present personal pattern observations with evidence
+        audiences: [self_discovery]
+        status: planned
+        tier: growth
+        acceptance: [Let user define an experiment or question, record observations and review learnings without requiring a fixed life goal]
+      - id: DISC-002
+        title: Present personal pattern observations with evidence
         system: intelligence
-        audience: [discovery, shared]
+        audiences: [self_discovery, all_users]
+        status: planned
+        tier: growth
         depends_on: [DISC-001, UNDER-001, INTEL-001]
-        done: [Show the records supporting an observation, phrase uncertain patterns as hypotheses, let the user correct or dismiss an observation]
-      - item: DISC-003 | exploratory | Explore situational patterns in sleep and routines
+        acceptance: [Show records supporting an observation, phrase uncertain patterns as hypotheses, let user correct or dismiss an observation]
+      - id: DISC-003
+        title: Explore situational patterns in sleep and routines
         system: understanding
-        audience: [discovery]
-        done: [Validate that users want this analysis, define consent and evidence thresholds before inferring a pattern]
+        audiences: [self_discovery]
+        status: exploratory
+        tier: horizon
+        depends_on: [SLEEP-001]
+        acceptance: [Validate user interest in sleep-routine correlation analysis, define consent and evidence thresholds before inferring patterns]
 
-  - do: AI-INTELLIGENCE | foundation | Optional data-informed intelligence
+  - id: AI-INTELLIGENCE
+    title: Optional data-informed intelligence
+    group: intelligence
     spec: ../../ai.md
+    status: partial
+    tier: foundation
     purpose: Use relevant user context to produce grounded responses and permissioned actions through replaceable providers.
     systems: [intelligence, adaptation, shared]
     evidence: [js/local-ai.js, js/coach.js, vendor/@lin-kon/ai-provider]
     items:
-      - item: AI-001 | foundation | AI remains optional and provider failures degrade gracefully
-        done: [Core flows remain available when AI is offline, AI requests occur only for AI-assisted features]
+      - id: AI-001
+        title: Keep AI optional with graceful provider fallback
+        system: intelligence
+        status: implemented
+        tier: foundation
+        acceptance: [Core flows remain available when AI is offline, AI requests occur only for AI-assisted features]
         evidence: [js/local-ai.js, js/coach-chat.js, vendor/@lin-kon/ai-provider]
-      - item: AI-002 | foundation | Build request-specific context from relevant Life OS records
+      - id: AI-002
+        title: Build request-specific context from relevant Life OS records
+        system: intelligence
+        status: implemented
+        tier: foundation
         depends_on: [UNDER-001, INTEL-001]
-        done: [Select only context relevant to the request, identify the records summarized to the model]
+        acceptance: [Select only context relevant to the request, identify records summarized to the model]
         evidence: [js/coach.js, js/coach-chat.js]
-      - item: AI-003 | planned | Retrieve relevant history for user questions
+      - id: AI-003
+        title: Retrieve relevant history for user questions
+        system: intelligence
+        status: planned
+        tier: growth
         depends_on: [AI-002]
-        done: [Retrieve relevant user-approved history, show or summarize which evidence informed the response]
-      - item: AI-004 | planned | Require permission before AI-triggered changes
+        acceptance: [Retrieve relevant user-approved history, show or summarize which evidence informed the response]
+      - id: AI-004
+        title: Require explicit permission before AI-triggered changes
+        system: adaptation
+        status: planned
+        tier: growth
         depends_on: [AI-002, EXEC-001, EXEC-003]
-        done: [AI may propose supported writes, user explicitly approves before mutation, app reports the result]
-      - item: AI-005 | planned | Align default cloud and advanced provider configuration with product direction
-        done: [Default cloud endpoint and model are explicit, advanced API key and local model configuration are available in Settings, local model plan reflects Qwen 7B]
+        acceptance: [AI may propose supported writes, user explicitly approves before mutation, app reports result]
+      - id: AI-005
+        title: Align default cloud and local Qwen 7B provider configuration
+        system: intelligence
+        status: partial
+        tier: growth
+        acceptance: [Default cloud endpoint and model are explicit, advanced API key and local Qwen 7B model configuration available in Settings]
         evidence: [js/view-settings.js, js/local-ai.js, vendor/@lin-kon/ai-provider]

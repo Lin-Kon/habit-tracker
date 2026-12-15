@@ -44,3 +44,4 @@ If an active document conflicts with source or tests, report the mismatch and up
 - Mark planned, implemented, and unverified claims accurately.
 - Ask before changing product direction when no explicit decision exists.
 - Before reporting documentation checks as passing, confirm that the docs checker is wired into `npm run check` and CI in the repository being changed.
+- Narrative copy, vignettes, onboarding script, or mentor prompts: Read `docs/narrative/engine.md`, the relevant file in `docs/narrative/` (`vignettes.md`, `mentor-dialogues.md`, or `onboarding-script.md`), `docs/behavioral-engagement.md`, and `docs/ai.md`.

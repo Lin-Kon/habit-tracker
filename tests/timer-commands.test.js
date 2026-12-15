@@ -2,9 +2,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ev, reset, H } from "./helpers.js";
 import { state } from "../js/state.js";
-import { onSave } from "../js/core.js";
+import { onSave, TODAY, addEntry, dayVal, isDone, minsOf } from "../js/core.js";
 import { onCommit } from "../js/commit.js";
 import * as T from "../js/timer-commands.js";
+import { setHabitField, setHabitFlag } from "../js/habit-commands.js";
 
 let saves = 0, commits = 0;
 onSave(() => saves++);
@@ -277,4 +278,44 @@ test("time-log: addTimeEntry, editTimeEntry (including out of range), and delete
     assert.equal(del.commits, 1);
     assert.equal(del.result.ok, true);
     assert.equal(state.habits[0].ent[d], undefined);
+});
+
+test("disabling timer preserves historical values and minutes for timed numeric habits", () => {
+    const today = TODAY();
+    const h = H({
+        id: "h1",
+        name: "Deep Work",
+        type: "num",
+        unit: "min",
+        target: 30,
+        timer: true,
+        created: today,
+    });
+    reset({ habits: [h] });
+
+    addEntry(h, today, { t: "09:00", d: 2700 });
+    assert.deepEqual(setHabitFlag("h1", "timer", false), { ok: true });
+    assert.equal(h.timer, undefined);
+    assert.equal(dayVal(h, today), 45);
+    assert.equal(minsOf(h, today), 45);
+    assert.equal(isDone(h, today), true);
+});
+
+test("converting a timed numeric habit to slots keeps historical entry totals", () => {
+    const today = TODAY();
+    const h = H({
+        id: "h2",
+        name: "Reading",
+        type: "num",
+        unit: "min",
+        target: 30,
+        timer: true,
+        created: today,
+    });
+    reset({ habits: [h] });
+
+    addEntry(h, today, { t: "08:00", d: 1800 });
+    const res = setHabitField("h2", "slots", "Morning, Evening");
+    assert.equal(res.ok, true);
+    assert.equal(dayVal(h, today), 30);
 });

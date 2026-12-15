@@ -1,4 +1,4 @@
-import { TODAY, act, freq, hasSlots, hm2m, isDone, isDue, isWeekly, normName, nowMin, periodOf, skipped, streak, vis, weekDone } from "./core.js";
+import { TODAY, act, needOf, hasSlots, hm2m, isDone, isDue, isWeekly, normName, nowMin, periodOf, skipped, streak, vis, weekDone } from "./core.js";
 import { state } from "./state.js";
 
 /* today-logic.js: the rules behind the Today screen. Pure functions, no DOM.
@@ -14,9 +14,10 @@ export const cmp = (x, y) => (x === y ? 0 : x < y ? -1 : 1);
 export const byName = (a, b) => cmp(normName(a.name), normName(b.name));
 /* Habits scheduled today: due, done or skipped today, or a days-per-week habit still short of its goal. */
 export function todayHabits(t = TODAY()) {
-    return act().filter(x => x.type !== "group" && vis(x, t) && (isWeekly(x) ? (isDone(x, t) || weekDone(x, t) < (freq(x).n || 1))
+    return act().filter(x => x.type !== "group" && vis(x, t) && (isWeekly(x) ? (isDone(x, t) || weekDone(x, t) < needOf(x, t))
         : (isDue(x, t) || isDone(x, t) || skipped(x, t))));
 }
+
 export const isPending = (h, t = TODAY()) => !isDone(h, t) && !skipped(h, t);
 /* The time a habit is due today ("HH:MM"), or "" when it has none. A session habit uses its earliest unfinished session. */
 export function deadlineOf(h, t = TODAY()) {

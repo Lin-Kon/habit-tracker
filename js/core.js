@@ -43,6 +43,12 @@ export const normName = s => String(s).trim().replace(/\s+/g, " ").toLowerCase()
 export const habitNameTaken = (n, exceptId) => state.habits.find(h => h.id !== exceptId && normName(h.name) === normName(n));
 export const catNameTaken = (n, exceptId) => state.cats.find(c => c.id !== exceptId && normName(c.name) === normName(n));
 export const nameMsg = (n, dup) => "“" + n.trim() + "” is already used by another " + (dup.type === "group" ? "group" : "habit") + (dup.archived ? " (archived)" : "") + ". Habit and group names must be different, otherwise reports and the calendar would be confusing.";
+
+// Allow only hex color literals so imported values cannot inject CSS declarations like url(...).
+const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+export const safeColor = (v, fallback = PAL[0]) =>
+    typeof v === "string" && HEX_COLOR.test(v.trim()) ? v.trim() : fallback;
+
 export function slotNamesError(names) {
     if (names.length === 1)
         {return "Add at least two session names, or leave the box empty for a habit done once a day.";}
@@ -116,13 +122,16 @@ export function norm() {
         {state.settings.avatarSize = "medium";}
     if (!state.cats.length)
         {state.cats = DEFAULT_CATS.map(c => ({ ...c }));}
-    state.cats.forEach(c => { if (c.icon === undefined)
-        {c.icon = CAT_ICON[c.name] || "📁";} });
+    state.cats.forEach((c, i) => {
+        if (c.icon === undefined)
+            {c.icon = CAT_ICON[c.name] || "📁";}
+        c.color = safeColor(c.color, PAL[i % PAL.length]);
+    });
     state.habits.forEach((h, i) => {
         h.type = h.type || "yes";
         h.done = h.done || {};
         h.notes = h.notes || {};
-        h.color = h.color || PAL[i % PAL.length];
+        h.color = safeColor(h.color, PAL[i % PAL.length]);
         h.created = h.created || TODAY();
         if (!h.cycles)
             {h.cycles = Math.max(1, Math.ceil((dayDiff(h.created, TODAY()) + 1) / WINDOW));}
@@ -174,12 +183,26 @@ else
     {delete state.settings.days[d];} }
 /* Each habit gets one of four patterns, from its palette colour, so done states do not rely on colour alone. */
 export const patOf = h => Math.max(0, PAL.indexOf(h.color)) % 4;
+
+// True when a habit stores time entries that back its numeric value (even after timer is disabled).
+const entBacked = h => h.type === "num" && !hasSlots(h) && unitMins(h) > 0;
 /* Value for a day: raw value, or for session habits the number of sessions done (yes) or the total (num). */
-export function dayVal(h, d) { if (tmValue(h) && h.ent && h.ent[d] && h.ent[d].length)
-    {return r2(entMins(h, d) / unitMins(h));} const v = h.done[d]; if (!hasSlots(h))
-    {return v;} if (!v || typeof v !== "object")
-    {return 0;} let t = 0; h.slots.forEach(s => { const x = v[s.id]; if (x)
-    {t += h.type === "num" ? x : 1;} }); return t; }
+export function dayVal(h, d) {
+    if (entBacked(h) && h.ent && h.ent[d] && h.ent[d].length)
+        {return r2(entMins(h, d) / unitMins(h));}
+    const v = h.done[d];
+    if (!hasSlots(h))
+        {return v;}
+    if (!v || typeof v !== "object")
+        {return 0;}
+    let t = 0;
+    h.slots.forEach(s => {
+        const x = v[s.id];
+        if (x)
+            {t += h.type === "num" ? x : 1;}
+    });
+    return t;
+}
 export function setVal(h, d, slot, v) {
     if (slot) {
         let o = h.done[d];
@@ -375,13 +398,21 @@ export function timeStats(h, days) { const v = days.filter(d => h.done[d]).map(d
    A yes/no habit counts mpu minutes per completed check-in. Time-of-day habits and groups are never counted. */
 export const unitMins = h => { const u = (h.unit || "").toLowerCase(); return /^min/.test(u) ? 1 : /^(h$|hr|hour)/.test(u) ? 60 : 0; };
 export const isTimed = h => h.timer ? true : h.type === "yes" ? h.mpu > 0 : h.type === "num" ? (unitMins(h) > 0 || h.mpu > 0) : false;
-export const minsOf = (h, d) => { if (h.type === "group" || h.type === "time" || !inWin(h, d))
-    {return 0;} if (h.timer) {
-    const E = entMins(h, d);
-    if (E > 0)
-        {return E;}
-} const v = dayVal(h, d) || 0; if (h.type === "yes")
-    {return h.mpu > 0 ? v * h.mpu : 0;} const u = unitMins(h); return u ? v * u : (h.mpu > 0 ? v * h.mpu : 0); };
+export const minsOf = (h, d) => {
+    if (h.type === "group" || h.type === "time" || !inWin(h, d))
+        {return 0;}
+    if (h.timer || entBacked(h)) {
+        const E = entMins(h, d);
+        if (E > 0)
+            {return E;}
+    }
+    const v = dayVal(h, d) || 0;
+    if (h.type === "yes")
+        {return h.mpu > 0 ? v * h.mpu : 0;}
+    const u = unitMins(h);
+    return u ? v * u : (h.mpu > 0 ? v * h.mpu : 0);
+};
+
 /* ---- time-of-day deadlines ("finish by the end of the morning") */
 export function behindList() {
     const t = TODAY(), now = nowMin(), out = [];
@@ -474,27 +505,60 @@ export const GRACE_REASONS = [["medical", "Medical"], ["personal", "Personal"], 
 export const graceFrom = () => addDays(TODAY(), -(WINDOW - 1));
 export const graceUsed = () => Object.keys(state.settings.grace.days).filter(d => d >= graceFrom()).length;
 export const graceLeft = () => Math.max(0, state.settings.grace.max - graceUsed());
+/**
+ * Apply a grace day to `d`, skipping currently due non-weekly habits and
+ * recording only those habit IDs so undo never removes prior manual skips.
+ * @param {string} d Log date in `YYYY-MM-DD` format.
+ * @param {string} reason Grace reason key (`"medical"`, `"personal"`, or `"work"`).
+ * @returns {"ok" | "already" | "none"}
+ */
 export function useGrace(d, reason) {
     const g = state.settings.grace;
     if (g.days[d])
         {return "already";}
     if (graceLeft() <= 0)
         {return "none";}
-    g.days[d] = reason;
+    const ids = [];
+    // Collect only habits newly skipped here; prior manual skips already fail isDue().
     act().forEach(h => { if (h.type !== "group" && !isWeekly(h) && isDue(h, d) && !isDone(h, d)) {
         h.skip = h.skip || {};
         h.skip[d] = 1;
+        ids.push(h.id);
     } });
+    g.days[d] = reason;
+    // Track only the habits skipped by this grace day so undo preserves prior manual skips.
+    g.skipped = g.skipped || {};
+    g.skipped[d] = ids;
     return "ok";
 }
+
+/**
+ * Revert a grace day on `d`, removing only skips added by `useGrace` while
+ * preserving pre-existing manual skips.
+ * @param {string} d Log date in `YYYY-MM-DD` format.
+ */
 export function undoGrace(d) {
     const g = state.settings.grace;
     if (!g.days[d])
         {return;}
     delete g.days[d];
+    const ids = g.skipped && g.skipped[d];
+    if (g.skipped)
+        {delete g.skipped[d];}
+    if (Array.isArray(ids)) {
+        // Look up across all habits so skips are still cleared if a habit was later archived.
+        ids.forEach(id => {
+            const h = state.habits.find(x => x.id === id);
+            if (h && h.skip && h.skip[d] && !isDone(h, d))
+                {delete h.skip[d];}
+        });
+        return;
+    }
+    // Legacy fallback for saved grace days created before g.skipped tracking existed.
     act().forEach(h => { if (h.skip && h.skip[d] && !isDone(h, d))
         {delete h.skip[d];} });
 }
+
 /* start-up values that depend on functions defined above */
 ui.sel = TODAY();
 ui.calDate = TODAY();

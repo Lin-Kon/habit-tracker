@@ -10,6 +10,15 @@ const aiClient = createAIClient({
     storagePrefix: "ai_plugin_"
 });
 
+export function getProxyUrl() {
+    const s = aiClient.getSettings();
+    return String(s.proxyUrl || s.defaultProxyUrl || DEFAULT_PROXY_URL || "").trim();
+}
+
+export function hasProxyUrl() {
+    return Boolean(getProxyUrl());
+}
+
 let showModelInChat = LS?.getItem("ai_show_model") !== "0";
 
 export function getAIMode() { return aiClient.getMode(); }

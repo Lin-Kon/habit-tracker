@@ -1,6 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {ev,reset,H} from "./helpers.js";
+import { todayHabits } from "../js/today-logic.js";
+import { state } from "../js/state.js";
+import { setOffDay } from "../js/core.js";
 
 /* Fixed clock for these tests: 11:00. Default periods: Morning ends 12:00, Afternoon ends 17:00. */
 const plan=(opts={})=>JSON.parse(ev(`JSON.stringify(planToday(${JSON.stringify({now:660,...opts})}))`));
@@ -63,4 +66,22 @@ test("minutesLeft is Infinity without a deadline and negative once it has passed
   reset({habits:[H({id:"a",by:"morning"}),H({id:"b"})]});
   assert.equal(ev(`minutesLeft(state.habits[1],660,"2026-11-16")`),Infinity);
   assert.equal(ev(`minutesLeft(state.habits[0],800,"2026-11-16")`)<0,true);
+});
+
+test("todayHabits omits a weekly habit once its off-day-reduced needOf target is met", () => {
+    setOffDay("2026-12-16", "p", "Personal");
+    state.habits = [{
+        id: "w1",
+        name: "Run",
+        type: "yes",
+        cat: "health",
+        freq: { t: "weekly", n: 3 },
+        weekPause: true,
+        created: "2026-12-01",
+        cycles: 1,
+        done: { "2026-12-14": 1, "2026-12-15": 1 },
+        notes: {},
+    }];
+
+    assert.equal(todayHabits("2026-12-16").length, 0);
 });

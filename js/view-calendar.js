@@ -1,4 +1,4 @@
-import { TODAY, WD, act, addDays, bounds, cycleEnd, dayStat, dueOn, fmt, inWin, isDone, logged, monthShift, openSec, parse, patOf, pct, skipped, span, wdOrder, weekStartOf, winStart } from "./core.js";
+import { TODAY, WD, act, addDays, bounds, cycleEnd, dayStat, dueOn, fmt, inWin, isDone, logged, monthShift, openSec, parse, patOf, pct, safeColor, skipped, span, wdOrder, weekStartOf, winStart } from "./core.js";
 import { state, ui } from "./state.js";
 import { calInfo, calRows, cellState } from "./calendar-logic.js";
 import { ci, ic, valText } from "./view-day.js";
@@ -33,16 +33,24 @@ export function wcell(h, d) {
     const s = cellState(h, d);
     if (s.na)
         {return html`<div class="wc na"></div>`;}
-    return html`<button class="wc${s.ok ? " ok" : s.part ? " part" : ""}${s.fut ? " fut" : ""}${s.off ? " off" : ""}" style="--c:${h.color}" data-open="${d}" data-pat="${patOf(h)}" aria-label="${h.name}, ${d}">${s.skip ? "skip" : valText(h, d) || "·"}</button>`;
+    const val = valText(h, d);
+    const status = s.skip ? "skipped"
+        : s.ok ? (val ? `done, ${val}` : "done")
+            : s.part ? (val ? `partial, ${val}` : "partial")
+                : val || (s.off ? "off day" : s.fut ? "upcoming" : "not done");
+    const extra = s.off && (s.skip || s.ok || s.part || val) ? ", off day" : "";
+    return html`<button class="wc${s.ok ? " ok" : s.part ? " part" : ""}${s.fut ? " fut" : ""}${s.off ? " off" : ""}" style="--c:${safeColor(h.color)}" data-open="${d}" data-pat="${patOf(h)}" aria-label="${h.name}, ${d}, ${status}${extra}">${s.skip ? "skip" : val || "·"}</button>`;
 }
+
 const dayHead = (d, t) => html`<div class="wh${d === t ? " today" : ""}">${fmt(d, { weekday: "short" })}<b>${parse(d).getDate()}</b>${holDot(d)}</div>`;
 const countText = s => s.t ? s.n + "/" + s.t : "";
 const catRow = (r, days) => {
     const all = r.items.flatMap(i => i.list);
-    return html`<div class="wcat"><i style="background:${r.c.color}"></i>${ci(r.c)}${r.c.name}</div>${days.map(d => html`<div class="wsum">${countText(dayStat(all, d))}</div>`)}`;
+    return html`<div class="wcat"><i style="background:${safeColor(r.c.color)}"></i>${ci(r.c)}${r.c.name}</div>${days.map(d => html`<div class="wsum">${countText(dayStat(all, d))}</div>`)}`;
 };
-const groupRow = (g, list, days) => html`<div class="wgrp" style="--c:${g.color}">${ic(g)}${g.name}</div>${days.map(d => html`<div class="wgs${isDone(g, d) ? " ok" : ""}">${countText(dayStat(list, d))}</div>`)}`;
-const habitRow = (x, kid, days) => html`<div class="wn${kid ? " kid" : ""}" style="--c:${x.color}">${ic(x)}${x.name}</div>${days.map(d => wcell(x, d))}`;
+const groupRow = (g, list, days) => html`<div class="wgrp" style="--c:${safeColor(g.color)}">${ic(g)}${g.name}</div>${days.map(d => html`<div class="wgs${isDone(g, d) ? " ok" : ""}">${countText(dayStat(list, d))}</div>`)}`;
+const habitRow = (x, kid, days) => html`<div class="wn${kid ? " kid" : ""}" style="--c:${safeColor(x.color)}">${ic(x)}${x.name}</div>${days.map(d => wcell(x, d))}`;
+
 export function weekGrid(S) {
     const ws = weekStartOf(ui.calDate), we = addDays(ws, 6), days = span(ws, we), t = TODAY(), ov = x => winStart(x) <= we && cycleEnd(x) >= ws;
     const rows = calRows(S, ov);
@@ -56,19 +64,38 @@ function dayBody(S, d) {
     if (S.one)
         {return html`<em>${skipped(S.one, d) ? "skip" : valText(S.one, d) || ""}</em>`;}
     if (S.c || S.g)
-        {return html`<div class="dots">${S.L.filter(x => dueOn(x, d)).map(x => html`<i class="d${isDone(x, d) ? " full" : ""}" style="--c:${x.color}"></i>`)}</div>`;}
+        {return html`<div class="dots">${S.L.filter(x => dueOn(x, d)).map(x => html`<i class="d${isDone(x, d) ? " full" : ""}" style="--c:${safeColor(x.color)}"></i>`)}</div>`;}
     return html`<div class="dots">${state.cats.map(c => {
         const L = S.L.filter(x => x.cat === c.id && dueOn(x, d));
         if (!L.length)
             {return "";}
         const k = L.filter(x => isDone(x, d)).length;
-        return html`<i class="d${k === L.length ? " full" : ""}" style="--c:${c.color}${k && k < L.length ? ";opacity:.55" : ""}"></i>`;
+        return html`<i class="d${k === L.length ? " full" : ""}" style="--c:${safeColor(c.color)}${k && k < L.length ? ";opacity:.55" : ""}"></i>`;
     })}</div>`;
 }
 const dayCell = (S, d, i, t) => {
     const s = dayStat(S.L, d), hc = holCls(d);
-    return html`<button class="day${d > t ? " fut" : ""}${d === t ? " today" : ""}${d === ui.calPick ? " pick" : ""}${hc ? " " + hc : ""}${S.one && !inWin(S.one, d) ? " na" : ""}" data-calpick="${d}" style="--p:${pct(s.n, s.t)}${S.one ? ";--c:" + S.one.color : S.g ? ";--c:" + S.g.color : ""}" aria-label="${fmt(d, { day: "numeric", month: "long" })}"><span>${i}</span>${holLine(d)}${dayBody(S, d)}</button>`;
+    const dateLabel = fmt(d, { day: "numeric", month: "long" });
+    let status;
+    if (S.one) {
+        if (!inWin(S.one, d))
+            {status = "outside cycle";}
+        else if (skipped(S.one, d))
+            {status = "skipped";}
+        else {
+            const val = valText(S.one, d);
+            status = isDone(S.one, d) ? (val ? `done, ${val}` : "done")
+                : val || (d > t ? "upcoming" : "not done");
+        }
+    }
+    else {
+        status = s.t ? `${s.n} of ${s.t} done (${pct(s.n, s.t)}%)` : "nothing scheduled";
+    }
+    const hols = holidaysOn(d).map(x => x.name).join(", ");
+    const label = `${dateLabel}, ${status}${hols ? ", " + hols : ""}`;
+    return html`<button class="day${d > t ? " fut" : ""}${d === t ? " today" : ""}${d === ui.calPick ? " pick" : ""}${hc ? " " + hc : ""}${S.one && !inWin(S.one, d) ? " na" : ""}" data-calpick="${d}" style="--p:${pct(s.n, s.t)}${S.one ? ";--c:" + safeColor(S.one.color) : S.g ? ";--c:" + safeColor(S.g.color) : ""}" aria-label="${label}"><span>${i}</span>${holLine(d)}${dayBody(S, d)}</button>`;
 };
+
 export function monthGrid(S) {
     const mk = ui.calDate.slice(0, 7), [y, m] = mk.split("-").map(Number), n = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() - state.settings.weekStart + 7) % 7, t = TODAY();
     return html`<div class="cal">${wdOrder().map(i => html`<div class="wd">${WD[i]}</div>`)}${Array.from({ length: off }, () => html`<div></div>`)}${Array.from({ length: n }, (_, k) => dayCell(S, mk + "-" + String(k + 1).padStart(2, "0"), k + 1, t))}</div>`;
@@ -83,7 +110,7 @@ const detailItem = (it, d) => {
 };
 const detailCat = (r, d) => {
     const s = dayStat(r.items.flatMap(i => i.list), d);
-    return html`<div class="dcat"><i style="background:${r.c.color}"></i>${ci(r.c)}${r.c.name}<small>${s.n} of ${s.t}</small></div>${r.items.map(it => detailItem(it, d))}`;
+    return html`<div class="dcat"><i style="background:${safeColor(r.c.color)}"></i>${ci(r.c)}${r.c.name}<small>${s.n} of ${s.t}</small></div>${r.items.map(it => detailItem(it, d))}`;
 };
 export function dayDetail(d, S) {
     const rows = calRows(S, x => dueOn(x, d) || logged(x, d) || skipped(x, d)), hols = holidaysOn(d);

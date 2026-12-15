@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { PAL, TODAY, addDays, catNameTaken, compactEntries, dayDiff, fixTo, periodNameError, periodStartError, save, setOffDay, span } from "./core.js";
+import { PAL, TODAY, addDays, catNameTaken, compactEntries, dayDiff, fixTo, periodNameError, periodStartError, safeColor, save, setOffDay, span } from "./core.js";
 import { manualOff } from "./holidays.js";
 import { commit } from "./commit.js";
 
@@ -127,10 +127,11 @@ export function setCategoryField(id, field, text) {
         c.name = v;
     }
     else
-        {c.color = text;}
+        {c.color = safeColor(text, c.color);}
     save();
     return { ok: true };
 }
+
 export function addCategory(name) {
     const v = String(name).trim();
     if (!v)

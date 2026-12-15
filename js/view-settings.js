@@ -5,6 +5,7 @@ import { html } from "./template.js";
 import { onAction, onChange, onInput, openSec, render } from "./ui-kit.js";
 import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "./settings-commands.js";
 import { toast } from "./toast.js";
+import { checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, setAIApiKey, setAIBaseUrl, setAIMode, setShowModelInChat, updateAISettings, hasProxyUrl } from "./local-ai.js";
 
 /* view-settings.js: the Settings tab (app preferences, accessibility, notifications, privacy lock, backup, testing, rules) grouped into clear sections. */
 const sec = (id, title, badge, body) => html`<details data-sec="${id}"${openSec[id] ? " open" : ""}><summary><span class="set-sum"><span>${title}</span>${badge ? html`<span class="set-badge">${badge}</span>` : ""}</span></summary><div class="set-body">${body}</div></details>`;
@@ -27,18 +28,21 @@ const backupSection = () => html`<p class="note">Data is stored in this browser 
 
 const testingSection = () => html`<p class="note">Load sample data to explore the app, or clear everything to start fresh. Both keep a backup you can undo right after.</p><div class="row wrap"><button type="button" class="btn" data-sample>Load sample data</button><button type="button" class="btn btn-danger" data-clear>Clear all data</button></div>`;
 
-import { checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, setAIApiKey, setAIBaseUrl, setAIMode, setShowModelInChat, updateAISettings } from "./local-ai.js";
-
 const aiState = { status: "Not checked", busy: false, result: [], error: "" };
 
 const aiSection = () => {
     const mode = getAIMode();
     const s = getAISettings();
+    const proxyReady = hasProxyUrl();
+    const proxyOptionLabel = proxyReady ? "Free Cloud (Ready)" : "Cloud Proxy (Needs URL)";
+    const proxyStatusNote = proxyReady
+        ? "Free Cloud (Ready) — requests go through your configured proxy."
+        : "No default cloud proxy URL is configured. Enter a proxy URL below, or switch to Google BYOK or Local server.";
     return html`
     <label class="note" for="aiMode">AI Provider</label>
     <select id="aiMode" aria-label="AI Provider">
         ${opts([
-            ["proxy", "Free Cloud (Ready)"],
+            ["proxy", proxyOptionLabel],
             ["byok", "Google API Key (BYOK)"],
             ["local", "Local AI Server"]
         ], mode)}
@@ -63,7 +67,7 @@ const aiSection = () => {
             <input type="password" id="aiKey" class="inp" value="${getAIApiKey()}" placeholder="API key (optional, stored locally)" aria-label="API Key" />
             <button type="button" class="btn" data-ai-save="1">Save &amp; Check</button>
         </div>
-    ` : html`<p class="set-note" style="margin-top:6px;">Uses the default Google Gemini Cloud model. Switch provider above to add your own Google API key or a local server.</p>`}
+    ` : html`<p class="set-note" style="margin-top:6px;">${proxyStatusNote}</p>`}
     <div class="set-row" style="margin-top:8px;display:flex;gap:8px;align-items:center;">
         <input type="text" id="aiTestInput" class="inp" placeholder="e.g. Morning workout" value="Morning workout" style="flex:1;min-width:0;" />
         <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>

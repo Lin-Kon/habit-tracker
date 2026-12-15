@@ -1,4 +1,5 @@
-import { checkLocalAI, describeModel, getAvailableModels, getSelectedModel, getShowModelInChat, setSelectedModel, streamCoachChat } from "./local-ai.js";
+import { safeColor } from "./core.js";
+import { checkLocalAI, describeModel, getAIBaseUrl, getAIMode, getAvailableModels, getSelectedModel, getShowModelInChat, setSelectedModel, streamCoachChat, hasProxyUrl } from "./local-ai.js";
 import { coachContextSnapshot } from "./coach.js";
 import { mentor } from "./mentor.js";
 import { toast } from "./toast.js";
@@ -68,6 +69,45 @@ function ensureDialog() {
 
 const formatModelName = id => String(id || "").split(/[/\\]/).pop().replace(/\.gguf$/i, "");
 
+function isLocalEndpoint(url) {
+    if (!url) {return false;}
+    try {
+        const { hostname } = new URL(url, window.location.href);
+        return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname.endsWith(".local");
+    } catch {
+        return false;
+    }
+}
+
+function isLocalMode() {
+    return String(getAIMode() || "").toLowerCase() === "local" && isLocalEndpoint(getAIBaseUrl());
+}
+
+function getPrivacyNote() {
+    const mode = String(getAIMode() || "").toLowerCase();
+    if (isLocalMode()) {
+        return "Grounded in your habits, streaks, and today’s plan. Runs locally on your configured local server.";
+    }
+    if (mode === "byok" || mode === "google") {
+        return "Grounded in your habits, streaks, and today’s plan. Prompts and habit context are sent to Google.";
+    }
+    if (mode === "proxy") {
+        return "Grounded in your habits, streaks, and today’s plan. Prompts and habit context are sent to your configured proxy.";
+    }
+    return "Grounded in your habits, streaks, and today’s plan. Prompts and habit context are sent to your configured AI provider.";
+}
+
+function getOfflineMessage() {
+    const mode = String(getAIMode() || "").toLowerCase();
+    if (isLocalMode()) {
+        return "Local AI is offline. Start your local AI server and try again.";
+    }
+    if (mode === "proxy" && !hasProxyUrl()) {
+        return "No cloud proxy URL is configured yet. Add one in AI settings or switch to Google or Local mode.";
+    }
+    return "Configured AI provider is unreachable. Check your AI settings and try again.";
+}
+
 function renderModelControl() {
     if (!getShowModelInChat() || !chat.online || !chat.models.length) {return "";}
     if (chat.models.length === 1) {
@@ -99,12 +139,13 @@ function renderDialog() {
                 </div>
             </div>`;
         }).join("")
+        // Empty-state hero copy
         : `<div class="cchat-empty">
-            <div class="cchat-hero" style="--m:${esc(m.color)}">
+            <div class="cchat-hero" style="--m:${safeColor(m.color)}">
                 <span class="cchat-hero-av" aria-hidden="true">${esc(m.emoji)}</span>
                 <div>
                     <b>Ask ${esc(m.name)}</b>
-                    <p>Grounded in your habits, streaks, and today’s plan. Runs 100% locally on your PC.</p>
+                    <p>${esc(getPrivacyNote())}</p>
                 </div>
             </div>
             <div class="cchat-chips">
@@ -114,7 +155,7 @@ function renderDialog() {
 
     dlg.innerHTML = `
         <div class="cchat-shell">
-            <header class="cchat-hd" style="--m:${esc(m.color)}">
+            <header class="cchat-hd" style="--m:${safeColor(m.color)}">
                 <div class="cchat-id">
                     <span class="cchat-hd-av" aria-hidden="true">${esc(m.emoji)}</span>
                     <div>
@@ -130,7 +171,7 @@ function renderDialog() {
             </header>
             <div class="cchat-log" id="cchatLog">${bodyHtml}</div>
             <form class="cchat-foot" id="cchatForm">
-                <textarea id="cchatInput" rows="1" placeholder="${chat.online === false ? "Local AI is offline (start your local AI server on port 8080)..." : `Message ${esc(m.name)}...`}"${chat.streaming ? " disabled" : ""}></textarea>
+                <textarea id="cchatInput" rows="1" placeholder="${chat.online === false ? esc(getOfflineMessage()) : `Message ${esc(m.name)}...`}"${chat.streaming ? " disabled" : ""}></textarea>
                 ${chat.streaming
                     ? `<button type="button" class="cchat-send stop" data-cc-stop="1">Stop</button>`
                     : `<button type="submit" class="cchat-send">Send</button>`}
@@ -201,7 +242,7 @@ async function sendPrompt(raw) {
     renderDialog();
 
     const systemPrompt = [
-        "You are a supportive, concise personal habit coach inside a local Life OS app.",
+        "You are a supportive, concise personal habit coach inside a Life OS app.",
         coachContextSnapshot(),
         "Keep replies practical, specific to the user's habits above, and under 120 words unless asked for detail."
     ].join(" ");
@@ -240,7 +281,7 @@ async function sendPrompt(raw) {
         } else {
             chat.online = false;
             chat.models = [];
-            chat.history[chat.history.length - 1].content = "Local AI is offline. Start your local AI server on port 8080 and try again.";
+            chat.history[chat.history.length - 1].content = getOfflineMessage();
         }
     } finally {
         chat.streaming = false;
@@ -256,7 +297,9 @@ export async function openCoachChat() {
     renderDialog();
     if (!dlg.open) {dlg.showModal();}
     chat.online = await checkLocalAI();
-    if (chat.online) {
+
+    // Model discovery inside openCoachChat()
+    if (chat.online && String(getAIMode() || "").toLowerCase() === "local") {
         chat.models = await getAvailableModels();
         if (chat.models.length && !chat.models.includes(getSelectedModel())) {setSelectedModel(chat.models[0]);}
     } else {

@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { cycleEnd, freq, habitNameTaken, nameMsg, reorderSubset, save, setSlots, slotNamesError } from "./core.js";
+import { cycleEnd, freq, habitNameTaken, nameMsg, reorderSubset, safeColor, save, setSlots, slotNamesError, dayVal } from "./core.js";
 import { runStop, stopBg } from "./timer-logic.js";
 import { commit } from "./commit.js";
 
@@ -36,6 +36,7 @@ export function setHabitFlag(id, flag, on) {
         else {
             if (state.settings.run && state.settings.run.id === h.id)
                 {runStop();}
+            // Keep h.ent intact; dayVal() and minsOf() still read stored entries for time-unit numeric habits.
             delete h.timer;
         }
     }
@@ -127,6 +128,13 @@ export function setHabitField(id, field, text) {
         if (names.length >= 2 && h.timer) {
             if (state.settings.run && state.settings.run.id === h.id)
                 {runStop();}
+            // Materialize entry-backed numeric totals into h.done before setSlots() wraps them into slot objects.
+            if (h.type === "num" && h.ent) {
+                Object.keys(h.ent).forEach(d => {
+                    if (h.done[d] === undefined && h.ent[d] && h.ent[d].length)
+                        {h.done[d] = dayVal(h, d);}
+                });
+            }
             delete h.timer;
             notice = "Timer turned off: it is not available with several times a day.";
         }
@@ -187,7 +195,7 @@ export function setHabitColor(id, color) {
     const h = find(id);
     if (!h)
         {return { ok: false };}
-    h.color = color;
+    h.color = safeColor(color, h.color);
     commit();
     return { ok: true };
 }

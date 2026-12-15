@@ -4,7 +4,7 @@ import { TODAY, norm, save } from "./core.js";
 import { onAction, render } from "./ui-kit.js";
 import { toast } from "./toast.js";
 import { commit } from "./commit.js";
-import { noteGet, vaultLock } from "./vault.js";
+import { noteGet, vaultClearPlain, vaultLock } from "./vault.js";
 import { removeProfile } from "./guide-commands.js";
 import { SYNC } from "./sync-core.js";
 import { applyTemplate, clearAllData, csvq, exportCsv, exportJson, exportObj, importHabits, loadSampleData } from "./data-commands.js";
@@ -103,19 +103,36 @@ onAction("data-imp", () => {
         toast(res.error);
         return;
     }
-    // Snapshot and persist only after validation succeeds.
+    // Normalize before locking the vault or saving backup snapshot so deep invariant errors roll back cleanly.
+    try {
+        ui.badgeQuiet = true;
+        norm();
+    }
+    // Restore pre-import state and quiet flag if norm() throws on an unexpected field invariant.
+    catch (x) {
+        const prev = JSON.parse(snap);
+        state.habits = prev.habits;
+        state.cats = prev.cats;
+        state.settings = prev.settings;
+        ui.badgeQuiet = false;
+        toast("Import failed: data could not be normalized.");
+        return;
+    }
+    // Imported data may belong to a different vault key or have no vault at all.
+    vaultLock();
+    ui.vaultRecovery = "";
+    // Snapshot and persist only after validation and normalization succeed.
     ui.snap = snap;
     kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
         localStorage.setItem(KEY + "-backup", ui.snap);
     }
     catch (e) { } });
-    ui.badgeQuiet = true;
-    norm();
     save();
     ui.badgeQuiet = false;
     render();
     toast("Imported " + res.count + " habits.", true);
 });
+
 onAction("data-dl", () => {
     try {
         const blob = new Blob([exportJson()], { type: "application/json" });
@@ -132,15 +149,26 @@ onAction("data-dl", () => {
     }
 });
 onAction("data-sample", () => {
-    destroy(loadSampleData, "Sample data loaded: 14 habits, 2 goals, and about 6 months of history.");
+    // Clear unlocked plaintext caches alongside settings reset while keeping the vault unlocked.
+    destroy(() => {
+        loadSampleData();
+        vaultClearPlain();
+    }, "Sample data loaded: 14 habits, 2 goals, and about 6 months of history.");
 });
 onAction("data-clear", () => {
-    destroy(clearAllData, "All data and history cleared.");
+    // Clear unlocked plaintext caches so reflGet/noteGet cannot return deleted text from memory.
+    destroy(() => {
+        clearAllData();
+        vaultClearPlain();
+    }, "All data and history cleared.");
 });
 onAction("data-undo", () => {
     if (!ui.snap)
         {return;}
     const s = JSON.parse(ui.snap);
+    // Close the current vault session and drop any displayed recovery code before restoring snapshot settings.
+    vaultLock();
+    ui.vaultRecovery = "";
     state.habits = s.habits;
     state.cats = s.cats;
     delete state.settings.vault;

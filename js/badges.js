@@ -18,19 +18,23 @@ export function metrics() {
         let run = 0;
         span(state.habits.map(h => h.created).sort()[0], t).forEach(d => {
             const s = dayStat(A, d);
-            if (!s.t)
-                {return;}
-            if (s.n === s.t) {
+            // A perfect day requires at least 3 scheduled habits; any other day (including 0 due) breaks the streak
+            if (s.t >= 3 && s.n === s.t) {
                 run++;
+                m.perfectDays++;
                 m.perfectRun = Math.max(m.perfectRun, run);
-                if (s.t >= 3)
-                    {m.perfectDays++;}
+            } else {
+                run = 0;
             }
-            else
-                {run = 0;}
+            if (!s.t) {
+                return;
+            }
             const cs = new Set();
-            A.forEach(h => { if (isDone(h, d))
-                {cs.add(h.cat);} });
+            A.forEach(h => {
+                if (isDone(h, d)) {
+                    cs.add(h.cat);
+                }
+            });
             m.maxCats = Math.max(m.maxCats, cs.size);
         });
         const f = addDays(t, -29), per = A.map(h => stats(h, f, t)), el = per.reduce((a, p) => a + p.el, 0);

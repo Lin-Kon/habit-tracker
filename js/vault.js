@@ -197,13 +197,20 @@ export async function vaultNewRecovery() {
     save();
     return true;
 }
-export function vaultLock() {
+
+/* Drop unlocked plaintext caches and invalidate any in-flight encryption
+   writes without closing the active vault session. */
+export function vaultClearPlain() {
     vaultWriteEpoch++;
     reflVersions.clear();
     noteVersions.clear();
-    vaultKey = null;
     reflPlain = {};
     notePlain = {};
+}
+/* Lock the vault by clearing cached plaintext and discarding the data key. */
+export function vaultLock() {
+    vaultClearPlain();
+    vaultKey = null;
 }
 /* Turns the lock off, storing everything as plain text again. Only possible while unlocked. */
 export function vaultOff() {

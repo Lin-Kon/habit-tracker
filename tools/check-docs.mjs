@@ -11,6 +11,86 @@ const errors = [];
 const docsOnly = process.argv.includes("--docs-only");
 const catalogDir = path.join(docsDir, "roadmap", "catalog");
 
+const CHAT_LEFTOVER_PATTERNS = [
+    /^\s*If you want,\s*I can:/im,
+    /^\s*Just say where you want to start\./im
+];
+
+const NARRATIVE_ID_PATTERN = /`((?:mentor|journey|dark|vignette|scenario|onboard):[a-z0-9-]+)`/g;
+const seenNarrativeIds = new Map();
+
+export function checkNarrativeHygiene(filePath, content, errors) {
+    for (const pattern of CHAT_LEFTOVER_PATTERNS) {
+        if (pattern.test(content)) {
+            errors.push(`${filePath}: leftover chat prompt text matches ${pattern}`);
+        }
+    }
+
+    const normalized = filePath.replace(/\\/g, "/");
+    if (!normalized.includes("docs/narrative/")) {
+        return;
+    }
+
+    // Ignore fenced code blocks so documentation examples do not collide with live IDs
+    const withoutFences = content.replace(/```.*?```/gs, "");
+    for (const match of withoutFences.matchAll(NARRATIVE_ID_PATTERN)) {
+        const id = match[1];
+        const prev = seenNarrativeIds.get(id);
+        if (prev) {
+            errors.push(`${filePath}: duplicate narrative ID "${id}" (already defined in ${prev})`);
+        } else {
+            seenNarrativeIds.set(id, filePath);
+        }
+    }
+}
+
+function buildNarrativeMarkdown() {
+    const prefixes = ["mentor", "journey", "dark", "vignette", "scenario", "onboard"];
+    const byFile = new Map();
+    for (const [id, filePath] of seenNarrativeIds) {
+        const rel = filePath.replaceAll("\\", "/");
+        if (!byFile.has(rel)) {byFile.set(rel, []);}
+        byFile.get(rel).push(id);
+    }
+    const lines = [
+        "<!-- GENERATED:NARRATIVE-SUMMARY:START -->",
+        "<!-- generator: tools/check-docs.mjs — Do not edit manually (DOC-007) -->",
+        "",
+        `Tracked narrative entries: **${seenNarrativeIds.size}** across **${byFile.size}** files.`,
+        "",
+        "| File | Total | Breakdown |",
+        "|---|---:|---|"
+    ];
+    for (const [rel, ids] of [...byFile.entries()].sort()) {
+        const name = path.basename(rel);
+        const parts = prefixes
+            .map(p => [p, ids.filter(id => id.startsWith(`${p}:`)).length])
+            .filter(([, count]) => count > 0)
+            .map(([p, count]) => `${p}: ${count}`);
+        lines.push(`| [${name}](${name}) | ${ids.length} | ${parts.join(", ")} |`);
+    }
+    lines.push("", "<!-- GENERATED:NARRATIVE-SUMMARY:END -->");
+    return lines.join("\n");
+}
+function syncNarrativeSummary() {
+    const enginePath = path.join(docsDir, "narrative", "engine.md");
+    if (!fs.existsSync(enginePath)) {return;}
+    const current = fs.readFileSync(enginePath, "utf8");
+    const markerPattern = /<!-- GENERATED:NARRATIVE-SUMMARY:START -->[\s\S]*?<!-- GENERATED:NARRATIVE-SUMMARY:END -->/;
+    const match = current.match(markerPattern);
+    if (!match) {
+        errors.push("docs/narrative/engine.md: missing GENERATED:NARRATIVE-SUMMARY markers");
+        return;
+    }
+    const generated = buildNarrativeMarkdown();
+    if (process.argv.includes("--write-markdown")) {
+        fs.writeFileSync(enginePath, current.replace(markerPattern, generated), "utf8");
+        console.log("Updated docs/narrative/engine.md summary table.");
+    } else if (match[0].replaceAll("\r\n", "\n") !== generated) {
+        errors.push("docs/narrative/engine.md: generated summary is stale; run 'node tools/check-docs.mjs --write-markdown'");
+    }
+}
+
 function markdownFiles(dir) {
     return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
         const file = path.join(dir, entry.name);
@@ -59,6 +139,7 @@ function validateDocuments() {
     const types = new Set(["standard", "specification", "tutorial", "how-to", "reference", "explanation", "adr", "working", "review"]);
     const statuses = new Set(["active", "draft", "working", "superseded", "archived", "generated"]);
     const audiences = new Set(["user", "developer", "agent", "maintainer"]);
+    seenNarrativeIds.clear();
 
     for (const file of files) {
         const rel = path.relative(root, file);
@@ -67,6 +148,7 @@ function validateDocuments() {
             errors.push(`${rel}: managed Markdown needs YAML frontmatter`);
             continue;
         }
+        checkNarrativeHygiene(rel, content, errors);
         for (const field of required) {if (data[field] === undefined || data[field] === "") {errors.push(`${rel}: missing ${field}`);}}
         if (typeof data.id === "string") {
             if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.id)) {errors.push(`${rel}: invalid id '${data.id}'`);}
@@ -118,7 +200,6 @@ function parseRegistryFile(filePath, registry) {
     let item = null;
     const defaults = {
         audiences: ["all_users"],
-        audience: ["all_users"],
         applies_to: ["all-life-areas", "any-life-phase"],
         evidence: [],
         issue: ""
@@ -137,18 +218,16 @@ function parseRegistryFile(filePath, registry) {
         }
         if (inDefaults) {
             const prop = line.match(/^ {2}([a-z_]+):\s*(.*)$/);
-            if (prop) {defaults[prop[1]] = scalar(prop[2]);}
-            else {errors.push(`${rel}: invalid defaults line '${line}'`);}
+            if (prop && prop[1] !== "group") {defaults[prop[1]] = scalar(prop[2]);}
+            else {errors.push(`${rel}: invalid or disallowed defaults line '${line}'`);}
             continue;
         }
-        const featHeader = line.match(/^ {2}-\s*do:\s*([A-Z0-9-]+)\s*\|\s*([a-z_]+)\s*\|\s*(.+)$/);
-        if (featHeader) {
+        const featStart = line.match(/^ {2}-\s*id:\s*([A-Z0-9-]+)$/);
+        if (featStart) {
             item = null;
             feature = {
                 ...defaults,
-                id: featHeader[1],
-                maturity: featHeader[2],
-                title: featHeader[3].trim(),
+                id: featStart[1],
                 deliverables: [],
                 evidence: [...(defaults.evidence || [])],
                 _file: filePath,
@@ -164,18 +243,17 @@ function parseRegistryFile(filePath, registry) {
             feature[featProp[1]] = scalar(featProp[2]);
             continue;
         }
-        const itemHeader = line.match(/^ {6}-\s*item:\s*([A-Z0-9-]+)\s*\|\s*([a-z_]+)\s*\|\s*(.+)$/);
-        if (itemHeader && feature) {
+        const itemStart = line.match(/^ {6}-\s*id:\s*([A-Z0-9-]+)$/);
+        if (itemStart && feature) {
             item = {
                 spec: feature.spec,
                 system: feature.systems?.[0] || "shared",
-                audience: [...(defaults.audience || ["all_users"])],
+                audiences: [...(feature.audiences || ["all_users"])],
+                tier: feature.tier || "foundation",
                 acceptance: [],
                 evidence: [],
                 issue: "",
-                id: itemHeader[1],
-                status: itemHeader[2],
-                title: itemHeader[3].trim(),
+                id: itemStart[1],
                 _file: filePath,
                 _rel: rel
             };
@@ -185,8 +263,7 @@ function parseRegistryFile(filePath, registry) {
         }
         const itemProp = line.match(/^ {8}([a-z_]+):\s*(.*)$/);
         if (itemProp && item) {
-            const key = itemProp[1] === "done" ? "acceptance" : itemProp[1];
-            item[key] = scalar(itemProp[2]);
+            item[itemProp[1]] = scalar(itemProp[2]);
             continue;
         }
         errors.push(`${rel}: unsupported registry syntax '${line}'`);
@@ -211,9 +288,9 @@ function buildRoadmapMarkdown(registry, { implemented, scoped, pct }) {
         "<!-- GENERATED:ROADMAP-SUMMARY:START -->",
         "<!-- generator: tools/check-docs.mjs — Do not edit manually (DOC-007) -->",
         "",
-        `Progress: **${implemented}/${scoped}** scoped deliverables implemented (**${pct}%**) across **${registry.features.length}** capabilities (${byStatus("implemented")} implemented, ${byStatus("foundation")} foundation, ${byStatus("planned")} planned, ${byStatus("exploratory")} exploratory).`,
+        `Progress: **${implemented}/${scoped}** scoped deliverables implemented (**${pct}%**) across **${registry.features.length}** capabilities (${byStatus("implemented")} implemented, ${byStatus("partial")} partial, ${byStatus("planned")} planned, ${byStatus("exploratory")} exploratory).`,
         "",
-        "| Domain File | Capabilities | Implemented | Foundation | Planned | Exploratory |",
+        "| Domain File | Capabilities | Implemented | Partial | Planned | Exploratory |",
         "|---|---:|---:|---:|---:|---:|"
     ];
 
@@ -223,7 +300,7 @@ function buildRoadmapMarkdown(registry, { implemented, scoped, pct }) {
         const feats = registry.features.filter(f => f._rel === rel);
         const items = registry.deliverables.filter(d => d._rel === rel);
         const count = s => items.filter(d => d.status === s).length;
-        lines.push(`| [${name}](catalog/${name}) | ${feats.length} | ${count("implemented")} | ${count("foundation")} | ${count("planned")} | ${count("exploratory")} |`);
+        lines.push(`| [${name}](catalog/${name}) | ${feats.length} | ${count("implemented")} | ${count("partial")} | ${count("planned")} | ${count("exploratory")} |`);
     }
 
     lines.push("", "<!-- GENERATED:ROADMAP-SUMMARY:END -->");
@@ -235,56 +312,100 @@ function validateRegistry() {
     if (!registry.files.length) {return;}
     if (!registry.features.length) {errors.push("docs/roadmap/catalog: add at least one reusable feature");}
     if (!registry.deliverables.length) {errors.push("docs/roadmap/catalog: add at least one deliverable");}
+
     const featureIds = new Set();
     const deliverableIds = new Set();
     const deliverableOwners = new Map();
     const deliverableById = new Map();
-    const maturity = new Set(["current", "foundation", "planned", "exploratory"]);
-    const audiences = new Set(["direction_set", "self_discovery", "all_users", "direction", "discovery", "shared"]);
-    const systems = new Set(["direction", "execution", "understanding", "intelligence", "adaptation", "shared"]);
+
+    const validGroups = new Set(["core", "experience", "execution", "understanding", "intelligence", "domain", "platform"]);
+    const validAudiences = new Set(["direction_set", "self_discovery", "all_users"]);
+    const validSystems = new Set(["core", "direction", "execution", "understanding", "intelligence", "adaptation", "continuity", "shared"]);
+    const validStatuses = new Set(["implemented", "partial", "in_progress", "planned", "exploratory", "blocked", "deferred"]);
+    const validTiers = new Set(["foundation", "growth", "horizon"]);
+    const acceptedStatuses = new Set(["implemented", "partial", "in_progress", "planned", "blocked"]);
+
     for (const feature of registry.features) {
         const label = `${feature._rel} ${feature.id || "(missing feature id)"}`;
         if (!feature.id || featureIds.has(feature.id)) {errors.push(`${label}: missing or duplicate feature id`);}
         featureIds.add(feature.id);
-        for (const field of ["title", "group", "purpose"]) {if (typeof feature[field] !== "string" || !feature[field]) {errors.push(`${label}: ${field} is required`);}}
-        if (!maturity.has(feature.maturity)) {errors.push(`${label}: invalid maturity '${feature.maturity}'`);}
-        for (const field of ["audiences", "systems", "applies_to", "deliverables", "evidence"]) {if (!Array.isArray(feature[field])) {errors.push(`${label}: ${field} must be an inline list`);}}
-        if (Array.isArray(feature.audiences) && (!feature.audiences.length || feature.audiences.some(a => !audiences.has(a)))) {errors.push(`${label}: invalid audiences`);}
-        if (Array.isArray(feature.systems) && (!feature.systems.length || feature.systems.some(v => !systems.has(v)))) {errors.push(`${label}: invalid product systems`);}
+
+        for (const field of ["title", "group", "purpose"]) {
+            if (typeof feature[field] !== "string" || !feature[field]) {errors.push(`${label}: ${field} is required`);}
+        }
+        if (!validGroups.has(feature.group)) {errors.push(`${label}: invalid group '${feature.group}'`);}
+        if (!validStatuses.has(feature.status)) {errors.push(`${label}: invalid status '${feature.status}'`);}
+        if (!validTiers.has(feature.tier)) {errors.push(`${label}: invalid tier '${feature.tier}'`);}
+
+        for (const field of ["audiences", "systems", "applies_to", "deliverables", "evidence"]) {
+            if (!Array.isArray(feature[field])) {errors.push(`${label}: ${field} must be an inline list`);}
+        }
+        if (Array.isArray(feature.audiences) && (!feature.audiences.length || feature.audiences.some(a => !validAudiences.has(a)))) {
+            errors.push(`${label}: invalid audiences '${feature.audiences}'`);
+        }
+        if (Array.isArray(feature.systems) && (!feature.systems.length || feature.systems.some(v => !validSystems.has(v)))) {
+            errors.push(`${label}: invalid product systems '${feature.systems}'`);
+        }
         if (!feature.spec) {errors.push(`${label}: spec link is required`);}
-        else if (!fs.existsSync(path.resolve(path.dirname(feature._file), feature.spec.split("#")[0]))) {errors.push(`${label}: missing spec '${feature.spec}'`);}
-        if (!docsOnly && Array.isArray(feature.evidence)) {for (const evidence of feature.evidence) {
-            if (!fs.existsSync(path.resolve(root, evidence))) {errors.push(`${label}: missing evidence path '${evidence}'`);}
-        }}
+        else if (!fs.existsSync(path.resolve(path.dirname(feature._file), feature.spec.split("#")[0]))) {
+            errors.push(`${label}: missing spec '${feature.spec}'`);
+        }
+        if (!docsOnly && Array.isArray(feature.evidence)) {
+            for (const evidence of feature.evidence) {
+                if (!fs.existsSync(path.resolve(root, evidence))) {errors.push(`${label}: missing evidence path '${evidence}'`);}
+            }
+        }
     }
-    const statuses = new Set(["implemented", "foundation", "in_progress", "planned", "exploratory", "blocked", "deferred"]);
-    const accepted = new Set(["implemented", "foundation", "in_progress", "planned", "blocked"]);
+
     for (const item of registry.deliverables) {
         const label = `${item._rel} ${item.id || "(missing id)"}`;
         if (!item.id || deliverableIds.has(item.id) || featureIds.has(item.id)) {errors.push(`${label}: missing or duplicate id`);}
         deliverableIds.add(item.id);
         deliverableById.set(item.id, item);
-        for (const field of ["title", "system"]) {if (typeof item[field] !== "string" || !item[field]) {errors.push(`${label}: ${field} is required`);}}
-        if (!statuses.has(item.status)) {errors.push(`${label}: invalid status '${item.status}'`);}
-        for (const field of ["audience", "acceptance", "evidence"]) {if (!Array.isArray(item[field])) {errors.push(`${label}: ${field} must be an inline list`);}}
+
+        for (const field of ["title", "system"]) {
+            if (typeof item[field] !== "string" || !item[field]) {errors.push(`${label}: ${field} is required`);}
+        }
+        if (!validStatuses.has(item.status)) {errors.push(`${label}: invalid status '${item.status}'`);}
+        if (!validTiers.has(item.tier)) {errors.push(`${label}: invalid tier '${item.tier}'`);}
+        if (!validSystems.has(item.system)) {errors.push(`${label}: invalid system '${item.system}'`);}
+
+        for (const field of ["audiences", "acceptance", "evidence"]) {
+            if (!Array.isArray(item[field])) {errors.push(`${label}: ${field} must be an inline list`);}
+        }
         if (Array.isArray(item.acceptance) && !item.acceptance.length) {errors.push(`${label}: add acceptance criteria`);}
-        if (item.status === "implemented" && (!Array.isArray(item.evidence) || !item.evidence.length)) {errors.push(`${label}: implemented deliverable needs evidence paths`);}
+        if (item.status === "implemented" && (!Array.isArray(item.evidence) || !item.evidence.length)) {
+            errors.push(`${label}: implemented deliverable needs evidence paths`);
+        }
         if (item.status === "in_progress" && !item.issue) {errors.push(`${label}: in_progress deliverable needs a GitHub issue`);}
-        if (Array.isArray(item.audience) && (!item.audience.length || item.audience.some(a => !audiences.has(a)))) {errors.push(`${label}: invalid audience`);}
+        if (Array.isArray(item.audiences) && (!item.audiences.length || item.audiences.some(a => !validAudiences.has(a)))) {
+            errors.push(`${label}: invalid audiences '${item.audiences}'`);
+        }
         if (item.spec) {
             const specPath = path.resolve(path.dirname(item._file), item.spec.split("#")[0]);
             if (!fs.existsSync(specPath)) {errors.push(`${label}: missing spec '${item.spec}'`);}
         }
-        if (!docsOnly && Array.isArray(item.evidence)) {for (const evidence of item.evidence) {
-            if (!fs.existsSync(path.resolve(root, evidence))) {errors.push(`${label}: missing evidence path '${evidence}'`);}
-        }}
+        if (!docsOnly && Array.isArray(item.evidence)) {
+            for (const evidence of item.evidence) {
+                if (!fs.existsSync(path.resolve(root, evidence))) {errors.push(`${label}: missing evidence path '${evidence}'`);}
+            }
+        }
     }
-    for (const feature of registry.features) {for (const id of feature.deliverables || []) {
-        if (!deliverableIds.has(id)) {errors.push(`${feature._rel} ${feature.id}: unknown deliverable '${id}'`);}
-        if (deliverableOwners.has(id)) {errors.push(`${feature._rel} ${id}: owned by both ${deliverableOwners.get(id)} and ${feature.id}`);}
-        deliverableOwners.set(id, feature.id);
-    }}
+
+    for (const feature of registry.features) {
+        for (const id of feature.deliverables || []) {
+            if (!deliverableIds.has(id)) {errors.push(`${feature._rel} ${feature.id}: unknown deliverable '${id}'`);}
+            if (deliverableOwners.has(id)) {errors.push(`${feature._rel} ${id}: owned by both ${deliverableOwners.get(id)} and ${feature.id}`);}
+            deliverableOwners.set(id, feature.id);
+
+            const child = deliverableById.get(id);
+            if (child && Array.isArray(feature.systems) && !feature.systems.includes(child.system)) {
+                errors.push(`${child._rel} ${child.id}: system '${child.system}' must be listed in parent ${feature.id} systems [${feature.systems.join(", ")}]`);
+            }
+        }
+    }
     for (const id of deliverableIds) {if (!deliverableOwners.has(id)) {errors.push(`docs/roadmap/catalog ${id}: deliverable has no owning feature`);}}
+
     const visiting = new Set();
     const visited = new Set();
     function visit(id) {
@@ -304,7 +425,8 @@ function validateRegistry() {
         visited.add(id);
     }
     for (const id of deliverableIds) {visit(id);}
-    const included = registry.deliverables.filter(item => accepted.has(item.status));
+
+    const included = registry.deliverables.filter(item => acceptedStatuses.has(item.status));
     const implemented = included.filter(item => item.status === "implemented").length;
     const pct = included.length ? Math.round(implemented * 100 / included.length) : 0;
     const jsonMode = process.argv.includes("--json");
@@ -326,11 +448,6 @@ function validateRegistry() {
         return;
     }
 
-        if (markdownMode) {
-        console.log(generatedMd);
-        return;
-    }
-
     if (fs.existsSync(readmePath)) {
         const current = fs.readFileSync(readmePath, "utf8");
         const match = current.match(markerPattern);
@@ -346,13 +463,12 @@ function validateRegistry() {
     }
 
     console.log(`Feature progress: ${implemented}/${included.length} scoped deliverables implemented (${pct}%).`);
-    const maturities = ["current", "foundation", "planned", "exploratory"];
     console.log(`Reusable feature catalog: ${registry.features.length} capabilities across ${registry.files.length} files.`);
-    for (const value of maturities) {
-        const count = registry.features.filter(feature => feature.maturity === value).length;
-        if (count) {console.log(`  maturity ${value}: ${count}`);}
+    for (const tier of validTiers) {
+        const count = registry.deliverables.filter(item => item.tier === tier).length;
+        if (count) {console.log(`  tier ${tier}: ${count}`);}
     }
-    for (const status of statuses) {
+    for (const status of validStatuses) {
         const count = registry.deliverables.filter(item => item.status === status).length;
         if (count) {console.log(`  ${status}: ${count}`);}
     }
@@ -360,6 +476,7 @@ function validateRegistry() {
 }
 
 validateDocuments();
+syncNarrativeSummary();
 validateRegistry();
 if (errors.length) {
     console.error(`Documentation check failed (${errors.length} issue${errors.length === 1 ? "" : "s"}):`);

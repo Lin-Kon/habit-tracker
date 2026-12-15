@@ -1,4 +1,4 @@
-import { PAL, TODAY, WD, act, fmt, hmFmt, keepDays, openSec, parse, pct, r1, tstr } from "./core.js";
+import { PAL, TODAY, WD, act, fmt, hmFmt, keepDays, openSec, parse, pct, r1, safeColor, tstr } from "./core.js";
 import { state, ui } from "./state.js";
 import { ci, ic } from "./view-day.js";
 import { categoryRollup, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "./reports-logic.js";
@@ -11,7 +11,7 @@ import { navPush } from "./nav.js";
    Two collapsible sections: Summary and Details. reports-logic.js decides every number and list; this file only draws them. */
 
 /* ---- charts */
-const weekBar = (ws, p, color) => html`<div class="wk" title="Week of ${fmt(ws, { day: "numeric", month: "short" })}: ${p}%"><i style="height:${p}%${color ? ";background:" + color : ""}"></i>${parse(ws).getDate()}</div>`;
+const weekBar = (ws, p, color) => html`<div class="wk" title="Week of ${fmt(ws, { day: "numeric", month: "short" })}: ${p}%"><i style="height:${p}%${color ? ";background:" + safeColor(color) : ""}"></i>${parse(ws).getDate()}</div>`;
 export function weekBars(list, color) {
     return html`<div class="chart">${weeklyCompletion(list, TODAY(), state.settings.weekStart).map(b => weekBar(b.ws, b.p, color))}</div>`;
 }
@@ -48,7 +48,7 @@ const rangeTabs = () => html`<div class="rng">${RANGES.map(([v, l]) => html`<but
 const statCard = ([value, label]) => html`<div class="stat"><b>${value}</b><small>${label}</small></div>`;
 export const grpTag = h => { const g = h.parent && state.habits.find(x => x.id === h.parent); return g ? html` <span class="meta">· ${g.name}</span>` : ""; };
 /* label and extra are markup (a template result) or plain text; plain text is escaped. */
-export const mrow = (label, color, p, extra, scope) => html`<div class="habit sm" style="--c:${color}"><div class="mh"><div class="name">${label}</div><button class="link" data-scope="${scope}">Details</button></div><div class="meter"><i style="width:${pct(p.dn, p.el)}%"></i></div><div class="meta">${pct(p.dn, p.el)}% · ${p.dn} of ${p.el} days${extra}</div></div>`;
+export const mrow = (label, color, p, extra, scope) => html`<div class="habit sm" style="--c:${safeColor(color)}"><div class="mh"><div class="name">${label}</div><button class="link" data-scope="${scope}">Details</button></div><div class="meter"><i style="width:${pct(p.dn, p.el)}%"></i></div><div class="meta">${pct(p.dn, p.el)}% · ${p.dn} of ${p.el} days${extra}</div></div>`;
 export function habitExtra(x, p) {
     const L = habitStatLine(x, p), wk = L.weekly ? " wk" : "";
     const base = html` · ${L.freq} · streak ${L.streak}${wk} · best ${L.best}${wk}`;
@@ -65,7 +65,7 @@ export const rsec = (id, title, body, def, count) => {
 };
 
 /* ---- time spent: a stacked bar and one legend row per part. total is what the percentages are shares of. */
-const splitBar = (parts, total) => html`<div class="stack">${parts.map(g => html`<i style="flex:${g.m};background:${g.color}"></i>`)}</div>${parts.map(g => html`<div class="dl tl"><span><i class="dot" style="background:${g.color}"></i>${g.name}</span><b>${hmFmt(g.m)} · ${pct(g.m, total)}%</b></div>`)}`;
+const splitBar = (parts, total) => html`<div class="stack">${parts.map(g => html`<i style="flex:${g.m};background:${safeColor(g.color)}"></i>`)}</div>${parts.map(g => html`<div class="dl tl"><span><i class="dot" style="background:${safeColor(g.color)}"></i>${g.name}</span><b>${hmFmt(g.m)} · ${pct(g.m, total)}%</b></div>`)}`;
 export function timeSection(per, one, S) {
     const T = timeSpent(per, one, S);
     if (one)

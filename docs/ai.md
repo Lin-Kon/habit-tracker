@@ -67,3 +67,8 @@ When a cloud provider is selected, coach messages and the context supplied by th
 - Coach context assembly and chat UI: `js/coach.js`, `js/coach-chat.js`
 
 Provider behavior is defined by those files and tests. Recheck them when updating this document.
+
+## Mentor Persona Integration (Planned)
+
+- Coach chat can apply a selected mentor persona (`Kael`, `Dr. Aris Vane`, `Lila`, or `Silas`) defined in [Narrative engine](narrative/engine.md) and scenario branches from [Mentor dialogue trees](narrative/mentor-dialogues.md).
+- Persona prompts must still obey existing provider privacy notices and fall back cleanly when no AI endpoint is configured or reachable.

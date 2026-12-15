@@ -1,0 +1,100 @@
+version: 1
+defaults:
+  spec: ../../features.md
+features:
+  - id: TIMERS
+    title: Main, background, and Pomodoro timers
+    group: execution
+    status: partial
+    tier: foundation
+    purpose: Track active focus, parallel background tasks, Pomodoro intervals, and daily timelines without losing elapsed time.
+    systems: [core, execution, understanding, shared]
+    evidence: [js/timer-logic.js, js/timers.js, js/home-logic.js, js/view-home.js, tests/timer-logic.test.js, tests/e2e/smoke.spec.js]
+    items:
+      - id: TIMER-001
+        title: Start, stop, and switch main habit timers
+        system: execution
+        status: implemented
+        tier: foundation
+        acceptance: [Start or stop from Today Log row or run bar, auto-pause previous main timer and log elapsed minutes, enforce canTime eligibility rules]
+        evidence: [js/timer-logic.js, js/timers.js, js/view-home.js, tests/timer-logic.test.js]
+      - id: TIMER-002
+        title: Run parallel background timers and swap to main
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001]
+        acceptance: [Require active main timer or break, prevent duplicate habit with main timer, log background entries with s b flag and support one-step switchBgToMain]
+        evidence: [js/timer-logic.js, js/timers.js, tests/timer-logic.test.js]
+      - id: TIMER-003
+        title: Prompt to promote background timer after main task stops
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-002]
+        acceptance: [Start 2-minute grace countdown when main stops while background runs, prompt user to promote background timer to main]
+        evidence: [js/timer-logic.js, js/timers.js, tests/timer-logic.test.js]
+      - id: TIMER-004
+        title: Configure and run Pomodoro focus and break rounds
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001]
+        acceptance: [Configure focus short break long break and round interval within bounds, auto-log focus rounds into breaks, support bgKeep during breaks and reset rounds daily]
+        evidence: [js/timer-logic.js, js/timers.js, tests/timer-logic.test.js]
+      - id: TIMER-005
+        title: Protect against forgotten timers with auto-pause and capped logs
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001]
+        acceptance: [Support Off 2 4 6 or 8 hour thresholds, warn 15 minutes before pausing unless confirmed, cap logged minutes at threshold and show over-6h hint]
+        evidence: [js/timer-logic.js, js/timers.js, tests/timer-logic.test.js]
+      - id: TIMER-006
+        title: Adjust running timers with rolling 2-hour budget and undo
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001]
+        acceptance: [Apply +/- 1 5 10 15 30 min chips within shared 30-min rolling 2-hour budget, refund budget on undo, lock chips below zero or over budget]
+        evidence: [js/timer-logic.js, js/timers.js, tests/timer-logic.test.js]
+      - id: TIMER-007
+        title: Add, edit, and delete manual time log entries
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001]
+        acceptance: [Add manual entries 1-1440 min with optional start time, edit start or duration 0.5-1440 min, mark manual entries as added]
+        evidence: [js/timer-logic.js, js/timers.js, tests/timer-logic.test.js]
+      - id: TIMER-008
+        title: Retain detailed timer entries and live overlap intervals by window
+        system: core
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001]
+        acceptance: [Keep detailed start times for 7 30 66 or 90 days before merging into daily totals, retain live intervals for 180 days]
+        evidence: [js/timer-logic.js, js/timers.js, tests/timer-logic.test.js]
+      - id: TIMER-009
+        title: Report main and background timer overlap pairs
+        system: understanding
+        status: implemented
+        tier: growth
+        depends_on: [TIMER-002, TIMER-008]
+        acceptance: [Calculate combined main and background minutes per pair and background share from live intervals only]
+        evidence: [js/timer-logic.js, js/view-reports.js, tests/timer-logic.test.js]
+      - id: TIMER-010
+        title: Display main and background tracks on the daily timeline
+        system: understanding
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001, SCHED-003]
+        acceptance: [Render Main and Background tracks on Log respecting day-start hour with AM/PM axis sleep bands and entry list]
+        evidence: [js/view-day.js, js/timer-logic.js, tests/e2e/smoke.spec.js]
+      - id: TIMER-011
+        title: Show persistent mini run bar and optional timer notifications
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001, APP-002]
+        acceptance: [Render compact run bar across non-Today tabs for main break background and still-timing states, fire optional browser notifications]
+        evidence: [js/timers.js, js/ui.js, tests/e2e/smoke.spec.js]

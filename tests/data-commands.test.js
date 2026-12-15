@@ -21,7 +21,7 @@ test("exportCsv quotes habit names, categories, and notes from injected lookup",
     const csv = exportCsv((h, d) => (h.id === "h1" && d === "2026-01-10" ? 'Note with "quotes", comma' : ""));
     const lines = csv.split("\n");
     assert.equal(lines[0], "date,habit,category,type,value,done,skipped,note");
-    assert.equal(lines[1], '2026-01-10,"Read ""Deep Work""","Mind, Body",yes,1,yes,,"Note with ""quotes"", comma"');
+    assert.equal(lines[1], '"2026-01-10","Read ""Deep Work""","Mind, Body","yes","1",yes,,"Note with ""quotes"", comma"');
 });
 
 test("exportJson returns formatted JSON with version, habits, cats, and settings", () => {

@@ -259,14 +259,50 @@ export function endFocus() {
     }
     return { minutes: m };
 }
+
 /* ---- overlap maths from live intervals */
-export function overlapData(days) {
-    const lim = days ? Date.now() - days * 864e5 : 0, I = state.settings.ivs.filter(v => v.b >= lim), Pm = I.filter(v => v.s === "p"), B = I.filter(v => v.s === "b"), pair = {}, pTot = {}, bTot = {}, pWith = {};
-    I.forEach(v => { const T = v.s === "p" ? pTot : bTot; T[v.h] = (T[v.h] || 0) + (v.b - v.a) / 60000; });
-    Pm.forEach(p => B.forEach(b => { const o = Math.min(p.b, b.b) - Math.max(p.a, b.a); if (o > 0) {
-        const m = o / 60000, k = p.h + "|" + b.h;
-        pair[k] = (pair[k] || 0) + m;
-        pWith[p.h] = (pWith[p.h] || 0) + m;
-    } }));
+export function overlapData(days, now = Date.now()) {
+    // Non-positive or non-finite ranges mean all-time (lim = 0) instead of shifting lim into the future or NaN
+    const d = Number(days);
+    const lim = Number.isFinite(d) && d > 0 ? now - d * 864e5 : 0;
+    const I = state.settings.ivs
+        // Drop malformed imported rows and unknown sides so stray entries never land in bTot
+        .filter(v => v && (v.s === "p" || v.s === "b") && Number.isFinite(v.a) && Number.isFinite(v.b))
+        // Clamp to [lim, now] so intervals crossing the cutoff or ending ahead of now only count in-range time
+        .map(v => ({ ...v, a: Math.max(v.a, lim), b: Math.min(v.b, now) }))
+        // Exclude out-of-window rows and inverted timestamps (e.g. clock jump backward before stop)
+        .filter(v => v.b > v.a);
+    const Pm = I.filter(v => v.s === "p"), B = I.filter(v => v.s === "b");
+    const pair = {}, pTot = {}, bTot = {}, pWith = {};
+    I.forEach(v => {
+        const T = v.s === "p" ? pTot : bTot;
+        T[v.h] = (T[v.h] || 0) + (v.b - v.a) / 60000;
+    });
+    Pm.forEach(p => {
+        const spans = [];
+        B.forEach(b => {
+            const a = Math.max(p.a, b.a), z = Math.min(p.b, b.b);
+            if (z > a) {
+                const k = p.h + "|" + b.h;
+                pair[k] = (pair[k] || 0) + (z - a) / 60000;
+                spans.push([a, z]);
+            }
+        });
+        // Merge overlapping background spans for this primary run so pWith[p.h] never double-counts or exceeds pTot[p.h]
+        if (spans.length) {
+            spans.sort((x, y) => x[0] - y[0]);
+            let [cs, ce] = spans[0], covered = 0;
+            for (let i = 1; i < spans.length; i++) {
+                if (spans[i][0] <= ce) {
+                    ce = Math.max(ce, spans[i][1]);
+                } else {
+                    covered += ce - cs;
+                    [cs, ce] = spans[i];
+                }
+            }
+            covered += ce - cs;
+            pWith[p.h] = (pWith[p.h] || 0) + covered / 60000;
+        }
+    });
     return { pair, pTot, bTot, pWith };
 }

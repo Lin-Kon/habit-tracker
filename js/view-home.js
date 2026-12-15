@@ -5,7 +5,7 @@ import { mmss, stillTimingDue } from "./timer-logic.js";
 import { todayList } from "./view-today.js";
 import { ic } from "./view-day.js";
 import { dateStrip } from "./nav.js";
-import { TODAY, act, fmtClock, hmFmt, isDone, isDue, isWeekly, vis } from "./core.js";
+import { TODAY, act, fmtClock, hmFmt, isDone, isDue, isWeekly, vis, safeColor } from "./core.js";
 import { byName } from "./today-logic.js";
 import { onAction, onInput, render } from "./ui-kit.js";
 import { state, ui } from "./state.js";
@@ -36,7 +36,7 @@ export function homeView() {
 /* a habit's timer is running: its clock, the focus round, and Stop */
 export function runningCard(T) {
     const r = T.run, still = stillTimingDue();
-    return html`<section class="hcard main" style="--c:${r.habit.color}"><div class="hlab">Now</div><div class="hname">${ic(r.habit)}${r.habit.name}</div><div class="bigt" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</div>${r.focusing
+    return html`<section class="hcard main" style="--c:${safeColor(r.habit.color)}"><div class="hlab">Now</div><div class="hname">${ic(r.habit)}${r.habit.name}</div><div class="bigt" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</div>${r.focusing
         ? html`<div class="hsub">🍅 Round ${r.round} · <b data-tkleft="${r.focusUntil}">${mmss(r.focusUntil - Date.now())}</b> left in this focus</div>` : ""}${still
         ? html`<div class="runbar orph" style="margin-top:8px">Still timing <b>${r.habit.name}</b>? <span class="row"><button class="nb" data-xkeep>Yes, keep going</button></span></div>`
         : r.long
@@ -53,7 +53,7 @@ export function breakCard(T) {
 
 /* nothing is running: pick a habit to time, from the recent ones or the full list */
 /* a quick-pick chip for a habit. attr is the action it triggers. */
-export const timeChip = (x, attr) => html`<button class="qchip" style="--c:${x.color}" ${markup(attr)}="${x.id}">${ic(x)}${x.name}</button>`;
+export const timeChip = (x, attr) => html`<button class="qchip" style="--c:${safeColor(x.color)}" ${markup(attr)}="${x.id}">${ic(x)}${x.name}</button>`;
 export const timeOptions = list => list.slice().sort(byName).map(x => html`<option value="${x.id}">${x.name}</option>`);
 
 /* nothing is running: pick a habit to time, from the recent ones or the full list */
@@ -68,7 +68,7 @@ export function readyCard(T) {
 export function backgroundCard(T) {
     if (T.bg) {
         const b = T.bg;
-        return html`<section class="hcard bgc" style="--c:${b.habit.color}"><div class="hlab">Background</div><div class="mh"><div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div><b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b></div>${!T.run && !T.brk ? html`<p class="hint" style="margin:6px 0 0">Main task stopped — switch this to main or stop it.</p>` : ""}${adjustChips("bg", b.habit.id, b.at)}<div class="row wrap"><button class="btn" data-xswapbg>Make main</button><button class="btn" data-xbgstop>Stop background</button><button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
+        return html`<section class="hcard bgc" style="--c:${safeColor(b.habit.color)}"><div class="hlab">Background</div><div class="mh"><div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div><b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b></div>${!T.run && !T.brk ? html`<p class="hint" style="margin:6px 0 0">Main task stopped — switch this to main or stop it.</p>` : ""}${adjustChips("bg", b.habit.id, b.at)}<div class="row wrap"><button class="btn" data-xswapbg>Make main</button><button class="btn" data-xbgstop>Stop background</button><button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
     }
     const c = T.bgChoices;
     return html`<section class="hcard bgc" style="--c:var(--mute)"><div class="hlab">Background (optional)</div>${c.quick.length

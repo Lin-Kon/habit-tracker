@@ -192,3 +192,8 @@ The promise concept should add a distinct user benefit, such as capturing person
 - **Exploratory:** A possibility requiring product and technical decisions.
 
 The vision-led areas above are primarily planned or exploratory beyond the current tracking foundation.
+
+## Mentor Persona Integration (Planned)
+
+- Coach chat can apply a selected mentor persona (`Kael`, `Dr. Aris Vane`, `Lila`, or `Silas`) defined in [Narrative engine](narrative/engine.md) and scenario branches from [Mentor dialogue trees](narrative/mentor-dialogues.md).
+- Persona prompts must still obey existing provider privacy notices and fall back cleanly when no AI endpoint is configured or reachable.

@@ -19,8 +19,7 @@ This is the single entry point for maintained Life OS documentation. Choose the 
 | I am… | Start with | Then follow… |
 |---|---|---|
 | **Using Life OS** | [Product vision](product-vision.md) | [Features](features.md); user guides as they are written |
-| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), [Behavioral engagement](behavioral-engagement.md), then the relevant code and tests |
-| **An AI coding agent** | [AI agent reading guide](ai/agent-guide.md) | This index, then the task-specific owner docs and source files listed in the guide |
+| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), [Behavioral engagement](behavioral-engagement.md), [Narrative engine](narrative/engine.md), then the relevant code and tests || **An AI coding agent** | [AI agent reading guide](ai/agent-guide.md) | This index, then the task-specific owner docs and source files listed in the guide |
 | **Maintaining documentation** | [Documentation standards](standards/documentation.md) | Check the owner table below; docs validation must be wired into `npm run check` in the repository |
 
 For a quick orientation: Life OS is a **Personal Life Management System**. Product vision explains why; Features maps the five systems; Architecture describes the implementation; AI integration describes the optional intelligence path.
@@ -43,6 +42,10 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [ADR 0001](adr/0001-optional-ai-plugin.md) | Accepted optional-AI decision and rationale |
 | [ADR 0002](adr/0002-adaptive-behavioral-conditioning.md) | Accepted local-first adaptive behavioral conditioning decision and rationale |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |
+| [Narrative engine](narrative/engine.md) | Mentor personas, character journey arcs, dark-mode story rules, and sensory concepts (draft) |
+| [Habit-type vignettes](narrative/vignettes.md) | Short character stories mapped to each habit category (draft) |
+| [Mentor dialogue trees](narrative/mentor-dialogues.md) | Coach chat response trees for missed logs, plateaus, burnout, and relapse (draft) |
+| [Onboarding narrative script](narrative/onboarding-script.md) | Seven-day first-week narrative progression (draft) |
 
 The root [README](../README.md) is the short repository overview and links here. New detailed content belongs with the owner above; add a document only when the standards policy's justification rule is met.
 

@@ -1,4 +1,4 @@
-import { ICONS, PAL, TODAY, WD, WINDOW, act, cycleEnd, dayNo, daysLeft, fmt, freq, freqLabel, hasSlots, kids, nearEnd, openSec, periodOf, setSlots, wdOrder } from "./core.js";
+import { ICONS, PAL, TODAY, WD, WINDOW, act, cycleEnd, dayNo, daysLeft, fmt, freq, freqLabel, hasSlots, kids, nearEnd, openSec, periodOf, setSlots, wdOrder, safeColor } from "./core.js";
 import { state, ui } from "./state.js";
 import { buildNewHabit, habitFieldPlan, newHabitFields, startWindow } from "./habit-form-logic.js";
 import { ci, ic, typeLabel } from "./view-day.js";
@@ -84,7 +84,7 @@ export function editPanel(x) {
     const editSub = aiBuilder.parentId === x.id && aiBuilder.steps.length
         ? html`<div class="ai-subbox"><p class="note">Suggested sub-habits:</p><ul>${aiBuilder.steps.map(s => html`<li>${s}</li>`)}</ul><button type="button" class="btn-ai" data-ai-add-subhabits="${x.id}">Add ${aiBuilder.steps.length} sub-habits</button></div>`
         : "";
-    return html`<div class="edit" style="--c:${x.color}"><div class="ai-name-row"><input data-f="name" data-id="${x.id}" value="${x.name}" maxlength="60" aria-label="Habit name"><button type="button" class="btn-ai" data-ai-edit-subtasks="${x.id}"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "edit-subtasks" && aiBuilder.parentId === x.id ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button></div>${editSub}<textarea data-f="desc" data-id="${x.id}" rows="2" maxlength="300" placeholder="Details (optional): what counts, chapters, targets…" aria-label="Details">${x.desc || ""}</textarea><div class="cols"><div><label class="note">Category${P.parent ? " (from group)" : ""}</label>${catSel(html`data-f="cat" data-id="${x.id}"${P.parent ? " disabled" : ""}`, x.cat)}</div><div>${groupPicker(x, P)}</div></div>${targetFields(x, P)}${P.numeric ? tinyField(x) : ""}${P.sessions ? slotsUI(x) : ""}${P.timer ? timerField(x) : ""}${frequencyFields(x, P)}${P.minutesPerUnit ? mpuField(x) : ""}${P.holidayPause ? holidayField(x) : ""}${P.weeklyPause ? weeklyPauseField(x) : ""}${cycUI(x)}${habitExtras(x)}${iconAndColour(x)}${panelActions(x)}</div>`;
+    return html`<div class="edit" style="--c:${safeColor(x.color)}"><div class="ai-name-row"><input data-f="name" data-id="${x.id}" value="${x.name}" maxlength="60" aria-label="Habit name"><button type="button" class="btn-ai" data-ai-edit-subtasks="${x.id}"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "edit-subtasks" && aiBuilder.parentId === x.id ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button></div>${editSub}<textarea data-f="desc" data-id="${x.id}" rows="2" maxlength="300" placeholder="Details (optional): what counts, chapters, targets…" aria-label="Details">${x.desc || ""}</textarea><div class="cols"><div><label class="note">Category${P.parent ? " (from group)" : ""}</label>${catSel(html`data-f="cat" data-id="${x.id}"${P.parent ? " disabled" : ""}`, x.cat)}</div><div>${groupPicker(x, P)}</div></div>${targetFields(x, P)}${P.numeric ? tinyField(x) : ""}${P.sessions ? slotsUI(x) : ""}${P.timer ? timerField(x) : ""}${frequencyFields(x, P)}${P.minutesPerUnit ? mpuField(x) : ""}${P.holidayPause ? holidayField(x) : ""}${P.weeklyPause ? weeklyPauseField(x) : ""}${cycUI(x)}${habitExtras(x)}${iconAndColour(x)}${panelActions(x)}</div>`;
 }
 
 /* ---- reorder mode */
@@ -104,7 +104,7 @@ export function reorderView() {
 /* The parts of a row's second line, joined with a dot. Plain text is escaped; a template result goes in as it is. */
 const joinMeta = parts => parts.filter(Boolean).map((p, i) => i ? html` · ${p}` : p);
 const habitMeta = x => joinMeta([typeLabel(x), x.type === "group" ? "" : freqLabel(x), cycNote(x), x.by && !hasSlots(x) && periodOf(x.by) ? "by " + periodOf(x.by).name.toLowerCase() : "", x.timer ? "⏱ timer" : "", x.mpu && !x.timer ? x.mpu + " min each" : ""]);
-const hrow = (x, kid) => html`<div class="hrow${kid ? " kid" : ""}" style="--c:${x.color}"><div class="grow"><div class="name">${ic(x)}${x.name}</div><div class="meta">${habitMeta(x)}</div></div>${nearEnd(x) ? html`<button class="link" data-extend="${x.id}">Add 66 days</button>` : ""}<button class="link" data-edit="${x.id}">${ui.editing === x.id ? "Close" : "Edit"}</button></div>${ui.editing === x.id ? editPanel(x) : ""}`;
+const hrow = (x, kid) => html`<div class="hrow${kid ? " kid" : ""}" style="--c:${safeColor(x.color)}"><div class="grow"><div class="name">${ic(x)}${x.name}</div><div class="meta">${habitMeta(x)}</div></div>${nearEnd(x) ? html`<button class="link" data-extend="${x.id}">Add 66 days</button>` : ""}<button class="link" data-edit="${x.id}">${ui.editing === x.id ? "Close" : "Edit"}</button></div>${ui.editing === x.id ? editPanel(x) : ""}`;
 const withKids = b => html`${hrow(b.habit, false)}${b.kids.map(k => hrow(k, true))}`;
 const listSection = (key, icon, name, color, items) => {
     const col = state.settings.hcollapsed[key];
@@ -137,7 +137,7 @@ export function habitsView(all = state.habits) {
         {return html`${head}${mgr}${form}<p class="empty">No habits yet. Add one above, or start from a template under Manage.</p>`;}
     const anyOpen = state.cats.some(c => !state.settings.hcollapsed[c.id]);
     const archived = model.find(s => s.key === "_arch");
-    return html`${head}${mgr}${form}<p style="text-align:right;margin:0"><button class="link" data-hall="${anyOpen ? "collapse" : "expand"}">${anyOpen ? "Collapse all" : "Expand all"}</button></p>${model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, s.category.color, s.items))}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items) : ""}`;
+    return html`${head}${mgr}${form}<p style="text-align:right;margin:0"><button class="link" data-hall="${anyOpen ? "collapse" : "expand"}">${anyOpen ? "Collapse all" : "Expand all"}</button></p>${model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, safeColor(s.category.color), s.items))}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items) : ""}`;
 }
 /* ---- Habits: view modes and sorting (sorting only changes the order shown; the saved manual order is untouched) */
 export const HV_SORTS = [["manual", "Manual order"], ["az", "A to Z"], ["time", "Time of day"], ["spent", "Most time, last 30 days"], ["streak", "Best streak"], ["new", "Newest first"]];

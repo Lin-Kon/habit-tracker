@@ -6,8 +6,15 @@ import { makeSample, makeSampleGoals } from "./sample.js";
 /* data-commands.js: pure data commands and serialization (application layer).
  * No DOM, toast, IndexedDB, or vault imports belong here. */
 
-/** Escape a value for RFC-4180 CSV output. */
-export const csvq = s => '"' + String(s).replace(/"/g, '""') + '"';
+// Prefix formula-triggering cells with an apostrophe before RFC-4180 quoting.
+const FORMULA_PREFIX = /^[\t\r ]*[=+\-@\t\r]/;
+
+/** Escape a value for RFC-4180 CSV output and neutralize spreadsheet formulas. */
+export const csvq = s => {
+    const raw = String(s ?? "");
+    const safe = FORMULA_PREFIX.test(raw) ? "'" + raw : raw;
+    return '"' + safe.replace(/"/g, '""') + '"';
+};
 
 /** Build the canonical export payload. */
 export const exportObj = () => ({
@@ -33,11 +40,11 @@ export function exportCsv(getNote = () => "") {
         const category = (state.cats.find(c => c.id === h.cat) || {}).name || "";
         new Set([...Object.keys(h.done), ...Object.keys(h.notes), ...Object.keys(h.skip || {})]).forEach(d => {
             rows.push([
-                d,
+                csvq(d),
                 csvq(h.name),
                 csvq(category),
-                h.type,
-                dayVal(h, d) || "",
+                csvq(h.type),
+                csvq(dayVal(h, d) || ""),
                 isDone(h, d) ? "yes" : "no",
                 skipped(h, d) ? "yes" : "",
                 csvq(getNote(h, d) || ""),
@@ -98,20 +105,78 @@ export function applyTemplate(id) {
     return { added: n, name: T.name };
 }
 
+// Plain-object and non-blank string guards (typeof null === "object" and arrays pass typeof checks).
+const isRecord = v => Boolean(v) && typeof v === "object" && !Array.isArray(v);
+const isNonEmptyStr = v => typeof v === "string" && v.trim().length > 0;
+
+/**
+ * @typedef {{
+ *   id: string,
+ *   name: string,
+ *   done: Record<string, unknown>,
+ *   notes?: Record<string, unknown>
+ * }} ImportedHabit
+ */
+
+/**
+ * @typedef {{
+ *   habits: ImportedHabit[],
+ *   cats?: Array<{ id: string, name: string }>,
+ *   settings?: Record<string, unknown>
+ * }} HabitExportEnvelope
+ */
+
 /**
  * Validate and apply a parsed habit export without touching UI or persistence.
+ * Accepts either a raw habit array or an export envelope object. Mutates live
+ * state only after all sections pass validation.
+ * @param {ImportedHabit[] | HabitExportEnvelope | unknown} parsed Parsed JSON export array or envelope.
  * @returns {{ ok: boolean, error: string | null, count: number }}
  */
 export function importHabits(parsed) {
-    const list = Array.isArray(parsed) ? parsed : parsed && parsed.habits;
-    if (!Array.isArray(list) || list.some(h => !h || !h.id || !h.name || typeof h.done !== "object")) {
-        return { ok: false, error: "Import failed: this does not look like a habit export.", count: 0 };
+    const fail = error => ({ ok: false, error, count: 0 });
+    if (!Array.isArray(parsed) && !isRecord(parsed)) {
+        return fail("Import failed: this does not look like a habit export.");
     }
+    const list = Array.isArray(parsed) ? parsed : parsed.habits;
+    // Reject non-record habits, null/array done maps, and non-object notes before mutating state.
+    if (!Array.isArray(list) || list.some(h =>
+        !isRecord(h) ||
+        !isNonEmptyStr(h.id) ||
+        !isNonEmptyStr(h.name) ||
+        !isRecord(h.done) ||
+        (h.notes !== undefined && !isRecord(h.notes))
+    )) {
+        return fail("Import failed: this does not look like a habit export.");
+    }
+    const isEnvelope = !Array.isArray(parsed);
+    let nextCats = null;
+    // Validate optional category entries upfront so norm() never crashes on null or incomplete records.
+    if (isEnvelope && parsed.cats !== undefined) {
+        if (!Array.isArray(parsed.cats) || parsed.cats.some(c => !isRecord(c) || !isNonEmptyStr(c.id) || !isNonEmptyStr(c.name))) {
+            return fail("Import failed: categories are invalid.");
+        }
+        if (parsed.cats.length) {
+            nextCats = parsed.cats;
+        }
+    }
+    let nextSettings = null;
+    // Require settings to be a plain object so Object.assign cannot merge arrays or primitives.
+    if (isEnvelope && parsed.settings !== undefined) {
+        if (!isRecord(parsed.settings)) {
+            return fail("Import failed: settings are invalid.");
+        }
+        nextSettings = parsed.settings;
+    }
+
+    // Mutate live state only after every section passes validation.
     state.habits = list;
-    if (parsed && Array.isArray(parsed.cats) && parsed.cats.length)
-        {state.cats = parsed.cats;}
-    if (parsed && parsed.settings)
-        {Object.assign(state.settings, parsed.settings);}
+    if (nextCats) {
+        state.cats = nextCats;
+    }
+    if (nextSettings) {
+        Object.assign(state.settings, nextSettings);
+    }
     return { ok: true, error: null, count: list.length };
 }
 

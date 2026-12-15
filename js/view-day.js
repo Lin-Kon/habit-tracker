@@ -1,4 +1,4 @@
-import { GRACE_REASONS, TODAY, WINDOW, act, addDays, behindList, bounds, catOf, cycleEnd, dayVal, entMins, fmt, freq, graceLeft, hasSlots, hmFmt, isDone, isSmall, isWeekly, kids, nowMin, patOf, periodOf, r1, skipped, streak, tmValue, tmin, tstr, weekDone } from "./core.js";
+import { GRACE_REASONS, TODAY, WINDOW, act, addDays, behindList, bounds, catOf, cycleEnd, dayVal, entMins, fmt, freq, graceLeft, hasSlots, hmFmt, isDone, isSmall, isWeekly, kids, nowMin, patOf, periodOf, r1, safeColor, skipped, streak, tmValue, tmin, tstr, weekDone } from "./core.js";
 import { holidaysOn, manualOff } from "./holidays.js";
 import { removeOffDay, toggleOffDay } from "./settings-commands.js";
 import { dismissPrompt, setAmount, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "./log-commands.js";
@@ -101,11 +101,11 @@ export function row(h, d, o) {
 
     const pnl = open ? html`<div class="pnl">${h.desc ? html`<p class="desc">${h.desc}</p>` : ""}<input class="nt" data-note ${idAttrs} value="${nlock ? "" : note}" maxlength="200" ${nlock ? "disabled" : ""} placeholder="Note for this day" aria-label="Note for ${h.name}">${h.type === "time" && state.settings.rollover > 0 ? html`<p class="hint">Times before ${tstr(state.settings.rollover * 60)} count as late night of this day.</p>` : ""}${!isWeekly(h) && !fut ? html`<button class="link" data-skip="${h.id}" data-d="${d}">${sk ? "Undo skip" : "Skip this day (not counted for or against you)"}</button>` : ""}${h.timer && !S ? timeLog(h, d) : ""}</div>` : "";
     const cls = "habit sm" + (sk ? " skipd" : "") + (T ? " trow" + (done ? " done" : "") : "");
-    return html`<section class="${cls}" data-pat="${patOf(h)}" style="--c:${h.color}"><div class="top">${ctl}<div class="grow"><div class="name">${ic(h)}${h.name}</div><div class="meta">${T ? todayMeta(h, d) : m.join(" · ")}</div></div>${tb}<button class="link" data-nt="${h.id}">${open ? "Close" : "More"}</button></div>${tc}${S && !sk ? slotCells(h, d, fut) : ""}${pnl}</section>`;
+    return html`<section class="${cls}" data-pat="${patOf(h)}" style="--c:${safeColor(h.color)}"><div class="top">${ctl}<div class="grow"><div class="name">${ic(h)}${h.name}</div><div class="meta">${T ? todayMeta(h, d) : m.join(" · ")}</div></div>${tb}<button class="link" data-nt="${h.id}">${open ? "Close" : "More"}</button></div>${tc}${S && !sk ? slotCells(h, d, fut) : ""}${pnl}</section>`;
 }
 export function groupCard(g, d, K, V) {
     const col = state.settings.collapsed["g" + g.id], n = K.filter(k => isDone(k, d)).length, ok = isDone(g, d);
-    return html`<section class="habit sm group" style="--c:${g.color}"><div class="top"><div class="gbadge${ok ? " ok" : ""}">${ok ? "✓" : n + "/" + K.length}</div><div class="grow"><div class="name">${ic(g)}${g.name}</div><div class="meta">${streakText(g, d)} · ${n} of ${K.length} done</div></div><button class="link" data-gc="${g.id}">${col ? "Show" : "Hide"}</button></div>${col ? "" : html`<div class="kids">${V.map(k => row(k, d))}</div>`}</section>`;
+    return html`<section class="habit sm group" style="--c:${safeColor(g.color)}"><div class="top"><div class="gbadge${ok ? " ok" : ""}">${ok ? "✓" : n + "/" + K.length}</div><div class="grow"><div class="name">${ic(g)}${g.name}</div><div class="meta">${streakText(g, d)} · ${n} of ${K.length} done</div></div><button class="link" data-gc="${g.id}">${col ? "Show" : "Hide"}</button></div>${col ? "" : html`<div class="kids">${V.map(k => row(k, d))}</div>`}</section>`;
 }
 export function behindHtml() {
     if (ui.sel !== TODAY() || state.settings.rough[TODAY()])
@@ -159,7 +159,7 @@ export function sectionHtml(s, day) {
         return it.shown ? row(it.habit, day) : "";
     }).filter(Boolean);
     const contents = s.collapsed ? "" : body.length ? body : html`<p class="empty" style="margin:0 0 8px">All done.</p>`;
-    return html`<button class="cat" data-cc="${c.id}" aria-expanded="${String(!s.collapsed)}"><i style="background:${c.color}"></i>${ci(c)}${c.name}<small>${s.done} of ${s.total} ${s.collapsed ? "▸" : "▾"}</small></button>${contents}`;
+    return html`<button class="cat" data-cc="${c.id}" aria-expanded="${String(!s.collapsed)}"><i style="background:${safeColor(c.color)}"></i>${ci(c)}${c.name}<small>${s.done} of ${s.total} ${s.collapsed ? "▸" : "▾"}</small></button>${contents}`;
 }
 
 export function timeLog(h, d) {

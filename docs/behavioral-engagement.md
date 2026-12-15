@@ -94,3 +94,9 @@ Life OS calibrates tone and visual pressure across three tiers—selectable manu
 
 * What minimum sample size (e.g., 14 days of local logs) should Life OS collect before shifting lever weights automatically?
 * How many "Rigid Anchor" habits should a user be allowed to lock at once without risking burnout?
+
+## Narrative Layer Guardrails (Planned)
+
+- **Tone calibration:** Narrative copy from [Narrative engine](narrative/engine.md) and [Onboarding narrative script](narrative/onboarding-script.md) stays direct without shaming missed logs or slips.
+- **Pattern triggers:** Dark-mode stories and scenarios in [Mentor dialogue trees](narrative/mentor-dialogues.md) trigger from observed behavior (missed logs, plateaus, 10+ consecutive days without rest, or relapse logs) rather than fixed calendar assumptions.
+- **Opt-out control:** Users must be able to mute Narrative Mode or switch mentors at any time without friction.

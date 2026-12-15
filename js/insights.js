@@ -1,4 +1,4 @@
-import { act, hm2m, hmFmt, keepDays, openSec, pad2, pct } from "./core.js";
+import { act, hm2m, hmFmt, keepDays, openSec, pad2, pct, safeColor } from "./core.js";
 import { overlapData } from "./timer-logic.js";
 import { state, ui } from "./state.js";
 import { ic } from "./view-day.js";
@@ -40,10 +40,10 @@ export function timelineHtml(d) {
         const segs = s0 < s1 ? [[s0, s1 - s0]] : [[s0, 1440 - s0], [0, s1]];
         return segs.filter(([, w]) => w > 0).map(([l, w]) => html`<span class="sleep-band" title="${lbl}" style="left:${l / 14.4}%;width:${w / 14.4}%"></span>`);
     };
-    const track = f => html`<div class="trk">${sleepBands()}${E.filter(x => bg(x) === f).map(x => { const p = pos(x.e.t); return html`<i title="${x.h.name} · ${hmFmt(x.e.d / 60)}" style="left:${p / 14.4}%;width:${Math.max(.6, Math.min(1440 - p, x.e.d / 60) / 14.4)}%;background:${x.h.color}"></i>`; })}</div>`;
+    const track = f => html`<div class="trk">${sleepBands()}${E.filter(x => bg(x) === f).map(x => { const p = pos(x.e.t); return html`<i title="${x.h.name} · ${hmFmt(x.e.d / 60)}" style="left:${p / 14.4}%;width:${Math.max(.6, Math.min(1440 - p, x.e.d / 60) / 14.4)}%;background:${safeColor(x.h.color)}"></i>`; })}</div>`;
     const ax = [0, 6, 12, 18].map(k => html`<span>${fmtHourAmPm(state.settings.rollover + k)}</span>`);
     E.sort((a, b) => pos(a.e.t) - pos(b.e.t));
-    return html`<h2>Timers this day</h2><div class="tline"><div class="meta">Main</div>${track(false)}<div class="meta">Background</div>${track(true)}<div class="axis">${ax}</div></div>${E.map(x => html`<div class="dl tl"><span><i class="dot" style="background:${x.h.color}"></i>${x.h.name} <span class="meta">${fmtMinAmPm(hm2m(x.e.t))}${bg(x) ? " · background" : ""}</span></span><b>${hmFmt(x.e.d / 60)}</b></div>`)}`;
+    return html`<h2>Timers this day</h2><div class="tline"><div class="meta">Main</div>${track(false)}<div class="meta">Background</div>${track(true)}<div class="axis">${ax}</div></div>${E.map(x => html`<div class="dl tl"><span><i class="dot" style="background:${safeColor(x.h.color)}"></i>${x.h.name} <span class="meta">${fmtMinAmPm(hm2m(x.e.t))}${bg(x) ? " · background" : ""}</span></span><b>${hmFmt(x.e.d / 60)}</b></div>`)}`;
 }
 /* ---- Today: timers and pomodoro settings */
 export function pomodoroSection() {

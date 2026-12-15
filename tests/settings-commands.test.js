@@ -182,3 +182,10 @@ test("sleep schedule settings update start, end, and visibility", () => {
     S.setSleep("invalid", "12:00");
     assert.equal(state.settings.sleep.invalid, undefined);
 });
+
+test("category color rejects CSS injection payloads and keeps the existing color", () => {
+    reset({});
+    S.setCategoryField("study", "color", "#112233");
+    S.setCategoryField("study", "color", "#112233;background-image:url(https://evil.example)");
+    assert.equal(cat("study").color, "#112233");
+});

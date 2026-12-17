@@ -1,0 +1,33 @@
+# AI Agent Instructions (Life OS)
+
+Multiple AI coding agents (Claude, Antigravity, ChatGPT, local models, etc.) work on this repository. Follow these rules before editing any file so work stays consistent and conflict-free.
+
+## 1. Mandatory Entry Point
+
+1. Start at [docs/README.md](docs/README.md) and [docs/ai/agent-guide.md](docs/ai/agent-guide.md).
+2. Read the task-specific owner documents listed in `docs/ai/agent-guide.md` before making changes.
+3. Follow [docs/standards/documentation.md](docs/standards/documentation.md) for all documentation rules (`DOC-001`–`DOC-010`).
+
+## 2. Multi-Agent Coordination Rules
+
+- **Check active plans first:** Before proposing a new architecture or refactor, read `docs/plans/` (e.g., [docs/plans/life-os-architecture-plan.md](docs/plans/life-os-architecture-plan.md)) and `docs/adr/` so you build on accepted decisions instead of inventing a competing design.
+- **Never leave durable plans only in chat:** Persist any multi-phase coding or architectural plan under `docs/plans/<plan-name>.md` as `type: working` (`status: working`, `source_of_truth: false`, `created`, `completion_condition` or `expires`), register it in `docs/README.md`, and link it from the governing ADR.
+- **One authoritative owner per topic (`DOC-001`, `DOC-003`):** Update the owning document and link to it—never copy rules across files.
+- **Keep `architecture.md` vs. `docs/plans/` separate:** `docs/architecture.md` describes *current implemented code* on `main`; `docs/plans/` holds *future/in-progress* migration plans.
+- **Do not invent implementation claims:** Source code, `package.json`, and tests are authoritative for what is implemented today. Mark planned work as `planned`.
+
+## 3. Product Direction & Roadmap Changes
+
+Whenever a user changes product direction, vision, or architecture:
+1. Update the owning product docs (`docs/product.md`, `docs/product-vision.md`, `docs/features.md`).
+2. Update bounded deliverables in `docs/roadmap/catalog/*.yml`.
+3. Record accepted durable decisions in a new ADR under `docs/adr/NNNN-*.md` and register it in `docs/README.md`.
+4. Sync generated summaries and validate (unless the user explicitly asks not to run checks):
+   - `npm run docs:sync` (`node tools/check-docs.mjs --write-markdown`)
+   - `npm run docs:check` (`node tools/check-docs.mjs`)
+
+## 4. Code & Verification Rules
+
+- Respect the 4-layer boundary enforced by `tools/check-layers.mjs` (`domain` -> `application` -> `infrastructure` -> `ui`). Domain and application modules must remain pure Node-importable ES modules with zero browser APIs.
+- Run `npm run check` (`node tools/check.mjs`) after code or documentation changes (unless the user asks to skip checks), and `npm run e2e` when UI or browser flows change.
+- Run `npm run sw` after adding or removing app assets.

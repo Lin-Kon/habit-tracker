@@ -36,8 +36,20 @@ npm run check
 
 - `npm test` runs `node --test tests/*.test.js`.
 - `npm run e2e` runs the Playwright suite.
-- `npm run check` runs vendored-file, service worker, import-cycle, layer, CSS, and state-change checks, followed by the Node test suite.
-- `npm run sw` regenerates the service worker file list after adding or removing app assets.
+- `npm run check` (`node tools/check.mjs`) runs the full static, documentation (`tools/check-docs.mjs`), vendored-file, service worker, import-cycle, layer, CSS, JS, and Node test suite (`npm run check:docs` runs docs-only mode).
+- `npm run lint` runs ESLint across the repository.
+- `npm run sw` (`node tools/build-sw.mjs`) regenerates `sw.js` from `tools/sw.template.js` after adding or removing app assets.
+
+## Repository tools (`tools/`)
+
+`package.json` is authoritative for exact script definitions. Key scripts under `tools/` include:
+
+| Area | Scripts / Tools | Purpose |
+|---|---|---|
+| **Quality gate** | `check.mjs`, `check-vendor.mjs`, `check-sw.mjs`, `check-cycles.mjs`, `check-layers.mjs`, `check-imports.mjs`, `check-css.mjs`, `check-js.mjs`, `check-reporter.mjs`, `tap-failures.mjs` | Unified static analysis, layer enforcement, and Node test runner (`npm run check`) |
+| **Docs & roadmap** | `check-docs.mjs`, `audit-roadmap.mjs` | Validate docs/links/catalogs (`npm run docs:check`, `docs:sync`, `docs:json`) and audit roadmap evidence (`npm run audit:code`) |
+| **Build & serve** | `serve.mjs`, `build-sw.mjs`, `sw.template.js`, `stage.mjs`, `sync-vendor.mjs` | Local dev server (`npm start`), service worker build (`npm run sw`), Pages staging (`npm run stage`), vendor sync (`npm run sync:vendor`) |
+| **AI & context** | `context-bundler/`, `switch-ai.ps1`, `shell-list.mjs`, `compare/` | Context bundling (`npm run context:build`, `context:app`), local AI switching, and comparison utilities |
 
 GitHub Actions also stages the production assets, runs checks and browser tests, and deploys the static site on the configured `main` branch workflow. See `.github/workflows/pages.yml` for the actual release conditions.
 
@@ -53,4 +65,4 @@ GitHub Actions also stages the production assets, runs checks and browser tests,
 
 Update the one document that owns the changed subject. Add an ADR only for a durable decision and link it from the relevant owner document. Put actionable work in GitHub issues rather than a separate prose backlog. Keep this guide limited to durable setup and contribution steps.
 
-The documentation checker is `tools/check-docs.mjs`. Run `node tools/check-docs.mjs` from the repository root to validate managed Markdown metadata and links, validate the feature registry, and print its progress summary. In the target repository, this script must be included in `npm run check` and CI.
+The documentation checker is `tools/check-docs.mjs` (wired into `npm run check` and available directly via `npm run docs:check`, `npm run docs:sync`, and `npm run docs:json`) to validate managed Markdown metadata and links, validate the feature registry, and sync generated summary tables.

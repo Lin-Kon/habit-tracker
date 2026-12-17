@@ -28,6 +28,10 @@ Tracked narrative entries: **41** across **4** files.
 
 <!-- GENERATED:NARRATIVE-SUMMARY:END -->
 
+## System Overview (Draft)
+
+The narrative layer pairs four distinct mentor personas with four behavioral response trees in [Mentor dialogue trees](mentor-dialogues.md), governed by the 3-tier intensity and local-privacy rules in [Behavioral engagement](../behavioral-engagement.md) and [AI integration](../ai.md).
+
 ---
 
 ## 1. Mentor Personas — Voices That Bite Back
@@ -66,7 +70,7 @@ Each mentor has a distinct philosophy, tone, and “trigger” scenario where th
 
 ### 🎭 Silas (The Shadow Mentor) `mentor:silas`
 - **Archetype**: Ex-criminal psychologist who studied compulsive behavior in high-risk populations.
-- **Voice**: Darker, more provocative. Doesn’t sugarcoat the darker side of habit formation.
+- **Voice**: Darker, more provocative, and optionally laced with witty dark humor—available for modern users who connect with sharp, relatable wit rather than calm, robotic, or purely compassionate boilerplate, while remaining selectable rather than forced for users who prefer gentler tones. Doesn’t sugarcoat the darker side of habit formation.
 - **Philosophy**: “Every streak is a contract with your future self. Sign it or break it.”
 - **Signature Line**:  
   > “You think you’re building discipline? You’re actually training yourself to survive when everything goes wrong.”

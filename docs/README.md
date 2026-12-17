@@ -19,7 +19,8 @@ This is the single entry point for maintained Life OS documentation. Choose the 
 | I am… | Start with | Then follow… |
 |---|---|---|
 | **Using Life OS** | [Product vision](product-vision.md) | [Features](features.md); user guides as they are written |
-| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), [Behavioral engagement](behavioral-engagement.md), [Narrative engine](narrative/engine.md), then the relevant code and tests || **An AI coding agent** | [AI agent reading guide](ai/agent-guide.md) | This index, then the task-specific owner docs and source files listed in the guide |
+| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), [Behavioral engagement](behavioral-engagement.md), [Narrative engine](narrative/engine.md), then the relevant code and tests |
+| **An AI coding agent** | [AI agent reading guide](ai/agent-guide.md) | This index, then the task-specific owner docs and source files listed in the guide |
 | **Maintaining documentation** | [Documentation standards](standards/documentation.md) | Check the owner table below; docs validation must be wired into `npm run check` in the repository |
 
 For a quick orientation: Life OS is a **Personal Life Management System**. Product vision explains why; Features maps the five systems; Architecture describes the implementation; AI integration describes the optional intelligence path.
@@ -34,6 +35,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [Features](features.md) | Feature map, five systems, implementation boundaries, and target AI architecture |
 | [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
+| [Target architecture plan](plans/life-os-architecture-plan.md) | Draft vertical-slice target architecture, domain engines, and phased migration plan |
 | [API and data](api.md) | Interface map; code and tests define exact behavior |
 | [Development](development.md) | Setup, checks, and contribution guidance |
 | [AI integration](ai.md) | AI direction, provider implementation, context, and permissions |
@@ -41,6 +43,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [Documentation standards](standards/documentation.md) | Governance policy, metadata, lifecycle, and checks |
 | [ADR 0001](adr/0001-optional-ai-plugin.md) | Accepted optional-AI decision and rationale |
 | [ADR 0002](adr/0002-adaptive-behavioral-conditioning.md) | Accepted local-first adaptive behavioral conditioning decision and rationale |
+| [ADR 0003](adr/0003-life-os-expansion.md) | Accepted Life OS expansion, evidence-gated promises, and vertical-slice architecture decision |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |
 | [Narrative engine](narrative/engine.md) | Mentor personas, character journey arcs, dark-mode story rules, and sensory concepts (draft) |
 | [Habit-type vignettes](narrative/vignettes.md) | Short character stories mapped to each habit category (draft) |

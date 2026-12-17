@@ -29,6 +29,8 @@ Life OS helps a person track habits and related personal routines in a browser b
 6. **Two audience orientations:** Serve people with a chosen direction who need help organizing and following through, and people still discovering their direction, skills, and potential. They share one core system and may move between these orientations.
 7. **Focused scope:** Life OS may use life phases as context, but it should not attempt to become a separate tracker for every possible life phase.
 8. **Adaptive behavioral conditioning runs locally:** Life OS adapts motivational framing, accountability intensity, and habit friction using on-device behavioral patterns without requiring AI, cloud telemetry, or external social proof. See [Behavioral engagement](behavioral-engagement.md).
+9. **Progressive defaults, optional routine & effort-first:** New users start with sensible defaults and unlockable features so they can explore without friction or mandatory upfront data entry. Sharing a daily routine (work/school, sleep, available windows) is optional and improves schedule adaptation. Effort matters more than results—small logged efforts (e.g., 1–2 push-ups) are always valued.
+10. **Evidence-gated promises:** Unlike flexible goals or granular habits, a **promise** is a hard-binding commitment with consequences, and can only be set within what the user's past effort data supports.
 
 ## Product scope and implementation status
 
@@ -42,6 +44,5 @@ The AI provider implementation does not yet fully express the direction above. I
 - What AI context is sent off-device, and what disclosure and user controls should accompany that?
 - How should Settings distinguish standard AI use from advanced provider configuration?
 - Which AI features, if any, should have a local Qwen 7B mode at launch?
-- What user need does a “promise” serve that is not already handled by a goal, objective, habit, or routine?
 
 These questions do not change the accepted invariant that the core app works without AI.

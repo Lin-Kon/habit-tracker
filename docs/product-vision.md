@@ -44,13 +44,17 @@ Life OS asks: **“What kind of life are you building, where are you now, and wh
 
 ## Core pillars
 
-1. **Smart life tracking:** Customizable habits, routines, schedules, life phases, calendars, and day boundaries that adapt to real lifestyles.
-2. **Persistent mentor identity:** User-selectable mentors with distinct identities, personalities, communication styles, and philosophical foundations.
-3. **Adaptive relationship:** The mentor's understanding, familiarity, humor, communication, and guidance evolve through shared experiences without losing its core identity.
-4. **Psychological intelligence:** Understand emotions through self-reporting and carefully qualified AI observations; encourage reflection, self-awareness, and emotional growth.
-5. **Self-discovery:** Help users discover interests, hobbies, passions, strengths, values, and potential through personalized exploration.
-6. **Intelligent life guidance:** Understand patterns, identify obstacles, challenge assumptions respectfully, recommend improvements, and help users discover meaningful goals.
-7. **Proactive companionship:** Offer occasional, context-aware guidance without becoming intrusive or demanding constant attention.
+1. **Smart life tracking:** Customizable habits, routines, schedules, life phases, calendars, and day boundaries that adapt to real lifestyles—adjusting plans around daily mood, energy, and available time, whether a user has a sudden rush, a completely free day, or major life shocks like a breakup or relative's death—starting with sensible defaults and optional routine setup so new users can explore before sharing more data.
+2. **Persistent mentor identity:** User-selectable mentors with distinct identities, personalities, communication styles, and strong philosophical foundations, plus unlockable mentors and friends earned through completed habits and kept promises.
+3. **Adaptive relationship:** The mentor's understanding, familiarity, closeness, inner secrets, communication patterns, optional **witty dark humor** (available for users who prefer sharp, relatable wit over calm, robotic, or purely compassionate tones—while remaining user-selectable rather than forced), and guidance evolve through shared experiences without losing its core identity.
+4. **Psychological intelligence:** Understand emotions through user-shared mood/energy updates (e.g., feeling down or celebrating wins) and carefully qualified AI observations; encourage reflection, self-awareness, emotional growth, and adaptive honesty calibrated to how each user responds.
+5. **Self-discovery & personal home:** Help users discover interests, hobbies, passions, strengths, values, and potential through personalized exploration—while letting them add their likings (sports, movies, TV shows, hobbies) and share vulnerabilities, joys, and sorrows in a space they can customize and call home.
+6. **Intelligent life guidance:** Understand patterns, identify obstacles, challenge assumptions respectfully, recommend improvements, and help users discover meaningful goals—supporting both pivotal fast-changing phases and steady, mundane life equally without judgment.
+7. **Proactive companionship & focus:** Offer occasional, context-aware guidance without becoming intrusive, alongside a notification system with Focus Mode to silence distractions when needed.
+8. **Progressive unlock & satisfaction psychology:** Keep initial onboarding simple with defaults and unlockable (or purchasable) features over time, pairing game-like celebratory UX (confetti/party-flush pop-ups, dopamine micro-wins, and UI upgrades) and base-building progression with research-backed contextual statistics (e.g., weighting effort under depression vs. baseline).
+9. **Goals, granular habits & evidence-gated promises:** Distinguish between outcome **goals**, granular **habits**, and hard-binding **promises** with firm, bounded consequences (such as a temporary cooldown on adding new habits or a 1-day timer freeze, applied fairly to chosen promises without driving churn)—gated by past demonstrated effort so users cannot over-promise beyond their history, while **efforts matter more than results** (even 1–2 push-ups count).
+10. **Wrapped-style reviews & interactive Memory Palace:** Deliver remarkable weekly, monthly, and yearly reviews (like Spotify Wrapped) that trigger real plan revisions rather than passive charts, and provide a fundamental **interactive Memory Palace** workspace (paired with spaced repetition and situational tips/tricks from the mentor) to help users retain what they need to succeed.
+11. **Optional peer auto-discovery:** Allow users who opt in to discover and connect with similar people, addressing the growing need for meaningful human companionship.
 
 ## Two primary audience orientations
 
@@ -100,7 +104,7 @@ For example, a person may begin learning programming, set a goal, establish a st
 
 **The differentiator is accumulated personal context plus actionable intelligence—not AI by itself.** AI is one possible tool for interpreting that context and helping the user decide what to do next. The value should compound as Life OS preserves useful history across changing goals, routines, and life circumstances.
 
-The system should track life phases only when doing so helps the person's chosen direction or discovery process. It should not attempt to prescribe or comprehensively cover every possible life phase.
+The system should track life phases only when doing so helps the person's chosen direction or discovery process. It should not attempt to prescribe or comprehensively cover every possible life phase. Whether someone is going through a pivotal, fast-changing moment or living a steady, mundane life, neither pace is lesser—both are valid choices supported without judgment.
 
 ## Companion boundaries
 
@@ -112,7 +116,7 @@ Life OS is not positioned as an AI therapist, motivational guru, or generic chat
 
 > **You don't have to figure out life alone.**
 
-The companion helps users understand themselves, bring order to their lives, discover what makes them come alive, and become the person they aspire to be. No judgment for falling behind. No pressure to be perfect. Just understanding, honest guidance, thoughtful challenges, and steady progress.
+The companion helps users understand themselves, bring order to their lives, discover what makes them come alive, and become the person they aspire to be. **Efforts matter more than results**—recording 1 or 2 push-ups is valued, not dismissed. No judgment for falling behind. No pressure to be perfect. Just understanding, honest guidance, thoughtful challenges, and steady progress.
 
 ## What the companion promises
 

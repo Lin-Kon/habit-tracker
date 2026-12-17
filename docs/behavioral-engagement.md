@@ -100,3 +100,9 @@ Life OS calibrates tone and visual pressure across three tiers—selectable manu
 - **Tone calibration:** Narrative copy from [Narrative engine](narrative/engine.md) and [Onboarding narrative script](narrative/onboarding-script.md) stays direct without shaming missed logs or slips.
 - **Pattern triggers:** Dark-mode stories and scenarios in [Mentor dialogue trees](narrative/mentor-dialogues.md) trigger from observed behavior (missed logs, plateaus, 10+ consecutive days without rest, or relapse logs) rather than fixed calendar assumptions.
 - **Opt-out control:** Users must be able to mute Narrative Mode or switch mentors at any time without friction.
+
+- **Mentor-to-intensity alignment:**
+  - **Supportive tier:** Defaults to `mentor:lila` (recovery and burnout protection) or `mentor:aris` (calm reframing), including during relapse or high-distress signals unless the user explicitly chooses otherwise.
+  - **Balanced tier (Default):** Uses `mentor:aris` (data-grounded pattern analysis) or standard coach tone.
+  - **Challenging tier:** Unlocks `mentor:kael` (direct accountability) and `mentor:silas` (pattern confrontation) for anchor habits or opt-in strict mode; `18+ Edge` lines remain disabled by default.
+- **Clinical boundary:** Mentor personas and dialogue trees provide reflective habit coaching only, never clinical diagnosis, medical advice, or addiction treatment.

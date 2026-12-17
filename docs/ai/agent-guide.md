@@ -28,7 +28,9 @@ If an active document conflicts with source or tests, report the mismatch and up
 
 | Task | Read first | Then inspect |
 |---|---|---|
-| Product feature or positioning | [Product](../product.md), [Product vision](../product-vision.md), [Features](../features.md), [Behavioral engagement](../behavioral-engagement.md) | Relevant implementation and tests |
+| Product feature or positioning | [Product](../product.md), [Product vision](../product-vision.md), [Features](../features.md), [Behavioral engagement](../behavioral-engagement.md), [Roadmap hub](../roadmap/README.md) | Relevant `docs/roadmap/catalog/*.yml`, `docs/adr/`, implementation, and tests |
+| Product direction or vision change | [Documentation standards](../standards/documentation.md), [Product](../product.md), [Product vision](../product-vision.md), [Features](../features.md), [Roadmap hub](../roadmap/README.md) | Update `docs/roadmap/catalog/*.yml`, record an ADR in `docs/adr/` (and register it in [documentation hub](../README.md)), then run `node tools/check-docs.mjs --write-markdown` and `node tools/check-docs.mjs` |
+| Architectural or multi-phase coding plan | [Documentation standards](../standards/documentation.md), [Architecture](../architecture.md), [documentation hub](../README.md) | Persist the plan in `docs/plans/<plan-name>.md` with valid frontmatter, register it in [documentation hub](../README.md), and link it from the relevant ADR rather than leaving durable plans only in chat |
 | Architecture or refactor | [Architecture](../architecture.md), [API map](../api.md) | `tools/check-layers.mjs`, modules, tests |
 | AI/provider work | [AI integration](../ai.md), [Features](../features.md), [ADR 0001](../adr/0001-optional-ai-plugin.md) | `js/local-ai.js`, `js/coach.js`, provider package, tests |
 | Bug fix or data change | [API map](../api.md), [Architecture](../architecture.md) | Code, normalization/import/sync paths, relevant tests |
@@ -44,4 +46,6 @@ If an active document conflicts with source or tests, report the mismatch and up
 - Mark planned, implemented, and unverified claims accurately.
 - Ask before changing product direction when no explicit decision exists.
 - Before reporting documentation checks as passing, confirm that the docs checker is wired into `npm run check` and CI in the repository being changed.
+- When a user changes product direction, vision, or architecture, **always** check whether `docs/roadmap/catalog/*.yml` deliverables and a new ADR under `docs/adr/` are needed, register any new ADR in [documentation hub](../README.md), and run `node tools/check-docs.mjs --write-markdown` followed by `node tools/check-docs.mjs` (unless the user explicitly asks not to run checks).
+- **Plan persistence pipeline:** Never leave durable architectural or multi-phase coding plans only in chat messages. Save them under `docs/plans/<plan-name>.md` as `type: working` (`status: working`, `source_of_truth: false`, `created`, and `completion_condition` or `expires`) so they never compete with permanent owners like `architecture.md` and can be cleanly superseded or archived when the project reshapes; register them in [documentation hub](../README.md) and link them from the governing ADR.
 - Narrative copy, vignettes, onboarding script, or mentor prompts: Read `docs/narrative/engine.md`, the relevant file in `docs/narrative/` (`vignettes.md`, `mentor-dialogues.md`, or `onboarding-script.md`), `docs/behavioral-engagement.md`, and `docs/ai.md`.

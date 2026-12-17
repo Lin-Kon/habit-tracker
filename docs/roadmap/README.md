@@ -21,14 +21,14 @@ This directory tracks bounded Life OS deliverables across domain catalogs.
 <!-- GENERATED:ROADMAP-SUMMARY:START -->
 <!-- generator: tools/check-docs.mjs — Do not edit manually (DOC-007) -->
 
-Progress: **69/90** scoped deliverables implemented (**77%**) across **29** capabilities (69 implemented, 1 partial, 20 planned, 2 exploratory).
+Progress: **69/108** scoped deliverables implemented (**64%**) across **31** capabilities (69 implemented, 1 partial, 38 planned, 1 exploratory).
 
 | Domain File | Capabilities | Implemented | Partial | Planned | Exploratory |
 |---|---:|---:|---:|---:|---:|
 | [core-platform.yml](catalog/core-platform.yml) | 9 | 17 | 0 | 1 | 0 |
-| [engagement-mentor.yml](catalog/engagement-mentor.yml) | 2 | 2 | 0 | 9 | 0 |
-| [execution-planning.yml](catalog/execution-planning.yml) | 9 | 17 | 0 | 4 | 1 |
-| [intelligence-continuity.yml](catalog/intelligence-continuity.yml) | 6 | 9 | 1 | 6 | 1 |
+| [engagement-mentor.yml](catalog/engagement-mentor.yml) | 2 | 2 | 0 | 17 | 0 |
+| [execution-planning.yml](catalog/execution-planning.yml) | 10 | 17 | 0 | 9 | 0 |
+| [intelligence-continuity.yml](catalog/intelligence-continuity.yml) | 7 | 9 | 1 | 11 | 1 |
 | [scheduling.yml](catalog/scheduling.yml) | 1 | 10 | 0 | 0 | 0 |
 | [sleep.yml](catalog/sleep.yml) | 1 | 3 | 0 | 0 | 0 |
 | [timers.yml](catalog/timers.yml) | 1 | 11 | 0 | 0 | 0 |
@@ -61,10 +61,4 @@ The first registry is a bootstrap inventory, not a claim that the roadmap is com
 
 ## Repository wiring
 
-The existing repository `check` script should add the docs checker before the Node test command:
-
-```json
-"check": "node tools/check-vendor.mjs && node tools/check-sw.mjs && node tools/check-cycles.mjs && node tools/check-layers.mjs && node tools/check-css.mjs && node tools/check-js.mjs && node tools/check-docs.mjs && node --test tests/*.test.js"
-```
-
-The existing Pages workflow already runs `npm run check`; once this command is updated in the repository, that CI job will include documentation validation. Keep `npm run e2e` as its separate browser test step.
+`npm run check` executes `node tools/check.mjs`, which includes `tools/check-docs.mjs` alongside vendored-file, service worker, import-cycle, layer, CSS, JS, and Node test checks. You can also run `npm run docs:check`, `npm run docs:sync`, and `npm run docs:json` directly. Keep `npm run e2e` as its separate browser test step.

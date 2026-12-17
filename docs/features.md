@@ -42,15 +42,25 @@ Identity, values, principles, aspirations, life phases, and long-term goals. The
 
 Habits, routines, tasks, schedules, projects, and daily responsibilities. The current repository is strongest here, with habit tracking, scheduling, logging, goals, and timers.
 
-Planned retention mechanics include visual vitality/cooling states, earned streak shields, rigid anchor habits vs. fluid micro-reps, cue-action triggers (*"After I ___, I will ___"*), and 1-tap PWA shortcuts; see [Behavioral engagement](behavioral-engagement.md).
+Planned Life OS capabilities include:
+- **Progressive defaults & optional routine baseline:** New users start with sensible defaults and unlockable (or purchasable) features so they can explore without friction. Sharing a daily routine (e.g., school/office hours, sleep windows) is optional and improves schedule adaptation based on mood, energy, and available time.
+- **Life-centered Home dashboard:** Structure the home view around schedules, tasks, habits, promises, goals, life progress, and comparative statistics (e.g., *"top 9% in category"*, *"people like you choose to do that"*), rather than a single long habit list.
+- **Notifications & Focus Mode:** A dedicated notification system with Focus Mode to silence distractions during focus windows.
+- **Goals, habits, and evidence-gated promises:** Goals target outcomes (e.g., lose 5 kg in 2 months), habits are granular actions (e.g., read 30 mins), and **promises** are hard-binding commitments with firm, bounded consequences (e.g., new-habit cooldown or temporary timer freeze, balanced to stand firm without causing churn), gated by past demonstrated effort so users cannot over-promise beyond their history.
+- **Effort-first & game-like celebration UX:** Recording small efforts (e.g., 1–2 push-ups) is explicitly encouraged—efforts matter more than results—paired with celebratory pop-ups, confetti/party-flush animations, dopamine micro-accomplishments, and progressive UI upgrades.
+- **Retention mechanics:** Visual vitality/cooling states, earned streak shields, rigid anchor habits vs. fluid micro-reps, cue-action triggers (*"After I ___, I will ___"*), and 1-tap PWA shortcuts; see [Behavioral engagement](behavioral-engagement.md).
 
 ### Understanding — What is happening to me?
 
 Journal entries, mood, reflections, behavioural patterns, mistakes, and achievements. The repository includes reflections, notes, and progress reporting foundations; comprehensive mood and life-pattern understanding remains future work.
 
+Planned Life OS capabilities include **mood and energy sharing** with the mentor/friend (to build self-awareness and emotional growth), a **personal home for likings and interests** (sports, movies, TV shows, hobbies, joys, and sorrows), and **research-backed contextual statistics** that evaluate progress relative to the user's real condition (e.g., recognizing that 7 days of exercise while depressed represents a far greater effort than under baseline conditions), alongside **meaningful achievements** rooted in satisfaction psychology (such as upgrading a personal "home" or base through consistent effort) rather than superficial badges alone.
+
 ### Intelligence — What can I learn?
 
 Statistics, progress analysis, recommendations, personal insights, and optional AI assistance. Existing reports and AI-assisted features provide foundations. AI must remain an optional plugin and the core must work without it.
+
+Planned Life OS capabilities include **Spotify-Wrapped-style weekly, monthly, and yearly reviews** that synthesize wins and blind spots into **concrete plan revisions**, a fundamental **interactive Memory Palace** and spaced-repetition workspace for mastering key knowledge, and **situational techniques and tips/tricks** surfaced contextually or through witty mentor conversations when a user reports a struggle.
 
 ### Adaptation — What should change?
 
@@ -58,7 +68,7 @@ Adjust goals, redesign routines, respond to setbacks, and evolve the system as l
 
 The cycle connecting the systems is **Direction → Planning → Action → Evidence → Reflection → Adaptation → Direction**. The design goal is for evidence and reflection to inform changes to direction and execution over time.
 
-Planned adaptive capabilities include local motivational lever scoring, 3-tier intensity calibration (`Supportive`, `Balanced`, `Challenging`), burnout vs. avoidance detection, self-echoes, and data-backed `weekLetter` insights; see [Behavioral engagement](behavioral-engagement.md).
+Planned adaptive capabilities include local motivational lever scoring, 3-tier intensity calibration (`Supportive`, `Balanced`, `Challenging`), burnout vs. avoidance detection, self-echoes, data-backed `weekLetter` insights, **deepening mentor/friend relationships** (closeness, inner secrets, witty dark humor alongside strict/neutral/compassionate tones, adaptive honesty calibrated to user reactions, and unlockable companions earned via completed habits and kept promises), **personal space customization**, **pace-neutral life phase guidance** (pivotal vs. steady/mundane life), and **optional peer auto-discovery** to connect with similar people; see [Behavioral engagement](behavioral-engagement.md).
 
 ## Continuity as the differentiator
 

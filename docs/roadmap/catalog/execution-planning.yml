@@ -134,6 +134,20 @@ features:
         depends_on: [EXEC-002, SCHED-006]
         acceptance: [Support week grid and month overview filtered by all category group or habit scope with day detail holiday marks and navigation limits]
         evidence: [js/view-calendar.js]
+      - id: TODAY-003
+        title: Render a life-centered Home dashboard across schedules, tasks, habits, promises, goals, and stats
+        system: execution
+        status: planned
+        tier: growth
+        depends_on: [TODAY-002, EXEC-003, PROMISE-001, INTEL-003]
+        acceptance: [Display schedules tasks habits promises goals life progress and comparative category stats on Home rather than a long habit list]
+      - id: FOCUS-001
+        title: Provide a notification system with Focus Mode to silence distractions
+        system: execution
+        status: planned
+        tier: growth
+        depends_on: [APP-002]
+        acceptance: [Provide a notification tab for app alerts, let users toggle Focus Mode to silence notifications during focus windows]
 
   - id: EXEC-GOALS
     title: Goals, measurable objectives, and milestones
@@ -243,19 +257,46 @@ features:
         tier: foundation
         acceptance: [Translate a chosen goal into user-approved habits or routines, review execution in relation to the chosen goal]
         evidence: [js/goals.js, js/guide-commands.js, js/habit-commands.js]
-  - id: PROMISE-CONCEPT
-    title: Personal promise concept
+  - id: ROUTINE-BASELINE
+    title: Optional routine baseline and adaptive schedule planning
     group: execution
-    status: exploratory
-    tier: horizon
-    purpose: Validate whether a user-authored promise provides value distinct from a goal or routine.
+    status: planned
+    tier: growth
+    purpose: Start new users with sensible defaults and optionally capture their daily schedule to adapt habit plans to mood, energy, and available time.
     audiences: [direction_set, self_discovery]
-    systems: [direction, adaptation]
+    systems: [direction, execution, adaptation]
     items:
-      - id: PROMISE-001
-        title: Define whether a promise is distinct from a goal
+      - id: ROUTINE-001
+        title: Optionally store current daily routine and life schedule to improve planning
         system: direction
         audiences: [direction_set, self_discovery]
-        status: exploratory
-        tier: horizon
-        acceptance: [Validate user need, define lifecycle and difference from goal objective and habit, ensure changing a promise does not shame the user]
+        status: planned
+        tier: growth
+        depends_on: [ONBOARD-001]
+        acceptance: [Start with sensible defaults so routine entry is not mandatory for exploration, allow users to optionally add work/school hours sleep window and fixed commitments to refine scheduling]
+      - id: ROUTINE-002
+        title: Adapt habit plans based on mood, energy, and schedule changes
+        system: adaptation
+        audiences: [direction_set, self_discovery]
+        status: planned
+        tier: growth
+        depends_on: [ROUTINE-001, EXEC-001]
+        acceptance: [Suggest or shift habit time windows when mood energy or availability changes e.g. moving an afternoon habit to morning, preserve effort history when plans adapt]
+
+  - id: PROMISE-CONCEPT
+    title: Evidence-gated personal promises
+    group: execution
+    status: planned
+    tier: growth
+    purpose: Provide hard-binding commitments with consequences that are strictly gated by past demonstrated effort.
+    audiences: [direction_set, self_discovery]
+    systems: [direction, execution, adaptation]
+    items:
+      - id: PROMISE-001
+        title: Support hard-binding, evidence-gated promises with firm, bounded consequences
+        system: direction
+        audiences: [direction_set, self_discovery]
+        status: planned
+        tier: growth
+        depends_on: [EXEC-003, EXEC-002]
+        acceptance: [Distinguish promises from flexible goals and granular habits, cap promise targets using past effort history so users cannot over-promise, apply bounded consequences when a chosen promise is broken e.g. new-habit creation cooldown or 1-day timer freeze without punishing normal rough days]

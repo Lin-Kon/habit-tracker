@@ -75,6 +75,27 @@ features:
         system: execution
         depends_on: [APP-002, PLAT-001]
         acceptance: [Configure shortcuts in manifest.webmanifest, open direct URL routes straight to Today focus or 1-tap logging]
+      - id: ENGAGE-010
+        title: Provide personal space customization and base-building satisfaction progression
+        status: planned
+        tier: growth
+        system: understanding
+        depends_on: [EXEC-002, BADGE-001]
+        acceptance: [Let users customize and upgrade a personal space using earned effort rewards, award meaningful pride-worthy achievements rooted in effort over raw results]
+      - id: ENGAGE-011
+        title: Progressive feature unlocks and optional peer auto-discovery
+        status: planned
+        tier: growth
+        system: adaptation
+        depends_on: [ONBOARD-001]
+        acceptance: [Keep initial experience simple with defaults and unlockable or purchasable features as users progress, allow opt-in auto-discovery to connect with similar people]
+      - id: ENGAGE-012
+        title: Deliver game-like celebratory UX, party-flush animations, and dopamine micro-rewards
+        status: planned
+        tier: growth
+        system: execution
+        depends_on: [EXEC-002, BADGE-001]
+        acceptance: [Trigger celebratory pop-ups confetti/party-flush animations and UI upgrades on completed habits promises and milestones, create immediate satisfaction loops even for small efforts]
 
   - id: MENTOR-IDENTITY
     title: Persistent mentor identity and relational bonding
@@ -104,3 +125,48 @@ features:
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, PROF-001, ENGAGE-002]
         acceptance: [Step back into deliberate silence when user is in flow, let users inspect or reset retained boundaries and persona style]
+      - id: MENTOR-003
+        title: Deliver Narrative Mode mentor microcopy and scenario-based coach chat personas
+        status: planned
+        tier: growth
+        system: intelligence
+        spec: ../../narrative/engine.md
+        audiences: [direction_set, self_discovery]
+        depends_on: [MENTOR-001, ENGAGE-002]
+        acceptance: [Select from four narrative mentor personas aligned to intensity tiers, route missed-log plateau burnout and relapse scenarios with offline fallback and opt-out toggle]
+      - id: MENTOR-004
+        title: Browse habit-category vignettes and character journey arcs in a Story Library
+        status: planned
+        tier: growth
+        system: understanding
+        spec: ../../narrative/vignettes.md
+        audiences: [self_discovery, all_users]
+        depends_on: [MENTOR-001]
+        acceptance: [Filter 18 category vignettes and 4 character arcs locally without network access, keep dark-mode story safeguards optional and non-blocking]
+      - id: MENTOR-005
+        title: Guide first-week users with trigger-based onboarding narrative beats
+        status: planned
+        tier: growth
+        system: intelligence
+        spec: ../../narrative/onboarding-script.md
+        audiences: [all_users]
+        depends_on: [MENTOR-001, ONBOARD-001]
+        acceptance: [Trigger 7 onboarding narrative beats from observed first-week behavior rather than fixed calendar dates, allow muting or skipping without affecting habit setup]
+      - id: MENTOR-006
+        title: Unlock new mentors and friend companions via completed habits and kept promises
+        status: planned
+        tier: growth
+        system: adaptation
+        spec: ../../product-vision.md
+        audiences: [direction_set, self_discovery]
+        depends_on: [MENTOR-001, PROMISE-001]
+        acceptance: [Unlock additional mentor and friend personas as users complete habits and keep promises, preserve access to unlocked companions]
+      - id: MENTOR-007
+        title: Evolve mentor closeness, inner secrets, witty dark humor, and adaptive honesty without losing core identity
+        status: planned
+        tier: growth
+        system: adaptation
+        spec: ../../product-vision.md
+        audiences: [direction_set, self_discovery]
+        depends_on: [MENTOR-001, MENTOR-002, UNDER-002]
+        acceptance: [Build shared closeness and communication patterns over time while keeping philosophical foundation intact, support optional user-selectable witty dark humor alongside strict neutral and compassionate tones, adapt between candid truth and gentler framing based on user reaction]

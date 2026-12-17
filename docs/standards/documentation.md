@@ -80,7 +80,7 @@ Superseded or archived documents must include `replacement` when a current repla
 
 Every subject has one owner document. `docs/README.md` records active owners. Link to an owner instead of copying its complete rules. Implementation claims must point to source, tests, configuration, or workflows. Product intent belongs in product documents and accepted ADRs. Historical reviews and working notes never override current specifications.
 
-To create a document, state its reason, owner, type, status, and authority scope; add valid metadata and a single purpose statement; then add it to the documentation index if maintained. When superseding a document, set its status and name the replacement. Expired working notes must be completed, extended with a reason, archived, or removed.
+To create a document, state its reason, owner, type, status, and authority scope; add valid metadata and a single purpose statement; then add it to the documentation index if maintained. Durable multi-phase coding or migration plans belong under `docs/plans/` as `type: working` (`status: working`, `source_of_truth: false`) with a `completion_condition` or `expires` date, so they survive chat deletion without competing with permanent owners like `architecture.md`. When superseding a document or plan, set its status (`superseded` or `archived`) and name the replacement. Expired working notes and completed plans must be completed, extended with a reason, archived, or removed.
 
 ## Pull request checklist
 
@@ -93,8 +93,6 @@ To create a document, state its reason, owner, type, status, and authority scope
 - [ ] Superseded material names its replacement.
 - [ ] Generated documentation changed through its generator.
 
-## Validation roadmap
+## Validation status
 
-`tools/check-docs.mjs` is authored in this documentation bundle. In the target repository, wire it into `npm run check` and CI. `npm run check` is the required single command for the full static and documentation integrity suite plus the Node test suite. `npm run e2e` remains the browser workflow and must also stay required in CI where currently configured. The docs check must parse frontmatter, detect duplicate IDs and multiple active authorities, reject missing purpose/audience/owner values, reject expired working documents, validate internal links, require replacements for superseded documents, validate roadmap fields and evidence paths, and print the failing file and field/link so the owner can fix it.
-
-Until the authored checker is copied into the target repository and wired into its `package.json` and CI, `npm run check` does not validate documentation. DOC-001, DOC-003, DOC-004, DOC-006, and DOC-010 remain review-enforced.
+`tools/check-docs.mjs` is wired into `npm run check` (via `node tools/check.mjs`) and exposed directly as `npm run docs:check` (`npm run docs:sync` to regenerate summaries, `npm run docs:json` for compact JSON output). The checker validates frontmatter, duplicate IDs, multiple active authorities, missing required fields, expired working documents, internal links, replacements for superseded documents, roadmap fields, and evidence paths. DOC-001, DOC-003, DOC-004, DOC-006, and DOC-010 remain review-enforced.

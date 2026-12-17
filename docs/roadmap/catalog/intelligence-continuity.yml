@@ -20,6 +20,13 @@ features:
         depends_on: [VAULT-001]
         acceptance: [Create and revisit reflections, protect supported private notes with the vault]
         evidence: [js/vault.js, js/coach.js, tests]
+      - id: UNDER-002
+        title: Share mood, energy, and personal likings to power self-discovery and emotional growth
+        system: understanding
+        status: planned
+        tier: growth
+        depends_on: [UNDER-001]
+        acceptance: [Log mood and energy updates with mentor/friend, store personal likings such as sports movies TV shows and hobbies to suggest aligned interests and goals]
 
   - id: ANALYTICS
     title: Progress analytics, badges, and attention budgets
@@ -45,6 +52,27 @@ features:
         depends_on: [INTEL-001]
         acceptance: [Display summary cards 12-week completion weekday completion excluding days-per-week habits category/group/habit time splits and period roll-ups]
         evidence: [js/reports-logic.js, js/view-reports.js, tests/reports-logic.test.js]
+      - id: INTEL-003
+        title: Show research-backed contextual statistics weighted by user condition
+        system: intelligence
+        status: planned
+        tier: growth
+        depends_on: [INTEL-001, UNDER-001]
+        acceptance: [Compare user effort against research-backed baselines calibrated to reported mood or condition e.g. depression vs baseline, highlight effort-over-results progress]
+      - id: REVIEW-001
+        title: Deliver Spotify-Wrapped-style weekly, monthly, and yearly reviews that drive plan revisions
+        system: adaptation
+        status: planned
+        tier: growth
+        depends_on: [INTEL-001, ROUTINE-002]
+        acceptance: [Generate engaging narrative weekly monthly and yearly review summaries, translate review findings into concrete schedule and goal adjustments rather than passive stats]
+      - id: INTEL-004
+        title: Suggest situational execution and learning techniques via app and mentor
+        system: intelligence
+        status: planned
+        tier: growth
+        depends_on: [MENTOR-001]
+        acceptance: [Recommend techniques such as spaced repetition and focus methods based on user struggles, let mentors deliver tips and tricks with witty dark humor during problem-solving chats]
       - id: BADGE-001
         title: Award 22 badges across 5 groups with XP and level progression
         system: intelligence
@@ -61,6 +89,22 @@ features:
         depends_on: [TIMER-001, EXEC-002]
         acceptance: [Show non-blocking note when daily category minutes exceed budget, surface at most 2 dismissible prompts including missed-yesterday after >=3-day streak]
         evidence: [js/insights.js, js/view-home.js]
+
+  - id: MEMORY-PALACE
+    title: Interactive Memory Palace and retention workspace
+    group: intelligence
+    status: planned
+    tier: growth
+    purpose: Give users an interactive Memory Palace and spaced-repetition workspace to master knowledge and skills they need to succeed.
+    systems: [intelligence, understanding, execution]
+    items:
+      - id: MEM-001
+        title: Build and navigate interactive Memory Palaces with spaced-repetition recall
+        system: intelligence
+        status: planned
+        tier: growth
+        depends_on: [EXEC-001]
+        acceptance: [Create customizable spatial loci rooms and anchor vivid memory cues to items, practice active recall with spaced repetition intervals and effort-first tracking]
 
   - id: COACH-GUIDANCE
     title: Rule-based coach voice and starter plan recommendations

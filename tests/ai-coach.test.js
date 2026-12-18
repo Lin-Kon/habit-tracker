@@ -19,7 +19,7 @@ import {
 } from "#infrastructure/local-ai.js";
 import { coachContextSnapshot } from "#domain/coach.js";
 import { state } from "#domain/state.js";
-import { TODAY, addDays } from "#domain/core.js";
+import { TODAY, addDays } from "#domain/time-math.js";
 
 const origFetch = globalThis.fetch;
 

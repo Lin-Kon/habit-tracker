@@ -1,5 +1,9 @@
-import { PAL, TODAY, norm, normName, persist } from "#domain/core.js";
 import { state } from "#domain/state.js";
+import { norm, persist } from "#domain/core.js";
+import { PAL } from "#domain/habits.js";
+import { normName } from "#domain/schedule-rules.js";
+import { TODAY } from "#domain/time-math.js";
+
 import { KEY } from "./store.js";
 import { vaultOn } from "./vault.js";
 

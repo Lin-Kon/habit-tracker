@@ -1,13 +1,15 @@
-import { planSummary } from "#domain/habits-logic.js";
 import { gl } from "#domain/goals-logic.js";
-import { calView } from "./view-calendar.js";
-import { habitsScreen } from "./view-habits.js";
-import { goalsView } from "./view-goals.js";
-import { repView } from "./view-reports.js";
+import { planSummary } from "#domain/habits-logic.js";
+
 import { overlapBlock } from "#ui/insights.js";
-import { badgesView } from "./view-badges.js";
 import { html, markup } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
+
+import { badgesView } from "./view-badges.js";
+import { calView } from "./view-calendar.js";
+import { goalsView } from "./view-goals.js";
+import { habitsScreen } from "./view-habits.js";
+import { repView } from "./view-reports.js";
 
 /* view-plan.js: the two combined tabs of the bottom bar.
    Plan = Calendar, Habits and Goals. Insights = Reports and Badges.

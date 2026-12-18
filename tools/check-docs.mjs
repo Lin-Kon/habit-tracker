@@ -131,6 +131,57 @@ function frontmatter(file) {
     return { content: lines.slice(end + 1).join("\n"), data };
 }
 
+function indexJsFiles(dir = path.join(root, "js"), map = new Map()) {
+    if (!fs.existsSync(dir)) {return map;}
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            indexJsFiles(full, map);
+        } else if (entry.isFile() && entry.name.endsWith(".js")) {
+            const rel = path.relative(root, full).replaceAll("\\", "/");
+            const list = map.get(entry.name) || [];
+            list.push(rel);
+            map.set(entry.name, list);
+        }
+    }
+    return map;
+}
+
+const jsFileIndex = indexJsFiles();
+const movedEvidence = new Map();
+
+function checkEvidencePath(label, evidence) {
+    if (fs.existsSync(path.resolve(root, evidence))) {return;}
+
+    if (evidence.startsWith("js/") && evidence.endsWith(".js")) {
+        const matches = jsFileIndex.get(path.basename(evidence)) || [];
+        if (matches.length === 1) {
+            movedEvidence.set(evidence, matches[0]);
+            return;
+        }
+        if (matches.length > 1) {
+            errors.push(`${label}: ambiguous moved evidence '${evidence}' (matches ${matches.join(", ")})`);
+            return;
+        }
+    }
+    errors.push(`${label}: missing evidence path '${evidence}'`);
+}
+
+function fixMovedEvidence(files) {
+    if (!movedEvidence.size) {return;}
+    for (const filePath of files) {
+        const original = fs.readFileSync(filePath, "utf8");
+        let updated = original;
+        for (const [oldPath, newPath] of movedEvidence) {
+            updated = updated.replaceAll(oldPath, newPath);
+        }
+        if (updated !== original) {
+            fs.writeFileSync(filePath, updated, "utf8");
+            console.log(`Updated moved evidence paths in ${path.relative(root, filePath).replaceAll("\\", "/")}`);
+        }
+    }
+}
+
 function validateDocuments() {
     const ids = new Map();
     const authorities = new Map();
@@ -330,6 +381,12 @@ function validateRegistry() {
         if (!feature.id || featureIds.has(feature.id)) {errors.push(`${label}: missing or duplicate feature id`);}
         featureIds.add(feature.id);
 
+        if (!docsOnly && Array.isArray(feature.evidence)) {
+            for (const evidence of feature.evidence) {
+                checkEvidencePath(label, evidence);
+            }
+        }
+
         for (const field of ["title", "group", "purpose"]) {
             if (typeof feature[field] !== "string" || !feature[field]) {errors.push(`${label}: ${field} is required`);}
         }
@@ -350,11 +407,6 @@ function validateRegistry() {
         else if (!fs.existsSync(path.resolve(path.dirname(feature._file), feature.spec.split("#")[0]))) {
             errors.push(`${label}: missing spec '${feature.spec}'`);
         }
-        if (!docsOnly && Array.isArray(feature.evidence)) {
-            for (const evidence of feature.evidence) {
-                if (!fs.existsSync(path.resolve(root, evidence))) {errors.push(`${label}: missing evidence path '${evidence}'`);}
-            }
-        }
     }
 
     for (const item of registry.deliverables) {
@@ -366,6 +418,13 @@ function validateRegistry() {
         for (const field of ["title", "system"]) {
             if (typeof item[field] !== "string" || !item[field]) {errors.push(`${label}: ${field} is required`);}
         }
+
+        if (!docsOnly && Array.isArray(item.evidence)) {
+            for (const evidence of item.evidence) {
+                checkEvidencePath(label, evidence);
+            }
+        }
+
         if (!validStatuses.has(item.status)) {errors.push(`${label}: invalid status '${item.status}'`);}
         if (!validTiers.has(item.tier)) {errors.push(`${label}: invalid tier '${item.tier}'`);}
         if (!validSystems.has(item.system)) {errors.push(`${label}: invalid system '${item.system}'`);}
@@ -384,11 +443,6 @@ function validateRegistry() {
         if (item.spec) {
             const specPath = path.resolve(path.dirname(item._file), item.spec.split("#")[0]);
             if (!fs.existsSync(specPath)) {errors.push(`${label}: missing spec '${item.spec}'`);}
-        }
-        if (!docsOnly && Array.isArray(item.evidence)) {
-            for (const evidence of item.evidence) {
-                if (!fs.existsSync(path.resolve(root, evidence))) {errors.push(`${label}: missing evidence path '${evidence}'`);}
-            }
         }
     }
 
@@ -426,6 +480,9 @@ function validateRegistry() {
     }
     for (const id of deliverableIds) {visit(id);}
 
+    if (process.argv.includes("--fix-evidence")) {
+        fixMovedEvidence(registry.files);
+    }
     const included = registry.deliverables.filter(item => acceptedStatuses.has(item.status));
     const implemented = included.filter(item => item.status === "implemented").length;
     const pct = included.length ? Math.round(implemented * 100 / included.length) : 0;

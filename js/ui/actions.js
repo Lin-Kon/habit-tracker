@@ -1,13 +1,16 @@
 import { state, ui } from "#domain/state.js";
-import { KEY, kvGet, kvPut } from "#infrastructure/store.js";
-import { TODAY, norm, save } from "#domain/core.js";
-import { onAction, render } from "#ui/kit/ui-kit.js";
-import { toast } from "#ui/kit/toast.js";
+import { norm, save } from "#domain/core.js";
+import { TODAY } from "#domain/time-math.js";
+
 import { commit } from "#application/commit.js";
-import { noteGet, vaultClearPlain, vaultLock } from "#infrastructure/vault.js";
-import { removeProfile } from "#application/guide-commands.js";
-import { SYNC } from "#infrastructure/sync-core.js";
 import { applyTemplate, clearAllData, csvq, exportCsv, exportJson, exportObj, importHabits, loadSampleData } from "#application/data-commands.js";
+import { removeProfile } from "#application/guide-commands.js";
+import { KEY, kvGet, kvPut } from "#infrastructure/store.js";
+import { SYNC } from "#infrastructure/sync-core.js";
+import { noteGet, vaultClearPlain, vaultLock } from "#infrastructure/vault.js";
+
+import { toast } from "#ui/kit/toast.js";
+import { onAction, render } from "#ui/kit/ui-kit.js";
 
 export { csvq, exportObj };
 

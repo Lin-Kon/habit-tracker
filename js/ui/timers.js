@@ -1,12 +1,16 @@
 import { state, ui } from "#domain/state.js";
-import { fmtClock, hmFmt, runH, save } from "#domain/core.js";
-import { toast, showAdjToast } from "./kit/toast.js";
-import { html } from "./kit/template.js";
+import { save } from "#domain/core.js";
+import { runH } from "#domain/stats.js";
+import { fmtClock, hmFmt } from "#domain/time-math.js";
 import { bgH, canTime, checkAutoPause, endFocus, mmss, orphDue, runLong, stillTimingDue, getRemainingAdjBudget, getNextAdjUnlockMin } from "#domain/timer-logic.js";
+
 import { commit } from "#application/commit.js";
 import * as T from "#application/timer-commands.js";
-import { onAction, onChange, onInput, render } from "./kit/ui-kit.js";
-import { ic } from "./views/view-day.js";
+
+import { html } from "#ui/kit/template.js";
+import { toast, showAdjToast } from "#ui/kit/toast.js";
+import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
+import { ic } from "#ui/views/view-day.js";
 
 /* timers.js: the timers on screen. The two bars, the one-second tick (clocks, pomodoro phases, the grace prompt), notifications, and the clicks that start and stop timers.
    The rules themselves are in timer-logic.js. Load after ui.js, before app.js. */

@@ -1,6 +1,9 @@
-import { TODAY, act, addDays, hm2m, minsOf, periodOf, span, streak, tmin } from "./core.js";
-import { byName } from "./today-logic.js";
 import { state } from "./state.js";
+import { act, streak } from "./habits.js";
+import { periodOf } from "./schedule-rules.js";
+import { minsOf } from "./stats.js";
+import { TODAY, addDays, hm2m, span, tmin } from "./time-math.js";
+import { byName } from "./today-logic.js";
 
 /* habits-logic.js: how the Habits list is organised. Decisions only: which habits are active or archived, which
    belong under each category, which children sit under a group, and the order shown. No HTML here, so the rules

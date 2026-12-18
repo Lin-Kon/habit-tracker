@@ -1,6 +1,10 @@
 import { state } from "#domain/state.js";
-import { PAL, TODAY, addDays, catNameTaken, compactEntries, dayDiff, fixTo, periodNameError, periodStartError, safeColor, save, setOffDay, span } from "#domain/core.js";
+import { save } from "#domain/core.js";
+import { catNameTaken, safeColor, PAL } from "#domain/habits.js";
 import { manualOff } from "#domain/holidays.js";
+import { setOffDay, periodNameError, periodStartError, fixTo } from "#domain/schedule-rules.js";
+import { compactEntries } from "#domain/stats.js";
+import { TODAY, addDays, dayDiff, span } from "#domain/time-math.js";
 import { commit } from "./commit.js";
 
 /* settings-commands.js: what a person can change in Settings, as functions. No screen, no element, no toast: each one changes the data, saves it, and returns a plain result.

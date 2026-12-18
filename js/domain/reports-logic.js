@@ -1,5 +1,7 @@
-import { act, addDays, dayVal, freqLabel, hm2m, isDone, isSmall, isTimed, isWeekly, kids, longest, minsOf, parse, pct, r1, stats, streak, timeStats, tstr, wdOrder } from "./core.js";
 import { state } from "./state.js";
+import { act, dayVal, freqLabel, isDone, isSmall, isWeekly, kids, longest, streak } from "./habits.js";
+import { isTimed, minsOf, stats, timeStats } from "./stats.js";
+import { addDays, hm2m, parse, pct, r1, tstr, wdOrder } from "./time-math.js";
 
 /* reports-logic.js: everything the Reports screen shows, as plain data. Which habits a scope holds, the range, the summary cards (each a [value, label] pair),
    the weekly and weekday bars, the time split, the timed minutes by time of day, the roll-ups and the line of numbers under each habit.

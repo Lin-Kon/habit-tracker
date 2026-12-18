@@ -1,11 +1,16 @@
-import { PAL, TODAY, WD, act, fmt, hmFmt, keepDays, openSec, parse, pct, r1, safeColor, tstr } from "#domain/core.js";
 import { state, ui } from "#domain/state.js";
-import { ci, ic } from "./view-day.js";
+import { openSec } from "#domain/core.js";
+import { PAL, act, safeColor } from "#domain/habits.js";
+import { keepDays } from "#domain/stats.js";
 import { categoryRollup, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "#domain/reports-logic.js";
-import { html, markup } from "#ui/kit/template.js";
+import { TODAY, WD, fmt, hmFmt, parse, pct, r1, tstr } from "#domain/time-math.js";
+
 import { noteGet, noteLocked } from "#infrastructure/vault.js";
-import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
+
 import { navPush } from "#ui/kit/nav.js";
+import { html, markup } from "#ui/kit/template.js";
+import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
+import { ci, ic } from "./view-day.js";
 
 /* view-reports.js: the Reports tab, drawn with html templates. Scope = combined, a category, a group or a single habit.
    Two collapsible sections: Summary and Details. reports-logic.js decides every number and list; this file only draws them. */

@@ -1,23 +1,26 @@
-import { ICONS, PAL, TODAY, WD, WINDOW, act, cycleEnd, dayNo, daysLeft, fmt, freq, freqLabel, hasSlots, kids, nearEnd, openSec, periodOf, setSlots, wdOrder, safeColor } from "#domain/core.js";
 import { state, ui } from "#domain/state.js";
-import { buildNewHabit, habitFieldPlan, newHabitFields, startWindow } from "#domain/habit-form-logic.js";
-import { ci, ic, typeLabel } from "./view-day.js";
-import { habitsGroups, habitsOrder } from "#domain/habits-logic.js";
+import { openSec } from "#domain/core.js";
+import { periodOf } from "#domain/schedule-rules.js";
 import { gl } from "#domain/goals-logic.js";
-import { html, markup } from "#ui/kit/template.js";
-import { catErr, formErr, onAction, onChange, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
-import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, setHabitField, setHabitFlag, setHabitIcon, setHabitsSort, setHabitsViewMode, setSlotDeadline, toggleArchived, toggleCategoryCollapsed, toggleWeekday } from "#application/habit-commands.js";
+import { ICONS, PAL, WINDOW, act, buildNewHabit, cycleEnd, dayNo, daysLeft, freq, freqLabel, habitFieldPlan, hasSlots, kids, nearEnd, newHabitFields, safeColor, setSlots, startWindow } from "#domain/habits.js";
+import { habitsGroups, habitsOrder } from "#domain/habits-logic.js";
 import { TEMPLATES } from "#domain/templates.js";
-import { applyTpl } from "../actions.js";
-import { addCategory, canDeleteCategory, deleteCategory, setBudget, setCategoryField, setCategoryIcon, setPeriodField, setPrompts } from "#application/settings-commands.js";
+import { TODAY, WD, fmt, wdOrder } from "#domain/time-math.js";
 
-import { toast } from "#ui/kit/toast.js";
+import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, setHabitField, setHabitFlag, setHabitIcon, setHabitsSort, setHabitsViewMode, setSlotDeadline, toggleArchived, toggleCategoryCollapsed, toggleWeekday } from "#application/habit-commands.js";
+import { addCategory, canDeleteCategory, deleteCategory, setBudget, setCategoryField, setCategoryIcon, setPeriodField, setPrompts } from "#application/settings-commands.js";
 import { generateSubtasks, parseHabitPrompt } from "#infrastructure/local-ai.js";
+
+import { html, markup } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
+import { catErr, formErr, onAction, onChange, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { applyTpl } from "../actions.js";
+import { ci, ic, typeLabel } from "./view-day.js";
 
 const aiBuilder = { busy: false, steps: [], parentId: null, fr: "", by: "", timer: false, bg: false, slots: [], tiny: 0 };
 
 /* view-habits.js: the Habits tab (compact grouped list, inline edit panel, new-habit form, reorder mode) plus shared pickers, drawn with html templates.
-   habits-logic.js and habit-form-logic.js decide what is shown; this file draws it. The pickers take attr as attribute markup: a string, or a template result. */
+   habits-logic.js decide what is shown; this file draws it. The pickers take attr as attribute markup: a string, or a template result. */
 
 /* ---- shared pickers */
 export const swatches = (attr, cur) => html`<div class="sw">${PAL.map(c => html`<button type="button" ${markup(attr)}="${c}" style="--c:${c}" aria-pressed="${String(c === cur)}" aria-label="Colour ${c}"></button>`)}</div>`;

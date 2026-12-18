@@ -1,11 +1,15 @@
 import { state } from "#domain/state.js";
-import { lockPanelHtml } from "./view-lock.js";
-import { vaultLocked, vaultOn } from "#infrastructure/vault.js";
-import { html } from "#ui/kit/template.js";
-import { onAction, onChange, onInput, openSec, render } from "#ui/kit/ui-kit.js";
 import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
+import {
+    checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, setAIApiKey, setAIBaseUrl,
+    setAIMode, setShowModelInChat, updateAISettings, hasProxyUrl
+} from "#infrastructure/local-ai.js";
+import { vaultLocked, vaultOn } from "#infrastructure/vault.js";
+
+import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, setAIApiKey, setAIBaseUrl, setAIMode, setShowModelInChat, updateAISettings, hasProxyUrl } from "#infrastructure/local-ai.js";
+import { onAction, onChange, onInput, openSec, render } from "#ui/kit/ui-kit.js";
+import { lockPanelHtml } from "./view-lock.js";
 
 /* view-settings.js: the Settings tab (app preferences, accessibility, notifications, privacy lock, backup, testing, rules) grouped into clear sections. */
 const sec = (id, title, badge, body) => html`<details data-sec="${id}"${openSec[id] ? " open" : ""}><summary><span class="set-sum"><span>${title}</span>${badge ? html`<span class="set-badge">${badge}</span>` : ""}</span></summary><div class="set-body">${body}</div></details>`;
@@ -42,10 +46,10 @@ const aiSection = () => {
     <label class="note" for="aiMode">AI Provider</label>
     <select id="aiMode" aria-label="AI Provider">
         ${opts([
-            ["proxy", proxyOptionLabel],
-            ["byok", "Google API Key (BYOK)"],
-            ["local", "Local AI Server"]
-        ], mode)}
+        ["proxy", proxyOptionLabel],
+        ["byok", "Google API Key (BYOK)"],
+        ["local", "Local AI Server"]
+    ], mode)}
     </select>
     <div class="set-row" style="margin-top:8px;">
         <button type="button" class="btn" data-ai-check="1">Check connection</button>
@@ -147,7 +151,7 @@ onAction("data-ai-save", async () => {
     render();
 });
 onAction("data-ai-test", async () => {
-    if (aiState.busy) {return;}
+    if (aiState.busy) { return; }
     const input = document.getElementById("aiTestInput");
     const prompt = input?.value?.trim() || "Morning workout";
     aiState.busy = true;

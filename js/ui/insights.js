@@ -1,9 +1,13 @@
-import { act, hm2m, hmFmt, keepDays, openSec, pad2, pct, safeColor } from "#domain/core.js";
-import { overlapData } from "#domain/timer-logic.js";
 import { state, ui } from "#domain/state.js";
-import { ic } from "./views/view-day.js";
-import { rsec } from "./views/view-reports.js";
+import { openSec } from "#domain/core.js";
+import { act, safeColor } from "#domain/habits.js";
+import { keepDays } from "#domain/stats.js";
+import { hm2m, hmFmt, pad2, pct } from "#domain/time-math.js";
+import { overlapData } from "#domain/timer-logic.js";
+
 import { html } from "#ui/kit/template.js";
+import { ic } from "#ui/views/view-day.js";
+import { rsec } from "#ui/views/view-reports.js";
 
 /* insights.js: extras layered on existing views by wrapping them (view-day, view-reports, view-habits, view-settings are unchanged):
    overlap report, timers timeline on the Log tab, habit views and sorting, "Supports objective" and "Can run in background" in the edit panel, pomodoro settings. */

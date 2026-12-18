@@ -1,6 +1,7 @@
 import { state } from "#domain/state.js";
-import { addEntry, dayVal, isDone, setVal, tmValue, undoGrace, unitMins, useGrace } from "#domain/core.js";
 import { dismissKey } from "#domain/coach.js";
+import { dayVal, isDone, setVal, undoGrace, unitMins, useGrace } from "#domain/habits.js";
+import { addEntry, tmValue } from "#domain/stats.js";
 import { commit } from "./commit.js";
 
 /* log-commands.js: what a person can do on the Log, as functions. No screen, no element, no toast: each one changes the data, commits, and returns a plain result.

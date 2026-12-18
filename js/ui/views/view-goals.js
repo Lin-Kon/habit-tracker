@@ -1,6 +1,6 @@
-import { html } from "#ui/kit/template.js";
-import { dueText, gl, goalColor, goalProg, goalsOrder, objLinked, objProg } from "#domain/goals-logic.js";
 import { ui } from "#domain/state.js";
+import { dueText, gl, goalColor, goalProg, goalsOrder, objLinked, objProg } from "#domain/goals-logic.js";
+import { html } from "#ui/kit/template.js";
 import { ring } from "#ui/kit/ui-kit.js";
 
 

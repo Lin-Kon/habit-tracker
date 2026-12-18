@@ -1,6 +1,6 @@
 import { state } from "#domain/state.js";
 import { findObj, gid, gl } from "#domain/goals-logic.js";
-import { TODAY } from "#domain/core.js";
+import { TODAY } from "#domain/time-math.js";
 import { commit } from "./commit.js";
 
 /* goals-commands.js: what a person can change on the Goals screen, as functions.

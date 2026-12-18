@@ -1,8 +1,12 @@
-import { TODAY, behindList, fmtClock, hm2m, nowMin, openSec, setPersistence } from "#domain/core.js";
 import { state, ui } from "#domain/state.js";
-import { askPersistent, loadStored, persistState, storeErr, storeMode } from "#infrastructure/store.js";
-import { start } from "#application/start.js";
+import { openSec, setPersistence } from "#domain/core.js";
+import { behindList } from "#domain/stats.js";
+import { TODAY, fmtClock, hm2m, nowMin } from "#domain/time-math.js";
+
 import { reorder } from "#application/habit-commands.js";
+import { start } from "#application/start.js";
+import { askPersistent, loadStored, persistState, storeErr, storeMode } from "#infrastructure/store.js";
+
 import { render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { behindHtml } from "#ui/views/view-day.js";

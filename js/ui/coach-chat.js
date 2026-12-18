@@ -1,9 +1,11 @@
-import { safeColor } from "#domain/core.js";
-import { checkLocalAI, describeModel, getAIBaseUrl, getAIMode, getAvailableModels, getSelectedModel, getShowModelInChat, setSelectedModel, streamCoachChat, hasProxyUrl } from "#infrastructure/local-ai.js";
+import { safeColor } from "#domain/habits.js";
 import { coachContextSnapshot } from "#domain/coach.js";
-import { mentor } from "./mentor.js";
+
+import { checkLocalAI, describeModel, getAIBaseUrl, getAIMode, getAvailableModels, getSelectedModel, getShowModelInChat, setSelectedModel, streamCoachChat, hasProxyUrl } from "#infrastructure/local-ai.js";
+
 import { toast } from "#ui/kit/toast.js";
 import { onAction } from "#ui/kit/ui-kit.js";
+import { mentor } from "./mentor.js";
 
 /* coach-chat.js: modern streaming AI coach dialog grounded in live habit data. */
 

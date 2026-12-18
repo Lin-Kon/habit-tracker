@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset, H } from "./helpers.js";
 import { state } from "#domain/state.js";
-import { DEFAULT_CATS } from "#domain/core.js";
+import { DEFAULT_CATS } from "#domain/habits.js";
 import { TEMPLATES } from "#domain/templates.js";
 import {
     applyTemplate,

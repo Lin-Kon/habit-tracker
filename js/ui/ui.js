@@ -1,24 +1,29 @@
-import { applyA11y, moreView, navIdx, navList, navSnap, syncMoreMenu } from "#ui/kit/nav.js";
-import { holReset } from "#domain/holidays.js";
-import { act, fmt, isDone, TODAY } from "#domain/core.js";
 import { ui } from "#domain/state.js";
-import { runHtml, tSigSync } from "#ui/timers.js";
-import { barOf, insightsView, planView } from "#ui/views/view-plan.js";
-import { avatarHtml, avatarSize, profileView } from "#ui/views/view-profile.js";
-import { homeView } from "#ui/views/view-home.js";
-import { dayView } from "#ui/views/view-day.js";
+import { onBadgesUnlocked } from "#domain/badges.js";
+import { act, isDone } from "#domain/habits.js";
+import { holReset } from "#domain/holidays.js";
+import { TODAY, fmt } from "#domain/time-math.js";
+
+import { onCommit } from "#application/commit.js";
+import { armIdle } from "#infrastructure/vault.js";
+
 import { overlapBlock, timelineHtml } from "#ui/insights.js";
+import { runHtml, tSigSync } from "#ui/timers.js";
+
+import { applyA11y, moreView, navIdx, navList, navSnap, syncMoreMenu } from "#ui/kit/nav.js";
+import { mountRings, render, setRenderer } from "#ui/kit/ui-kit.js";
+import { toast } from "#ui/kit/toast.js";
+
 import { calView } from "#ui/views/view-calendar.js";
-import { repView } from "#ui/views/view-reports.js";
+import { dayView } from "#ui/views/view-day.js";
+import { goalsView } from "#ui/views/view-goals.js";
 import { guideView } from "#ui/views/view-guide.js";
 import { habitsScreen } from "#ui/views/view-habits.js";
+import { homeView } from "#ui/views/view-home.js";
+import { barOf, insightsView, planView } from "#ui/views/view-plan.js";
+import { avatarHtml, avatarSize, profileView } from "#ui/views/view-profile.js";
+import { repView } from "#ui/views/view-reports.js";
 import { settingsView } from "#ui/views/view-settings.js";
-import { goalsView } from "#ui/views/view-goals.js";
-import { mountRings, render, setRenderer } from "#ui/kit/ui-kit.js";
-import { onCommit } from "#application/commit.js";
-import { onBadgesUnlocked } from "#domain/badges.js";
-import { toast } from "#ui/kit/toast.js";
-import { armIdle } from "#infrastructure/vault.js";
 
 /* ui.js: render(), the More menu and in-app navigation history (Back and Forward buttons, kept in sync with the browser history when it is available). */
 function focusKey(root) {

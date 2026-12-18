@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PAL, norm, safeColor } from "#domain/core.js";
+import { norm } from "#domain/core.js";
+import { PAL, safeColor } from "#domain/habits.js";
 import { state } from "#domain/state.js";
 import { timelineHtml } from "#ui/insights.js";
 

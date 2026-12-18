@@ -1,5 +1,6 @@
 import { state } from "#domain/state.js";
-import { TODAY, restDay, undoRest } from "#domain/core.js";
+import { restDay, undoRest } from "#domain/habits.js";
+import { TODAY } from "#domain/time-math.js";
 import { endSession } from "#domain/timer-logic.js";
 import { commit } from "./commit.js";
 

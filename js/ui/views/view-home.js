@@ -1,18 +1,21 @@
+import { state, ui } from "#domain/state.js";
+import { act, isDone, isDue, isWeekly, safeColor, vis } from "#domain/habits.js";
 import { homeTimers } from "#domain/home-logic.js";
-import { html, markup } from "#ui/kit/template.js";
-import { adjustChips, orphCard } from "#ui/timers.js";
+import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
 import { mmss, stillTimingDue } from "#domain/timer-logic.js";
+import { byName } from "#domain/today-logic.js";
+
+import { clearRoughDay, setRoughDay, takeRestDay, toggleSleep, undoRestDay } from "#application/home-commands.js";
+import { setKeepDays } from "#application/settings-commands.js";
+
+import { pomodoroSection } from "#ui/insights.js";
+import { adjustChips, orphCard } from "#ui/timers.js";
+import { dateStrip } from "#ui/kit/nav.js";
+import { html, markup } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
+import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 import { todayList } from "./view-today.js";
 import { ic } from "./view-day.js";
-import { dateStrip } from "#ui/kit/nav.js";
-import { TODAY, act, fmtClock, hmFmt, isDone, isDue, isWeekly, vis, safeColor } from "#domain/core.js";
-import { byName } from "#domain/today-logic.js";
-import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
-import { state, ui } from "#domain/state.js";
-import { toast } from "#ui/kit/toast.js";
-import { pomodoroSection } from "#ui/insights.js";
-import { setKeepDays } from "#application/settings-commands.js";
-import { clearRoughDay, setRoughDay, takeRestDay, toggleSleep, undoRestDay } from "#application/home-commands.js";
 
 /* view-home.js: the Today tab's timer area (home-logic.js decides what shows). Running timers at the top, then today's habits, then the ready card, background timer and pomodoro. */
 const sleepButton = () => {

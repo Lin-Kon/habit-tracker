@@ -1,11 +1,9 @@
-import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { ui } from "#domain/state.js";
+import { addGoal, editGoal, setGoalStatus, deleteGoal, addObjective, editObjective, toggleObjectiveDone, setObjectiveProgress, deleteObjective} from "#application/goals-commands.js";
+
+import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
-import {
-    addGoal, editGoal, setGoalStatus, deleteGoal,
-    addObjective, editObjective, toggleObjectiveDone, setObjectiveProgress, deleteObjective,
-} from "#application/goals-commands.js";
 
 /* goals.js: everything the Goals screen changes. Goals hold objectives; objectives are measured by check, count or amount.
    Each action is registered with the shared action table (ui-kit.js), so this file is the single place for goal behaviour. */

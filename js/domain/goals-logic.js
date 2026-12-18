@@ -1,5 +1,7 @@
 import { state } from "./state.js";
-import { PAL, TODAY, dayDiff, doneKeys, minsOf, pct, r1, span } from "./core.js";
+import { PAL, doneKeys } from "./habits.js";
+import { minsOf } from "./stats.js";
+import { TODAY, dayDiff, pct, r1, span } from "./time-math.js";
 
 /* goals-logic.js: how goals and their objectives are measured, and the order they show in. Decisions only: no HTML.
    view-goals.js draws the goals. */

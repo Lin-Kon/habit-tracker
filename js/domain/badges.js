@@ -1,5 +1,8 @@
-import { TODAY, act, addDays, cycleEnd, dayStat, isDone, isWeekly, longest, minsOf, onSave, pct, persist, span, stats, totalDone, winStart } from "./core.js";
 import { state } from "./state.js";
+import { onSave, persist } from "./core.js";
+import { act, isDone, cycleEnd, isWeekly, longest, totalDone, winStart } from "./habits.js";
+import { dayStat, minsOf, stats } from "./stats.js";
+import { TODAY, addDays, pct, span } from "./time-math.js";
 
 /* badges.js: gamification. Badges are computed from your data; the date each was first earned is kept in settings.badges. */
 export function metrics() {

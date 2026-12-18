@@ -1,5 +1,8 @@
+export { avatarSize, openSec } from "#domain/core.js";
+export { PAL } from "#domain/habits.js";
+export { TODAY, fmt, pct, r1 } from "#domain/time-math.js";
+
 import { html, markup } from "./template.js";
-export { PAL, TODAY, avatarSize, fmt, openSec, pct, r1 } from "#domain/core.js";
 
 /* ui-kit.js: shared building blocks for every screen.
    - ring(): one progress ring used everywhere, with a smooth animation when its value changes.

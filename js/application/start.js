@@ -1,5 +1,5 @@
-import { norm } from "#domain/core.js";
 import { state } from "#domain/state.js";
+import { norm } from "#domain/core.js";
 import { checkBadges } from "#domain/badges.js";
 
 /* start.js: application-layer startup sequence (no DOM, no storage imports). */

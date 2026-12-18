@@ -1,12 +1,16 @@
 import { state } from "#domain/state.js";
-import { TODAY, fmt, isDone, openSec, pct } from "#domain/core.js";
+import { openSec } from "#domain/core.js";
+import { goalProg, objProg } from "#domain/goals-logic.js";
+import { isDone } from "#domain/habits.js";
+import { TODAY, fmt, pct } from "#domain/time-math.js";
+import { TODAY_SORTS, planToday, todayCategories } from "#domain/today-logic.js";
+
+import { setTodayCategory, setTodaySort } from "#application/settings-commands.js";
+
+import { mentorCard } from "#ui/mentor.js";
 import { html } from "#ui/kit/template.js";
 import { chipRow, onAction, ring } from "#ui/kit/ui-kit.js";
-import { TODAY_SORTS, planToday, todayCategories } from "#domain/today-logic.js";
 import { ci, row } from "./view-day.js";
-import { goalProg, objProg } from "#domain/goals-logic.js";
-import { mentorCard } from "../mentor.js";
-import { setTodayCategory, setTodaySort } from "#application/settings-commands.js";
 
 /* view-today.js: draws the Today screen from planToday() (today-logic.js).
    Order: mentor, day ring, sort and category chips, Due soon, goal sections, standalone habits, done and skipped.

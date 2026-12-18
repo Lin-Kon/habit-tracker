@@ -60,7 +60,7 @@ import * as syncCore from "#infrastructure/sync-core.js";
 import { commit } from "#application/commit.js";
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
-import { TODAY } from "#domain/core.js";
+import { TODAY } from "#domain/time-math.js";
 import { state } from "#domain/state.js";
 
 function initPlugins() {

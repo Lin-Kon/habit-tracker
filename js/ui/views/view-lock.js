@@ -1,9 +1,10 @@
-import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
-import { toast } from "#ui/kit/toast.js";
-import { fmtRec, idleMins, onLocked, vaultKey, vaultLock, vaultNewRecovery, vaultOff, vaultOn, vaultRekey, vaultSetup, vaultUnlock, vaultUnlockRecovery } from "#infrastructure/vault.js";
 import { ui } from "#domain/state.js";
 import { setIdleMinutes } from "#application/settings-commands.js";
+import { fmtRec, idleMins, onLocked, vaultKey, vaultLock, vaultNewRecovery, vaultOff, vaultOn, vaultRekey, vaultSetup, vaultUnlock, vaultUnlockRecovery } from "#infrastructure/vault.js";
+
 import { html } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
+import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 
 /* view-lock.js: the reflections lock. Set a passphrase, unlock, lock, change the passphrase, use the recovery key, and print it.
    The encryption itself is in vault.js; these actions only read the forms and draw the result. */

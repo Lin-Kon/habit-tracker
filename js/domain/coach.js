@@ -1,5 +1,8 @@
-import { CAT_ICON, PAL, TODAY, act, addDays, dayDiff, habitNameTaken, hmFmt, inWin, isDone, isDue, isSmall, isWeekly, logged, longest, minsOf, normName, parse, pct, setSlots, skipped, span, stats, streak, vis, weekStartOf } from "./core.js";
 import { state } from "./state.js";
+import { CAT_ICON, PAL, act, habitNameTaken, inWin, isDone, isDue, isSmall, isWeekly, logged, longest, setSlots, skipped, streak, vis } from "./habits.js";
+import { normName } from "./schedule-rules.js";
+import { minsOf, stats } from "./stats.js";
+import { TODAY, addDays, dayDiff, hmFmt, parse, pct, span, weekStartOf } from "./time-math.js";
 
 /* coach.js: personalisation and guidance. Rule-based and written in this file: no AI service, and nothing leaves your device.
    General well-being suggestions only, not medical, legal or financial advice.

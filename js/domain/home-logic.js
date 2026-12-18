@@ -1,7 +1,7 @@
 import { state } from "./state.js";
-import { bgH, canTime, runLong } from "./timer-logic.js";
+import { runH } from "./stats.js";
 import { byName } from "./today-logic.js";
-import { runH } from "./core.js";
+import { bgH, canTime, runLong } from "./timer-logic.js";
 
 /* home-logic.js: what the Today timer area shows. Decisions only: which card is up, which habits are offered,
    and the times. No HTML here, so the rules can be tested by setting a state. view-home.js draws the result. */

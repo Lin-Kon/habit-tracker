@@ -1,18 +1,23 @@
-import { GRACE_REASONS, TODAY, WINDOW, act, addDays, behindList, bounds, catOf, cycleEnd, dayVal, entMins, fmt, freq, graceLeft, hasSlots, hmFmt, isDone, isSmall, isWeekly, kids, nowMin, patOf, periodOf, r1, safeColor, skipped, streak, tmValue, tmin, tstr, weekDone } from "#domain/core.js";
-import { holidaysOn, manualOff } from "#domain/holidays.js";
-import { removeOffDay, toggleOffDay } from "#application/settings-commands.js";
-import { dismissPrompt, setAmount, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "#application/log-commands.js";
 import { state, ui } from "#domain/state.js";
-import { html } from "#ui/kit/template.js";
-import { noteGet, noteLocked, noteSet } from "#infrastructure/vault.js";
-import { logPlan } from "#domain/log-logic.js";
 import { attentionPrompts, coachNote, coachOn, logMessage } from "#domain/coach.js";
 import { findObj } from "#domain/goals-logic.js";
+import { GRACE_REASONS, WINDOW, act, catOf, cycleEnd, dayVal, entMins, freq, graceLeft, hasSlots, isDone, isSmall, isWeekly, kids, patOf, safeColor, skipped, streak, weekDone } from "#domain/habits.js";
+import { holidaysOn, manualOff } from "#domain/holidays.js";
+import { logPlan } from "#domain/log-logic.js";
+import { periodOf } from "#domain/schedule-rules.js";
+import { behindList, bounds, tmValue } from "#domain/stats.js";
+import { TODAY, addDays, fmt, hmFmt, nowMin, r1, tmin, tstr } from "#domain/time-math.js";
 import { deadlineOf, isPending, minutesLeft } from "#domain/today-logic.js";
-import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
+
 import { commit } from "#application/commit.js";
-import { toast } from "#ui/kit/toast.js";
+import { dismissPrompt, setAmount, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "#application/log-commands.js";
+import { removeOffDay, toggleOffDay } from "#application/settings-commands.js";
+import { noteGet, noteLocked, noteSet } from "#infrastructure/vault.js";
+
 import { dateStrip } from "#ui/kit/nav.js";
+import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
+import { html } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
 
 /* view-day.js: the Log tab (daily check-ins, groups, sessions, deadlines, skip). */
 export let graceOpen = false;

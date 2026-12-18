@@ -1,5 +1,7 @@
-import { TODAY, act, needOf, hasSlots, hm2m, isDone, isDue, isWeekly, normName, nowMin, periodOf, skipped, streak, vis, weekDone } from "./core.js";
 import { state } from "./state.js";
+import { act, hasSlots, isDone, isDue, isWeekly, needOf, skipped, streak, vis, weekDone } from "./habits.js";
+import { normName, periodOf } from "./schedule-rules.js";
+import { TODAY, hm2m, nowMin } from "./time-math.js";
 
 /* today-logic.js: the rules behind the Today screen. Pure functions, no DOM.
    The clock and the date are parameters, so the rules can be tested at any time of day.

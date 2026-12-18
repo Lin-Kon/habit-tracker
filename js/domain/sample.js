@@ -1,4 +1,7 @@
-import { PAL, TODAY, WINDOW, addDays, guessIcon, guessPeriod, isDue, isWeekly, pad2, parse, tmValue, tstr, unitMins } from "./core.js";
+import { tmValue } from "./stats.js";
+import { PAL, WINDOW, guessIcon, isDue, isWeekly, unitMins } from "./habits.js";
+import { guessPeriod } from "./schedule-rules.js";
+import { TODAY, addDays, pad2, parse, tstr } from "./time-math.js";
 
 /* sample.js: seeded sample-data generator for testing (14 habits, about 6 months: groups, sessions, skips, deadlines, mixed frequencies). Same history on every load. */
 export function makeSample() {

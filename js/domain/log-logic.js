@@ -1,5 +1,5 @@
-import { act, isDone, isDue, isWeekly, kids, skipped, vis } from "./core.js";
 import { state, ui } from "./state.js";
+import { act, isDone, isDue, isWeekly, kids, skipped, vis } from "./habits.js";
 
 /* log-logic.js: what the Log shows for a day. These are decisions, not markup: which habits are scheduled,
    how they group under categories and groups, what counts as done, and what is hidden. No HTML here, so the

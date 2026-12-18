@@ -1,5 +1,6 @@
 import { state } from "#domain/state.js";
-import { cycleEnd, freq, habitNameTaken, nameMsg, reorderSubset, safeColor, save, setSlots, slotNamesError, dayVal } from "#domain/core.js";
+import { save } from "#domain/core.js";
+import { cycleEnd, freq, habitNameTaken, nameMsg, reorderSubset, safeColor, setSlots, slotNamesError, dayVal } from "#domain/habits.js";
 import { runStop, stopBg } from "#domain/timer-logic.js";
 import { commit } from "./commit.js";
 

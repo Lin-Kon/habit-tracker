@@ -1,9 +1,10 @@
 import { state, ui } from "#domain/state.js";
-import { toast } from "#ui/kit/toast.js";
 import { AGES, FOCUS, KIDS, MONEYS, RELS, ROLES, TONES } from "#domain/coach.js";
-import { html } from "#ui/kit/template.js";
-import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 import { defaultProfile, dismissQuestionnaire, saveProfile } from "#application/guide-commands.js";
+
+import { html } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
+import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 
 /* view-guide-ob.js: the onboarding questionnaire ("ob" = onboarding).
    Holds ephemeral draft state (ob) while the user steps through the questions;

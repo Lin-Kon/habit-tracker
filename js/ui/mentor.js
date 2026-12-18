@@ -1,9 +1,11 @@
-import { safeColor } from "#domain/core.js";
 import { coachNote, coachOn } from "#domain/coach.js";
-import { html } from "./kit/template.js";
-import { onAction, onInput } from "./kit/ui-kit.js";
-import { toast } from "./kit/toast.js";
+import { safeColor } from "#domain/habits.js";
+
 import { MENTOR_AVATARS, MENTOR_COLOURS, mentor, saveMentor } from "#application/mentor-commands.js";
+
+import { html } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
+import { onAction, onInput } from "#ui/kit/ui-kit.js";
 
 export { MENTOR_AVATARS, MENTOR_COLOURS, mentor, saveMentor };
 

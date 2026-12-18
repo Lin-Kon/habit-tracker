@@ -1,6 +1,9 @@
 import { state } from "./state.js";
-import { TODAY, addEntry, compactEntries, hasSlots, onNormalize, pad2, vis } from "./core.js";
+import { onNormalize } from "./core.js";
 import { ds } from "./dates.js";
+import { hasSlots, vis } from "./habits.js";
+import { addEntry, compactEntries } from "./stats.js";
+import { TODAY, pad2 } from "./time-math.js";
 
 /* timer-logic.js: the rules of the dual timers (primary + background), the pomodoro rounds and the interval log used for overlap insights.
    No screen, no notification, no timer of its own: it changes state and returns what happened. timers.js draws the bars, ticks, notifies and handles clicks.

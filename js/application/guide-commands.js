@@ -1,6 +1,6 @@
 import { state } from "#domain/state.js";
-import { TODAY } from "#domain/core.js";
 import { STEPS, addStep, buildPlan } from "#domain/coach.js";
+import { TODAY } from "#domain/time-math.js";
 import { commit } from "./commit.js";
 
 /* guide-commands.js: what a person can change from the Guide, as functions. No screen, no element, no toast: each one changes the data, commits, and returns a plain result.

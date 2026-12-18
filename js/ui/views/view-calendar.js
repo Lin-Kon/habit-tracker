@@ -1,12 +1,17 @@
-import { TODAY, WD, act, addDays, bounds, cycleEnd, dayStat, dueOn, fmt, inWin, isDone, logged, monthShift, openSec, parse, patOf, pct, safeColor, skipped, span, wdOrder, weekStartOf, winStart } from "#domain/core.js";
 import { state, ui } from "#domain/state.js";
+import { openSec } from "#domain/core.js";
 import { calInfo, calRows, cellState } from "#domain/calendar-logic.js";
-import { ci, ic, valText } from "./view-day.js";
+import { act, cycleEnd, dueOn, inWin, isDone, logged, patOf, safeColor, skipped, winStart } from "#domain/habits.js";
 import { HOLIDAY_PACKS, HOLLBL, holidaysOn, presetDate } from "#domain/holidays.js";
+import { bounds, dayStat } from "#domain/stats.js";
+import { TODAY, WD, addDays, fmt, monthShift, parse, pct, span, wdOrder, weekStartOf } from "#domain/time-math.js";
+
+import { addOffDays, setGraceMax, setHolidayDate, setHolidayOn, setPlace } from "#application/settings-commands.js";
+
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
-import { addOffDays, setGraceMax, setHolidayDate, setHolidayOn, setPlace } from "#application/settings-commands.js";
 import { toast } from "#ui/kit/toast.js";
+import { ci, ic, valText } from "./view-day.js";
 
 /* view-calendar.js: the Calendar tab (week grid by category, group and habit; month overview; day detail), drawn with html templates.
    calendar-logic.js decides what each cell shows; this file draws it. Browsing is limited by bounds(). */

@@ -1,7 +1,8 @@
 import { state } from "#domain/state.js";
-import { CAT_ICON, DEFAULT_CATS, PAL, TODAY, dayVal, guessIcon, isDone, skipped } from "#domain/core.js";
-import { TEMPLATES } from "#domain/templates.js";
+import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from "#domain/habits.js";
 import { makeSample, makeSampleGoals } from "#domain/sample.js";
+import { TEMPLATES } from "#domain/templates.js";
+import { TODAY } from "#domain/time-math.js";
 
 /* data-commands.js: pure data commands and serialization (application layer).
  * No DOM, toast, IndexedDB, or vault imports belong here. */

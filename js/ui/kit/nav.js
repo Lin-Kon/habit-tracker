@@ -1,7 +1,8 @@
-import { TODAY, addDays } from "#domain/core.js";
 import { state, ui } from "#domain/state.js";
-import { html } from "./template.js";
+import { TODAY, addDays } from "#domain/time-math.js";
+
 import { onAction, render } from "#ui/kit/ui-kit.js";
+import { html } from "./template.js";
 
 /* nav.js: in-app history for Back and Forward. Keeps the browser's history in step when it is available.
    Imports only the render function and the ui state, so every screen can open another one (navPush) without a cycle. */

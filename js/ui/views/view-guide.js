@@ -1,13 +1,18 @@
-import { TODAY, act, fmt, isDone, isDue, isWeekly, normName, openSec, vis, weekStartOf } from "#domain/core.js";
 import { state } from "#domain/state.js";
-import { toast } from "#ui/kit/toast.js";
+import { openSec } from "#domain/core.js";
 import { FOCUS, TONES, buildPlan, coachNote, coachOn, phaseInfo, weekLetter, wisdomToday } from "#domain/coach.js";
-import { ic } from "./view-day.js";
-import { reflGet, reflSet, vaultLocked } from "#infrastructure/vault.js";
-import { html } from "#ui/kit/template.js";
-import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
+import { act, isDone, isDue, isWeekly, vis } from "#domain/habits.js";
+import { normName } from "#domain/schedule-rules.js";
+import { TODAY, fmt, weekStartOf } from "#domain/time-math.js";
+
 import { addAllPlanSteps, addPlanStep, skipPlanStep, unskipPlanStep } from "#application/guide-commands.js";
 import { setCoachTone, toggleCoach } from "#application/settings-commands.js";
+import { reflGet, reflSet, vaultLocked } from "#infrastructure/vault.js";
+
+import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
+import { toast } from "#ui/kit/toast.js";
+import { html } from "#ui/kit/template.js";
+import { ic } from "./view-day.js";
 import { finishOb, ob, obView } from "./view-guide-ob.js";
 
 /* view-guide.js: the Guide tab (Today, My plan, This week).

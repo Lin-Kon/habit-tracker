@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset, H } from "./helpers.js";
 import { state, ui } from "#domain/state.js";
-import { DEFAULT_CATS } from "#domain/core.js";
+import { DEFAULT_CATS } from "#domain/habits.js";
 import { ACTION_HANDLERS } from "#ui/kit/ui-kit.js";
 
 globalThis.document = globalThis.document || {

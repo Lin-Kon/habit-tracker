@@ -1,5 +1,6 @@
-import { TODAY, act, catOf, inWin, isDone, isDue, isWeekly, kids, logged, skipped } from "./core.js";
 import { state, ui } from "./state.js";
+import { act, catOf, inWin, isDone, isDue, isWeekly, kids, logged, skipped } from "./habits.js";
+import { TODAY } from "./time-math.js";
 
 /* calendar-logic.js: what the calendar shows. Decisions only: which habits a scope covers, how they group under
    categories and groups, and the state of each day's cell. No HTML here, so the rules can be tested by setting a state.

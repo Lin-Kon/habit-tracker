@@ -5,7 +5,6 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#shared/*": "./js/shared/*",
     "#domain/*": "./js/domain/*",
     "#application/*": "./js/application/*",
     "#infrastructure/*": "./js/infrastructure/*",

@@ -27,23 +27,27 @@ Refactor `js/` into feature-bounded vertical slices inside the existing 4-layer 
 ```text
 js/
 ├── shared/                  # Pure utilities (dates, holidays, id, event-bus, result types)
-├── domain/                  # Pure JS, zero DOM/browser APIs (Node-testable)
-│   ├── core/                # State schema, migrations, versioned snapshots
-│   ├── execution/           # Habits, routines, adaptive scheduler, tasks, timers
-│   ├── direction/           # Goals, evidence-gated promises, life phases
-│   ├── understanding/       # Mood/energy logs, reflections, personal home/likings
-│   ├── intelligence/        # Contextual stats, Memory Palace, Wrapped reviews, techniques, coach rules
-│   └── engagement/          # Effort XP, base-building progression, mentor closeness & honesty, unlocks
-├── application/             # Use-case command handlers + dispatcher + commit pipeline
-│   ├── dispatcher.js        # Single command entry point: dispatch(command) -> validate -> mutate -> commit
-│   ├── execution.commands.js
-│   ├── direction.commands.js
-│   ├── understanding.commands.js
-│   └── engagement.commands.js
+├── domain/                  # Pure JS, zero DOM/browser APIs (Node-testable); flat concrete-noun files (promote to subfolder only when 3+ files)
+│   ├── core.js              # State schema, migrations, versioned snapshots, domain events
+│   ├── habits.js            # Habits, completions, streaks, rough/rest days
+│   ├── routines.js          # Routine baselines, time blocks, tasks, timers
+│   ├── scheduler.js         # Adaptive daily schedule & micro-effort scaling
+│   ├── goals.js             # Goals, life phases
+│   ├── promises.js          # Evidence-gated promises & bounded cooldowns
+│   ├── mood.js              # Mood/energy logs, reflections, personal likings
+│   ├── memory-palace.js     # Spatial loci rooms, vivid cues, spaced repetition
+│   ├── reviews.js           # Weekly/monthly/yearly Wrapped reviews & plan revisions
+│   ├── techniques.js        # Situational memory, focus, and execution methods
+│   ├── mentor.js            # Persona, tone (incl. witty dark humor), closeness, honesty
+│   ├── base.js              # Effort XP, personal-space upgrades, unlocks, celebrations
+│   └── focus.js             # Notifications queue & Focus Mode silencing
+├── application/             # Use-case command handlers + event-driven dispatcher + commit
+│   ├── dispatcher.js        # Single command entry point: dispatch(command) -> validate -> mutate -> emit events -> commit
+│   └── *.commands.js        # Concrete-noun command modules matching domain slices (e.g. habits.commands.js, promises.commands.js, reviews.commands.js)
 ├── infrastructure/          # Side effects & adapters only
 │   ├── store.js             # IndexedDB + schema migration runner
 │   ├── vault.js             # Encryption for private reflections/secrets
-│   ├── notifications.js     # Notification queue + Focus Mode OS/app silencing
+│   ├── notifications.js     # OS/app notification delivery adapter
 │   ├── ai-provider.js       # Optional local/cloud AI adapter
 │   ├── sync.js              # QR / LAN sync
 │   └── peer-discovery.js    # Opt-in peer matching adapter
@@ -58,24 +62,27 @@ js/
 - **Separate domain slices from `settings`:** Move `habits`, `routines`, `tasks`, `goals`, `promises`, `moodLogs`, `likings`, `memoryPalaces`, `reviews`, `mentorState` (persona, tone, closeness, secrets, unlocked companions), `baseProgression`, `unlocks`, `notifications`, and `focusMode` into top-level versioned state slices. Keep `settings` strictly for user preferences.
 - **Command-only mutations via `dispatch()`:** Replace ad-hoc direct mutations on `state` with pure reducer/command handlers routed through `application/dispatcher.js`, which validates invariants (e.g., promise effort-gating, bounded cooldowns), records continuity/audit events, and calls `commit()`.
 - **Scoped UI state:** Replace the 35+ flat `ui.*` flags with per-view and modal state containers so new screens (Notifications, Focus Mode, Memory Palace, Wrapped Reviews, Personal Home, Peer Discovery) stay isolated.
+- **Event-driven concrete-noun slices:** Use concrete-noun slices (`habits`, `promises`, `reviews`, `mentor`, `base`, etc.) instead of abstract thematic buckets so features can be added, split, or removed without reorganizing folders. Slices communicate via domain events emitted through `application/dispatcher.js` rather than direct imports.
+- **Explicit port/callback pattern in `application/`:** `application/` must not import `infrastructure/` (`store.js`, `vault.js`, `ai-provider.js`) directly. Keep `infrastructure/` registering callbacks/ports with `application/` (the same pattern `commit.js` uses for `store.js`) so `application/` stays testable without IndexedDB or Web Crypto.
+- **Service Worker (`sw.js`) cache size and reload flow:** Keep `npm run sw` automated in `npm run check` and verify `sw.js` cache-busting on deploy, especially as `js/` grows past ~80–100 small files.
 
 ## 3. Key new domain engines (pure and Node-testable)
 
-1. **Adaptive Schedule Engine (`domain/execution/scheduler.js`):**
+1. **Adaptive Schedule Engine (`domain/scheduler.js`):**
    - Uses optional `routineBaseline` (sleep, work/school blocks) plus daily `mood`, `energy`, `availableMinutes`, and life-shock context (sudden rush, completely free day, breakup, grief).
    - Outputs adjusted daily time slots and scaled micro-efforts (e.g., 1–2 push-ups) without erasing streaks or history.
-2. **Evidence-Gated Promise Engine (`domain/direction/promises.js`):**
+2. **Evidence-Gated Promise Engine (`domain/promises.js`):**
    - Computes `maxAllowedPromiseTarget(history)` from past logged effort; rejects over-promising at creation time.
    - Evaluates promise completion at period end and applies firm, bounded consequences (e.g., 1-week new-habit creation cooldown or 1-day timer freeze) without punishing normal rough days.
-3. **Interactive Memory Palace & Spaced-Repetition Engine (`domain/intelligence/memory-palace.js`):**
+3. **Interactive Memory Palace & Spaced-Repetition Engine (`domain/memory-palace.js`):**
    - Models customizable spatial loci rooms, anchored vivid cues, and spaced-repetition recall intervals (`MEM-001`) with effort-first tracking.
-4. **Wrapped-Style Plan-Revising Review Engine (`domain/intelligence/reviews.js`):**
+4. **Wrapped-Style Plan-Revising Review Engine (`domain/reviews.js`):**
    - Generates Weekly, Monthly, and Yearly narrative reviews (`REVIEW-001`) that synthesize wins, blind spots, and effort patterns into concrete, user-approvable schedule and goal revisions.
-5. **Situational Techniques Engine (`domain/intelligence/techniques.js`):**
+5. **Situational Techniques Engine (`domain/techniques.js`):**
    - Recommends contextual memory, focus, and execution methods (`INTEL-004`) when users report struggles, integrated with mentor chat.
-6. **Mentor & Honesty Engine (`domain/engagement/mentor.js`):**
+6. **Mentor & Honesty Engine (`domain/mentor.js`):**
    - Tracks `persona` (philosophical foundation), `tone` (including **witty dark humor** alongside strict, neutral, and compassionate), `closeness`, `sharedSecrets`, and `honestyCalibration` (adapting between candid truth and gentler framing based on user reaction history).
-7. **Contextual Stats & Base Progression (`domain/intelligence/stats.js`, `domain/engagement/base.js`):**
+7. **Contextual Stats & Base Progression (`domain/stats.js`, `domain/base.js`):**
    - Applies condition-weighted effort multipliers (e.g., depressed vs. baseline) and comparative category percentiles (`INTEL-003`).
    - Maps effort points to customizable personal-space upgrades (`ENGAGE-010`), progressive feature unlocks (`ENGAGE-011`), and triggers game-like celebratory UI feedback (`ENGAGE-012`: confetti/party-flush pop-ups, dopamine micro-wins, UI upgrades).
 

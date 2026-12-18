@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ev, reset, H } from "./helpers.js";
-import { state } from "../js/state.js";
-import { onSave, TODAY, addEntry, dayVal, isDone, minsOf } from "../js/core.js";
-import { onCommit } from "../js/commit.js";
-import * as T from "../js/timer-commands.js";
-import { setHabitField, setHabitFlag } from "../js/habit-commands.js";
+import { state } from "#domain/state.js";
+import { onSave, TODAY, addEntry, dayVal, isDone, minsOf } from "#domain/core.js";
+import { onCommit } from "#application/commit.js";
+import * as T from "#application/timer-commands.js";
+import { setHabitField, setHabitFlag } from "#application/habit-commands.js";
 
 let saves = 0, commits = 0;
 onSave(() => saves++);

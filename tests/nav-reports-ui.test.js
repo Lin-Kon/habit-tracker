@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ui } from "../js/state.js";
-import { navSnap, navigateTo, resetTransientUi } from "../js/nav.js";
-import { scopeInfo, setReportRange, setReportScope } from "../js/view-reports.js";
+import { ui } from "#domain/state.js";
+import { navSnap, navigateTo, resetTransientUi } from "#ui/kit/nav.js";
+import { scopeInfo, setReportRange, setReportScope } from "#ui/views/view-reports.js";
 
 test("navSnap captures all expected screen-state keys", () => {
     const snap = navSnap();

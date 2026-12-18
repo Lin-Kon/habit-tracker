@@ -16,10 +16,10 @@ import {
     setSelectedModel,
     setShowModelInChat,
     streamCoachChat
-} from "../js/local-ai.js";
-import { coachContextSnapshot } from "../js/coach.js";
-import { state } from "../js/state.js";
-import { TODAY, addDays } from "../js/core.js";
+} from "#infrastructure/local-ai.js";
+import { coachContextSnapshot } from "#domain/coach.js";
+import { state } from "#domain/state.js";
+import { TODAY, addDays } from "#domain/core.js";
 
 const origFetch = globalThis.fetch;
 

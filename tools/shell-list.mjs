@@ -1,19 +1,26 @@
-// The list of files the app needs offline. Shared by build-sw.mjs and check-sw.mjs.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const listFiles = dir => {
-    const full = path.join(ROOT, dir);
-    return fs.existsSync(full) ? fs.readdirSync(full).filter(f => /\.(js|css)$/.test(f)).map(f => `./${dir}/${f}`) : [];
-};
-const ROOT_ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png"];
+export const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const pluginDirs = () => {
-    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-    return Object.keys(pkg.dependencies || {}).flatMap(dep => listFiles(`vendor/${dep}`));
-};
+function walkFiles(dir, ext) {
+    const out = [];
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+            out.push(...walkFiles(full, ext));
+        } else if (entry.isFile() && entry.name.endsWith(ext)) {
+            out.push("./" + path.relative(ROOT_DIR, full).replaceAll("\\", "/"));
+        }
+    }
+    return out.sort();
+}
 
-export const shellList = () => [...ROOT_ASSETS, ...listFiles("styles"), ...listFiles("js"), ...pluginDirs()];
-export const ROOT_DIR = ROOT;
+export function shellList() {
+    const rootAssets = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png"];
+    const styles = walkFiles(path.join(ROOT_DIR, "styles"), ".css");
+    const js = walkFiles(path.join(ROOT_DIR, "js"), ".js");
+    const vendor = walkFiles(path.join(ROOT_DIR, "vendor"), ".js");
+    return [...rootAssets, ...styles, ...js, ...vendor];
+}

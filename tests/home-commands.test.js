@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ev, reset, H } from "./helpers.js";
-import { state } from "../js/state.js";
-import { onCommit } from "../js/commit.js";
-import * as HC from "../js/home-commands.js";
+import { state } from "#domain/state.js";
+import { onCommit } from "#application/commit.js";
+import * as HC from "#application/home-commands.js";
 
 let commits = 0;
 onCommit(() => commits++);

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ev, reset, H } from "./helpers.js";
-import { state } from "../js/state.js";
-import { onSave } from "../js/core.js";
-import { onCommit } from "../js/commit.js";
-import * as S from "../js/settings-commands.js";
+import { state } from "#domain/state.js";
+import { onSave } from "#domain/core.js";
+import { onCommit } from "#application/commit.js";
+import * as S from "#application/settings-commands.js";
 
 let saves = 0, commits = 0;
 onSave(() => saves++);

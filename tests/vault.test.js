@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state, ui } from "../js/state.js";
-import { clearAllData, loadSampleData } from "../js/data-commands.js";
+import { state, ui } from "#domain/state.js";
+import { clearAllData, loadSampleData } from "#application/data-commands.js";
 import {
     noteGet,
     noteSet,
@@ -11,7 +11,7 @@ import {
     vaultLock,
     vaultLocked,
     vaultSetup,
-} from "../js/vault.js";
+} from "#infrastructure/vault.js";
 
 function resetStateForTest() {
     vaultLock();

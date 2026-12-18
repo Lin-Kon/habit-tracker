@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ev, reset, H } from "./helpers.js";
-import { state } from "../js/state.js";
-import { onSave } from "../js/core.js";
-import { onCommit } from "../js/commit.js";
-import * as C from "../js/habit-commands.js";
+import { state } from "#domain/state.js";
+import { onSave } from "#domain/core.js";
+import { onCommit } from "#application/commit.js";
+import * as C from "#application/habit-commands.js";
 
 const NOW = Date.now(), MIN = 60000;
 let saves = 0, commits = 0;

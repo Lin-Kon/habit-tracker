@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/state.js";
-import { importHabits } from "../js/data-commands.js";
+import { state } from "#domain/state.js";
+import { importHabits } from "#application/data-commands.js";
 
 test("importHabits rejects malformed payloads without mutating live state", () => {
     state.habits = [{ id: "h1", name: "Walk", type: "bool", cat: "c1", done: {}, notes: {} }];

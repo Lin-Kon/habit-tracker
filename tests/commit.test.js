@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import "./helpers.js";
-import { onSave } from "../js/core.js";
-import { commit, onCommit } from "../js/commit.js";
+import { onSave } from "#domain/core.js";
+import { commit, onCommit } from "#application/commit.js";
 
 test("a commit saves first, then tells every listener in the order they subscribed", () => {
     const seen = [];

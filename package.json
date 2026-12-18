@@ -1,9 +1,17 @@
 {
   "name": "life-os",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Offline-first habit tracker: habits, goals, timers and reflections. Runs in the browser, no backend.",
   "private": true,
   "type": "module",
+  "imports": {
+    "#shared/*": "./js/shared/*",
+    "#domain/*": "./js/domain/*",
+    "#application/*": "./js/application/*",
+    "#infrastructure/*": "./js/infrastructure/*",
+    "#ui/*": "./js/ui/*",
+    "#vendor/*": "./vendor/*"
+  },
   "scripts": {
     "start": "node tools/serve.mjs 8000",
     "sw": "node tools/build-sw.mjs",

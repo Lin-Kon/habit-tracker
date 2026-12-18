@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset, H } from "./helpers.js";
-import { state } from "../js/state.js";
-import { onSave } from "../js/core.js";
-import { onCommit } from "../js/commit.js";
-import { buildPlan } from "../js/coach.js";
-import * as G from "../js/guide-commands.js";
+import { state } from "#domain/state.js";
+import { onSave } from "#domain/core.js";
+import { onCommit } from "#application/commit.js";
+import { buildPlan } from "#domain/coach.js";
+import * as G from "#application/guide-commands.js";
 
 let saves = 0, commits = 0;
 onSave(() => saves++);

@@ -1,0 +1,88 @@
+/* main.js: entry point. Imports every module in the order the app has always loaded them, so listeners register in the same sequence. */
+
+// 1. Core runtime, dates, state & UI primitives
+import "#ui/kit/toast.js";
+import "#infrastructure/local-ai.js";
+import "#domain/dates.js";
+import "#application/commit.js";
+import "#infrastructure/store.js";
+import "#domain/core.js";
+import "./kit/ui-kit.js";
+
+// 2. Domain logic, AI coaching & storage
+import "#domain/today-logic.js";
+import "#domain/badges.js";
+import "#domain/coach.js";
+import "./mentor.js";
+import "./coach-chat.js";
+import "#domain/holidays.js";
+import "#domain/sample.js";
+import "#domain/templates.js";
+import "./timers.js";
+import "#infrastructure/vault.js";
+import "#infrastructure/sync-core.js";
+
+// 3. Screens (views)
+import "#ui/views/view-badges.js";
+import "#ui/views/view-calendar.js";
+import "#ui/views/view-day.js";
+import "#ui/views/view-goals.js";
+import "#ui/views/view-guide.js";
+import "#ui/views/view-habits.js";
+import "#ui/views/view-today.js";
+import "#ui/views/view-home.js";
+import "#ui/views/view-profile.js";
+import "#ui/views/view-settings.js";
+import "#ui/views/view-reports.js";
+import "#ui/views/view-plan.js";
+
+// 4. Insights, shell, actions & boot
+import "./insights.js";
+import "#ui/kit/nav.js";
+import "./ui.js";
+import "./actions.js";
+import "./goals.js";
+import "#ui/views/view-lock.js";
+import "./app.js";
+
+
+/**
+ * Plugins
+ */
+
+// 5. Plugin imports & app bindings
+import "qr-data-share/qr";
+import { initSyncUI } from "qr-data-share";
+import { initLanSync } from "qr-data-share/lan-sync";
+
+import { onAction, onInput, onOverlayClose, render, runOverlayClosers, selectBox } from "./kit/ui-kit.js";
+import * as syncCore from "#infrastructure/sync-core.js";
+import { commit } from "#application/commit.js";
+import { toast } from "#ui/kit/toast.js";
+import { destroy } from "./actions.js";
+import { TODAY } from "#domain/core.js";
+import { state } from "#domain/state.js";
+
+function initPlugins() {
+initSyncUI({
+    core: syncCore,
+    commit,
+    toast,
+    destroy,
+    today: TODAY,
+    setAvatarImg: (img) => { state.settings.avatarImg = img; },
+    clearAvatarImg: () => { delete state.settings.avatarImg; },
+    onAction,
+    onInput,
+    render,
+    runOverlayClosers,
+    selectBox,
+});
+initLanSync({
+    core: syncCore,
+    toast,
+    onAction,
+    onOverlayClose,
+});
+}
+initPlugins();

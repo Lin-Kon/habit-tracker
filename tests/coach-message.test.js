@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ev, reset, H } from "./helpers.js";
-import { logMessage } from "../js/coach.js";
-import { state } from "../js/state.js";
+import { logMessage } from "#domain/coach.js";
+import { state } from "#domain/state.js";
 
 const today = () => ev("TODAY()");
 function setup(habits, coach = true) {

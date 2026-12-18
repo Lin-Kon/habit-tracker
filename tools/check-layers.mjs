@@ -9,21 +9,21 @@ import { readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 
 // 9 logic, total 17 Domain 
-// 11 view, total 23 UI
-// grand total 46
+// 11 app, 3 infra
+// 14 view, total 27 UI
+// grand total 52
 const LAYER = {
-    domain: ["dates", "holidays", "state", "core", "today-logic", "log-logic", "home-logic", "habits-logic", "reports-logic", "calendar-logic", "goals-logic", "habit-form-logic", "timer-logic", "badges", "coach", "templates", "sample"],
-    application: ["commit", "start", "data-commands", "goals-commands", "guide-commands", "habit-commands", "home-commands", "mentor-commands", "settings-commands", "timer-commands", "log-commands"],
-    infrastructure: ["store", "sync-core", "vault", "local-ai"],
-    ui: ["template", "ui-kit", "ui", "nav", "toast", "app", "main", "actions", "goals", "mentor", "coach-chat", "insights", "timers",
-        "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-guide-ob", "view-habits", "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today"],
+    domain: ["badges", "coach", "core", "dates", "holidays", "sample", "state", "templates",
+                "calendar-logic", "goals-logic", "habit-form-logic", "habits-logic", "home-logic", "log-logic", "reports-logic", "timer-logic", "today-logic"],
+    application: ["commit", "start", 
+                "data-commands", "goals-commands", "guide-commands", "habit-commands", "home-commands", "log-commands", "mentor-commands", "settings-commands", "timer-commands"],
+    infrastructure: ["local-ai", "store", "sync-core", "vault"],
+    ui: ["actions", "app", "coach-chat", "goals", "insights", "main", "mentor", "nav", "template", "timers", "toast", "ui-kit", "ui",
+            "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-guide-ob", "view-habits", 
+            "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today"],
 };
 const KNOWN = [];
-const KNOWN_VIEW_CORE = [
-    "view-calendar", "view-day", "view-guide",
-    "view-habits", "view-home", "view-reports",
-    "view-today",
-];
+const KNOWN_VIEW_CORE = [];
 
 const RANK = { domain: 0, application: 1, infrastructure: 2, ui: 3 };
 const layerOf = {};

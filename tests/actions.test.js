@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset, H } from "./helpers.js";
-import { state, ui } from "../js/state.js";
-import { DEFAULT_CATS } from "../js/core.js";
-import { ACTION_HANDLERS } from "../js/ui-kit.js";
+import { state, ui } from "#domain/state.js";
+import { DEFAULT_CATS } from "#domain/core.js";
+import { ACTION_HANDLERS } from "#ui/kit/ui-kit.js";
 
 globalThis.document = globalThis.document || {
     addEventListener: () => {},
@@ -11,7 +11,7 @@ globalThis.document = globalThis.document || {
     createElement: () => ({ className: "", textContent: "", setAttribute: () => {}, remove: () => {} }),
     body: { appendChild: () => {} },
 };
-const { exportObj, csvq } = await import("../js/actions.js");
+const { exportObj, csvq } = await import("#ui/actions.js");
 
 function runAction(attr, dataset = {}) {
     const entry = ACTION_HANDLERS.find(([a]) => a === attr);

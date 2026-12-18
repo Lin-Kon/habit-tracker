@@ -111,8 +111,15 @@ test("the mentor can be renamed and recoloured from Profile", async ({ page }) =
 
 test("the app works offline after the first visit", async ({ page, context }) => {
     await page.goto("/");
-    await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.reload();
+    // Wait until sw.js finishes install (all 82 SHELL files cached) and activates:
+    await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+        if (!navigator.serviceWorker.controller) {
+            await new Promise(resolve => {
+                navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+            });
+        }
+    });
     await context.setOffline(true);
     await page.reload();
     await expect(page.locator(".mname")).toHaveText("Big Bro");

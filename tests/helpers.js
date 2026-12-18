@@ -1,18 +1,18 @@
 // Shared setup for the rule tests. Loads the app's rule modules directly (no browser needed).
 import "./clock.js";
-import * as core from "../js/core.js";
-import * as holidays from "../js/holidays.js";
-import * as coach from "../js/coach.js";
-import * as todayLogic from "../js/today-logic.js";
-import * as logLogic from "../js/log-logic.js";
-import * as reportsLogic from "../js/reports-logic.js";
-import * as habitsLogic from "../js/habits-logic.js";
-import * as calendarLogic from "../js/calendar-logic.js";
-import * as template from "../js/template.js";
-import * as goalsLogic from "../js/goals-logic.js";
-import * as habitFormLogic from "../js/habit-form-logic.js";
-import * as timerLogic from "../js/timer-logic.js";
-import * as store from "../js/state.js";
+import * as core from "#domain/core.js";
+import * as holidays from "#domain/holidays.js";
+import * as coach from "#domain/coach.js";
+import * as todayLogic from "#domain/today-logic.js";
+import * as logLogic from "#domain/log-logic.js";
+import * as reportsLogic from "#domain/reports-logic.js";
+import * as habitsLogic from "#domain/habits-logic.js";
+import * as calendarLogic from "#domain/calendar-logic.js";
+import * as template from "#ui/kit/template.js";
+import * as goalsLogic from "#domain/goals-logic.js";
+import * as habitFormLogic from "#domain/habit-form-logic.js";
+import * as timerLogic from "#domain/timer-logic.js";
+import * as store from "#domain/state.js";
 
 const { state } = store;
 const scope = { ...core, ...holidays, ...coach, ...todayLogic, ...logLogic, ...reportsLogic, ...habitsLogic, ...calendarLogic, ...template, ...goalsLogic, ...habitFormLogic, ...timerLogic, ...store };

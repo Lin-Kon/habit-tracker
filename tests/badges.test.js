@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ev, reset, H } from "./helpers.js";
-import { checkBadges, onBadgesUnlocked } from "../js/badges.js";
-import { state } from "../js/state.js";
+import { checkBadges, onBadgesUnlocked } from "#domain/badges.js";
+import { state } from "#domain/state.js";
 
 const told = [];
 onBadgesUnlocked(fresh => told.push(fresh.map(b => b.id)));

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TODAY, undoGrace, useGrace } from "../js/core.js";
-import { state } from "../js/state.js";
+import { TODAY, undoGrace, useGrace } from "#domain/core.js";
+import { state } from "#domain/state.js";
 
 test("undoGrace removes only grace-added skips and preserves prior manual skips", () => {
     const today = TODAY();

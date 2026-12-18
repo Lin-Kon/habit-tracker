@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset, H } from "./helpers.js";
-import { state } from "../js/state.js";
-import { DEFAULT_CATS } from "../js/core.js";
-import { TEMPLATES } from "../js/templates.js";
+import { state } from "#domain/state.js";
+import { DEFAULT_CATS } from "#domain/core.js";
+import { TEMPLATES } from "#domain/templates.js";
 import {
     applyTemplate,
     clearAllData,
@@ -11,7 +11,7 @@ import {
     exportJson,
     importHabits,
     loadSampleData,
-} from "../js/data-commands.js";
+} from "#application/data-commands.js";
 
 test("exportCsv quotes habit names, categories, and notes from injected lookup", () => {
     reset({

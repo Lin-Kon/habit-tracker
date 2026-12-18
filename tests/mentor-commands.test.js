@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset } from "./helpers.js";
-import { state } from "../js/state.js";
-import { onCommit } from "../js/commit.js";
-import { MENTOR_AVATARS, MENTOR_COLOURS, mentor, saveMentor } from "../js/mentor-commands.js";
+import { state } from "#domain/state.js";
+import { onCommit } from "#application/commit.js";
+import { MENTOR_AVATARS, MENTOR_COLOURS, mentor, saveMentor } from "#application/mentor-commands.js";
 
 let commits = 0;
 onCommit(() => commits++);

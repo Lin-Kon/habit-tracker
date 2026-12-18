@@ -57,13 +57,19 @@
   <script type="importmap">
   {
     "imports": {
+      "#shared/": "./js/shared/",
+      "#domain/": "./js/domain/",
+      "#application/": "./js/application/",
+      "#infrastructure/": "./js/infrastructure/",
+      "#ui/": "./js/ui/",
+      "#vendor/": "./vendor/",
       "qr-data-share": "./vendor/@lin-kon/qr-data-share/sync-ui.js",
       "qr-data-share/qr": "./vendor/@lin-kon/qr-data-share/qr.js",
       "qr-data-share/lan-sync": "./vendor/@lin-kon/qr-data-share/lan-sync.js"
     }
   }
   </script>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="./js/ui/main.js"></script>
 </body>
 
 </html>

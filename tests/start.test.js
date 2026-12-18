@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset, H } from "./helpers.js";
-import { state } from "../js/state.js";
-import { start } from "../js/start.js";
+import { state } from "#domain/state.js";
+import { start } from "#application/start.js";
 
 test("start handles empty storage and applies v5 defaults", async () => {
     reset({ habits: [] });

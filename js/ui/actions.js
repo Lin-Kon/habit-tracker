@@ -1,0 +1,182 @@
+import { state, ui } from "#domain/state.js";
+import { KEY, kvGet, kvPut } from "#infrastructure/store.js";
+import { TODAY, norm, save } from "#domain/core.js";
+import { onAction, render } from "#ui/kit/ui-kit.js";
+import { toast } from "#ui/kit/toast.js";
+import { commit } from "#application/commit.js";
+import { noteGet, vaultClearPlain, vaultLock } from "#infrastructure/vault.js";
+import { removeProfile } from "#application/guide-commands.js";
+import { SYNC } from "#infrastructure/sync-core.js";
+import { applyTemplate, clearAllData, csvq, exportCsv, exportJson, exportObj, importHabits, loadSampleData } from "#application/data-commands.js";
+
+export { csvq, exportObj };
+
+/* actions.js: UI-layer handlers for data replacement, backup/restore, import/export, and undo.
+ * TODO: Extract IndexedDB/localStorage backup I/O and Blob download into js/backup-io.js if this file grows further.
+ * TODO: Extract destroy() and data-undo snapshot lifecycle into js/undo.js. */
+export function destroy(fn, text) {
+    ui.snap = JSON.stringify({ habits: state.habits, cats: state.cats, settings: state.settings });
+    // snap = JSON.stringify({ habits, cats, settings, stamps: SYNC.stamps }); try { localStorage.setItem(KEY + "-backup", snap) } catch (e) { }
+    // kvPut("backup", snap).catch(() => { try { localStorage.setItem(KEY + "-backup", snap) } catch (e) { } });
+    kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
+        localStorage.setItem(KEY + "-backup", ui.snap);
+    }
+    catch (e) { } });
+    ui.badgeQuiet = true;
+    fn();
+    norm();
+    save();
+    ui.badgeQuiet = false;
+    render();
+    toast(text, true);
+}
+/* Add a starter template: its habits, with the group if it has one. */
+export function applyTpl(id) {
+    const { added, name } = applyTemplate(id);
+    commit();
+    toast(added ? "Added " + added + " habits from " + name + ". Open the Log tab to start." : "All habits in this template already exist.");
+}
+/* ---- backup, restore, import, export and sample data. Every change keeps a snapshot, so Undo can bring it back. */
+export async function restoreBackup() {
+    let row = null;
+    try {
+        row = await kvGet("backup");
+    }
+    catch (e) { }
+    if (!row) {
+        try {
+            const raw = localStorage.getItem(KEY + "-backup");
+            if (raw)
+                {row = { at: 0, data: raw };}
+        }
+        catch (e) { }
+    }
+    if (!row || !row.data) {
+        toast("No backup saved yet. A backup is kept each time you clear, import, load sample data or remove a profile.");
+        return;
+    }
+    const when = row.at ? new Date(row.at).toLocaleString() : "an earlier session";
+    if (!confirm("Restore the backup from " + when + "? Current data will be replaced. You can undo this right after."))
+        {return;}
+    let s;
+    try {
+        s = JSON.parse(row.data);
+    }
+    catch (e) {
+        toast("The backup could not be read.");
+        return;
+    }
+    ui.snap = JSON.stringify({ habits: state.habits, cats: state.cats, settings: state.settings });
+    vaultLock();
+    ui.vaultRecovery = "";
+    state.habits = s.habits;
+    state.cats = s.cats;
+    delete state.settings.vault;
+    Object.assign(state.settings, s.settings);
+    norm();
+    commit();
+    toast("Backup from " + when + " restored.", true);
+}
+onAction("data-restore", () => restoreBackup());
+onAction("data-profreset", () => {
+    destroy(removeProfile, "Your profile and guidance data were removed.");
+});
+onAction("data-exp", el => {
+    const out = document.getElementById("out");
+    out.value = el.dataset.exp === "json" ? exportJson() : exportCsv(noteGet);
+    out.focus();
+    out.select();
+    toast("Export ready. Copy the text above and save it somewhere safe.");
+});
+onAction("data-imp", () => {
+    let p;
+    try {
+        p = JSON.parse(document.getElementById("out").value);
+    }
+    catch (x) {
+        toast("Import failed: the text is not valid JSON.");
+        return;
+    }
+    const snap = JSON.stringify({ habits: state.habits, cats: state.cats, settings: state.settings });
+    const res = importHabits(p);
+    if (!res.ok) {
+        toast(res.error);
+        return;
+    }
+    // Normalize before locking the vault or saving backup snapshot so deep invariant errors roll back cleanly.
+    try {
+        ui.badgeQuiet = true;
+        norm();
+    }
+    // Restore pre-import state and quiet flag if norm() throws on an unexpected field invariant.
+    catch (x) {
+        const prev = JSON.parse(snap);
+        state.habits = prev.habits;
+        state.cats = prev.cats;
+        state.settings = prev.settings;
+        ui.badgeQuiet = false;
+        toast("Import failed: data could not be normalized.");
+        return;
+    }
+    // Imported data may belong to a different vault key or have no vault at all.
+    vaultLock();
+    ui.vaultRecovery = "";
+    // Snapshot and persist only after validation and normalization succeed.
+    ui.snap = snap;
+    kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
+        localStorage.setItem(KEY + "-backup", ui.snap);
+    }
+    catch (e) { } });
+    save();
+    ui.badgeQuiet = false;
+    render();
+    toast("Imported " + res.count + " habits.", true);
+});
+
+onAction("data-dl", () => {
+    try {
+        const blob = new Blob([exportJson()], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "habit-tracker-" + TODAY() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        toast("Download started. If nothing downloads here, use Export JSON and copy the text.");
+    }
+    catch (x) {
+        toast("Download is not available here. Use Export JSON and copy the text.");
+    }
+});
+onAction("data-sample", () => {
+    // Clear unlocked plaintext caches alongside settings reset while keeping the vault unlocked.
+    destroy(() => {
+        loadSampleData();
+        vaultClearPlain();
+    }, "Sample data loaded: 14 habits, 2 goals, and about 6 months of history.");
+});
+onAction("data-clear", () => {
+    // Clear unlocked plaintext caches so reflGet/noteGet cannot return deleted text from memory.
+    destroy(() => {
+        clearAllData();
+        vaultClearPlain();
+    }, "All data and history cleared.");
+});
+onAction("data-undo", () => {
+    if (!ui.snap)
+        {return;}
+    const s = JSON.parse(ui.snap);
+    // Close the current vault session and drop any displayed recovery code before restoring snapshot settings.
+    vaultLock();
+    ui.vaultRecovery = "";
+    state.habits = s.habits;
+    state.cats = s.cats;
+    delete state.settings.vault;
+    Object.assign(state.settings, s.settings);
+    vaultLock();
+    if (s.stamps)
+        {SYNC.stamps = s.stamps;}
+    norm();
+    commit();
+    toast("Restored.");
+});

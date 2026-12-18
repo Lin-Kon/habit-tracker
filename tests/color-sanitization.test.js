@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { PAL, norm, safeColor } from "../js/core.js";
-import { state } from "../js/state.js";
-import { timelineHtml } from "../js/insights.js";
+import { PAL, norm, safeColor } from "#domain/core.js";
+import { state } from "#domain/state.js";
+import { timelineHtml } from "#ui/insights.js";
 
 test("safeColor allows hex colors and rejects CSS injection payloads", () => {
     assert.equal(safeColor("#2f9e6e"), "#2f9e6e");

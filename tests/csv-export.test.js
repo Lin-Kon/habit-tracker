@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "../js/state.js";
-import { csvq, exportCsv } from "../js/data-commands.js";
+import { state } from "#domain/state.js";
+import { csvq, exportCsv } from "#application/data-commands.js";
 
 test("csvq neutralizes formula prefixes and preserves RFC-4180 quoting", () => {
     assert.equal(csvq("=1+1"), `"'=1+1"`);

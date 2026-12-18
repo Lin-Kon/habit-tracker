@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset } from "./helpers.js";
-import { state } from "../js/state.js";
-import { avatarSize, norm } from "../js/core.js";
-import { onCommit } from "../js/commit.js";
-import { setAvatarSize } from "../js/settings-commands.js";
+import { state } from "#domain/state.js";
+import { avatarSize, norm } from "#domain/core.js";
+import { onCommit } from "#application/commit.js";
+import { setAvatarSize } from "#application/settings-commands.js";
 
 let commits = 0;
 onCommit(() => commits++);

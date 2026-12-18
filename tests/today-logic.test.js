@@ -1,9 +1,9 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {ev,reset,H} from "./helpers.js";
-import { todayHabits } from "../js/today-logic.js";
-import { state } from "../js/state.js";
-import { setOffDay } from "../js/core.js";
+import { todayHabits } from "#domain/today-logic.js";
+import { state } from "#domain/state.js";
+import { setOffDay } from "#domain/core.js";
 
 /* Fixed clock for these tests: 11:00. Default periods: Morning ends 12:00, Afternoon ends 17:00. */
 const plan=(opts={})=>JSON.parse(ev(`JSON.stringify(planToday(${JSON.stringify({now:660,...opts})}))`));

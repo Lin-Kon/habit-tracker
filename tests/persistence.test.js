@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset, H } from "./helpers.js";
-import { onSave, persist, save, setPersistence } from "../js/core.js";
-import { state } from "../js/state.js";
+import { onSave, persist, save, setPersistence } from "#domain/core.js";
+import { state } from "#domain/state.js";
 
 test("before any storage is plugged in, saving writes nothing and does not fail", () => {
     reset({ habits: [H({ id: "a" })] });

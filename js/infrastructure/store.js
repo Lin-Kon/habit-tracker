@@ -1,4 +1,5 @@
-import { ui } from "#domain/state.js";
+import { STATE_VERSION, ui } from "#domain/state.js";
+import { migrateState } from "#domain/core.js";
 
 export const KEY = "habit-tracker-v1";
 /* store.js: saves app data in IndexedDB, which has a far larger limit than localStorage.
@@ -47,12 +48,18 @@ export function localWrite(state) {
         storeErr = "Browser storage is full";
     }
 }
-/* Returns the saved state, or null when there is none. */
+/* Returns the saved state (migrated to current schema version), or null when there is none. */
 export async function loadStored() {
     try {
         const cur = await idbRead();
-        if (cur)
-            {return cur;}
+        if (cur) {
+            if (!cur.v || cur.v < STATE_VERSION) {
+                const migrated = migrateState(cur);
+                await idbWrite(migrated);
+                return migrated;
+            }
+            return cur;
+        }
         const raw = localStorage.getItem(KEY);
         if (!raw)
             {return null;}
@@ -62,14 +69,14 @@ export async function loadStored() {
         if (JSON.stringify(check) !== JSON.stringify(old))
             {throw new Error("copy check failed");}
         localStorage.setItem(KEY + "-migrated", "1");
-        return old;
+        return migrateState(old);
     }
     catch (e) {
         storeMode = "local";
         storeErr = String((e && e.message) || e);
         try {
             const raw = localStorage.getItem(KEY);
-            return raw ? JSON.parse(raw) : null;
+            return raw ? migrateState(JSON.parse(raw)) : null;
         }
         catch (x) {
             return null;

@@ -39,7 +39,7 @@ Life OS evolved beyond a habit-centric tracker into a broader Personal Life Mana
 
 - Revisits [ADR 0002](0002-adaptive-behavioral-conditioning.md) by allowing strictly **opt-in** peer auto-discovery while keeping core tracking and behavioral adaptation local-first.
 - `product-vision.md`, `product.md`, `features.md`, `narrative/engine.md`, and `docs/roadmap/catalog/*.yml` are updated to reflect these capabilities and deliverables.
-- Application code refactors should proceed incrementally along the 4-phase vertical-slice plan in [Life OS target architecture and migration plan](../plans/life-os-architecture-plan.md) while keeping `tools/check-layers.mjs` and `tools/check-docs.mjs` green.
+- Application code refactors should proceed incrementally along the 4-phase vertical-slice plan in [Life OS target architecture and migration plan](../plans/life-os-architecture-plan.md) (now implemented and superseded by [ADR 0004](0004-state-v7-and-dispatcher.md) and [Architecture](../architecture.md)) while keeping `tools/check-layers.mjs` and `tools/check-docs.mjs` green.
 
 ## Revisit when
 

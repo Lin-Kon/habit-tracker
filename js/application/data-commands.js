@@ -1,4 +1,5 @@
-import { state } from "#domain/state.js";
+import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/state.js";
+import { migrateState } from "#domain/core.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from "#domain/habits.js";
 import { makeSample, makeSampleGoals } from "#domain/sample.js";
 import { TEMPLATES } from "#domain/templates.js";
@@ -19,11 +20,29 @@ export const csvq = s => {
 
 /** Build the canonical export payload. */
 export const exportObj = () => ({
-    v: 6,
+    v: STATE_VERSION,
     exported: new Date().toISOString(),
     settings: state.settings,
     cats: state.cats,
     habits: state.habits,
+    badges: state.badges,
+    plan: state.plan,
+    reflections: state.reflections,
+    rough: state.rough,
+    rest: state.rest,
+    adjLog: state.adjLog,
+    periods: state.periods,
+    profile: state.profile,
+    moodLogs: state.moodLogs,
+    likings: state.likings,
+    promises: state.promises,
+    cooldowns: state.cooldowns,
+    memoryPalaces: state.memoryPalaces,
+    reviews: state.reviews,
+    notifications: state.notifications,
+    focusMode: state.focusMode,
+    mentorState: state.mentorState,
+    baseProgression: state.baseProgression,
 });
 
 /** Serialize the full app state as formatted JSON. */
@@ -175,20 +194,29 @@ export function importHabits(parsed) {
     if (nextCats) {
         state.cats = nextCats;
     }
-    if (nextSettings) {
-        Object.assign(state.settings, nextSettings);
+    const migrated = isEnvelope ? migrateState({ ...parsed, settings: nextSettings ?? {} }) : null;
+    if (migrated) {
+        if (nextSettings) {
+            Object.assign(state.settings, migrated.settings);
+        }
+        for (const key of [...DOMAIN_SLICES, ...LIFE_OS_SLICES]) {
+            if (migrated[key] !== undefined) {
+                state[key] = migrated[key];
+            }
+        }
+        state.v = STATE_VERSION;
     }
     return { ok: true, error: null, count: list.length };
 }
 
 /** Reset transient UI/session settings shared by sample and clear commands. */
 function resetTransientSettings() {
-    state.settings.badges = {};
-    state.settings.plan = {};
-    state.settings.reflections = {};
-    state.settings.rough = {};
-    state.settings.rest = {};
-    state.settings.adjLog = [];
+    state.badges = {};
+    state.plan = {};
+    state.reflections = {};
+    state.rough = {};
+    state.rest = {};
+    state.adjLog = [];
     state.settings.collapsed = {};
     state.settings.hcollapsed = {};
 }
@@ -199,8 +227,8 @@ export function loadSampleData() {
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));
     state.settings.goals = makeSampleGoals();
     resetTransientSettings();
-    if (!state.settings.profile)
-        {state.settings.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: TODAY() };}
+    if (!state.profile)
+        {state.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: TODAY() };}
 }
 
 /** Clear all user habits, goals, profile, and transient settings. */
@@ -209,6 +237,6 @@ export function clearAllData() {
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));
     state.settings.goals = [];
     resetTransientSettings();
-    state.settings.periods = null;
-    state.settings.profile = null;
+    state.periods = null;
+    state.profile = null;
 }

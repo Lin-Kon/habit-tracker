@@ -1,6 +1,7 @@
 import { state, ui } from "#domain/state.js";
 import { act, isDone, isDue, isWeekly, safeColor, vis } from "#domain/habits.js";
 import { homeTimers } from "#domain/home-logic.js";
+import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
 import { mmss, stillTimingDue } from "#domain/timer-logic.js";
 import { byName } from "#domain/today-logic.js";
@@ -31,9 +32,15 @@ export function coachNudge() {
     return html`<div class="gcard nudge row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span>🧭 ${msg}</span><button type="button" class="link" data-dismiss-nudge aria-label="Dismiss nudge">✕</button></div>`;
 }
 
+export function adaptiveBanner() {
+    const los = buildLifeOsViewModel(TODAY());
+    if (los.schedule.mode === "normal" && los.activeShock === "none") {return "";}
+    return html`<div class="gcard row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span>✨ <b>${los.schedule.mode}</b> mode (${los.schedule.factor}x) — ${los.schedule.reason}</span><button type="button" class="link" data-view="lifeos">Adjust</button></div>`;
+}
+
 export function homeView() {
     const T = homeTimers();
-    return html`${dateStrip(TODAY())}${coachNudge()}${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${sleepButton()}${pomodoroSection()}`;
+    return html`${dateStrip(TODAY())}${adaptiveBanner()}${coachNudge()}${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${sleepButton()}${pomodoroSection()}`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */

@@ -1,4 +1,4 @@
-import { state } from "#domain/state.js";
+import { DOMAIN_SLICES, LIFE_OS_SLICES, state } from "#domain/state.js";
 import { norm, persist } from "#domain/core.js";
 import { PAL } from "#domain/habits.js";
 import { normName } from "#domain/schedule-rules.js";
@@ -27,7 +27,9 @@ import { vaultOn } from "./vault.js";
    Everything that arrives is checked and rebuilt field by field (cleanHabit, cleanValue). If you add a field to a habit, add it to cleanHabit,
    or it will not travel. Habit and category names are unique: see dedupeNames(). */
 export const SYNC_KEY = KEY + "-sync", DEV_KEY = KEY + "-device", CODE_PREFIX = "LOSYNC1:", BASE_T = 1, TOMB_DAYS = 180;
-export const SYNC_SET = ["profile", "periods", "weekStart", "weekend", "rollover", "keepDays", "coachOn", "avatarImg"];
+const SYNC_LIFE_OS = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression"];
+const TOP_LEVEL_SYNC = new Set([...DOMAIN_SLICES, ...LIFE_OS_SLICES]);
+export const SYNC_SET = ["profile", "periods", "weekStart", "weekend", "rollover", "keepDays", "coachOn", "avatarImg", ...SYNC_LIFE_OS];
 export const SYNC_MAP = ["plan", "reflections", "rough", "rest", "badges"];
 export const rid = n => { let s = ""; try {
     const a = new Uint8Array(n);
@@ -53,7 +55,8 @@ export const canon = v => typeof v !== "object" || v === null ? JSON.stringify(v
 export const vh = v => cyrb53(canon(v)) || 1;
 export const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 /* ---- stored state */
-export let SYNC = { stamps: {}, fresh: true }, DEVICE = null;
+export const SYNC = { stamps: {}, fresh: true };
+export let DEVICE = null;
 try {
     const s = JSON.parse(localStorage.getItem(SYNC_KEY));
     if (s && isObj(s.stamps)) {
@@ -89,7 +92,7 @@ catch (e) { } };
 export function ensureAccount() {
     let a = state.settings.account;
     if (!isObj(a) || !a.id) {
-        a = { id: "a" + rid(12), name: (state.settings.profile && state.settings.profile.name) || "", created: Date.now() };
+        a = { id: "a" + rid(12), name: (state.profile && state.profile.name) || "", created: Date.now() };
         state.settings.account = a;
     }
     if (!isObj(a.avatar))
@@ -112,9 +115,10 @@ export function syncFlat() {
     state.cats.forEach(c => { F["c|" + c.id] = c; });
     F["o|h"] = state.habits.map(h => h.id);
     F["o|c"] = state.cats.map(c => c.id);
-    SYNC_SET.forEach(k => { if (state.settings[k] !== undefined && state.settings[k] !== null)
-        {F["s|" + k] = state.settings[k];} });
-    SYNC_MAP.forEach(m => { const o = state.settings[m]; if (isObj(o))
+    const sliceOf = k => TOP_LEVEL_SYNC.has(k) ? state : state.settings;
+    SYNC_SET.forEach(k => { const src = sliceOf(k); if (src[k] !== undefined && src[k] !== null)
+        {F["s|" + k] = src[k];} });
+    SYNC_MAP.forEach(m => { const o = sliceOf(m)[m]; if (isObj(o))
         {Object.keys(o).forEach(k => { F["m|" + m + "|" + k] = o[k]; });} });
     if (state.settings.account)
         {F["a|me"] = state.settings.account;}
@@ -527,7 +531,8 @@ export const planText = pl => {
 export function dedupeNames(list) {
     const seen = new Set();
     list.slice().sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0).forEach(x => {
-        let n = String(x.name), base = n.slice(0, 54), k = 2;
+        let n = String(x.name), k = 2;
+        const base = n.slice(0, 54);
         while (seen.has(normName(n)))
             {n = base + " (" + k++ + ")";}
         x.name = n;
@@ -541,24 +546,26 @@ export function syncApply(plan) {
     const done = [], H = id => state.habits.find(x => x.id === id), ok = r => done.push(r);
     (by.s || []).forEach(r => {
         const n = r.k.slice(2);
+        const target = TOP_LEVEL_SYNC.has(n) ? state : state.settings;
         if (r.tomb) {
             if (n === "profile")
-                {state.settings.profile = null;}
+                {state.profile = null;}
             else
-                {delete state.settings[n];}
+                {delete target[n];}
             ok(r);
             return;
         }
-        state.settings[n] = r.v;
+        target[n] = r.v;
         ok(r);
     });
     (by.m || []).forEach(r => {
         const [, m, key] = r.k.split("|");
-        state.settings[m] = isObj(state.settings[m]) ? state.settings[m] : {};
+        const target = TOP_LEVEL_SYNC.has(m) ? state : state.settings;
+        target[m] = isObj(target[m]) ? target[m] : {};
         if (r.tomb)
-            {delete state.settings[m][key];}
+            {delete target[m][key];}
         else
-            {state.settings[m][key] = r.v;}
+            {target[m][key] = r.v;}
         ok(r);
     });
     (by.c || []).forEach(r => {

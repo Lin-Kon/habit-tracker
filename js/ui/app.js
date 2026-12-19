@@ -4,9 +4,12 @@ import { behindList } from "#domain/stats.js";
 import { TODAY, fmtClock, hm2m, nowMin } from "#domain/time-math.js";
 
 import { reorder } from "#application/habit-commands.js";
+import { onEvent } from "#application/dispatcher.js";
+import { registerAllCommands } from "#application/register-commands.js";
 import { start } from "#application/start.js";
 import { askPersistent, loadStored, persistState, storeErr, storeMode } from "#infrastructure/store.js";
 
+import { triggerCelebration } from "#ui/kit/celebrate.js";
 import { render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { behindHtml } from "#ui/views/view-day.js";
@@ -20,7 +23,7 @@ document.addEventListener("click", e => { const sm = e.target.closest && e.targe
 /* Runs a destructive change immediately, keeps a snapshot (also in localStorage) and offers Undo. */
 export const notified = {};
 export function notifyBehind() {
-    if (!state.settings.notify || state.settings.rough[TODAY()] || typeof Notification === "undefined" || Notification.permission !== "granted")
+    if (!state.settings.notify || state.rough[TODAY()] || typeof Notification === "undefined" || Notification.permission !== "granted")
         {return;}
     behindList().forEach(b => {
         const k = TODAY() + "|" + b.h.id + "|" + (b.slot ? b.slot.id : "");
@@ -114,9 +117,11 @@ setInterval(() => { notifyBehind(); const el = document.getElementById("behindba
 setInterval(() => { const el = document.getElementById("runel"); if (el && state.settings.run)
     {el.textContent = fmtClock((Date.now() - state.settings.run.at) / 1000);} }, 1000);
 export const qv = new URLSearchParams(location.search).get("view");
-if (["day", "cal", "rep", "guide", "hab", "set"].includes(qv))
+if (["day", "cal", "rep", "guide", "hab", "set", "lifeos"].includes(qv))
     {ui.view = qv;}
 setPersistence(persistState);   /* the rules save through this; storage is plugged in here, at the start */
+registerAllCommands();
+onEvent("celebration/triggered", ev => triggerCelebration(ev.data));
 export async function boot() {
     const { storeMode: mode, storeErr: err } = await start({
         load: async () => ({ data: await loadStored(), storeMode, storeErr }),

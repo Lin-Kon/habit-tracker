@@ -1,4 +1,4 @@
-import { state, ui } from "./state.js";
+import { DOMAIN_MAP_SLICES, DOMAIN_SLICES, LIFE_OS_ARRAY_SLICES, STATE_VERSION, state, ui } from "./state.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, WINDOW, safeColor } from "./habits.js";
 import { fixPeriods } from "./schedule-rules.js";
 import { compactEntries } from "./stats.js";
@@ -20,8 +20,63 @@ export function avatarSize(context = "nav") {
     return map[context] ?? map.nav;
 }
 
+/**
+ * Upgrade a saved/imported state payload from v6 (slices nested in `settings`)
+ * to v7 (top-level domain slices). Pure and idempotent.
+ */
+export function migrateState(data) {
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+        return data;
+    }
+    const out = { ...data };
+    const settings = data.settings && typeof data.settings === "object" && !Array.isArray(data.settings)
+        ? { ...data.settings }
+        : {};
+    for (const key of DOMAIN_SLICES) {
+        if (out[key] === undefined && Object.prototype.hasOwnProperty.call(settings, key)) {
+            out[key] = settings[key];
+        }
+        delete settings[key];
+    }
+    out.settings = settings;
+    out.v = STATE_VERSION;
+    return out;
+}
+
+/** Move any stray domain slices from `state.settings` onto top-level `state`. */
+function hoistLegacySlices() {
+    for (const key of DOMAIN_SLICES) {
+        if (Object.prototype.hasOwnProperty.call(state.settings, key)) {
+            const legacyVal = state.settings[key];
+            const cur = state[key];
+            const isEmpty = cur === undefined || cur === null
+                || (Array.isArray(cur) && cur.length === 0)
+                || (typeof cur === "object" && !Array.isArray(cur) && Object.keys(cur).length === 0);
+            if (legacyVal !== undefined && isEmpty) {
+                state[key] = legacyVal;
+            }
+            delete state.settings[key];
+        }
+    }
+}
+
 export function norm() {
-    ["collapsed", "hcollapsed", "badges", "plan", "reflections", "rough", "rest", "days", "budgets", "dismissed"].forEach(k => state.settings[k] = state.settings[k] || {});
+    hoistLegacySlices();
+    DOMAIN_MAP_SLICES.forEach(k => { state[k] = state[k] && typeof state[k] === "object" && !Array.isArray(state[k]) ? state[k] : {}; });
+    if (!Array.isArray(state.adjLog)) { state.adjLog = []; }
+    if (state.periods === undefined) { state.periods = null; }
+    if (state.profile === undefined) { state.profile = null; }
+    LIFE_OS_ARRAY_SLICES.forEach(k => { if (!Array.isArray(state[k])) { state[k] = []; } });
+    if (!state.focusMode || typeof state.focusMode !== "object") {
+        state.focusMode = { active: false, until: null, label: "", allowUrgent: true };
+    }
+    if (!state.mentorState || typeof state.mentorState !== "object") {
+        state.mentorState = { persona: "stoic_companion", tone: "compassionate", closeness: 1, honesty: 0.6, sharedSecretsCount: 0, unlockedCompanions: ["default"] };
+    }
+    if (!state.baseProgression || typeof state.baseProgression !== "object") {
+        state.baseProgression = { xp: 0, level: 1, upgrades: [], unlocks: [] };
+    }
+    ["collapsed", "hcollapsed", "days", "budgets", "dismissed"].forEach(k => state.settings[k] = state.settings[k] || {});
     state.settings.a11y = Object.assign({ theme: "auto", accent: "moss", contrast: false, motion: "auto", text: 100 }, state.settings.a11y);
     state.settings.sleep = Object.assign({ start: "01:00", end: "09:00", on: true, active: null }, state.settings.sleep);
     state.settings.place = state.settings.place || {};
@@ -55,7 +110,31 @@ export function norm() {
 /* How the data reaches the disk is not the rules' business: whoever starts the app plugs a function in (app.js does). Until then, saving writes nothing. */
 let persistence = () => { };
 export const setPersistence = fn => { persistence = fn; };
-export const persist = () => persistence({ v: 6, settings: state.settings, cats: state.cats, habits: state.habits });
+export const snapshotState = () => ({
+    v: STATE_VERSION,
+    settings: state.settings,
+    cats: state.cats,
+    habits: state.habits,
+    badges: state.badges,
+    plan: state.plan,
+    reflections: state.reflections,
+    rough: state.rough,
+    rest: state.rest,
+    adjLog: state.adjLog,
+    periods: state.periods,
+    profile: state.profile,
+    moodLogs: state.moodLogs,
+    likings: state.likings,
+    promises: state.promises,
+    cooldowns: state.cooldowns,
+    memoryPalaces: state.memoryPalaces,
+    reviews: state.reviews,
+    notifications: state.notifications,
+    focusMode: state.focusMode,
+    mentorState: state.mentorState,
+    baseProgression: state.baseProgression,
+});
+export const persist = () => persistence(snapshotState());
 
 /* Modules that react to a save (badges) register here, so core never imports them. */
 export const saveHooks = [];

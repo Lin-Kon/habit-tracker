@@ -18,7 +18,7 @@ This document describes the current code organization on the audited `main` bran
 
 Life OS is a static browser app built from native JavaScript modules. It has no required application server or build step. `tools/serve.mjs` serves it locally for development; GitHub Actions runs checks and browser tests before publishing the static site to GitHub Pages.
 
-App data is held in the shared mutable `state` object from `js/state.js`. `ui` holds transient screen state. `js/store.js` persists app state in IndexedDB and has a browser-storage fallback. A service worker caches the app assets for offline use; `npm run sw` regenerates its asset list.
+App data is held in the shared mutable `state` object from `js/domain/state.js` (`STATE_VERSION = 7`). Domain slices (`habits`, `cats`, `badges`, `plan`, `reflections`, `rough`, `rest`, `adjLog`, `periods`, `profile`) live at the top level of `state`, separate from user preferences in `state.settings`. Legacy v6 payloads are upgraded automatically by `migrateState()` in `js/domain/core.js` during startup (`js/application/start.js`), storage load (`js/infrastructure/store.js`), and import (`js/application/data-commands.js`). `ui` holds transient screen state. `js/infrastructure/store.js` persists app state in IndexedDB and has a browser-storage fallback. A service worker caches the app assets for offline use; `npm run sw` regenerates its asset list.
 
 ## Enforced code layers
 
@@ -26,16 +26,16 @@ App data is held in the shared mutable `state` object from `js/state.js`. `ui` h
 
 | Layer | Main responsibilities | Examples |
 |---|---|---|
-| `domain` | Rules, state, dates, and screen-independent computations; modules are checked for Node importability and browser API use | `core.js`, `state.js`, `*-logic.js`, `timer-logic.js`, `coach.js` |
-| `application` | Actions that change app data and coordinate commits | `commit.js`, `*-commands.js` |
-| `infrastructure` | Storage, AI provider access, encryption, and sync adapters | `store.js`, `local-ai.js`, `vault.js`, `sync-core.js` |
-| `ui` | Browser rendering, event handling, navigation, and screen modules | `ui.js`, `view-*.js`, `coach-chat.js`, `app.js` |
+| `domain` | Rules, state, dates, and screen-independent computations; modules are checked for Node importability and browser API use | `core.js`, `state.js`, `*-logic.js`, `lifeos-logic.js`, `timer-logic.js`, `coach.js`, `scheduler.js`, `promises.js`, `mood.js`, `memory-palace.js`, `reviews.js`, `techniques.js`, `focus.js`, `mentor-engine.js`, `base.js` |
+| `application` | Actions that change app data and coordinate commits | `commit.js`, `dispatcher.js`, `register-commands.js`, `life-os-commands.js`, `*-commands.js` |
+| `infrastructure` | Storage, AI provider access, encryption, and sync adapters | `store.js`, `local-ai.js`, `vault.js`, `sync-core.js`, `peer-discovery.js` |
+| `ui` | Browser rendering, event handling, navigation, and screen modules | `ui.js`, `view-*.js`, `view-lifeos.js`, `coach-chat.js`, `app.js`, `kit/celebrate.js` |
 
 The source checker currently lists 17 domain modules, 5 application modules, 4 infrastructure modules, and the UI modules in its mapping. Update that checker when files move or are added; do not use older layer diagrams in archived context documents as the current definition.
 
 ## State change flow
 
-The intended path for a user change is a UI handler calling a command or application function, followed by `commit()`. `js/commit.js` saves through the registered persistence callback and then notifies `onCommit` listeners. The UI listens to those notifications and renders the current view.
+The intended path for a user change is a UI handler calling a command or application function, followed by `commit()`. `js/application/commit.js` saves through the registered persistence callback and then notifies `onCommit` listeners. `js/application/dispatcher.js` provides a centralized command router (`dispatch(command)` -> validate -> handler -> emit domain events -> `commit()`) and event bus (`onEvent` / `emitEvent`) for cross-slice communication without direct imports. `js/application/register-commands.js` registers both Life OS commands and existing `*-commands.js` handlers with the dispatcher at startup. Scoped UI state containers are available via `getViewState()` and `getModalState()` in `js/domain/state.js` alongside legacy flat `ui.*` flags. The UI listens to commit notifications and renders the current view.
 
 The state object is mutable. The architecture checker enforces imports and other checks, but it does not make state immutable. Some UI-owned state changes and input flows may have special handling. Do not claim that every mutation is already isolated in a command without checking the current source.
 

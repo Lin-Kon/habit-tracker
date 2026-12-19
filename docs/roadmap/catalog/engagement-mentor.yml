@@ -77,25 +77,29 @@ features:
         acceptance: [Configure shortcuts in manifest.webmanifest, open direct URL routes straight to Today focus or 1-tap logging]
       - id: ENGAGE-010
         title: Provide personal space customization and base-building satisfaction progression
-        status: planned
+        status: implemented
         tier: growth
         system: understanding
         depends_on: [EXEC-002, BADGE-001]
         acceptance: [Let users customize and upgrade a personal space using earned effort rewards, award meaningful pride-worthy achievements rooted in effort over raw results]
+        evidence: [js/domain/base.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
       - id: ENGAGE-011
         title: Progressive feature unlocks and optional peer auto-discovery
-        status: planned
+        status: partial
         tier: growth
         system: adaptation
         depends_on: [ONBOARD-001]
         acceptance: [Keep initial experience simple with defaults and unlockable or purchasable features as users progress, allow opt-in auto-discovery to connect with similar people]
+        evidence: [js/domain/base.js, js/infrastructure/peer-discovery.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+        notes: "Progressive unlocks and opt-in peer discovery adapter/UI are implemented; live multi-user relay backend is deferred."
       - id: ENGAGE-012
         title: Deliver game-like celebratory UX, party-flush animations, and dopamine micro-rewards
-        status: planned
+        status: implemented
         tier: growth
         system: execution
         depends_on: [EXEC-002, BADGE-001]
         acceptance: [Trigger celebratory pop-ups confetti/party-flush animations and UI upgrades on completed habits promises and milestones, create immediate satisfaction loops even for small efforts]
+        evidence: [js/domain/base.js, js/ui/kit/celebrate.js, js/ui/app.js, tests/life-os-engines.test.js]
 
   - id: MENTOR-IDENTITY
     title: Persistent mentor identity and relational bonding
@@ -106,7 +110,7 @@ features:
     purpose: Let users choose a recognizable mentor persona that remembers stated purpose and adapts while respecting user boundaries.
     audiences: [direction_set, self_discovery]
     systems: [understanding, intelligence, adaptation]
-    evidence: [js/mentor.js, js/mentor-commands.js, js/view-profile.js, js/vault.js]
+    evidence: [js/ui/mentor.js, js/mentor-commands.js, js/view-profile.js, js/vault.js]
     items:
       - id: MENTOR-001
         title: Support customizable mentor personas and private reflection bonding
@@ -115,7 +119,7 @@ features:
         system: intelligence
         audiences: [direction_set, self_discovery]
         acceptance: [Select and customize mentor persona styles, keep private reflections stored locally in vault]
-        evidence: [js/mentor.js, js/mentor-commands.js, js/view-profile.js, tests/mentor-commands.test.js]
+        evidence: [js/ui/mentor.js, js/mentor-commands.js, js/view-profile.js, tests/mentor-commands.test.js]
       - id: MENTOR-002
         title: Adapt mentor familiarity and deliberate silence without changing core identity
         status: planned
@@ -163,10 +167,11 @@ features:
         acceptance: [Unlock additional mentor and friend personas as users complete habits and keep promises, preserve access to unlocked companions]
       - id: MENTOR-007
         title: Evolve mentor closeness, inner secrets, witty dark humor, and adaptive honesty without losing core identity
-        status: planned
+        status: implemented
         tier: growth
         system: adaptation
         spec: ../../product-vision.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, MENTOR-002, UNDER-002]
         acceptance: [Build shared closeness and communication patterns over time while keeping philosophical foundation intact, support optional user-selectable witty dark humor alongside strict neutral and compassionate tones, adapt between candid truth and gentler framing based on user reaction]
+        evidence: [js/domain/mentor-engine.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, js/ui/coach-chat.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]

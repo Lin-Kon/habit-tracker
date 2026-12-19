@@ -3,7 +3,8 @@ id: life-os-architecture-plan
 title: Life OS Target Architecture and Migration Plan
 purpose: Define the scalable vertical-slice architecture, state model, domain engines, and phased coding plan for evolving the repository into Life OS.
 type: working
-status: working
+status: superseded
+replacement: ../architecture.md
 owner: engineering
 audience: [developer, agent, maintainer]
 authoritative_for: []
@@ -14,7 +15,7 @@ completion_condition: Archive or supersede into docs/architecture.md once Phases
 
 # Life OS target architecture and migration plan
 
-**Status:** Draft target engineering plan. See [Architecture](../architecture.md) for current implemented code on `main`, and [ADR 0003](../adr/0003-life-os-expansion.md) for the accepted product and architecture decisions.
+**Status:** Superseded — Phases 1–4 core implementation is complete on `main`. See [Architecture](../architecture.md) for current implemented code, and [ADR 0003](../adr/0003-life-os-expansion.md) for the accepted product and architecture decisions.
 
 ## Why a revamp is needed
 

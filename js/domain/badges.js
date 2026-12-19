@@ -4,7 +4,7 @@ import { act, isDone, cycleEnd, isWeekly, longest, totalDone, winStart } from ".
 import { dayStat, minsOf, stats } from "./stats.js";
 import { TODAY, addDays, pct, span } from "./time-math.js";
 
-/* badges.js: gamification. Badges are computed from your data; the date each was first earned is kept in settings.badges. */
+/* badges.js: gamification. Badges are computed from your data; the date each was first earned is kept in state.badges. */
 export function metrics() {
     const A = act(), t = TODAY(), m = { cycles: 0, total: 0, best: 0, bestW: 0, mins: 0, notes: 0, perfectRun: 0, perfectDays: 0, maxCats: 0, timeRun: 0, rate: 0, habits: state.habits.length, cats: new Set(state.habits.map(h => h.cat)).size };
     state.habits.filter(h => h.type !== "group").forEach(h => { m.total += totalDone(h); const L = longest(h); if (isWeekly(h))
@@ -76,8 +76,8 @@ const unlockListeners = [];
 export const onBadgesUnlocked = fn => unlockListeners.push(fn);
 export function checkBadges(quiet) {
     const fresh = [];
-    badgeState().forEach(b => { if (b.ok && !state.settings.badges[b.id]) {
-        state.settings.badges[b.id] = TODAY();
+    badgeState().forEach(b => { if (b.ok && !state.badges[b.id]) {
+        state.badges[b.id] = TODAY();
         fresh.push(b);
     } });
     if (fresh.length) {

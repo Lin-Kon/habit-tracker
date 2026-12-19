@@ -28,13 +28,24 @@ describe("ai-provider plugin", () => {
         globalThis.fetch = originalFetch;
         globalThis.localStorage = originalLocalStorage;
     });
+    
+    // Running guide: node --env-file=.env --test tests/ai-provider.test.js
+    it("GoogleBYOKProvider: testConnection verifies live Google AI Studio key when configured", {
+        skip: !process.env.GOOGLE_AI_API_KEY
+    }, async () => {
+        const provider = new GoogleBYOKProvider({
+            apiKey: process.env.GOOGLE_AI_API_KEY,
+            model: "gemma-4-31b-it"
+        });
+        assert.equal(await provider.testConnection(), true);
+    });
 
     it("LocalProvider: testConnection falls back from /health to /v1/models", async () => {
         const calls = [];
         globalThis.fetch = async (url) => {
             calls.push(url);
-            if (url.endsWith("/health")) {return { ok: false, status: 404 };}
-            if (url.endsWith("/v1/models")) {return { ok: true, status: 200 };}
+            if (url.endsWith("/health")) { return { ok: false, status: 404 }; }
+            if (url.endsWith("/v1/models")) { return { ok: true, status: 200 }; }
             return { ok: false, status: 500 };
         };
 

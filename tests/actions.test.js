@@ -21,14 +21,16 @@ function runAction(attr, dataset = {}) {
 
 test("data-sample loads habits, goals, default cats, profile, and resets transient data", () => {
     reset({ habits: [H({ id: "old" })] });
-    Object.assign(state.settings, {
-        goals: [{ id: "g_old", name: "Old goal", obj: [] }],
+    Object.assign(state, {
         badges: { streak7: "2026-01-01" },
         plan: { "2026-01-01": "old" },
         reflections: { "2026-01-01": "old" },
         rough: { "2026-01-01": 1 },
         rest: { "2026-01-01": 1 },
         adjLog: [{ id: "x" }],
+    });
+    Object.assign(state.settings, {
+        goals: [{ id: "g_old", name: "Old goal", obj: [] }],
         collapsed: { health: true },
         hcollapsed: { old: true },
     });
@@ -38,13 +40,13 @@ test("data-sample loads habits, goals, default cats, profile, and resets transie
     assert.equal(state.habits.length, 14);
     assert.equal(state.settings.goals.length, 2);
     assert.equal(state.cats.length, DEFAULT_CATS.length);
-    assert.ok(state.settings.profile && state.settings.profile.name === "Sam");
-    assert.deepEqual(state.settings.badges, {});
-    assert.deepEqual(state.settings.plan, {});
-    assert.deepEqual(state.settings.reflections, {});
-    assert.deepEqual(state.settings.rough, {});
-    assert.deepEqual(state.settings.rest, {});
-    assert.deepEqual(state.settings.adjLog, []);
+    assert.ok(state.profile && state.profile.name === "Sam");
+    assert.deepEqual(state.badges, {});
+    assert.deepEqual(state.plan, {});
+    assert.deepEqual(state.reflections, {});
+    assert.deepEqual(state.rough, {});
+    assert.deepEqual(state.rest, {});
+    assert.deepEqual(state.adjLog, []);
     assert.deepEqual(state.settings.collapsed, {});
     assert.deepEqual(state.settings.hcollapsed, {});
     assert.ok(ui.snap, "data-sample should save an undo snapshot");
@@ -53,22 +55,24 @@ test("data-sample loads habits, goals, default cats, profile, and resets transie
 test("data-clear clears all user data while preserving app preferences", () => {
     reset({ habits: [H({ id: "a" })] });
     state.cats = [{ id: "custom", name: "Custom", color: "#000000" }];
-    Object.assign(state.settings, {
-        weekStart: 1,
-        weekend: [0, 6],
-        rollover: 3,
-        coachOn: false,
-        goals: [{ id: "g1", name: "Goal", obj: [] }],
+    Object.assign(state, {
         badges: { b1: "2026-01-01" },
         plan: { "2026-01-01": "p" },
         reflections: { "2026-01-01": "r" },
         rough: { "2026-01-01": 1 },
         rest: { "2026-01-01": 1 },
         adjLog: [{ id: "x" }],
-        collapsed: { c1: true },
-        hcollapsed: { h1: true },
         periods: [{ id: "p1" }],
         profile: { name: "Alex" },
+    });
+    Object.assign(state.settings, {
+        weekStart: 1,
+        weekend: [0, 6],
+        rollover: 3,
+        coachOn: false,
+        goals: [{ id: "g1", name: "Goal", obj: [] }],
+        collapsed: { c1: true },
+        hcollapsed: { h1: true },
     });
 
     runAction("data-clear");
@@ -76,16 +80,16 @@ test("data-clear clears all user data while preserving app preferences", () => {
     assert.deepEqual(state.habits, []);
     assert.equal(state.cats.length, DEFAULT_CATS.length);
     assert.deepEqual(state.settings.goals, []);
-    assert.deepEqual(state.settings.badges, {});
-    assert.deepEqual(state.settings.plan, {});
-    assert.deepEqual(state.settings.reflections, {});
-    assert.deepEqual(state.settings.rough, {});
-    assert.deepEqual(state.settings.rest, {});
-    assert.deepEqual(state.settings.adjLog, []);
+    assert.deepEqual(state.badges, {});
+    assert.deepEqual(state.plan, {});
+    assert.deepEqual(state.reflections, {});
+    assert.deepEqual(state.rough, {});
+    assert.deepEqual(state.rest, {});
+    assert.deepEqual(state.adjLog, []);
     assert.deepEqual(state.settings.collapsed, {});
     assert.deepEqual(state.settings.hcollapsed, {});
-    assert.equal(state.settings.periods.length, 5);
-    assert.equal(state.settings.profile, null);
+    assert.equal(state.periods.length, 5);
+    assert.equal(state.profile, null);
 
     // App preferences remain intact
     assert.equal(state.settings.weekStart, 1);
@@ -114,7 +118,7 @@ test("exportObj returns versioned snapshot of state", () => {
     reset({ habits: [H({ id: "h1" })] });
     state.settings.goals = [{ id: "g1", name: "Goal", obj: [] }];
     const out = exportObj();
-    assert.equal(out.v, 6);
+    assert.equal(out.v, 7);
     assert.ok(typeof out.exported === "string");
     assert.equal(out.habits.length, 1);
     assert.equal(out.settings.goals.length, 1);

@@ -1,11 +1,12 @@
-import { state } from "#domain/state.js";
-import { norm } from "#domain/core.js";
+import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/state.js";
+import { migrateState, norm } from "#domain/core.js";
 import { checkBadges } from "#domain/badges.js";
 
 /* start.js: application-layer startup sequence (no DOM, no storage imports). */
 export async function start({ load, persist } = {}) {
     const res = load ? await load() : {};
-    const data = res && "data" in res ? res.data : res;
+    const raw = res && "data" in res ? res.data : res;
+    const data = raw ? migrateState(raw) : raw;
     const storeMode = res && res.storeMode !== undefined ? res.storeMode : "idb";
     const storeErr = res && res.storeErr !== undefined ? res.storeErr : "";
     if (data) {
@@ -15,6 +16,12 @@ export async function start({ load, persist } = {}) {
             {Object.assign(state.settings, data.settings);}
         if (Array.isArray(data.cats))
             {state.cats = data.cats;}
+        for (const key of [...DOMAIN_SLICES, ...LIFE_OS_SLICES]) {
+            if (data[key] !== undefined) {
+                state[key] = data[key];
+            }
+        }
+        state.v = STATE_VERSION;
     }
     if (!state.settings.v5) {
         state.settings.weekStart = 6;

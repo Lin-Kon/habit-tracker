@@ -16,7 +16,7 @@ test("saving hands the whole data to the plugged-in storage, then runs the save 
     onSave(() => order.push("hook"));
     save();
     assert.deepEqual(order, ["stored", "hook"]);
-    assert.equal(got[0].v, 6);
+    assert.equal(got[0].v, 7);
     assert.equal(got[0].habits, state.habits);
     assert.equal(got[0].settings, state.settings);
     assert.equal(got[0].cats, state.cats);

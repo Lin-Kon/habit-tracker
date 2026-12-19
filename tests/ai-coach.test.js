@@ -159,7 +159,7 @@ describe("coachContextSnapshot", () => {
         const t = TODAY();
         const y = addDays(t, -1);
         const origHabits = state.habits;
-        const origRough = state.settings.rough;
+        const origRough = state.rough;
         state.habits = [{
             id: "h_test_1",
             name: "Read",
@@ -173,7 +173,7 @@ describe("coachContextSnapshot", () => {
             done: { [y]: 20, [t]: 20 },
             notes: {}
         }];
-        state.settings.rough = { [t]: 0 };
+        state.rough = { [t]: 0 };
 
         const snap = coachContextSnapshot();
         assert.match(snap, /Read \(goal 20 pages\)/);
@@ -183,6 +183,6 @@ describe("coachContextSnapshot", () => {
         assert.match(snap, /streak=\d+d, best=\d+d/);
 
         state.habits = origHabits;
-        state.settings.rough = origRough;
+        state.rough = origRough;
     });
 });

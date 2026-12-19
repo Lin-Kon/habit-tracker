@@ -739,4 +739,20 @@
 .pomo-pill { position: fixed; right: 12px; bottom: 68px; z-index: 40; border-radius: 999px; background: var(--card); border: 1px solid var(--line); padding: 2px; box-shadow: 0 2px 8px var(--line); opacity: 0.92; }
 .pomo-pill .nb { padding: 4px 8px; font-size: 12px; min-height: 0; }
 
+/* Life OS Hub */
+.los-hub { display: grid; gap: 12px; }
+.los-hub .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.los-hub .card h3 { margin: 0 0 6px; font-size: 1rem; }
+.los-hub .muted { color: var(--mute); font-size: .88rem; margin: 4px 0; }
+.los-hub blockquote { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--moss); background: var(--bg); border-radius: 0 8px 8px 0; font-style: italic; }
+.los-hub input[type="text"],
+.los-hub input[type="number"],
+.los-hub select { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; }
+.los-hub ul { list-style: none; padding-left: 0; display: grid; gap: 4px; }
+.los-hub .row { display: flex; align-items: center; }
+
+@media (min-width: 760px) {
+    .los-hub { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
 }

@@ -16,7 +16,7 @@ export function defaultProfile() {
 /* The questionnaire is finished: keep the answers as the profile and turn the coach on. No focus chosen means movement, sleep and calm; no tone means warm. */
 export function saveProfile(a) {
     const base = defaultProfile();
-    state.settings.profile = {
+    state.profile = {
         ...base,
         ...a,
         focus: a.focus.length ? a.focus : ["move", "sleep", "mind"],
@@ -48,8 +48,8 @@ export function addPlanStep(stepId) {
 /* Adds every suggestion of the plan that was not hidden and has no habit yet. */
 export function addAllPlanSteps() {
     let added = 0;
-    buildPlan(state.settings.profile).forEach(s => {
-        if (state.settings.plan[s.id] === "skip")
+    buildPlan(state.profile).forEach(s => {
+        if (state.plan[s.id] === "skip")
             {return;}
         if (!state.habits.some(h => h.step === s.id) && addStep(s))
             {added++;}
@@ -58,21 +58,21 @@ export function addAllPlanSteps() {
     return { ok: true, added };
 }
 export function skipPlanStep(stepId) {
-    state.settings.plan[stepId] = "skip";
+    state.plan[stepId] = "skip";
     commit();
     return { ok: true };
 }
 export function unskipPlanStep(stepId) {
-    delete state.settings.plan[stepId];
+    delete state.plan[stepId];
     commit();
     return { ok: true };
 }
 
 /* ---- remove my profile: the state change only. The caller wraps it in destroy(). */
 export function removeProfile() {
-    state.settings.profile = null;
-    state.settings.plan = {};
-    state.settings.reflections = {};
-    state.settings.rough = {};
-    state.settings.rest = {};
+    state.profile = null;
+    state.plan = {};
+    state.reflections = {};
+    state.rough = {};
+    state.rest = {};
 }

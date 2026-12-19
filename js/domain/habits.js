@@ -274,16 +274,16 @@ export function restDay() {
         h.skip[t] = 1;
         ids.push(h.id);
     });
-    state.settings.rest[t] = ids;
+    state.rest[t] = ids;
     return ids.length;
 }
 export function undoRest() {
     const t = TODAY();
-    (state.settings.rest[t] || []).forEach(id => {
+    (state.rest[t] || []).forEach(id => {
         const h = state.habits.find(x => x.id === id);
         if (h && h.skip) { delete h.skip[t]; }
     });
-    delete state.settings.rest[t];
+    delete state.rest[t];
 }
 /* ---- grace days: settings.grace.max per 66 days, for medical, personal or work reasons. A grace day skips every daily-type habit due that day, so streaks are kept. Weekly habits are not changed. Stored on this device only. */
 export const GRACE_REASONS = [["medical", "Medical"], ["personal", "Personal"], ["work", "Work"]];

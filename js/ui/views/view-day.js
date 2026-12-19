@@ -113,7 +113,7 @@ export function groupCard(g, d, K, V) {
     return html`<section class="habit sm group" style="--c:${safeColor(g.color)}"><div class="top"><div class="gbadge${ok ? " ok" : ""}">${ok ? "✓" : n + "/" + K.length}</div><div class="grow"><div class="name">${ic(g)}${g.name}</div><div class="meta">${streakText(g, d)} · ${n} of ${K.length} done</div></div><button class="link" data-gc="${g.id}">${col ? "Show" : "Hide"}</button></div>${col ? "" : html`<div class="kids">${V.map(k => row(k, d))}</div>`}</section>`;
 }
 export function behindHtml() {
-    if (ui.sel !== TODAY() || state.settings.rough[TODAY()])
+    if (ui.sel !== TODAY() || state.rough[TODAY()])
         {return "";}
     const b = behindList();
     if (!b.length)
@@ -181,13 +181,13 @@ export function coachCard() {
     const t = TODAY();
     if (ui.sel !== t)
         {return "";}
-    if (!state.settings.profile)
+    if (!state.profile)
         {return (!state.settings.promptSeen && !state.habits.length)
             ? html`<div class="gcard"><b>Want guidance that fits your life?</b><p class="meta">Answer a few short questions and get small, doable steps for where you are right now. Everything stays on your device.</p><button class="add" data-obstart>Take the questionnaire</button> <button class="link" data-pdismiss>Not now</button></div>`
             : "";}
     if (!coachOn())
         {return "";}
-    const r = state.settings.rough[t];
+    const r = state.rough[t];
     if (r)
         {return html`<div class="coach rough">${coachNote()}<div class="row wrap" style="margin-top:8px">${r === 2
             ? html`<button class="btn" data-restundo>Undo rest day</button>`

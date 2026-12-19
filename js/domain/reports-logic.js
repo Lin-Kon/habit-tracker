@@ -66,7 +66,7 @@ export function timeSpent(per, one, S) {
 }
 /* The index of the time-of-day period a clock time falls in. */
 export function periodIdx(t) {
-    const P = state.settings.periods;
+    const P = state.periods;
     for (let i = P.length - 1; i >= 0; i--)
         {if (hm2m(t) >= hm2m(P[i].from))
             {return i;}}
@@ -75,7 +75,7 @@ export function periodIdx(t) {
 /* Timer minutes by the time of day each entry started, or null when there are no timer entries. all and n count every entry; placed is the minutes that have a start time,
    unplaced those that have none; parts are the periods that have minutes ({period, index, m}). */
 export function timedByPeriod(per) {
-    const P = state.settings.periods, tot = P.map(() => 0);
+    const P = state.periods, tot = P.map(() => 0);
     let unplaced = 0, all = 0, n = 0;
     per.forEach(p => { const E = p.h.ent; if (!E || !p.h.timer)
         {return;} p.days.forEach(d => (E[d] || []).forEach(e => { const m = e.d / 60; all += m; n++; if (e.t)

@@ -42,7 +42,7 @@ export const agoText = t => {
 /* Compute level and earned badge count for the profile hero summary. */
 function profileStats() {
     const st = badgeState(), m = metrics();
-    const earned = st.filter(b => b.ok || state.settings.badges[b.id]).length;
+    const earned = st.filter(b => b.ok || state.badges[b.id]).length;
     const xp = m.total * 10 + earned * 50;
     let level = 1;
     while (xp >= 100 * level * level)

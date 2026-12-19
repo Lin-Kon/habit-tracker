@@ -6,7 +6,7 @@ import { TODAY, addDays, dayDiff, hmFmt, parse, pct, span, weekStartOf } from ".
 
 /* coach.js: personalisation and guidance. Rule-based and written in this file: no AI service, and nothing leaves your device.
    General well-being suggestions only, not medical, legal or financial advice.
-   settings.profile = {name,age,role,focus:[area ids],rel,kids,money,tone,at}. A habit created from a suggestion carries h.step = the suggestion id. */
+   state.profile = {name,age,role,focus:[area ids],rel,kids,money,tone,at}. A habit created from a suggestion carries h.step = the suggestion id. */
 export const AGES = [["u18", "Under 18"], ["18-22", "18 to 22"], ["23-29", "23 to 29"], ["30-44", "30 to 44"], ["45-59", "45 to 59"], ["60+", "60 or older"]];
 export const ROLES = [["school", "In school"], ["uni", "In college or university"], ["grad", "Finished studies, looking for work"], ["work", "Working"], ["self", "Self-employed or running a business"], ["home", "At home with family or caring for others"], ["change", "Changing direction, or studying while working"], ["pause", "Between jobs or retired"]];
 export const FOCUS = [["career", "Finding or growing a job", "💼"], ["study", "Studies and exams", "📚"], ["skills", "Soft skills and communication", "🗣️"], ["money", "Money and saving", "💰"], ["move", "Exercise and movement", "🏃"], ["food", "Eating well", "🥗"], ["sleep", "Sleep and energy", "😴"], ["mind", "Calm, mood and stress", "🧘"], ["body", "Eyes, skin, posture and face care", "👁️"], ["people", "Friends, dating and relationships", "🤝"], ["family", "Family and parenting", "👨‍👩‍👧"], ["fun", "Play, hobbies and screen balance", "🎮"]];
@@ -112,16 +112,16 @@ export function stepHabit(s) {
     return h;
 }
 export function addStep(s) { if (habitNameTaken(s.name))
-    {return null;} const h = stepHabit(s); state.habits.push(h); state.settings.plan[s.id] = h.id; return h; }
+    {return null;} const h = stepHabit(s); state.habits.push(h); state.plan[s.id] = h.id; return h; }
 /* ---- coach voice */
 export const MSG = {
     warm: { morning: "Good morning, {n}. Take today one small step at a time. I am proud of you for showing up.", day: "Hello, {n}. However the day has gone so far, you can start fresh with one small thing.", evening: "Good evening, {n}. Be gentle with yourself. Whatever you did today was enough for today.", progress: "{k} done today, {n}. That is real progress, and I am proud of you.", all: "Everything done, {n}! Rest well tonight. You earned it.", back: "Welcome back, {n}. I am glad you are here. Coming back is the hardest part, and you did it. Start with your smallest step.", rough: "Some days are heavy, {n}, and that is okay. Do only what you can. Rest is part of the plan.", first: "That is your first one today, {n}. Well done.", small: "A small step, and it counts. Showing up matters more than size, {n}." },
     steady: { morning: "Good morning, {n}. Pick the one thing that matters most today and start there.", day: "Midday check, {n}. Choose the next small action and do it.", evening: "Evening, {n}. Look at what you did, not what you did not. Then rest.", progress: "{k} done, {n}. Keep going at a steady pace.", all: "All done today, {n}. Good discipline. Rest, and come back tomorrow.", back: "Welcome back, {n}. A pause is not a failure. Start again with one small step.", rough: "A hard day, {n}. Do the minimum and protect your rest. Tomorrow is another chance.", first: "First one done, {n}. Momentum starts here.", small: "A small step, counted. Consistency beats intensity, {n}." },
     friend: { morning: "Morning, {n}! Small wins count. What is the first one today?", day: "Hey there, {n}! Still time to grab a win today.", evening: "Evening, {n}. How did it go? Even one win makes it a good day.", progress: "{k} down, {n}! Nice going.", all: "You cleared the list, {n}! Go enjoy your evening.", back: "Hey, welcome back, {n}! No guilt here. Let us start small today.", rough: "Rough day, {n}? That happens. Do your tiniest step or take it easy, no judgement.", first: "First win of the day, {n}! Keep it rolling.", small: "Small step logged, and it counts! Nice one, {n}." }
 };
-export const nm = () => (state.settings.profile && state.settings.profile.name) || "";
-export const coachOn = () => !!state.settings.profile && state.settings.coachOn !== false;
-export function say(kind, v) { const tone = (state.settings.profile && state.settings.profile.tone) || "warm"; let s = (MSG[tone] || MSG.warm)[kind] || ""; const N = nm(); s = s.replace(", {n}", N ? ", " + N : "").replace("{n}", N); return s.replace("{k}", (v && v.k) || ""); }
+export const nm = () => (state.profile && state.profile.name) || "";
+export const coachOn = () => !!state.profile && state.settings.coachOn !== false;
+export function say(kind, v) { const tone = (state.profile && state.profile.tone) || "warm"; let s = (MSG[tone] || MSG.warm)[kind] || ""; const N = nm(); s = s.replace(", {n}", N ? ", " + N : "").replace("{n}", N); return s.replace("{k}", (v && v.k) || ""); }
 export function lastActive() { const t = TODAY(); for (let i = 1; i <= 30; i++) {
     const d = addDays(t, -i);
     if (act().some(h => h.type !== "group" && inWin(h, d) && logged(h, d)))
@@ -129,9 +129,9 @@ export function lastActive() { const t = TODAY(); for (let i = 1; i <= 30; i++) 
 } return null; }
 export function coachNote() {
     const t = TODAY(), due = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t))), done = due.filter(h => isDone(h, t)).length;
-    if (state.settings.rough[t] === 2)
+    if (state.rough[t] === 2)
         {return "Today is a rest day. Nothing counts against you. Look after yourself.";}
-    if (state.settings.rough[t])
+    if (state.rough[t])
         {return say("rough");}
     const last = lastActive();
     if (last && dayDiff(last, t) >= 3 && !done)
@@ -151,7 +151,7 @@ export function logMessage(h, d, was) {
     return due.length && n === due.length ? say("all") : isSmall(h, d) ? say("small") : n === 1 ? say("first") : "";
 }
 export function weekLetter() {
-    const t = TODAY(), ws = weekStartOf(t), days = span(ws, t), A = act().filter(h => h.type !== "group"), tone = (state.settings.profile && state.settings.profile.tone) || "warm", N = nm();
+    const t = TODAY(), ws = weekStartOf(t), days = span(ws, t), A = act().filter(h => h.type !== "group"), tone = (state.profile && state.profile.tone) || "warm", N = nm();
     const on = days.filter(d => A.some(h => inWin(h, d) && logged(h, d))).length;
     const small = A.reduce((a, h) => a + days.filter(d => inWin(h, d) && isSmall(h, d)).length, 0);
     const best = A.filter(h => !isWeekly(h)).map(h => ({ h, s: streak(h) })).sort((a, b) => b.s - a.s)[0];
@@ -198,13 +198,13 @@ export function attentionPrompts() {
 
 /* Compact, privacy-safe summary of today's state and habit/goal history for the local AI coach. */
 export function coachContextSnapshot() {
-    const t = TODAY(), p = state.settings.profile || {}, m = state.settings.mentor || {};
+    const t = TODAY(), p = state.profile || {}, m = state.settings.mentor || {};
     const d7 = addDays(t, -6), d30 = addDays(t, -29);
     const active = act().filter(h => h.type !== "group");
     const due = active.filter(h => vis(h, t) && (isWeekly(h) || isDue(h, t)));
     const done = due.filter(h => isDone(h, t));
     const left = due.filter(h => !isDone(h, t) && !skipped(h, t)).map(h => h.name);
-    const rough = state.settings.rough?.[t];
+    const rough = state.rough?.[t];
 
     const habitLines = active.slice(0, 15).map(h => {
         const s7 = stats(h, d7, t), s30 = stats(h, d30, t);

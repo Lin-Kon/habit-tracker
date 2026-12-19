@@ -19,8 +19,8 @@ function resetStateForTest() {
     state.habits = [
         { id: "h1", name: "Read", type: "bool", cat: "c1", done: {}, notes: {} },
     ];
-    state.settings.periods = [];
-    state.settings.reflections = {};
+    state.periods = [];
+    state.reflections = {};
     delete state.settings.vault;
 }
 
@@ -39,7 +39,7 @@ test("clearAllData + vaultClearPlain wipes unlocked plaintext caches while keepi
 
     assert.equal(vaultLocked(), false);
     assert.equal(reflGet("2026-W50"), "");
-    assert.deepEqual(state.settings.reflections, {});
+    assert.deepEqual(state.reflections, {});
     assert.equal(noteGet({ id: "h1", notes: { "2026-12-15": { iv: "x", ct: "y" } } }, "2026-12-15"), "");
 });
 
@@ -66,5 +66,5 @@ test("vaultClearPlain invalidates an in-flight reflSet encryption write", async 
     await pendingWrite;
 
     assert.equal(reflGet("2026-W51"), "");
-    assert.equal(state.settings.reflections["2026-W51"], undefined);
+    assert.equal(state.reflections["2026-W51"], undefined);
 });

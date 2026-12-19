@@ -14,13 +14,13 @@ export const PMIN = 30;
 export const normName = s => String(s).trim().replace(/\s+/g, " ").toLowerCase();
 
 export function fixTo() {
-    const P = state.settings.periods;
+    const P = state.periods;
     P.forEach((p, i) => { p.to = i < P.length - 1 ? P[i + 1].from : "23:59"; });
 }
 
 export function fixPeriods() {
-    let P = Array.isArray(state.settings.periods)
-        ? state.settings.periods.filter(p => p && p.id && p.name && /^\d\d:\d\d$/.test(p.from || ""))
+    let P = Array.isArray(state.periods)
+        ? state.periods.filter(p => p && p.id && p.name && /^\d\d:\d\d$/.test(p.from || ""))
         : [];
     if (P.length && !P.some(p => p.id === "latenight")) {
         P = [{ id: "latenight", name: "Late night", from: "00:00" }].concat(P.filter(p => p.from !== "00:00"));
@@ -32,12 +32,12 @@ export function fixPeriods() {
         names.size === P.length &&
         P.every((p, i) => i === 0 || hm2m(p.from) - hm2m(P[i - 1].from) >= PMIN) &&
         hm2m("23:59") - hm2m(P[P.length - 1].from) >= PMIN;
-    state.settings.periods = ok ? P : DEFAULT_PERIODS.map(p => ({ ...p }));
+    state.periods = ok ? P : DEFAULT_PERIODS.map(p => ({ ...p }));
     fixTo();
 }
 
 export function periodStartError(i, v) {
-    const P = state.settings.periods;
+    const P = state.periods;
     if (i === 0) { return "Late night always starts at 00:00."; }
     const lo = hm2m(P[i - 1].from) + PMIN;
     const hi = (i < P.length - 1 ? hm2m(P[i + 1].from) : hm2m("23:59")) - PMIN;
@@ -53,14 +53,14 @@ export function periodStartError(i, v) {
 
 export function periodNameError(i, v) {
     if (!v) { return "A period needs a name."; }
-    const dup = state.settings.periods.find((p, j) => j !== i && normName(p.name) === normName(v));
+    const dup = state.periods.find((p, j) => j !== i && normName(p.name) === normName(v));
     return dup ? "“" + v + "” is already used by another time of day. Names must be different." : "";
 }
 
-export const periodOf = id => state.settings.periods.find(p => p.id === id);
+export const periodOf = id => state.periods.find(p => p.id === id);
 
 export const guessPeriod = n => {
-    const p = state.settings.periods.find(x => x.name.toLowerCase() === String(n).toLowerCase() || x.id === String(n).toLowerCase());
+    const p = state.periods.find(x => x.name.toLowerCase() === String(n).toLowerCase() || x.id === String(n).toLowerCase());
     return p ? p.id : "";
 };
 

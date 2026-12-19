@@ -1,0 +1,83 @@
+import { state } from "./state.js";
+import { buildAdaptiveSchedule } from "./scheduler.js";
+import { isCooldownActive } from "./promises.js";
+import { summarizeMood } from "./mood.js";
+import { getDueLoci } from "./memory-palace.js";
+import { recommendTechniques } from "./techniques.js";
+import { isFocusActive } from "./focus.js";
+import { composeMentorLine, MENTOR_TONES, normalizeMentorState } from "./mentor-engine.js";
+import { BASE_UPGRADES, FEATURE_UNLOCKS, getUnlockedFeatures, levelFromXp } from "./base.js";
+
+/* lifeos-logic.js: pure view-model selector for view-lifeos.js.
+   Transforms state slices into screen-ready props without any DOM or core.js imports. */
+
+export function buildLifeOsViewModel(today = new Date().toISOString().slice(0, 10)) {
+    const moodLogs = Array.isArray(state.moodLogs) ? state.moodLogs : [];
+    const latestMood = moodLogs.length ? moodLogs[moodLogs.length - 1] : { mood: 3, energy: 3, tags: [], shock: "none" };
+    const moodSummary = summarizeMood(moodLogs, 7);
+    const activeShock = (latestMood.tags || []).find(t => ["rush", "free_day", "breakup", "grief", "illness"].includes(t)) || "none";
+
+    const schedule = buildAdaptiveSchedule({
+        habits: state.habits,
+        mood: latestMood.mood,
+        energy: latestMood.energy,
+        shock: activeShock,
+    });
+
+    const promises = Array.isArray(state.promises) ? state.promises : [];
+    const cooldowns = Array.isArray(state.cooldowns) ? state.cooldowns : [];
+    const habitCooldownActive = isCooldownActive(cooldowns, "habit_cooldown", today);
+    const timerFreezeActive = isCooldownActive(cooldowns, "timer_freeze", today);
+
+    const palaces = Array.isArray(state.memoryPalaces) ? state.memoryPalaces : [];
+    const dueLoci = palaces.flatMap(p => getDueLoci(p, today));
+
+    const reviews = Array.isArray(state.reviews) ? state.reviews : [];
+    const latestReview = reviews.length ? reviews[reviews.length - 1] : null;
+
+    const notifications = Array.isArray(state.notifications) ? state.notifications : [];
+    const deferredCount = notifications.filter(n => n && n.status === "deferred").length;
+    const focusActive = isFocusActive(state.focusMode);
+
+    const mentorState = normalizeMentorState(state.mentorState || {});
+    const mentorSample = composeMentorLine(mentorState, "missed");
+
+    const base = state.baseProgression || { xp: 0, level: 1, upgrades: [], unlocks: [] };
+    const unlockedIds = getUnlockedFeatures(base);
+    const unlocks = FEATURE_UNLOCKS.map(f => ({ ...f, unlocked: unlockedIds.includes(f.id) }));
+    const upgrades = BASE_UPGRADES.map(u => ({
+        ...u,
+        owned: Array.isArray(base.upgrades) && base.upgrades.includes(u.id),
+        canAfford: (base.xp || 0) >= u.cost,
+    }));
+
+    return {
+        today,
+        latestMood,
+        activeShock,
+        moodSummary,
+        schedule,
+        promises,
+        activePromises: promises.filter(p => p && p.status === "active"),
+        habitCooldownActive,
+        timerFreezeActive,
+        palaces,
+        dueLoci,
+        reviews,
+        latestReview,
+        techniques: recommendTechniques({ struggle: latestMood.mood <= 2 ? "low_energy" : "" }),
+        focusActive,
+        focusLabel: state.focusMode?.label || "",
+        deferredCount,
+        notificationsCount: notifications.length,
+        mentorState,
+        mentorTones: MENTOR_TONES,
+        mentorSample,
+        base: {
+            ...base,
+            level: levelFromXp(base.xp || 0),
+        },
+        unlocks,
+        upgrades,
+    };
+}

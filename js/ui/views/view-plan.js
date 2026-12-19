@@ -31,7 +31,7 @@ export function insightsView() {
     return html`${subSwitch(INS_TABS, insTab, "data-itab")}${body()}`;
 }
 /* Which bottom-bar button a view belongs to. */
-export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", goals: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights", guide: "guide" })[v] || "";
+export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", goals: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights", guide: "guide", lifeos: "lifeos" })[v] || "";
 /* ---- the two combined tabs: Plan and Insights switch between their screens */
 onAction("data-ptab", el => { planTab = el.dataset.ptab; render(); });
 onAction("data-itab", el => { insTab = el.dataset.itab; render(); });

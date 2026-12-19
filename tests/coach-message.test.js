@@ -7,7 +7,7 @@ import { state } from "#domain/state.js";
 const today = () => ev("TODAY()");
 function setup(habits, coach = true) {
     reset({ habits });
-    state.settings.profile = coach ? { name: "Sam", tone: "warm", focus: [] } : null;
+    state.profile = coach ? { name: "Sam", tone: "warm", focus: [] } : null;
     state.settings.coachOn = true;
 }
 const msg = (id, was = false, d = today()) => logMessage(state.habits.find(h => h.id === id), d, was);

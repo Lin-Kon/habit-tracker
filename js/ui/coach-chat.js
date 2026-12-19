@@ -1,5 +1,8 @@
+import { state } from "#domain/state.js";
 import { safeColor } from "#domain/habits.js";
 import { coachContextSnapshot } from "#domain/coach.js";
+import { normalizeMentorState } from "#domain/mentor-engine.js";
+import { recommendTechniques } from "#domain/techniques.js";
 
 import { checkLocalAI, describeModel, getAIBaseUrl, getAIMode, getAvailableModels, getSelectedModel, getShowModelInChat, setSelectedModel, streamCoachChat, hasProxyUrl } from "#infrastructure/local-ai.js";
 
@@ -13,6 +16,7 @@ const STARTERS = [
     "Plan my remaining day",
     "Which habit needs focus?",
     "I'm low on energy today",
+    "Suggest a focus technique",
     "Review my streaks"
 ];
 
@@ -243,11 +247,25 @@ async function sendPrompt(raw) {
     chat.abort = new AbortController();
     renderDialog();
 
+    const ms = normalizeMentorState(state.mentorState || {});
+    const toneGuide = ms.tone === "dark_humor"
+        ? "Use witty, light-hearted dark humor while staying genuinely helpful and kind."
+        : ms.tone === "strict"
+            ? "Use a direct, firm, no-excuses tone."
+            : ms.tone === "neutral"
+                ? "Use a calm, concise, objective tone."
+                : "Use a supportive, compassionate tone.";
+    const recs = recommendTechniques({ struggle: prompt, limit: 2 });
+    const techHint = recs.length
+        ? `Relevant techniques you can suggest if helpful: ${recs.map(t => `${t.name} (${t.summary})`).join("; ")}.`
+        : "";
     const systemPrompt = [
-        "You are a supportive, concise personal habit coach inside a Life OS app.",
+        `You are a concise personal habit coach inside a Life OS app. ${toneGuide}`,
+        `Honesty calibration: ${Math.round(ms.honesty * 100)}% (higher = more candid, lower = gentler framing).`,
         coachContextSnapshot(),
+        techHint,
         "Keep replies practical, specific to the user's habits above, and under 120 words unless asked for detail."
-    ].join(" ");
+    ].filter(Boolean).join(" ");
 
     const windowHistory = chat.history.slice(-7, -1).map(m => ({ role: m.role, content: m.content }));
     const messages = [{ role: "system", content: systemPrompt }, ...windowHistory];

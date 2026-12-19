@@ -99,7 +99,7 @@ test("keepTiming acknowledges still-timing prompt", () => {
     const a = H({ id: "a", name: "Read", type: "num", unit: "minutes", timer: true });
     reset({ habits: [a] });
     state.settings.run = null;
-    state.settings.adjLog = [];
+    state.adjLog = [];
     T.startMain("a");
     state.settings.run.at -= 4 * 60 * 60 * 1000;
     const res = tally(() => T.keepTiming());
@@ -111,7 +111,7 @@ test("adjust: add, subtract, over 30-minute budget, and undo", () => {
     const a = H({ id: "a", name: "Read", type: "num", unit: "minutes", timer: true });
     reset({ habits: [a] });
     state.settings.run = null;
-    state.settings.adjLog = [];
+    state.adjLog = [];
     T.startMain("a");
 
     // Add 15m
@@ -166,7 +166,7 @@ test("togglePomodoro on and off mid-run, and nextRound", () => {
     const a = H({ id: "a", name: "Read", type: "num", unit: "minutes", timer: true });
     reset({ habits: [a] });
     state.settings.run = null;
-    state.settings.adjLog = [];
+    state.adjLog = [];
     T.startMain("a");
     assert.equal(state.settings.pomo.on, false);
 

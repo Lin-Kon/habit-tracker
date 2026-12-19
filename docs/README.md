@@ -44,6 +44,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [ADR 0001](adr/0001-optional-ai-plugin.md) | Accepted optional-AI decision and rationale |
 | [ADR 0002](adr/0002-adaptive-behavioral-conditioning.md) | Accepted local-first adaptive behavioral conditioning decision and rationale |
 | [ADR 0003](adr/0003-life-os-expansion.md) | Accepted Life OS expansion, evidence-gated promises, and vertical-slice architecture decision |
+| [ADR 0004](adr/0004-state-v7-and-dispatcher.md) | Accepted and implemented state v7 slices, unified dispatcher, and Life OS engine architecture |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |
 | [Narrative engine](narrative/engine.md) | Mentor personas, character journey arcs, dark-mode story rules, and sensory concepts (draft) |
 | [Habit-type vignettes](narrative/vignettes.md) | Short character stories mapped to each habit category (draft) |

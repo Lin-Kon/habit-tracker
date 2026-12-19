@@ -37,7 +37,7 @@ export function setKeepDays(days) {
     commit();
     return { ok: true, shrunk: +days < before };
 }
-export function setCoachTone(tone) { state.settings.profile.tone = tone; commit(); }
+export function setCoachTone(tone) { state.profile.tone = tone; commit(); }
 export function toggleCoach() { state.settings.coachOn = state.settings.coachOn === false; commit(); }
 export function setPrompts(on) { state.settings.prompts = on; commit(); }
 export function setNotifications(on) { state.settings.notify = on; commit(); }
@@ -84,7 +84,7 @@ export function setHolidayDate(key, value) {
 
 /* ---- times of day: the name or the start of one period. The periods follow each other with no gaps or overlaps, so changing a start also moves the previous end. */
 export function setPeriodField(index, field, text) {
-    const idx = +index, p = state.settings.periods[idx], v = String(text).trim();
+    const idx = +index, p = state.periods[idx], v = String(text).trim();
     if (!p)
         {return { ok: false };}
     if (field === "name") {

@@ -34,8 +34,8 @@ test("changing how long timer entries keep their start times merges older ones, 
 
 test("the coach: a tone is kept, the switch turns it off first when it was never set, then on and off, and the other switches are kept", () => {
     reset({});
-    state.settings.profile = { name: "Sam", tone: "warm" };
-    S.setCoachTone("friend"); assert.equal(state.settings.profile.tone, "friend");
+    state.profile = { name: "Sam", tone: "warm" };
+    S.setCoachTone("friend"); assert.equal(state.profile.tone, "friend");
     state.settings.coachOn = undefined;
     S.toggleCoach(); assert.equal(state.settings.coachOn, false);
     S.toggleCoach(); assert.equal(state.settings.coachOn, true);
@@ -69,13 +69,13 @@ test("holidays: the two countries, a holiday switched off and on, and a typed da
 test("times of day: a name must be there and unused, a start must leave each period at least 30 minutes; a refusal says why and what to show again", () => {
     reset({});
     assert.deepEqual(S.setPeriodField(1, "name", "  Early "), { ok: true });
-    assert.equal(state.settings.periods[1].name, "Early");
+    assert.equal(state.periods[1].name, "Early");
     assert.deepEqual(S.setPeriodField(1, "name", ""), { ok: false, error: "A period needs a name.", restore: "Early" });
     const taken = S.setPeriodField(1, "name", "evening");
     assert.match(taken.error, /already used by another time of day/);
     assert.equal(taken.restore, "Early");
     assert.deepEqual(S.setPeriodField(2, "from", "13:00"), { ok: true });
-    assert.equal(state.settings.periods[1].to, "13:00");                    // the period before it now ends where this one starts
+    assert.equal(state.periods[1].to, "13:00");                    // the period before it now ends where this one starts
     for (const bad of ["05:10", "20:50"]) {
         const r = S.setPeriodField(2, "from", bad);
         assert.deepEqual([r.ok, r.restore], [false, "13:00"], bad);

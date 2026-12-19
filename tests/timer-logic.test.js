@@ -7,7 +7,7 @@ const MIN = 60000;
 /* A clean timer state with the given habits. Pomodoro is off unless asked for. */
 function fresh(habits = [], pomo = {}) {
     reset({ habits });
-    ev(`state.settings.run = null; state.settings.bg = null; state.settings.orph = 0; state.settings.ivs = []; state.settings.adjLog = []; state.settings.pomo = ${JSON.stringify(pomo)}; tNorm();`);
+    ev(`state.settings.run = null; state.settings.bg = null; state.settings.orph = 0; state.settings.ivs = []; state.adjLog = []; state.settings.pomo = ${JSON.stringify(pomo)}; tNorm();`);
 }
 const timed = o => H({ type: "num", unit: "minutes", timer: true, ...o });
 
@@ -236,7 +236,7 @@ test("auto-pause check-in warns at threshold, repeats after ackTiming, and caps 
 
 test("quick timer adjustment enforces a 30m rolling budget per 2h and refunds on undo", () => {
     fresh([timed({ id: "a" })]);
-    ev(`state.settings.run = { id: "a", at: ${NOW - 20 * MIN} }; state.settings.adjLog = [];`);
+    ev(`state.settings.run = { id: "a", at: ${NOW - 20 * MIN} }; state.adjLog = [];`);
 
     // Add 15m and remove 10m -> 25m used, 5m remaining
     assert.equal(ev(`adjustTimer("run", 15, ${NOW})`), true);
@@ -261,7 +261,7 @@ test("quick timer adjustment enforces a 30m rolling budget per 2h and refunds on
 
 test("undoTimerAdjust prevents double-undo and safely fails if timer already stopped", () => {
     fresh([timed({ id: "a" })]);
-    ev(`state.settings.run = { id: "a", at: ${NOW - 10 * MIN} }; state.settings.adjLog = [];`);
+    ev(`state.settings.run = { id: "a", at: ${NOW - 10 * MIN} }; state.adjLog = [];`);
 
     assert.equal(ev(`adjustTimer("run", 15, ${NOW})`), true);
     const id = ev(`lastAdjId()`);
@@ -302,7 +302,7 @@ test("auto-pause respects Off (0) setting and caps logged time even if checked h
 
 test("background timer shares the 30m adjustment budget, supports undo, and leaves pomodoro untouched", () => {
     fresh([timed({ id: "a" }), timed({ id: "b" })], { on: true });
-    ev(`state.settings.run = { id: "a", at: ${NOW - 10 * MIN} }; state.settings.bg = { id: "b", at: ${NOW - 10 * MIN} }; state.settings.pomo.phase = "focus"; state.settings.pomo.at = ${NOW - 10 * MIN}; state.settings.adjLog = [];`);
+    ev(`state.settings.run = { id: "a", at: ${NOW - 10 * MIN} }; state.settings.bg = { id: "b", at: ${NOW - 10 * MIN} }; state.settings.pomo.phase = "focus"; state.settings.pomo.at = ${NOW - 10 * MIN}; state.adjLog = [];`);
 
     // 20m on primary + 10m on background = 30m shared budget used
     assert.equal(ev(`adjustTimer("run", 20, ${NOW})`), true);
@@ -321,15 +321,15 @@ test("background timer shares the 30m adjustment budget, supports undo, and leav
 
 test("adjustTimer ignores zero-minute deltas and prunes expired log entries", () => {
     fresh([timed({ id: "a" })]);
-    ev(`state.settings.run = { id: "a", at: ${NOW - 10 * MIN} }; state.settings.adjLog = [];`);
+    ev(`state.settings.run = { id: "a", at: ${NOW - 10 * MIN} }; state.adjLog = [];`);
 
     // Zero delta should be a no-op and not pollute adjLog
     assert.equal(ev(`adjustTimer("run", 0, ${NOW})`), false);
-    assert.equal(ev(`state.settings.adjLog.length`), 0);
+    assert.equal(ev(`state.adjLog.length`), 0);
 
     // Add valid entry, then verify pruning once past the 2-hour window
     assert.equal(ev(`adjustTimer("run", 15, ${NOW})`), true);
-    assert.equal(ev(`state.settings.adjLog.length`), 1);
+    assert.equal(ev(`state.adjLog.length`), 1);
     assert.equal(ev(`getRemainingAdjBudget(${NOW + 2 * HOUR + 1})`), 30);
-    assert.equal(ev(`state.settings.adjLog.length`), 0);
+    assert.equal(ev(`state.adjLog.length`), 0);
 });

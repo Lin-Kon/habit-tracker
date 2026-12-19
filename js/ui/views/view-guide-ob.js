@@ -8,7 +8,7 @@ import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 
 /* view-guide-ob.js: the onboarding questionnaire ("ob" = onboarding).
    Holds ephemeral draft state (ob) while the user steps through the questions;
-   nothing is written to state.settings.profile until finishOb() runs. */
+   nothing is written to state.profile until finishOb() runs. */
 
 /* ob = { step: number, a: profileDraft } when the questionnaire is open, or null when closed. */
 export let ob = null;
@@ -23,8 +23,8 @@ const chips = (list, key, cur) => html`<div class="rng wrap">${list.map(([v, l])
 /* Start or edit the questionnaire; skip the intro step (0) when a profile already exists. */
 export function obStart() {
     ob = {
-        step: state.settings.profile ? 1 : 0,
-        a: Object.assign(defaultProfile(), state.settings.profile ? JSON.parse(JSON.stringify(state.settings.profile)) : {})
+        step: state.profile ? 1 : 0,
+        a: Object.assign(defaultProfile(), state.profile ? JSON.parse(JSON.stringify(state.profile)) : {})
     };
     ui.view = "guide";
 }

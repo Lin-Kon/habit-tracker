@@ -53,7 +53,7 @@ export async function sealAll(dk, pr, pn) {
     const r = {};
     for (const k of Object.keys(pr))
         {r[k] = await vaultEnc(dk, pr[k]);}
-    state.settings.reflections = r;
+    state.reflections = r;
     const np = {};
     for (const h of state.habits)
         {for (const d of Object.keys(h.notes || {})) {
@@ -81,9 +81,9 @@ export async function openWith(dk) {
     vaultKey = dk;
     reflPlain = {};
     notePlain = {};
-    for (const k of Object.keys(state.settings.reflections || {})) {
+    for (const k of Object.keys(state.reflections || {})) {
         try {
-            reflPlain[k] = await vaultDec(dk, state.settings.reflections[k]);
+            reflPlain[k] = await vaultDec(dk, state.reflections[k]);
         }
         catch (e) { }
     }
@@ -102,7 +102,7 @@ export async function openWith(dk) {
 export async function vaultSetup(pass) {
     const dk = await newDataKey(), pw = await passWrap(pass, dk), rc = await recoveryWrap(dk);
     const pr = {};
-    Object.keys(state.settings.reflections || {}).forEach(k => { pr[k] = state.settings.reflections[k]; });
+    Object.keys(state.reflections || {}).forEach(k => { pr[k] = state.reflections[k]; });
     const pn = {};
     state.habits.forEach(h => Object.keys(h.notes || {}).forEach(d => { if (!isEnc(h.notes[d]))
         {pn[nkey(h, d)] = h.notes[d];} }));
@@ -155,9 +155,9 @@ export async function upgradeV1(pass) {
     if (!ok)
         {return false;}
     const pr = {}, pn = {};
-    for (const k of Object.keys(state.settings.reflections || {})) {
+    for (const k of Object.keys(state.reflections || {})) {
         try {
-            pr[k] = await vaultDec(kek, state.settings.reflections[k]);
+            pr[k] = await vaultDec(kek, state.reflections[k]);
         }
         catch (e) { }
     }
@@ -218,7 +218,7 @@ export function vaultOff() {
         {return false;}
     const r = {};
     Object.keys(reflPlain).forEach(k => { r[k] = reflPlain[k]; });
-    state.settings.reflections = r;
+    state.reflections = r;
     for (const h of state.habits)
         {for (const d of Object.keys(h.notes || {})) {
             if (isEnc(h.notes[d])) {
@@ -236,13 +236,13 @@ export function vaultOff() {
     return true;
 }
 /* ---- reading and writing private text */
-export const reflGet = k => vaultOn() ? (vaultKey ? (reflPlain[k] || "") : "") : ((state.settings.reflections && state.settings.reflections[k]) || "");
+export const reflGet = k => vaultOn() ? (vaultKey ? (reflPlain[k] || "") : "") : ((state.reflections && state.reflections[k]) || "");
 export async function reflSet(k, v) {
     if (!vaultOn()) {
         if (v)
-            {state.settings.reflections[k] = v;}
+            {state.reflections[k] = v;}
         else
-            {delete state.settings.reflections[k];}
+            {delete state.reflections[k];}
         save();
         return true;
     }
@@ -255,11 +255,11 @@ export async function reflSet(k, v) {
         const enc = await vaultEnc(dk, v);
         if (epoch !== vaultWriteEpoch || vaultKey !== dk || reflVersions.get(k) !== version)
             {return true;}
-        state.settings.reflections[k] = enc;
+        state.reflections[k] = enc;
     }
     else {
         delete reflPlain[k];
-        delete state.settings.reflections[k];
+        delete state.reflections[k];
     }
     save();
     return true;

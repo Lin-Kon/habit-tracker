@@ -94,21 +94,21 @@ const ADJ_WINDOW = 2 * 60 * 60 * 1000; // 2 hours
 const ADJ_CAP = 30;
 
 export function getRemainingAdjBudget(now = Date.now()) {
-    const log = (state.settings.adjLog || []).filter(e => now - e.at < ADJ_WINDOW);
-    state.settings.adjLog = log; // prune expired entries
+    const log = (state.adjLog || []).filter(e => now - e.at < ADJ_WINDOW);
+    state.adjLog = log; // prune expired entries
     const used = log.reduce((sum, e) => sum + Math.abs(e.min), 0);
     return Math.max(0, ADJ_CAP - used);
 }
 
 export function getNextAdjUnlockMin(now = Date.now()) {
-    const log = (state.settings.adjLog || []).filter(e => now - e.at < ADJ_WINDOW);
+    const log = (state.adjLog || []).filter(e => now - e.at < ADJ_WINDOW);
     if (!log.length) {return 0;}
     const oldest = Math.min(...log.map(e => e.at));
     return Math.ceil((oldest + ADJ_WINDOW - now) / 60000);
 }
 
 export function lastAdjId() {
-    const log = state.settings.adjLog || [];
+    const log = state.adjLog || [];
     return log.length ? log[log.length - 1].id : null;
 }
 export function adjustTimer(which, deltaMin, now = Date.now()) {
@@ -127,8 +127,8 @@ export function adjustTimer(which, deltaMin, now = Date.now()) {
     }
 
     const entryId = `${now}-${Math.random().toString(36).slice(2, 7)}`;
-    state.settings.adjLog = state.settings.adjLog || [];
-    state.settings.adjLog.push({ id: entryId, at: now, min: deltaMin });
+    state.adjLog = state.adjLog || [];
+    state.adjLog.push({ id: entryId, at: now, min: deltaMin });
     return true; 
 }
 
@@ -137,7 +137,7 @@ export function undoTimerAdjust(which, entryId, deltaMin, now = Date.now()) {
     if (!r) {return false;}
 
     // Only allow undo if this adjustment is still in the active log (prevents double-undo)
-    const log = state.settings.adjLog || [];
+    const log = state.adjLog || [];
     const idx = log.findIndex(e => e.id === entryId);
     if (idx === -1) {return false;}
 

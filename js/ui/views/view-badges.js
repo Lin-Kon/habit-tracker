@@ -6,11 +6,11 @@ import { html } from "#ui/kit/template.js";
 
 /* view-badges.js: the Badges tab (level, XP, badge grid), drawn with html templates. */
 const badgeCard = b => {
-    const e = b.ok || state.settings.badges[b.id];
-    return html`<div class="bd${e ? " on" : ""}" style="--c:var(--moss)"><div class="bi">${b.icon}</div><div><b>${b.name}</b><small>${b.desc}</small>${e ? html`<small class="g">Earned ${fmt(state.settings.badges[b.id] || TODAY(), { day: "numeric", month: "short", year: "numeric" })}</small>` : html`<div class="meter"><i style="width:${pct(Math.min(b.v, b.t), b.t)}%"></i></div><small>${Math.min(r1(b.v), b.t)} of ${b.t}</small>`}</div></div>`;
+    const e = b.ok || state.badges[b.id];
+    return html`<div class="bd${e ? " on" : ""}" style="--c:var(--moss)"><div class="bi">${b.icon}</div><div><b>${b.name}</b><small>${b.desc}</small>${e ? html`<small class="g">Earned ${fmt(state.badges[b.id] || TODAY(), { day: "numeric", month: "short", year: "numeric" })}</small>` : html`<div class="meter"><i style="width:${pct(Math.min(b.v, b.t), b.t)}%"></i></div><small>${Math.min(r1(b.v), b.t)} of ${b.t}</small>`}</div></div>`;
 };
 export function badgesView() {
-    const st = badgeState(), m = metrics(), E = st.filter(b => b.ok || state.settings.badges[b.id]), xp = m.total * 10 + E.length * 50;
+    const st = badgeState(), m = metrics(), E = st.filter(b => b.ok || state.badges[b.id]), xp = m.total * 10 + E.length * 50;
     let lv = 1;
     while (xp >= 100 * lv * lv)
         {lv++;}

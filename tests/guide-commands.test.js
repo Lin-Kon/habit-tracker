@@ -19,15 +19,15 @@ test("finishing the questionnaire keeps the answers as the profile, dates it, tu
     state.settings.coachOn = false; state.settings.promptSeen = false;
     const t = tally(() => G.saveProfile(answers()));
     assert.deepEqual([t.result, t.commits], [{ ok: true }, 1]);
-    assert.deepEqual(state.settings.profile, { ...answers(), at: "2026-11-16" });
+    assert.deepEqual(state.profile, { ...answers(), at: "2026-11-16" });
     assert.deepEqual([state.settings.coachOn, !!state.settings.promptSeen], [true, true]);
 });
 
 test("no focus chosen means movement, sleep and calm; no tone means warm", () => {
     reset({});
     G.saveProfile(answers({ focus: [], tone: "" }));
-    assert.deepEqual(state.settings.profile.focus, ["move", "sleep", "mind"]);
-    assert.equal(state.settings.profile.tone, "warm");
+    assert.deepEqual(state.profile.focus, ["move", "sleep", "mind"]);
+    assert.equal(state.profile.tone, "warm");
 });
 
 test("stopping the questionnaire hides the first-run prompt and redraws once", () => {
@@ -41,7 +41,7 @@ test("a suggestion becomes a habit that remembers it; a used name gives no habit
     reset({});
     const t = tally(() => G.addPlanStep("m_walk"));
     assert.deepEqual([t.result.ok, t.result.habit.step, t.commits], [true, "m_walk", 1]);
-    assert.equal(state.settings.plan.m_walk, t.result.habit.id);
+    assert.equal(state.plan.m_walk, t.result.habit.id);
     const again = tally(() => G.addPlanStep("m_walk"));
     assert.deepEqual([again.result.ok, again.result.habit, again.commits], [true, null, 1]);   // kept: the page redrew before too
     assert.equal(state.habits.filter(h => h.step === "m_walk").length, 1);
@@ -52,10 +52,10 @@ test("a suggestion becomes a habit that remembers it; a used name gives no habit
 
 test("add everything adds each visible suggestion once, leaves hidden ones and existing ones, counts them, and redraws once", () => {
     reset({});
-    state.settings.profile = answers({ focus: ["move", "food"] });
-    const plan = buildPlan(state.settings.profile);
+    state.profile = answers({ focus: ["move", "food"] });
+    const plan = buildPlan(state.profile);
     assert.ok(plan.length >= 3);
-    state.settings.plan = { [plan[0].id]: "skip" };
+    state.plan = { [plan[0].id]: "skip" };
     G.addPlanStep(plan[1].id);
     const t = tally(() => G.addAllPlanSteps());
     assert.deepEqual([t.result, t.commits], [{ ok: true, added: plan.length - 2 }, 1]);
@@ -67,26 +67,27 @@ test("add everything adds each visible suggestion once, leaves hidden ones and e
 test("hiding a suggestion and showing it again", () => {
     reset({});
     assert.equal(tally(() => G.skipPlanStep("m_walk")).commits, 1);
-    assert.equal(state.settings.plan.m_walk, "skip");
+    assert.equal(state.plan.m_walk, "skip");
     assert.equal(tally(() => G.unskipPlanStep("m_walk")).commits, 1);
-    assert.equal("m_walk" in state.settings.plan, false);
+    assert.equal("m_walk" in state.plan, false);
 });
 
 test("removing the profile clears the guidance data and nothing else, and leaves saving to destroy()", () => {
     reset({ habits: [H({ id: "a" })] });
-    Object.assign(state.settings, { profile: answers(), plan: { x: 1 }, reflections: { d: "r" }, rough: { d: 1 }, rest: { d: ["a"] }, goals: [{ id: "g" }], coachOn: true });
+    Object.assign(state, { profile: answers(), plan: { x: 1 }, reflections: { d: "r" }, rough: { d: 1 }, rest: { d: ["a"] } });
+    Object.assign(state.settings, { goals: [{ id: "g" }], coachOn: true });
     const t = tally(() => G.removeProfile());
     assert.deepEqual([t.saves, t.commits], [0, 0]);
-    assert.deepEqual([state.settings.profile, state.settings.plan, state.settings.reflections, state.settings.rough, state.settings.rest], [null, {}, {}, {}, {}]);
+    assert.deepEqual([state.profile, state.plan, state.reflections, state.rough, state.rest], [null, {}, {}, {}, {}]);
     assert.deepEqual([state.habits.length, state.settings.goals.length, state.settings.coachOn], [1, 1, true]);
 });
 
 test("add everything does not add a suggestion again after its habit was renamed, and does not count a suggestion whose name an unrelated habit already uses", () => {
     reset({ habits: [H({ id: "x", name: "Drink water" })] });                 // not made from the suggestion, but it takes the name
-    state.settings.profile = answers({ focus: ["move", "food"] });
+    state.profile = answers({ focus: ["move", "food"] });
     G.addPlanStep("m_walk");
     state.habits.find(h => h.step === "m_walk").name = "My own walk";         // renamed: only its step id still says where it came from
-    const plan = buildPlan(state.settings.profile);
+    const plan = buildPlan(state.profile);
     assert.ok(plan.some(s => s.id === "f_water") && plan.some(s => s.id === "m_walk"));
     const r = G.addAllPlanSteps();
     assert.equal(state.habits.filter(h => h.step === "m_walk").length, 1);

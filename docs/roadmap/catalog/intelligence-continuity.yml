@@ -62,17 +62,19 @@ features:
       - id: REVIEW-001
         title: Deliver Spotify-Wrapped-style weekly, monthly, and yearly reviews that drive plan revisions
         system: adaptation
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [INTEL-001, ROUTINE-002]
         acceptance: [Generate engaging narrative weekly monthly and yearly review summaries, translate review findings into concrete schedule and goal adjustments rather than passive stats]
+        evidence: [js/domain/reviews.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
       - id: INTEL-004
         title: Suggest situational execution and learning techniques via app and mentor
         system: intelligence
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [MENTOR-001]
         acceptance: [Recommend techniques such as spaced repetition and focus methods based on user struggles, let mentors deliver tips and tricks with witty dark humor during problem-solving chats]
+        evidence: [js/domain/techniques.js, js/domain/mentor-engine.js, js/ui/views/view-lifeos.js, js/ui/views/view-guide.js, js/ui/coach-chat.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
       - id: BADGE-001
         title: Award 22 badges across 5 groups with XP and level progression
         system: intelligence
@@ -93,18 +95,20 @@ features:
   - id: MEMORY-PALACE
     title: Interactive Memory Palace and retention workspace
     group: intelligence
-    status: planned
+    status: implemented
     tier: growth
     purpose: Give users an interactive Memory Palace and spaced-repetition workspace to master knowledge and skills they need to succeed.
     systems: [intelligence, understanding, execution]
+    evidence: [js/domain/memory-palace.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
     items:
       - id: MEM-001
         title: Build and navigate interactive Memory Palaces with spaced-repetition recall
         system: intelligence
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [EXEC-001]
         acceptance: [Create customizable spatial loci rooms and anchor vivid memory cues to items, practice active recall with spaced repetition intervals and effort-first tracking]
+        evidence: [js/domain/memory-palace.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
 
   - id: COACH-GUIDANCE
     title: Rule-based coach voice and starter plan recommendations

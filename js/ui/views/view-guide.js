@@ -1,6 +1,7 @@
 import { state } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
-import { FOCUS, TONES, buildPlan, coachNote, coachOn, phaseInfo, weekLetter, wisdomToday } from "#domain/coach.js";
+import { coachNote, coachOn, FOCUS, phaseInfo, TONES, buildPlan, weekLetter, wisdomToday } from "#domain/coach.js";
+import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
 import { act, isDone, isDue, isWeekly, vis } from "#domain/habits.js";
 import { normName } from "#domain/schedule-rules.js";
 import { TODAY, fmt, weekStartOf } from "#domain/time-math.js";
@@ -27,7 +28,7 @@ const hasStepHabit = s => state.habits.some(h => h.step === s.id || normName(h.n
 
 /* ---- Today: coach note, one small next step, current phase, and daily wisdom */
 export function guideToday() {
-    const p = state.settings.profile, ph = phaseInfo(p), t = TODAY();
+    const p = state.profile, ph = phaseInfo(p), t = TODAY();
     const active = act().filter(h => h.type !== "group");
     const due = active.filter(h => vis(h, t) && (isWeekly(h) || isDue(h, t)));
     const left = due.filter(h => !isDone(h, t));
@@ -37,10 +38,13 @@ export function guideToday() {
         : !left.length
             ? "Everything scheduled is done. Rest well."
             : html`<b>${ic(next)}${next.name}</b>${next.tiny ? ". On a hard day, even " + next.tiny + " " + (next.unit || "") + " counts." : ". Start with the smallest version you can."}`;
+    const los = buildLifeOsViewModel(t);
+    const tip = los.techniques[0];
     return html`
         <div class="coach">${coachNote()}</div>
         <div class="gcard"><b>Your one small step today</b><p>${step}</p><button class="btn" data-view="day">Open my Log</button></div>
         <div class="gcard"><b>Where you are: ${ph.title}</b><p>${ph.text}</p><button class="link" data-obstart>Update my answers</button></div>
+        ${tip ? html`<div class="gcard"><b>Technique to try: ${tip.name}</b><p>${tip.summary}</p><button class="btn" data-view="lifeos">Open Life OS Hub</button></div>` : ""}
         <div class="gcard"><b>A thought for today</b><p>${wisdomToday()}</p></div>`;
 }
 
@@ -72,9 +76,9 @@ const planArea = (areaId, shown) => {
 };
 
 export function guidePlan() {
-    const p = state.settings.profile, plan = buildPlan(p);
-    const shown = plan.filter(s => state.settings.plan[s.id] !== "skip");
-    const hid = plan.filter(s => state.settings.plan[s.id] === "skip");
+    const p = state.profile, plan = buildPlan(p);
+    const shown = plan.filter(s => state.plan[s.id] !== "skip");
+    const hid = plan.filter(s => state.plan[s.id] === "skip");
     const addAll = shown.some(s => !hasStepHabit(s))
         ? html`<p><button class="btn" data-stepall>Add everything below</button></p>`
         : "";
@@ -95,7 +99,7 @@ const lockNote = html`<p class="meta">🔒 Locked. Unlock in Settings, under Pri
 
 export function guideWeek() {
     const t = TODAY(), ws = weekStartOf(t), locked = vaultLocked();
-    const past = Object.keys(state.settings.reflections).filter(k => k !== ws).sort().reverse().slice(0, 4);
+    const past = Object.keys(state.reflections).filter(k => k !== ws).sort().reverse().slice(0, 4);
     return html`
         <div class="gcard letter"><b>A note on your week</b>${weekLetter().map(x => html`<p>${x}</p>`)}</div>
         <div class="gcard">
@@ -111,10 +115,10 @@ const coachSettingsCard = () => html`
         <summary><span class="set-sum"><span>Coach &amp; privacy settings</span><span class="set-badge">${coachOn() ? "On" : "Paused"}</span></span></summary>
         <div class="set-body">
             <p class="note">Your answers (name, age range, situation, goals) are stored only in this browser and are included in your JSON export. Nothing is sent anywhere.</p>
-            ${state.settings.profile
+            ${state.profile
                 ? html`
                     <label class="note" for="tonesel">How I talk to you</label>
-                    <select id="tonesel">${TONES.map(t => html`<option value="${t[0]}"${state.settings.profile.tone === t[0] ? " selected" : ""}>${t[1]}</option>`)}</select>
+                    <select id="tonesel">${TONES.map(t => html`<option value="${t[0]}"${state.profile.tone === t[0] ? " selected" : ""}>${t[1]}</option>`)}</select>
                     <div class="row wrap">
                         <button type="button" class="btn" data-coachtoggle>${coachOn() ? "Turn coach notes off" : "Turn coach notes on"}</button>
                         <button type="button" class="btn" data-obstart>Update my answers</button>
@@ -129,7 +133,7 @@ const GUIDE_TABS = [["today", "Today"], ["plan", "My plan"], ["week", "This week
 export function guideView() {
     if (ob)
         {return obView();}
-    if (!state.settings.profile)
+    if (!state.profile)
         {return html`<div class="gcard"><h2>Guidance that fits your life</h2><p>Answer a few short questions about your age range, what life is like now and what you want help with. You get small, doable steps for where you are, and a coach who cheers for small wins. It takes about two minutes, you can skip anything, and everything stays on this device.</p><button class="add" data-obstart>Take the questionnaire</button></div>`;}
     const body = { today: guideToday, plan: guidePlan, week: guideWeek }[guideTab] || guideToday;
     return html`<div class="rng">${GUIDE_TABS.map(([v, l]) => html`<button class="tab" data-gtab="${v}" aria-pressed="${String(guideTab === v)}">${l}</button>`)}</div>${body()}${coachSettingsCard()}${disclaimer}`;

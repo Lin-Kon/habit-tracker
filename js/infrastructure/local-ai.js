@@ -6,6 +6,8 @@ const DEFAULT_PROXY_URL = "";
 const LS = typeof localStorage !== "undefined" ? localStorage : null;
 
 const aiClient = createAIClient({
+    defaultMode: "byok",
+    defaultByokModel: "gemma-4-31b-it", // or "gemini-2.5-flash"
     defaultProxyUrl: DEFAULT_PROXY_URL,
     storagePrefix: "ai_plugin_"
 });
@@ -56,8 +58,8 @@ export function describeModel(modelId) {
     const role = s.includes("coder") || s.includes("deepseek") || s.includes("r1") ? "Logical" : "Conversational";
     const tier = /(?:7b|8b|14b|32b|70b|gpt-4|claude|pro)/.test(s) ? "High Power"
         : /(?:3b|4b)/.test(s) ? "Balanced"
-        : /(?:0\.5b|1b|1\.5b|2b|mini|flash|lite)/.test(s) ? "Fast · Light"
-        : "";
+            : /(?:0\.5b|1b|1\.5b|2b|mini|flash|lite)/.test(s) ? "Fast · Light"
+                : "";
     return tier ? `${role} · ${tier}` : role;
 }
 
@@ -97,7 +99,7 @@ async function chatCompletion(systemPrompt, userPrompt, { temperature = 0.2, max
  */
 export async function generateSubtasks(taskTitle) {
     const title = String(taskTitle || "").trim();
-    if (!title) {return [];}
+    if (!title) { return []; }
 
     const raw = await chatCompletion(
         "Break the user's habit or task into exactly 3 short, actionable subtasks. Output only 3 lines, one subtask per line, with no numbering, bullets, or extra text.",
@@ -117,7 +119,7 @@ export async function generateSubtasks(taskTitle) {
  */
 export async function parseHabitPrompt(promptText, categories = []) {
     const input = String(promptText || "").trim();
-    if (!input) {throw new Error("Enter a habit description first.");}
+    if (!input) { throw new Error("Enter a habit description first."); }
 
     const catHint = categories.length ? `Available categories: ${categories.join(", ")}.` : "";
     const raw = await chatCompletion(

@@ -7,25 +7,25 @@ import { commit } from "./commit.js";
 /* home-commands.js: rough day, rest day, and sleep toggle commands. No screen, no element, no toast. */
 
 export function setRoughDay() {
-    state.settings.rough[TODAY()] = 1;
+    state.rough[TODAY()] = 1;
     commit();
 }
 
 export function clearRoughDay() {
-    delete state.settings.rough[TODAY()];
+    delete state.rough[TODAY()];
     commit();
 }
 
 export function takeRestDay() {
     const n = restDay();
-    state.settings.rough[TODAY()] = 2;
+    state.rough[TODAY()] = 2;
     commit();
     return n;
 }
 
 export function undoRestDay() {
     undoRest();
-    delete state.settings.rough[TODAY()];
+    delete state.rough[TODAY()];
     commit();
 }
 

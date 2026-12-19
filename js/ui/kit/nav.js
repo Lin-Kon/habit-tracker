@@ -93,9 +93,9 @@ if (typeof window !== "undefined")
 /**
     Sub Menu 
 */ 
-export const MORE_VIEWS = ["more", "lifeos", "guide", "set", "prof"];
+export const MORE_VIEWS = ["more", "guide", "set", "prof"];
 // const MORE_ITEMS = [["guide", "🧭", "Guide", "Coach, my plan and weekly note"], ["set", "⚙️", "Settings", "Preferences, display, lock and backup"], ["prof", "👤", "Profile", "Your name, avatar and device sync"]];
-const MORE_ITEMS = [["lifeos", "✨", "Life OS"], ["guide", "🧭", "Guide"], ["set", "⚙️", "Settings"], ["prof", "👤", "Profile"]];
+const MORE_ITEMS = [["guide", "🧭", "Guide"], ["set", "⚙️", "Settings"], ["prof", "👤", "Profile"]];
 export function moreView() {
     // return html`<div class="more">${MORE_ITEMS.map(([v, i, t, s]) => html`<button class="btn tpl" data-view="${v}"><span class="mi">${i}</span>${t}<small>${s}</small></button>`)}</div>`;
     return html`<div class="more">${MORE_ITEMS.map(([v, i, _t, _s]) => html`<button class="btn tpl" data-view="${v}">${i}</button>`)}</div>`;

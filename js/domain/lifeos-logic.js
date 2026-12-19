@@ -51,14 +51,23 @@ export function buildLifeOsViewModel(today = new Date().toISOString().slice(0, 1
         canAfford: (base.xp || 0) >= u.cost,
     }));
 
+    const recentMoods = moodLogs
+        .flatMap(e => Array.isArray(e?.checkIns)
+            ? e.checkIns.map(c => ({ ...c, date: e.date }))
+            : (e ? [{ date: e.date, at: e.at || e.date, mood: e.mood, energy: e.energy, tags: e.tags || [] }] : []))
+        .slice(-10)
+        .reverse();
+
     return {
         today,
         latestMood,
+        recentMoods,
         activeShock,
         moodSummary,
         schedule,
         promises,
         activePromises: promises.filter(p => p && p.status === "active"),
+        pastPromises: promises.filter(p => p && p.status !== "active"),
         habitCooldownActive,
         timerFreezeActive,
         palaces,

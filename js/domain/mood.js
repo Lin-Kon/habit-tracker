@@ -14,13 +14,28 @@ export function logMoodEntry(entries = [], {
     energy = 3,
     tags = [],
     note = "",
+    recordCheckIn = true,
 } = {}) {
+    const tagsList = Array.isArray(tags) ? [...new Set(tags.map(t => String(t).trim()).filter(Boolean))] : [];
+    const existing = Array.isArray(entries) ? entries.find(e => e && e.date === date) : null;
+    const at = new Date().toISOString();
+    const prevCheckIns = Array.isArray(existing?.checkIns) ? existing.checkIns : (existing && existing.mood != null ? [{
+        at: existing.at || existing.date,
+        mood: clampScale(existing.mood),
+        energy: clampScale(existing.energy),
+        tags: Array.isArray(existing.tags) ? existing.tags : [],
+    }] : []);
+    const checkIns = recordCheckIn
+        ? [...prevCheckIns, { at, mood: clampScale(mood), energy: clampScale(energy), tags: tagsList }].slice(-20)
+        : prevCheckIns;
     const entry = {
         date,
-        mood: clampScale(mood),
-        energy: clampScale(energy),
-        tags: Array.isArray(tags) ? [...new Set(tags.map(t => String(t).trim()).filter(Boolean))] : [],
-        note: String(note || "").trim(),
+        at: recordCheckIn ? at : (existing?.at || at),
+        mood: recordCheckIn ? clampScale(mood) : (existing?.mood ?? clampScale(mood)),
+        energy: recordCheckIn ? clampScale(energy) : (existing?.energy ?? clampScale(energy)),
+        tags: tagsList,
+        note: note ? String(note).trim() : String(existing?.note || "").trim(),
+        checkIns,
     };
     const next = Array.isArray(entries) ? entries.filter(e => e && e.date !== date) : [];
     next.push(entry);

@@ -23,46 +23,49 @@ test.afterEach(async ({ page }, testInfo) => {
     expect(testInfo.errors, "uncaught page errors").toEqual([]);
 });
 
-async function openLifeOs(page) {
+test("Life OS features work across Home, Profile, and Settings", async ({ page }) => {
     await page.goto("/");
-    await page.locator('.bnav button[data-view="lifeos"]').click();
-    await expect(page.locator(".los-hub")).toBeVisible();
-}
 
-test("Life OS Hub opens and supports mood, focus mode, XP, and dark humor mentor tone", async ({ page }) => {
-    await openLifeOs(page);
-
+    // Home: Adaptive Day & Mood + Focus Mode
     await page.locator('[data-los-mood="2"]').click();
-    await expect(page.locator("#toast")).toContainText("Mood logged: 2/5");
+    await expect(page.locator("#toast")).toContainText("Mood: Down");
 
     await page.locator("#los-shock").selectOption("grief");
-    await expect(page.locator(".los-hub")).toContainText("care");
+    await expect(page.locator("#los-adaptive-day")).toContainText("care");
 
     await page.locator('[data-los-focus="1"]').click();
-    await expect(page.locator(".los-hub")).toContainText("Active (silencing non-urgent alerts)");
+    await expect(page.locator('section[aria-label="Focus Mode and Alerts"]')).toContainText("Active");
 
+    // Profile -> Badges: XP, Level & Unlocks
+    await page.locator("#avatar").click();
+    await page.locator('[data-pftab="badges"]').click();
     await page.locator('[data-los-xp="15"]').click();
-    await expect(page.locator(".los-hub")).toContainText("15 XP");
+    await expect(page.locator('section[aria-label="Base Progression and Unlocks"]')).toContainText("15 XP");
 
+    // Settings: Mentor Tone & Honesty
+    await page.locator("#settings-btn").click();
     await page.locator("#los-tone").selectOption("dark_humor");
     await expect(page.locator("#toast")).toContainText("Witty dark humor");
 });
 
-test("Life OS Hub supports promises consent, Memory Palace recall, Wrapped reviews, and peer opt-in", async ({ page }) => {
-    await openLifeOs(page);
+test("Promises consent, peer opt-in, Memory Palace recall, and Wrapped reviews work", async ({ page }) => {
+    await page.goto("/");
 
-    // Promise requires explicit consent
+    // Plan -> Promises: requires explicit consent
+    await page.locator('.bnav button[data-view="plan"]').click();
+    await page.locator('[data-ptab="promises"]').click();
     await page.locator('#los-promise-form input[name="title"]').fill("Read daily");
     await page.locator('#los-promise-form button[type="submit"]').click();
     await expect(page.locator("#toast")).toContainText("consent");
 
     await page.locator('#los-promise-form input[name="consent"]').check();
     await page.locator('#los-promise-form button[type="submit"]').click();
-    await expect(page.locator(".los-hub")).toContainText("Read daily");
+    await expect(page.locator('section[aria-label="Evidence-Gated Promises"]')).toContainText("Read daily");
 
-    // Opt-in peer discovery toggle
+    // Settings: Opt-in peer discovery toggle
+    await page.locator("#settings-btn").click();
     await page.locator('[data-los-peer-opt="1"]').click();
-    await expect(page.locator(".los-hub")).toContainText("Opted in");
+    await expect(page.locator('section[aria-label="Peer Discovery"]')).toContainText("Opted in");
 
     // Memory Palace dedicated screen -> palace -> room -> locus -> recall
     await page.locator('button[data-view="palace"]').click();

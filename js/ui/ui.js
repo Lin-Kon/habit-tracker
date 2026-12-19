@@ -20,7 +20,6 @@ import { goalsView } from "#ui/views/view-goals.js";
 import { guideView } from "#ui/views/view-guide.js";
 import { habitsScreen } from "#ui/views/view-habits.js";
 import { homeView } from "#ui/views/view-home.js";
-import { lifeOsView } from "#ui/views/view-lifeos.js";
 import { bindMemoryPalace, memoryPalaceView } from "#ui/views/view-memory-palace.js";
 import { barOf, insightsView, planView } from "#ui/views/view-plan.js";
 import { avatarHtml, avatarSize, profileView } from "#ui/views/view-profile.js";
@@ -100,7 +99,7 @@ export function renderScreen() {
     const A = act(), n = A.filter(h => isDone(h, ui.sel)).length;
     navList[navIdx] = navSnap();
     document.getElementById("runbar").innerHTML = ui.view === "home" ? "" : runHtml();
-    const subs = { lifeos: "Adaptive day, mentor, reviews and base", prof: "Your profile and device sync", home: "Focus now, track the rest", day: A.length ? n + " of " + A.length + " done" : "No habits yet", plan: "Calendar, habits and goals", insights: "Reports and achievements", cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations", guide: "Guidance, small steps and achievements", hab: "Add, edit and archive", set: "Preferences, display, lock and backup", goals: "Goals, objectives and progress", more: "More from Life OS" };
+    const subs = { prof: "Your profile and device sync", home: "Focus now, track the rest", day: A.length ? n + " of " + A.length + " done" : "No habits yet", plan: "Calendar, habits and goals", insights: "Reports and achievements", cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations", guide: "Guidance, small steps and achievements", hab: "Add, edit and archive", set: "Preferences, display, lock and backup", goals: "Goals, objectives and progress", more: "More from Life OS" };
     document.getElementById("sub").textContent = subs[ui.view];
     const hd = document.getElementById("hdr-date");
     if (hd)
@@ -110,7 +109,6 @@ export function renderScreen() {
     document.querySelectorAll(".bnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === barOf(ui.view)));
     syncMoreMenu();
     const screens = {
-        lifeos: lifeOsView,
         palace: memoryPalaceView,
         prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),

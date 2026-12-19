@@ -2,6 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { act, isDone, isDue, isWeekly, safeColor, vis } from "#domain/habits.js";
 import { homeTimers } from "#domain/home-logic.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
+import { adaptiveDayCard, focusModeCard, suggestedTechniquesCard } from "./view-lifeos.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
 import { mmss, stillTimingDue } from "#domain/timer-logic.js";
 import { byName } from "#domain/today-logic.js";
@@ -35,12 +36,13 @@ export function coachNudge() {
 export function adaptiveBanner() {
     const los = buildLifeOsViewModel(TODAY());
     if (los.schedule.mode === "normal" && los.activeShock === "none") {return "";}
-    return html`<div class="gcard row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span>✨ <b>${los.schedule.mode}</b> mode (${los.schedule.factor}x) — ${los.schedule.reason}</span><button type="button" class="link" data-view="lifeos">Adjust</button></div>`;
+    return html`<div class="gcard row" style="justify-content:space-between;align-items:center;margin-bottom:10px"><span>✨ <b>${los.schedule.mode}</b> mode (${los.schedule.factor}x) — ${los.schedule.reason}</span><button type="button" class="link" data-scroll-adaptive>Adjust</button></div>`;
 }
 
 export function homeView() {
     const T = homeTimers();
-    return html`${dateStrip(TODAY())}${adaptiveBanner()}${coachNudge()}${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${sleepButton()}${pomodoroSection()}`;
+    const los = buildLifeOsViewModel();
+    return html`${dateStrip(TODAY())}${adaptiveBanner()}${coachNudge()}${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}${pomodoroButton(T)}${sleepButton()}${pomodoroSection()}${adaptiveDayCard(los)}${focusModeCard(los)}${suggestedTechniquesCard(los)}`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -97,6 +99,12 @@ export function pomodoroButton(T) {
 
 /* ---- Today and Home: rest days, rough days and the coach's first-run prompt */
 onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });
+onAction("data-scroll-adaptive", () => {
+    const card = document.getElementById("los-adaptive-day");
+    if (card) { card.scrollIntoView({ behavior: "smooth", block: "center" }); }
+    const sel = document.getElementById("los-shock");
+    if (sel) { sel.focus({ preventScroll: true }); }
+});
 onAction("data-dismiss-nudge", () => { ui.nudgeDismissed = true; render(); });
 onAction("data-roughon", () => { ui.roughOpen = false; setRoughDay(); });
 onAction("data-roughoff", () => { clearRoughDay(); });

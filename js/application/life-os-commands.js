@@ -54,6 +54,26 @@ export function registerLifeOsCommands() {
         return { ok: true, promise: res.promise };
     });
 
+    registerCommand("promises/progress", (payload, ctx) => {
+        const idx = state.promises.findIndex(p => p && p.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Promise not found." }; }
+        const current = state.promises[idx];
+        if (current.status !== "active") { return { ok: false, error: "Promise is not active." }; }
+        const target = Math.max(1, Number(current.target || 1));
+        if (Number(current.progress || 0) >= target) {
+            return { ok: false, error: "Target already reached. Click Complete to finish." };
+        }
+        const today = payload?.today || new Date().toISOString().slice(0, 10);
+        if (Number(current.periodDays || 1) > 1 && target <= Number(current.periodDays || 1) && current.lastLoggedDate === today) {
+            return { ok: false, error: "Already logged today. Come back tomorrow!" };
+        }
+        const delta = Number(payload?.delta ?? 1);
+        const nextProgress = Math.min(target, Math.max(0, Number(current.progress || 0) + (Number.isFinite(delta) ? delta : 1)));
+        state.promises[idx] = { ...current, progress: nextProgress, lastLoggedDate: today };
+        ctx.emit("promise/progressed", { id: current.id, progress: nextProgress });
+        return { ok: true, promise: state.promises[idx] };
+    });
+
     registerCommand("promises/evaluate", (payload, ctx) => {
         const idx = state.promises.findIndex(p => p && p.id === payload?.id);
         if (idx < 0) { return { ok: false, error: "Promise not found." }; }

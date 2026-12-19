@@ -1,3 +1,4 @@
+import { baseProgressionCard, mentorToneCard } from "./view-lifeos.js";
 import { getSync } from "#application/ports.js";
 import { PAL, avatarSize, fmt } from "#ui/kit/ui-kit.js";
 import { state } from "#domain/state.js";
@@ -173,7 +174,7 @@ export function profileView() {
             ${PROFILE_TABS.map(([id, label]) => html`<button type="button" role="tab" class="tab" data-pftab="${id}" aria-selected="${String(profileTab === id)}">${label}</button>`)}
         </div>
         <div role="tabpanel">
-            ${profileTab === "badges" ? badgesView() : syncTabView(v, o, L)}
+            ${profileTab === "badges" ? html`${baseProgressionCard()}${mentorToneCard(undefined, { compact: true })}${badgesView()}` : syncTabView(v, o, L)}
         </div>`;
 }
 

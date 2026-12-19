@@ -1,3 +1,4 @@
+import { mentorToneCard, peerDiscoveryCard } from "./view-lifeos.js";
 import { state } from "#domain/state.js";
 import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
 import { getAI, getVault } from "#application/ports.js";
@@ -93,6 +94,9 @@ export function settingsView() {
         ${sec("a11y", "Accessibility & display", a11yBadge, a11ySection())}
         ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
         ${sec("ai", "Local AI", aiState.status, aiSection())}
+        <h2 class="set-group">Mentor &amp; Community</h2>
+        ${mentorToneCard()}
+        ${peerDiscoveryCard()}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("bak", "Backup & restore", "JSON / CSV", backupSection())}

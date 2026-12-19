@@ -4,7 +4,7 @@ import { coachContextSnapshot } from "#domain/coach.js";
 import { normalizeMentorState } from "#domain/mentor-engine.js";
 import { recommendTechniques } from "#domain/techniques.js";
 
-import { checkLocalAI, describeModel, getAIBaseUrl, getAIMode, getAvailableModels, getSelectedModel, getShowModelInChat, setSelectedModel, streamCoachChat, hasProxyUrl } from "#infrastructure/local-ai.js";
+import { getAI } from "#application/ports.js";
 
 import { toast } from "#ui/kit/toast.js";
 import { onAction } from "#ui/kit/ui-kit.js";
@@ -86,11 +86,11 @@ function isLocalEndpoint(url) {
 }
 
 function isLocalMode() {
-    return String(getAIMode() || "").toLowerCase() === "local" && isLocalEndpoint(getAIBaseUrl());
+    return String(getAI().getAIMode() || "").toLowerCase() === "local" && isLocalEndpoint(getAI().getAIBaseUrl());
 }
 
 function getPrivacyNote() {
-    const mode = String(getAIMode() || "").toLowerCase();
+    const mode = String(getAI().getAIMode() || "").toLowerCase();
     if (isLocalMode()) {
         return "Grounded in your habits, streaks, and today’s plan. Runs locally on your configured local server.";
     }
@@ -104,26 +104,26 @@ function getPrivacyNote() {
 }
 
 function getOfflineMessage() {
-    const mode = String(getAIMode() || "").toLowerCase();
+    const mode = String(getAI().getAIMode() || "").toLowerCase();
     if (isLocalMode()) {
         return "Local AI is offline. Start your local AI server and try again.";
     }
-    if (mode === "proxy" && !hasProxyUrl()) {
+    if (mode === "proxy" && !getAI().hasProxyUrl()) {
         return "No cloud proxy URL is configured yet. Add one in AI settings or switch to Google or Local mode.";
     }
     return "Configured AI provider is unreachable. Check your AI settings and try again.";
 }
 
 function renderModelControl() {
-    if (!getShowModelInChat() || !chat.online || !chat.models.length) {return "";}
+    if (!getAI().getShowModelInChat() || !chat.online || !chat.models.length) {return "";}
     if (chat.models.length === 1) {
         const id = chat.models[0];
-        return `<span class="cchat-model-name" title="${esc(describeModel(id))}">${esc(formatModelName(id))}</span>`;
+        return `<span class="cchat-model-name" title="${esc(getAI().describeModel(id))}">${esc(formatModelName(id))}</span>`;
     }
     return `<select class="cchat-model" id="cchatModel" aria-label="AI model"${chat.streaming ? " disabled" : ""}>${chat.models.map(id => {
         const label = formatModelName(id);
-        const tag = describeModel(id);
-        return `<option value="${esc(id)}"${id === getSelectedModel() ? " selected" : ""}>${esc(label)} (${esc(tag)})</option>`;
+        const tag = getAI().describeModel(id);
+        return `<option value="${esc(id)}"${id === getAI().getSelectedModel() ? " selected" : ""}>${esc(label)} (${esc(tag)})</option>`;
     }).join("")}</select>`;
 }
 
@@ -209,7 +209,7 @@ function renderDialog() {
 
     const modelSel = dlg.querySelector("#cchatModel");
     if (modelSel) {
-        modelSel.addEventListener("change", () => setSelectedModel(modelSel.value));
+        modelSel.addEventListener("change", () => getAI().setSelectedModel(modelSel.value));
     }
     dlg.querySelectorAll("[data-cc-close]").forEach(b => b.addEventListener("click", closeChat));
     dlg.querySelectorAll("[data-cc-clear]").forEach(b => b.addEventListener("click", () => {
@@ -282,7 +282,7 @@ async function sendPrompt(raw) {
             }
         }, 1000);
 
-        const reply = await streamCoachChat(messages, {
+        const reply = await getAI().streamCoachChat(messages, {
             signal: chat.abort.signal,
             onToken: (_delta, full) => {
                 gotToken = true;
@@ -316,12 +316,12 @@ export async function openCoachChat() {
     chat.online = null;
     renderDialog();
     if (!dlg.open) {dlg.showModal();}
-    chat.online = await checkLocalAI();
+    chat.online = await getAI().checkLocalAI();
 
     // Model discovery inside openCoachChat()
-    if (chat.online && String(getAIMode() || "").toLowerCase() === "local") {
-        chat.models = await getAvailableModels();
-        if (chat.models.length && !chat.models.includes(getSelectedModel())) {setSelectedModel(chat.models[0]);}
+    if (chat.online && String(getAI().getAIMode() || "").toLowerCase() === "local") {
+        chat.models = await getAI().getAvailableModels();
+        if (chat.models.length && !chat.models.includes(getAI().getSelectedModel())) {getAI().setSelectedModel(chat.models[0]);}
     } else {
         chat.models = [];
     }

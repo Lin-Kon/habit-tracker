@@ -1,6 +1,6 @@
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
 import { dispatch } from "#application/dispatcher.js";
-import { buildAnonymousToken, discoverPeers, isPeerOptedIn, setPeerOptIn } from "#infrastructure/peer-discovery.js";
+import { getPeerDiscovery } from "#application/ports.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
@@ -195,14 +195,14 @@ export function lifeOsView() {
       <div class="card">
         <h3>Peer Discovery (Opt-in)</h3>
         <p class="muted">
-          Status: <b>${isPeerOptedIn() ? "Opted in" : "Off (local only)"}</b> ·
+          Status: <b>${getPeerDiscovery().isPeerOptedIn() ? "Opted in" : "Off (local only)"}</b> ·
           Nothing is ever shared unless you opt in.
         </p>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" class="btn${isPeerOptedIn() ? " primary" : ""}" data-los-peer-opt="${isPeerOptedIn() ? "0" : "1"}">
-            ${isPeerOptedIn() ? "Turn Off Discovery" : "Opt In to Discovery"}
+          <button type="button" class="btn${getPeerDiscovery().isPeerOptedIn() ? " primary" : ""}" data-los-peer-opt="${getPeerDiscovery().isPeerOptedIn() ? "0" : "1"}">
+            ${getPeerDiscovery().isPeerOptedIn() ? "Turn Off Discovery" : "Opt In to Discovery"}
           </button>
-          <button type="button" class="btn" data-los-peer-scan="1"${isPeerOptedIn() ? "" : " disabled"}>
+          <button type="button" class="btn" data-los-peer-scan="1"${getPeerDiscovery().isPeerOptedIn() ? "" : " disabled"}>
             Scan Similar Peers
           </button>
         </div>
@@ -335,14 +335,14 @@ onAction("data-los-prop-dec", el => {
 
 onAction("data-los-peer-opt", el => {
     const enabled = el.dataset.losPeerOpt === "1";
-    setPeerOptIn(enabled);
+    getPeerDiscovery().setPeerOptIn(enabled);
     toast(enabled ? "Peer discovery enabled (opt-in)" : "Peer discovery turned off");
     render();
 });
 
 onAction("data-los-peer-scan", async () => {
-    const token = buildAnonymousToken({ goals: [], focusAreas: [] });
-    const res = await discoverPeers({ goals: [], focusAreas: token.focusAreas });
+    const token = getPeerDiscovery().buildAnonymousToken({ goals: [], focusAreas: [] });
+    const res = await getPeerDiscovery().discoverPeers({ goals: [], focusAreas: token.focusAreas });
     if (!res.ok) {
         toast(res.error);
         return;

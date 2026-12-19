@@ -1,4 +1,4 @@
-import { DEVICE, HEX, deviceGuess, deviceList, ensureAccount } from "#infrastructure/sync-core.js";
+import { getSync } from "#application/ports.js";
 import { PAL, avatarSize, fmt } from "#ui/kit/ui-kit.js";
 import { state } from "#domain/state.js";
 import { ds } from "#domain/dates.js";
@@ -28,6 +28,7 @@ export { avatarSize };
 
 /* The avatar: a photo, or an emoji, or initials. The header sets it as innerHTML, which takes the template result as its markup. */
 export function avatarHtml(px = avatarSize("nav")) {
+    const { HEX, ensureAccount } = getSync();
     const a = ensureAccount(), v = a.avatar, colour = HEX.test(v.color) ? v.color : PAL[0];
     if (v.photo && state.settings.avatarImg)
         {return html`<span class="avatar" style="--s:${px}px;--c:${colour}"><img alt="" src="${state.settings.avatarImg}"></span>`;}
@@ -101,7 +102,7 @@ const deviceRow = d => html`
     </div>`;
 
 export function devicesHtml() {
-    const L = deviceList();
+    const L = getSync().deviceList();
     return L.length
         ? html`${L.map(deviceRow)}`
         : html`<p class="meta">No trusted devices yet. When you send to a new device and it merges, both devices remember each other. After that, codes between them are encrypted and can go by any app: Copy, Share or a file. No camera needed on either side.</p>`;
@@ -128,7 +129,7 @@ const thisDeviceCard = (v, o) => html`
         <summary>This device &amp; QR settings</summary>
         <div class="set-body">
             <label class="note" for="pf-dev">Device name</label>
-            <input id="pf-dev" maxlength="30" value="${DEVICE.name}" placeholder="${deviceGuess()}" autocomplete="off">
+            <input id="pf-dev" maxlength="30" value="${getSync().DEVICE.name}" placeholder="${getSync().deviceGuess()}" autocomplete="off">
             <div class="cols">
                 <div><label class="note" for="pf-dens">QR size</label>${selectBox("pf-dens", [["s", "Small: easiest to scan"], ["m", "Medium"], ["l", "Large: fewest frames"]], o.density)}</div>
                 <div><label class="note" for="pf-speed">QR speed</label>${selectBox("pf-speed", [[2, "Slow: 2 a second"], [4, "Normal: 4 a second"], [6, "Fast: 6 a second"]], o.speed)}</div>
@@ -161,6 +162,7 @@ const syncTabView = (v, o, L) => html`
 const PROFILE_TABS = [["badges", "🏅 Badges"], ["sync", "🔄 Sync & devices"]];
 
 export function profileView() {
+    const { DEVICE, ensureAccount } = getSync();
     const a = ensureAccount(), v = a.avatar, o = DEVICE.opts, L = DEVICE.last;
     const stats = profileStats(), m = mentor();
     return html`

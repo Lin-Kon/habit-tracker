@@ -104,6 +104,13 @@ for (const file of files.filter(f => layerOf[f])) {
             viewCore.push(fromName);
         }
     }
+
+    // 4. Enforce that UI modules (except main.js composition root) do not import #infrastructure/* directly
+    if (layerOf[file] === "ui" && fromName !== "main") {
+        for (const [, infraImport] of src.matchAll(/import\s+(?:[^"']*from\s+)?["'](#infrastructure\/[^"']+)["']/g)) {
+            problems.push(`UI module ${fromName} must not import ${infraImport} directly; use #application/ports.js.`);
+        }
+    }
 }
 
 for (const v of violations) {

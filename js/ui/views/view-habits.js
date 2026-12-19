@@ -9,7 +9,7 @@ import { TODAY, WD, fmt, wdOrder } from "#domain/time-math.js";
 
 import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, setHabitField, setHabitFlag, setHabitIcon, setHabitsSort, setHabitsViewMode, setSlotDeadline, toggleArchived, toggleCategoryCollapsed, toggleWeekday } from "#application/habit-commands.js";
 import { addCategory, canDeleteCategory, deleteCategory, setBudget, setCategoryField, setCategoryIcon, setPeriodField, setPrompts } from "#application/settings-commands.js";
-import { generateSubtasks, parseHabitPrompt } from "#infrastructure/local-ai.js";
+import { getAI } from "#application/ports.js";
 
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
@@ -242,7 +242,7 @@ onAction("data-ai-parse", async () => {
     aiBuilder.busy = "parse";
     render();
     try {
-        const parsed = await parseHabitPrompt(raw, state.cats.map(c => c.name));
+        const parsed = await getAI().parseHabitPrompt(raw, state.cats.map(c => c.name));
         const nEl = document.getElementById("n"), tEl = document.getElementById("t"), catEl = document.getElementById("cat");
         if (nEl) {nEl.value = parsed.name;}
         if (catEl && parsed.cat) {
@@ -298,7 +298,7 @@ onAction("data-ai-subtasks", async () => {
     aiBuilder.parentId = null;
     render();
     try {
-        aiBuilder.steps = await generateSubtasks(raw);
+        aiBuilder.steps = await getAI().generateSubtasks(raw);
         if (!aiBuilder.steps.length) {toast("Couldn't generate sub-habits.");}
     } catch {
         toast("Local AI is offline. Start your local AI server on port 8080.");
@@ -340,7 +340,7 @@ onAction("data-ai-edit-subtasks", async el => {
     aiBuilder.parentId = id;
     render();
     try {
-        aiBuilder.steps = await generateSubtasks(h.name);
+        aiBuilder.steps = await getAI().generateSubtasks(h.name);
         if (!aiBuilder.steps.length) {toast("Couldn't generate sub-habits.");}
     } catch {
         toast("Local AI is offline. Start your local AI server on port 8080.");

@@ -26,6 +26,7 @@ const SHELL = [
       "./js/application/life-os-commands.js",
       "./js/application/log-commands.js",
       "./js/application/mentor-commands.js",
+      "./js/application/ports.js",
       "./js/application/register-commands.js",
       "./js/application/settings-commands.js",
       "./js/application/start.js",

@@ -7,7 +7,7 @@ import { reorder } from "#application/habit-commands.js";
 import { onEvent } from "#application/dispatcher.js";
 import { registerAllCommands } from "#application/register-commands.js";
 import { start } from "#application/start.js";
-import { askPersistent, loadStored, persistState, storeErr, storeMode } from "#infrastructure/store.js";
+import { getStore } from "#application/ports.js";
 
 import { triggerCelebration } from "#ui/kit/celebrate.js";
 import { render } from "#ui/kit/ui-kit.js";
@@ -119,10 +119,11 @@ setInterval(() => { const el = document.getElementById("runel"); if (el && state
 export const qv = new URLSearchParams(location.search).get("view");
 if (["day", "cal", "rep", "guide", "hab", "set", "lifeos"].includes(qv))
     {ui.view = qv;}
-setPersistence(persistState);   /* the rules save through this; storage is plugged in here, at the start */
 registerAllCommands();
 onEvent("celebration/triggered", ev => triggerCelebration(ev.data));
 export async function boot() {
+    const { askPersistent, loadStored, persistState, storeErr, storeMode } = getStore();
+    setPersistence(persistState);   /* the rules save through this; storage is plugged in here, at the start */
     const { storeMode: mode, storeErr: err } = await start({
         load: async () => ({ data: await loadStored(), storeMode, storeErr }),
         persist: askPersistent
@@ -149,4 +150,4 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
         });
     }).catch(() => { });
 }
-boot();
+

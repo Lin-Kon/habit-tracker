@@ -8,7 +8,7 @@ import { TODAY, fmt, weekStartOf } from "#domain/time-math.js";
 
 import { addAllPlanSteps, addPlanStep, skipPlanStep, unskipPlanStep } from "#application/guide-commands.js";
 import { setCoachTone, toggleCoach } from "#application/settings-commands.js";
-import { reflGet, reflSet, vaultLocked } from "#infrastructure/vault.js";
+import { getVault } from "#application/ports.js";
 
 import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
@@ -98,15 +98,15 @@ export function guidePlan() {
 const lockNote = html`<p class="meta">🔒 Locked. Unlock in Settings, under Private reflections, to read and write.</p>`;
 
 export function guideWeek() {
-    const t = TODAY(), ws = weekStartOf(t), locked = vaultLocked();
+    const t = TODAY(), ws = weekStartOf(t), locked = getVault().vaultLocked();
     const past = Object.keys(state.reflections).filter(k => k !== ws).sort().reverse().slice(0, 4);
     return html`
         <div class="gcard letter"><b>A note on your week</b>${weekLetter().map(x => html`<p>${x}</p>`)}</div>
         <div class="gcard">
             <b>Your reflection</b>
-            ${locked ? lockNote : html`<p class="meta">What are you proud of this week? What would make next week a little easier?</p><textarea data-refl="${ws}" maxlength="600" rows="4" placeholder="Write a few words. Only you can see this.">${reflGet(ws)}</textarea>`}
+            ${locked ? lockNote : html`<p class="meta">What are you proud of this week? What would make next week a little easier?</p><textarea data-refl="${ws}" maxlength="600" rows="4" placeholder="Write a few words. Only you can see this.">${getVault().reflGet(ws)}</textarea>`}
         </div>
-        ${past.length ? html`<div class="gcard"><b>Earlier reflections</b>${past.map(k => html`<p class="meta"><b>Week of ${fmt(k, { day: "numeric", month: "short" })}:</b> ${locked ? "🔒 locked" : reflGet(k)}</p>`)}</div>` : ""}`;
+        ${past.length ? html`<div class="gcard"><b>Earlier reflections</b>${past.map(k => html`<p class="meta"><b>Week of ${fmt(k, { day: "numeric", month: "short" })}:</b> ${locked ? "🔒 locked" : getVault().reflGet(k)}</p>`)}</div>` : ""}`;
 }
 
 /* ---- the screen */
@@ -159,4 +159,4 @@ onAction("data-stepun", el => unskipPlanStep(el.dataset.stepun));
 onAction("data-showhidden", () => { showHidden = !showHidden; render(); });
 
 /* Weekly reflection: saved through the encrypted vault. */
-onChange("data-refl", el => { const k = el.dataset.refl, v = el.value.trim().slice(0, 600); reflSet(k, v); });
+onChange("data-refl", el => { const k = el.dataset.refl, v = el.value.trim().slice(0, 600); getVault().reflSet(k, v); });

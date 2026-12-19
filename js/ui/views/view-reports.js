@@ -5,7 +5,7 @@ import { keepDays } from "#domain/stats.js";
 import { categoryRollup, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "#domain/reports-logic.js";
 import { TODAY, WD, fmt, hmFmt, parse, pct, r1, tstr } from "#domain/time-math.js";
 
-import { noteGet, noteLocked } from "#infrastructure/vault.js";
+import { getVault } from "#application/ports.js";
 
 import { navPush } from "#ui/kit/nav.js";
 import { html, markup } from "#ui/kit/template.js";
@@ -87,7 +87,7 @@ function summarySection(S, L, one, per, from, t, dn, el) {
     const cards = reportCards(S, L, one, per, dn, el);
     return html`<div class="cards">${cards.map(statCard)}</div>${timeSection(per, one, S)}${whenSection(per)}<h2>Weekly completion, last 12 weeks</h2>${weekBars(L, one && one.color)}<p class="legend">Share of due habit-days completed in each week. Labels are the first day of each week.</p><h2>By day of the week</h2>${dowBars(L, from, t)}<p class="legend">Share of due days completed on each weekday over the selected range.</p>`;
 }
-const noteItem = (one, d) => html`<li><b>${fmt(d, { day: "numeric", month: "short" })}</b> ${noteLocked(one, d) ? "🔒 Locked note" : noteGet(one, d)}</li>`;
+const noteItem = (one, d) => html`<li><b>${fmt(d, { day: "numeric", month: "short" })}</b> ${getVault().noteLocked(one, d) ? "🔒 Locked note" : getVault().noteGet(one, d)}</li>`;
 function detailsSection(S, L, one, per, groups, from, t) {
     if (one) {
         const ks = recentNoteDates(one);

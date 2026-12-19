@@ -5,7 +5,7 @@ import { holReset } from "#domain/holidays.js";
 import { TODAY, fmt } from "#domain/time-math.js";
 
 import { onCommit } from "#application/commit.js";
-import { armIdle } from "#infrastructure/vault.js";
+import { getVault } from "#application/ports.js";
 
 import { overlapBlock, timelineHtml } from "#ui/insights.js";
 import { runHtml, tSigSync } from "#ui/timers.js";
@@ -130,7 +130,7 @@ export function renderScreen() {
         {av.innerHTML = avatarHtml(avatarSize("nav"));}
     if (typeof tSigSync === "function")
         {tSigSync();}
-    armIdle();
+    getVault().armIdle();
 }
 setRenderer(renderScreen);
 onCommit(render);   /* this front end redraws after every committed change */

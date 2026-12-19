@@ -1,10 +1,6 @@
 import { state } from "#domain/state.js";
 import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
-import {
-    checkLocalAI, generateSubtasks, getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, setAIApiKey, setAIBaseUrl,
-    setAIMode, setShowModelInChat, updateAISettings, hasProxyUrl
-} from "#infrastructure/local-ai.js";
-import { vaultLocked, vaultOn } from "#infrastructure/vault.js";
+import { getAI, getVault } from "#application/ports.js";
 
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
@@ -35,6 +31,7 @@ const testingSection = () => html`<p class="note">Load sample data to explore th
 const aiState = { status: "Not checked", busy: false, result: [], error: "" };
 
 const aiSection = () => {
+    const { getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, hasProxyUrl } = getAI();
     const mode = getAIMode();
     const s = getAISettings();
     const proxyReady = hasProxyUrl();
@@ -87,6 +84,7 @@ export function settingsView() {
     const A = state.settings.a11y || {};
     const ACCENT_NAMES = { ocean: "Ocean", plum: "Plum", terracotta: "Terracotta", slate: "Slate" };
     const a11yBadge = [A.theme === "light" ? "Light" : A.theme === "dark" ? "Dark" : "", ACCENT_NAMES[A.accent], A.contrast && "High contrast", (A.text && +A.text !== 100) && (A.text + "%"), A.dyslexic && "Dyslexic font"].filter(Boolean).join(" · ") || "Standard";
+    const { vaultLocked, vaultOn } = getVault();
     const lockBadge = !vaultOn() ? "Off" : vaultLocked() ? "Locked" : "Unlocked";
     const prefBadge = (WEEK_NAMES[state.settings.weekStart] || "Sat") + " · " + String(state.settings.rollover).padStart(2, "0") + ":00";
     return html`<div class="set-page">
@@ -120,21 +118,22 @@ onAction("data-notifyoff", () => setNotifications(false));
 onAction("data-ai-check", async () => {
     aiState.status = "Checking...";
     aiState.error = "";
-    const ok = await checkLocalAI();
+    const ok = await getAI().checkLocalAI();
     aiState.status = ok ? "Online" : "Offline";
     toast(ok ? "Local AI is online." : "Local AI is offline. Start your local AI server on port 8080.");
     document.getElementById("aiStatusText")?.replaceWith(Object.assign(document.createElement("span"), { id: "aiStatusText", className: "set-note", textContent: aiState.status }));
 });
 
 onInput("aiMode", el => {
-    setAIMode(el.value);
+    getAI().setAIMode(el.value);
     aiState.status = "Not checked";
     render();
 });
 
-onChange("data-ai-show-model", el => setShowModelInChat(el.checked));
+onChange("data-ai-show-model", el => getAI().setShowModelInChat(el.checked));
 
 onAction("data-ai-save", async () => {
+    const { getAIMode, setAIApiKey, setAIBaseUrl, updateAISettings } = getAI();
     const mode = getAIMode();
     if (mode === "byok") {
         updateAISettings({
@@ -145,7 +144,7 @@ onAction("data-ai-save", async () => {
         setAIBaseUrl(document.getElementById("aiUrl")?.value);
         setAIApiKey(document.getElementById("aiKey")?.value);
     }
-    const ok = await checkLocalAI();
+    const ok = await getAI().checkLocalAI();
     aiState.status = ok ? "Online" : "Offline";
     toast(ok ? "Saved! AI is online." : "Saved, but AI is offline.");
     render();
@@ -163,7 +162,7 @@ onAction("data-ai-test", async () => {
         btn.textContent = "Generating...";
     }
     try {
-        aiState.result = await generateSubtasks(prompt);
+        aiState.result = await getAI().generateSubtasks(prompt);
         aiState.status = "Online";
     } catch (err) {
         aiState.status = "Offline";

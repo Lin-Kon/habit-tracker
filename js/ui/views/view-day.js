@@ -12,7 +12,7 @@ import { deadlineOf, isPending, minutesLeft } from "#domain/today-logic.js";
 import { commit } from "#application/commit.js";
 import { dismissPrompt, setAmount, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "#application/log-commands.js";
 import { removeOffDay, toggleOffDay } from "#application/settings-commands.js";
-import { noteGet, noteLocked, noteSet } from "#infrastructure/vault.js";
+import { getVault } from "#application/ports.js";
 
 import { dateStrip } from "#ui/kit/nav.js";
 import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
@@ -64,7 +64,7 @@ export function slotCells(h, d, fut) {
 export function row(h, d, o) {
     const T = !!(o && o.today);
     const fut = d > TODAY(), sk = skipped(h, d), dis = fut ? "disabled" : "";
-    const v = h.done[d], note = noteGet(h, d), nlock = noteLocked(h, d), open = ui.noteOpen[h.id];
+    const v = h.done[d], note = getVault().noteGet(h, d), nlock = getVault().noteLocked(h, d), open = ui.noteOpen[h.id];
     const S = hasSlots(h), tm = tmValue(h), done = isDone(h, d);
     const idAttrs = html`data-id="${h.id}" data-d="${d}" data-pat="${patOf(h)}"`;
     const unit = h.unit || "", target = h.target ? " / " + h.target : "";
@@ -271,7 +271,7 @@ onChange("data-note", el => {
     const h = state.habits.find(x => x.id === el.dataset.id);
     if (!h)
         {return;}
-    noteSet(h, el.dataset.d, el.value.trim()).then(ok => {
+    getVault().noteSet(h, el.dataset.d, el.value.trim()).then(ok => {
         if (!ok)
             {toast("Unlock to change private notes.");}
         commit();

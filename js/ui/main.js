@@ -57,7 +57,16 @@ import { initLanSync } from "qr-data-share/lan-sync";
 
 import { onAction, onInput, onOverlayClose, render, runOverlayClosers, selectBox } from "./kit/ui-kit.js";
 import * as syncCore from "#infrastructure/sync-core.js";
+import * as store from "#infrastructure/store.js";
+import * as vault from "#infrastructure/vault.js";
+import * as localAI from "#infrastructure/local-ai.js";
+import * as peerDiscovery from "#infrastructure/peer-discovery.js";
+import { registerInfra } from "#application/ports.js";
 import { commit } from "#application/commit.js";
+import { boot } from "./app.js";
+
+registerInfra({ store, vault, sync: syncCore, ai: localAI, peerDiscovery });
+boot();
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
 import { TODAY } from "#domain/time-math.js";

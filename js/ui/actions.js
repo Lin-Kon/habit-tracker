@@ -5,9 +5,7 @@ import { TODAY } from "#domain/time-math.js";
 import { commit } from "#application/commit.js";
 import { applyTemplate, clearAllData, csvq, exportCsv, exportJson, exportObj, importHabits, loadSampleData } from "#application/data-commands.js";
 import { removeProfile } from "#application/guide-commands.js";
-import { KEY, kvGet, kvPut } from "#infrastructure/store.js";
-import { SYNC } from "#infrastructure/sync-core.js";
-import { noteGet, vaultClearPlain, vaultLock } from "#infrastructure/vault.js";
+import { getStore, getSync, getVault } from "#application/ports.js";
 
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
@@ -21,8 +19,8 @@ export function destroy(fn, text) {
     ui.snap = JSON.stringify({ habits: state.habits, cats: state.cats, settings: state.settings });
     // snap = JSON.stringify({ habits, cats, settings, stamps: SYNC.stamps }); try { localStorage.setItem(KEY + "-backup", snap) } catch (e) { }
     // kvPut("backup", snap).catch(() => { try { localStorage.setItem(KEY + "-backup", snap) } catch (e) { } });
-    kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
-        localStorage.setItem(KEY + "-backup", ui.snap);
+    getStore().kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
+        localStorage.setItem(getStore().KEY + "-backup", ui.snap);
     }
     catch (e) { } });
     ui.badgeQuiet = true;
@@ -43,12 +41,12 @@ export function applyTpl(id) {
 export async function restoreBackup() {
     let row = null;
     try {
-        row = await kvGet("backup");
+        row = await getStore().kvGet("backup");
     }
     catch (e) { }
     if (!row) {
         try {
-            const raw = localStorage.getItem(KEY + "-backup");
+            const raw = localStorage.getItem(getStore().KEY + "-backup");
             if (raw)
                 {row = { at: 0, data: raw };}
         }
@@ -70,7 +68,7 @@ export async function restoreBackup() {
         return;
     }
     ui.snap = JSON.stringify({ habits: state.habits, cats: state.cats, settings: state.settings });
-    vaultLock();
+    getVault().vaultLock();
     ui.vaultRecovery = "";
     state.habits = s.habits;
     state.cats = s.cats;
@@ -86,7 +84,7 @@ onAction("data-profreset", () => {
 });
 onAction("data-exp", el => {
     const out = document.getElementById("out");
-    out.value = el.dataset.exp === "json" ? exportJson() : exportCsv(noteGet);
+    out.value = el.dataset.exp === "json" ? exportJson() : exportCsv(getVault().noteGet);
     out.focus();
     out.select();
     toast("Export ready. Copy the text above and save it somewhere safe.");
@@ -122,12 +120,12 @@ onAction("data-imp", () => {
         return;
     }
     // Imported data may belong to a different vault key or have no vault at all.
-    vaultLock();
+    getVault().vaultLock();
     ui.vaultRecovery = "";
     // Snapshot and persist only after validation and normalization succeed.
     ui.snap = snap;
-    kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
-        localStorage.setItem(KEY + "-backup", ui.snap);
+    getStore().kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
+        localStorage.setItem(getStore().KEY + "-backup", ui.snap);
     }
     catch (e) { } });
     save();
@@ -155,14 +153,14 @@ onAction("data-sample", () => {
     // Clear unlocked plaintext caches alongside settings reset while keeping the vault unlocked.
     destroy(() => {
         loadSampleData();
-        vaultClearPlain();
+        getVault().vaultClearPlain();
     }, "Sample data loaded: 14 habits, 2 goals, and about 6 months of history.");
 });
 onAction("data-clear", () => {
     // Clear unlocked plaintext caches so reflGet/noteGet cannot return deleted text from memory.
     destroy(() => {
         clearAllData();
-        vaultClearPlain();
+        getVault().vaultClearPlain();
     }, "All data and history cleared.");
 });
 onAction("data-undo", () => {
@@ -170,15 +168,15 @@ onAction("data-undo", () => {
         {return;}
     const s = JSON.parse(ui.snap);
     // Close the current vault session and drop any displayed recovery code before restoring snapshot settings.
-    vaultLock();
+    getVault().vaultLock();
     ui.vaultRecovery = "";
     state.habits = s.habits;
     state.cats = s.cats;
     delete state.settings.vault;
     Object.assign(state.settings, s.settings);
-    vaultLock();
+    getVault().vaultLock();
     if (s.stamps)
-        {SYNC.stamps = s.stamps;}
+        {getSync().SYNC.stamps = s.stamps;}
     norm();
     commit();
     toast("Restored.");

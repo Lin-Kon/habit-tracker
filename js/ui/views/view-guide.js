@@ -58,7 +58,7 @@ export function stepCard(s) {
             <div class="mh"><b>${s.icon} ${s.name}</b><span class="meta">${freq} · ${goal}${s.tiny ? " · small step " + s.tiny + " " + (s.unit || "") : ""}</span></div>
             <p class="why">${s.why}</p>
             ${have
-                ? html`<span class="warnchip" style="background:#e5f4e4;border-color:#8bc48a;color:#1d5a2a">✓ In your habits</span>`
+                ? html`<span class="los-badge los-badge-active">✓ In your habits</span>`
                 : html`<div class="row wrap"><button class="add" data-stepadd="${s.id}">Add to my habits</button><button class="link" data-stepskip="${s.id}">Not for me</button></div>`}
         </div>`;
 }

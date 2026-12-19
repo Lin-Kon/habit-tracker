@@ -8,11 +8,11 @@ import { toast } from "#ui/kit/toast.js";
    Reads ONLY via buildLifeOsViewModel() and writes ONLY via dispatch(). */
 
 const ROOM_ACCENTS = {
-    indigo: "#6c5ce7",
-    emerald: "#00b894",
-    amber: "#fdcb6e",
-    rose: "#e84393",
-    cyan: "#00cec9",
+    indigo: "var(--indigo)",
+    emerald: "var(--emerald)",
+    amber: "var(--amber)",
+    pink: "var(--pink)",
+    moss: "var(--moss)",
 };
 
 const SENSORY_CHANNELS = ["👁️ Visual", "🔊 Sound", "👃 Smell", "✋ Touch", "⚡ Motion"];
@@ -52,25 +52,25 @@ export function memoryPalaceView() {
         : null;
 
     return html`
-    <section class="los-palace" aria-label="Memory Palace Studio" style="display:grid;gap:16px">
-      <div class="card" style="background:linear-gradient(135deg,rgba(108,92,231,0.14),rgba(0,206,201,0.08));border:1px solid rgba(108,92,231,0.28)">
-        <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
-          <div class="row" style="gap:12px;align-items:center">
-            ${ring(masteryPct, "#6c5ce7", 56, "mp-mastery")}
+    <section class="los-palace" aria-label="Memory Palace Studio">
+      <div class="los-card mp-hero">
+        <div class="mp-head">
+          <div class="mp-head-id">
+            ${ring(masteryPct, "var(--indigo)", 56, "mp-mastery")}
             <div>
-              <h3 style="margin:0">Memory Palace Studio</h3>
-              <p class="muted" style="margin:4px 0 0">Spatial loci, sensory cues &amp; effort-first SM-2 recall</p>
+              <h3>Memory Palace Studio</h3>
+              <p class="muted">Spatial loci, sensory cues &amp; effort-first SM-2 recall</p>
             </div>
           </div>
-          <div class="row" style="gap:8px;flex-wrap:wrap">
-            <span class="badge">Palaces: <b>${palaces.length}</b></span>
-            <span class="badge">Due Now: <b>${dueLoci.length}</b></span>
-            <span class="badge">Mastered: <b>${masteredCount}/${allLoci.length}</b></span>
+          <div class="los-stats-row">
+            <span class="los-badge">Palaces: <b>${palaces.length}</b></span>
+            <span class="los-badge${dueLoci.length ? " los-badge-active" : ""}">Due Now: <b>${dueLoci.length}</b></span>
+            <span class="los-badge">Mastered: <b>${masteredCount}/${allLoci.length}</b></span>
           </div>
         </div>
 
-        <form id="mp-create-form" class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">
-          <input name="name" type="text" placeholder="New palace (e.g. Childhood Home)" required style="flex:1;min-width:180px">
+        <form id="mp-create-form" class="los-inline-form">
+          <input name="name" type="text" placeholder="New palace (e.g. Childhood Home)" required>
           <select name="theme" aria-label="Palace theme">
             <option value="home">🏠 Home</option>
             <option value="library">📚 Library</option>
@@ -82,49 +82,49 @@ export function memoryPalaceView() {
       </div>
 
       ${tourItem ? html`
-        <div class="card" style="border:2px solid var(--accent,#6c5ce7);background:linear-gradient(135deg,rgba(108,92,231,0.1),rgba(232,67,147,0.06))">
-          <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-            <span class="badge">🚶 Guided Walk-Through · Stop ${uiState.tourIndex + 1} of ${allLoci.length}</span>
+        <div class="los-card mp-tour">
+          <div class="mp-head">
+            <span class="los-badge los-badge-active">🚶 Guided Walk-Through · Stop ${uiState.tourIndex + 1} of ${allLoci.length}</span>
             <button type="button" class="btn" data-mp-tour="exit">Exit Tour</button>
           </div>
-          <div style="margin:6px 0"><b>Room:</b> ${tourItem.roomName} · <b>Anchor:</b> ${tourItem.anchor}</div>
-          ${tourItem.cue ? html`<div class="muted" style="margin:4px 0"><i>Cue: ${tourItem.cue}</i></div>` : ""}
+          <div><b>Room:</b> ${tourItem.roomName} · <b>Anchor:</b> ${tourItem.anchor}</div>
+          ${tourItem.cue ? html`<div class="muted"><i>Cue: ${tourItem.cue}</i></div>` : ""}
           ${uiState.revealedLoci.has(tourItem.id) ? html`
-            <div style="margin:10px 0;padding:12px;border-radius:10px;background:rgba(108,92,231,0.08)">
-              <b>Fact:</b> ${tourItem.fact}
+            <div class="mp-reveal-box">
+              <div><b>Fact:</b> ${tourItem.fact}</div>
             </div>` : html`
-            <button type="button" class="btn primary" data-mp-reveal="${tourItem.id}" style="margin:8px 0">Reveal Fact</button>`}
-          <div class="row" style="justify-content:space-between;margin-top:8px">
+            <div><button type="button" class="btn primary" data-mp-reveal="${tourItem.id}">Reveal Fact</button></div>`}
+          <div class="mp-head">
             <button type="button" class="btn" data-mp-tour-step="-1"${uiState.tourIndex <= 0 ? " disabled" : ""}>← Prev Stop</button>
             <button type="button" class="btn primary" data-mp-tour-step="1"${uiState.tourIndex >= allLoci.length - 1 ? " disabled" : ""}>Next Stop →</button>
           </div>
         </div>` : ""}
 
       ${dueLoci.length > 0 ? html`
-        <div class="card" style="border-left:4px solid var(--accent,#6c5ce7)">
-          <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-            <h3 style="margin:0">Active Recall Queue (${dueLoci.length})</h3>
-            <small class="muted">Tap to reveal, then rate recall</small>
+        <div class="los-card mp-queue">
+          <div class="mp-head">
+            <h3>Active Recall Queue (${dueLoci.length})</h3>
+            <small class="meta">Tap to reveal, then rate recall</small>
           </div>
           ${dueLoci.slice(0, 3).map(item => {
               const isRevealed = uiState.revealedLoci.has(item.locus.id);
               return html`
-              <div style="border-top:1px solid var(--line,#ddd);padding:10px 0">
-                <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div class="mp-queue-item">
+                <div class="mp-head">
                   <div>
-                    <span class="badge">${item.palaceName} · ${item.roomName}</span>
-                    <div style="margin-top:4px;font-size:1.05em"><b>Anchor:</b> ${item.locus.anchor}</div>
-                    ${item.locus.cue ? html`<div class="muted" style="margin-top:2px"><i>Cue: ${item.locus.cue}</i></div>` : ""}
+                    <span class="los-badge">${item.palaceName} · ${item.roomName}</span>
+                    <div class="name">Anchor: ${item.locus.anchor}</div>
+                    ${item.locus.cue ? html`<div class="muted"><i>Cue: ${item.locus.cue}</i></div>` : ""}
                   </div>
                   ${!isRevealed ? html`
                     <button type="button" class="btn primary" data-mp-reveal="${item.locus.id}">Reveal Fact</button>
                   ` : ""}
                 </div>
                 ${isRevealed ? html`
-                  <div style="margin-top:10px;padding:12px;border-radius:10px;background:rgba(108,92,231,0.08)">
-                    <div style="margin-bottom:8px"><b>Fact:</b> ${item.locus.fact}</div>
-                    <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-                      <small class="muted" style="margin-right:4px">Rate recall:</small>
+                  <div class="mp-reveal-box">
+                    <div><b>Fact:</b> ${item.locus.fact}</div>
+                    <div class="mp-controls">
+                      <small class="meta">Rate recall:</small>
                       <button type="button" class="btn" data-mp-recall-p="${item.palaceId}" data-mp-recall-r="${item.roomId}" data-mp-recall-l="${item.locus.id}" data-mp-recall-q="1">Blanked (1d)</button>
                       <button type="button" class="btn" data-mp-recall-p="${item.palaceId}" data-mp-recall-r="${item.roomId}" data-mp-recall-l="${item.locus.id}" data-mp-recall-q="3">Hard</button>
                       <button type="button" class="btn" data-mp-recall-p="${item.palaceId}" data-mp-recall-r="${item.roomId}" data-mp-recall-l="${item.locus.id}" data-mp-recall-q="4">Good</button>
@@ -136,8 +136,8 @@ export function memoryPalaceView() {
         </div>` : ""}
 
       ${palaces.length > 0 ? html`
-        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between">
-          <div class="row" style="gap:6px;flex-wrap:wrap">
+        <div class="mp-palace-bar">
+          <div class="mp-controls">
             ${palaces.map(p => html`
               <button type="button" class="btn${activePalace && activePalace.id === p.id ? " primary" : ""}" data-mp-select-palace="${p.id}">
                 ${p.name} (${(p.rooms || []).length})
@@ -149,26 +149,26 @@ export function memoryPalaceView() {
         </div>` : ""}
 
       ${activePalace ? html`
-        <div class="card">
-          <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <div class="los-card">
+          <div class="mp-head">
             <div>
-              <h3 style="margin:0">${activePalace.name} <small class="muted">(${activePalace.theme})</small></h3>
-              <small class="muted">${allLoci.length} total loci · ${masteredCount} mastered</small>
+              <h3>${activePalace.name} <small class="meta">(${activePalace.theme})</small></h3>
+              <p class="muted">${allLoci.length} total loci · ${masteredCount} mastered</p>
             </div>
-            <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
-              <input id="mp-search" type="search" placeholder="Search loci..." value="${uiState.searchQuery}" style="width:150px">
+            <div class="mp-controls">
+              <input id="mp-search" class="mp-search" type="search" placeholder="Search loci..." value="${uiState.searchQuery}">
               <button type="button" class="btn${uiState.filter === "all" ? " primary" : ""}" data-mp-filter="all">All</button>
               <button type="button" class="btn${uiState.filter === "due" ? " primary" : ""}" data-mp-filter="due">Due</button>
               <button type="button" class="btn${uiState.filter === "mastered" ? " primary" : ""}" data-mp-filter="mastered">Mastered</button>
             </div>
           </div>
 
-          <form id="mp-room-form" data-mp-palace-id="${activePalace.id}" class="row" style="gap:8px;margin:12px 0;flex-wrap:wrap">
-            <input name="name" type="text" placeholder="Add spatial room (e.g. Front Door, Study)" required style="flex:1;min-width:180px">
+          <form id="mp-room-form" data-mp-palace-id="${activePalace.id}" class="los-inline-form">
+            <input name="name" type="text" placeholder="Add spatial room (e.g. Front Door, Study)" required>
             <button type="submit" class="btn">+ Add Room</button>
           </form>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin-top:10px">
+          <div class="mp-rooms">
             ${(activePalace.rooms || []).map(room => {
                 const q = uiState.searchQuery.trim().toLowerCase();
                 const accentKey = uiState.roomColors.get(room.id) || "indigo";
@@ -180,31 +180,31 @@ export function memoryPalaceView() {
                     return true;
                 });
                 return html`
-                <div style="border:1px solid var(--line,#ddd);border-top:4px solid ${accentColor};border-radius:12px;padding:12px">
-                  <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-                    <h4 style="margin:0">${room.name}</h4>
-                    <div class="row" style="gap:5px;align-items:center">
+                <div class="mp-room" style="--c:${accentColor}">
+                  <div class="mp-room-head">
+                    <h4>${room.name}</h4>
+                    <div class="mp-swatches">
                       ${Object.keys(ROOM_ACCENTS).map(c => html`
-                        <button type="button" title="${c}" data-mp-room-color="${room.id}" data-mp-color-val="${c}" style="width:14px;height:14px;border-radius:50%;border:${accentKey === c ? "2px solid currentColor" : "none"};background:${ROOM_ACCENTS[c]};cursor:pointer;padding:0"></button>`)}
-                      <span class="badge">${(room.loci || []).length}</span>
+                        <button type="button" class="mp-swatch" title="${c}" aria-label="Room color ${c}" aria-pressed="${String(accentKey === c)}" data-mp-room-color="${room.id}" data-mp-color-val="${c}" style="--c:${ROOM_ACCENTS[c]}"></button>`)}
+                      <span class="los-badge">${(room.loci || []).length}</span>
                     </div>
                   </div>
-                  <form class="mp-locus-form" data-mp-palace-id="${activePalace.id}" data-mp-room-id="${room.id}" style="display:grid;gap:6px;margin-bottom:8px">
+                  <form class="mp-locus-form" data-mp-palace-id="${activePalace.id}" data-mp-room-id="${room.id}">
                     <input name="anchor" type="text" placeholder="Anchor (e.g. Brass Doorknob)" required>
-                    <div class="row" style="gap:6px">
-                      <select name="sensory" aria-label="Sensory channel" style="width:115px">
+                    <div class="mp-locus-row">
+                      <select name="sensory" aria-label="Sensory channel">
                         ${SENSORY_CHANNELS.map(s => html`<option value="${s}">${s}</option>`)}
                       </select>
-                      <input name="cue" type="text" placeholder="Vivid sensory cue" style="flex:1">
+                      <input name="cue" type="text" placeholder="Vivid sensory cue">
                     </div>
                     <input name="fact" type="text" placeholder="Fact to remember" required>
                     <button type="submit" class="btn primary">Attach Locus</button>
                   </form>
                   ${loci.map(l => html`
-                    <div style="border-top:1px solid var(--line,#eee);padding:8px 0;font-size:0.92em">
+                    <div class="mp-locus-item">
                       <div><b>${l.anchor}:</b> ${l.fact}</div>
-                      ${l.cue ? html`<div class="muted" style="font-size:0.88em"><i>${l.cue}</i></div>` : ""}
-                      <small class="muted">Reps: ${l.reps || 0} · Ease: ${l.ease || 2.5} · Next: ${l.nextReview || "today"}</small>
+                      ${l.cue ? html`<div class="muted"><i>${l.cue}</i></div>` : ""}
+                      <small class="meta">Reps: ${l.reps || 0} · Ease: ${l.ease || 2.5} · Next: ${l.nextReview || "today"}</small>
                     </div>`)}
                 </div>`;
             })}

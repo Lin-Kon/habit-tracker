@@ -104,6 +104,18 @@
         background: var(--card);
     }
 
+    .btn.primary {
+        border-color: var(--moss);
+        background: var(--moss);
+        color: var(--on);
+        font-weight: 600;
+    }
+
+    .btn:disabled {
+        opacity: .5;
+        cursor: default;
+    }
+
     .btn-danger {
         border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
         color: var(--danger);
@@ -581,6 +593,204 @@
     }
 
 /* Micro-interactions */
-.date-pill, .tab, .nb, .add, .qchip { transition: transform 0.12s ease, background-color 0.15s ease; }
-.date-pill:active, .tab:active, .nb:active, .add:active, .qchip:active { transform: scale(0.97); }
+.date-pill, .tab, .nb, .add, .btn, .qchip { transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease; }
+.date-pill:active, .tab:active, .nb:active, .add:active, .btn:active, .qchip:active { transform: scale(0.97); }
+
+/* ---- Canonical Life OS card, badge, list, bar, and form templates (shared across all screens) */
+.card,
+.los-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--r-2xl);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-soft);
+    display: grid;
+    gap: 10px;
+}
+
+.los-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.card h3,
+.los-card h3 {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.card .muted,
+.los-card .muted {
+    color: var(--mute);
+    font-size: .86rem;
+    margin: 2px 0 0;
+    line-height: 1.4;
+}
+
+.los-card blockquote {
+    margin: 2px 0 0;
+    padding: 10px 12px;
+    border-left: 3px solid var(--moss);
+    background: var(--bg);
+    border-radius: 0 var(--r-md) var(--r-md) 0;
+    font-style: italic;
+    font-size: .92rem;
+    line-height: 1.45;
+}
+
+.card input[type="text"],
+.card input[type="number"],
+.card input[type="search"],
+.card select,
+.los-card input[type="text"],
+.los-card input[type="number"],
+.los-card input[type="search"],
+.los-card select {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 7px 10px;
+    font: inherit;
+    min-height: 36px;
+}
+
+.los-card .row,
+.card .row {
+    display: flex;
+    align-items: center;
+}
+
+.badge,
+.los-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    white-space: nowrap;
+}
+
+.los-badge-active {
+    border-color: var(--moss);
+    color: var(--moss);
+    background: color-mix(in srgb, var(--moss) 10%, var(--card));
+}
+
+.los-badge-warn {
+    border-color: var(--warn-line);
+    color: var(--warn-ink);
+    background: var(--warn-bg);
+}
+
+.los-mood-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.los-mood-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 4px;
+    border-radius: var(--r-lg);
+    font-size: .82rem;
+    font-weight: 600;
+    min-height: 52px;
+}
+
+.los-mood-emoji {
+    font-size: 1.15rem;
+    line-height: 1;
+}
+
+.los-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.los-list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: var(--r-md);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    font-size: .88rem;
+}
+
+.los-bar {
+    height: 7px;
+    border-radius: 999px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    overflow: hidden;
+}
+
+.los-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: var(--moss);
+    transition: width .22s ease;
+}
+
+.los-stats-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.los-form-panel {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--bg);
+}
+
+.los-inline-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.los-inline-form > input {
+    flex: 1;
+    min-width: 180px;
+}
+
+.los-disclosure {
+    margin-top: 2px;
+    padding: 8px 0 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.los-disclosure > summary {
+    font-size: .88rem;
+    color: var(--mute);
+}
 }

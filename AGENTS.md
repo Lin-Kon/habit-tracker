@@ -26,8 +26,14 @@ Whenever a user changes product direction, vision, or architecture:
    - `npm run docs:sync` (`node tools/check-docs.mjs --write-markdown`)
    - `npm run docs:check` (`node tools/check-docs.mjs`)
 
-## 4. Code & Verification Rules
+## 4. Code, UI Template & Verification Rules
 
+- **Central UI template:** Every screen must reuse the existing CSS template (`styles/tokens.css` → `styles/components.css` → `styles/screens.css`). Do **not** add inline colour/gradient/shadow styles in views, do **not** invent undefined variables (`--accent`, `--shadow`, `--surface-2`), and do **not** append rules outside a stylesheet's `@layer { ... }` block.
+  - Cards: `.los-card` / `.card` / `.gcard` (flat `--card` surface, `1px solid var(--line)`, `--r-2xl`, `--shadow-soft`).
+  - Buttons: `.add` or `.btn.primary` for primary actions, `.btn` for secondary, `.nb` for compact toolbar actions, `.btn-danger` for destructive actions.
+  - Badges & progress: `.los-badge` / `.los-badge-active` / `.los-badge-warn`, `.los-bar` + `.los-bar-fill`, `.los-list` + `.los-list-item`, `.los-form-panel`.
+  - Colours: Use semantic tokens from `styles/tokens.css` (`--moss`, `--emerald`, `--indigo`, `--amber`, `--pink`, `--danger`) and shadows (`--shadow-soft`, `--shadow-lift`). Never use `box-shadow: ... currentColor`.
+  - Enforced automatically by `tools/check-css.mjs` (part of `npm run check`): rejects unregistered `styles/*.css` files, rules outside `@layer { ... }`, colour literals outside `tokens.css`/`accessibility.css`, `box-shadow: ... currentColor`, undefined `var(--token)` references in CSS or inline styles, and forbidden inline styles (gradients, colour literals, `box-shadow`, `backdrop-filter`) in `js/ui/**/*.js`.
 - Respect the 4-layer boundary enforced by `tools/check-layers.mjs` (`domain` -> `application` -> `infrastructure` -> `ui`). Domain and application modules must remain pure Node-importable ES modules with zero browser APIs.
 - Run `npm run check` (`node tools/check.mjs`) after code or documentation changes (unless the user asks to skip checks), and `npm run e2e` when UI or browser flows change.
 - Run `npm run sw` after adding or removing app assets.

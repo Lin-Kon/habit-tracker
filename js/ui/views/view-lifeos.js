@@ -38,9 +38,14 @@ function reportResult(res, okMsg) {
 export function wrappedReviewsCard() {
     const vm = buildLifeOsViewModel();
     return html`
-      <div class="card">
-        <h3>Wrapped Reviews</h3>
-        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <section class="los-card" aria-label="Wrapped Reviews">
+        <div class="los-card-head">
+          <div>
+            <h3>Wrapped Reviews</h3>
+            <p class="muted">A calm look back at wins, blind spots, and 1-click plan adjustments.</p>
+          </div>
+        </div>
+        <div class="los-stats-row">
           <button type="button" class="btn primary" data-los-review="weekly">Weekly Review</button>
           <button type="button" class="btn" data-los-review="monthly">Monthly Review</button>
           <button type="button" class="btn" data-los-review="yearly">Yearly Review</button>
@@ -49,73 +54,72 @@ export function wrappedReviewsCard() {
             const rev = vm.latestReview;
             const slide = Math.max(0, Math.min(3, reviewSlideIdx));
             return html`
-          <div class="los-wrapped-overlay" style="border:1px solid rgba(108,92,231,0.45);border-radius:14px;padding:14px;margin:8px 0;background:linear-gradient(135deg,rgba(108,92,231,0.14),rgba(0,206,201,0.08))">
-            <div class="row" style="gap:4px;margin-bottom:10px">
-              ${[0, 1, 2, 3].map(i => html`
-                <div style="flex:1;height:4px;border-radius:2px;background:${i <= slide ? "var(--accent,#6c5ce7)" : "rgba(128,128,128,0.25)"}"></div>`)}
+          <div class="los-wrapped-overlay">
+            <div class="los-wrapped-steps">
+              ${[0, 1, 2, 3].map(i => html`<i${i <= slide ? ' class="on"' : ""}></i>`)}
             </div>
-            <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-              <span class="badge" style="text-transform:uppercase">${rev.period} wrapped · ${slide + 1}/4</span>
+            <div class="los-wrapped-row">
+              <span class="los-badge los-badge-active los-wrapped-kicker">${rev.period} wrapped · ${slide + 1}/4</span>
               <button type="button" class="btn" data-los-review-dismiss="${rev.id}">Dismiss</button>
             </div>
 
             ${slide === 0 ? html`
-              <div style="padding:8px 0">
-                <h4 style="margin:0 0 6px;font-size:1.15em">${rev.headline}</h4>
-                <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px">
-                  <span class="badge">Check-ins: <b>${rev.totalCompletions}</b></span>
-                  ${rev.avgMood !== null ? html`<span class="badge">Avg mood: <b>${rev.avgMood}/5</b></span>` : ""}
-                  ${rev.roughDays ? html`<span class="badge">Rough days protected: <b>${rev.roughDays}</b></span>` : ""}
+              <div class="los-wrapped-slide">
+                <h4>${rev.headline}</h4>
+                <div class="los-stats-row">
+                  <span class="los-badge">Check-ins: <b>${rev.totalCompletions}</b></span>
+                  ${rev.avgMood !== null ? html`<span class="los-badge">Avg mood: <b>${rev.avgMood}/5</b></span>` : ""}
+                  ${rev.roughDays ? html`<span class="los-badge">Rough days protected: <b>${rev.roughDays}</b></span>` : ""}
                 </div>
               </div>` : ""}
 
             ${slide === 1 ? html`
-              <div style="padding:6px 0">
-                <h4 style="margin:0 0 8px">Top Wins Podium</h4>
+              <div class="los-wrapped-slide">
+                <h4>Top Wins Podium</h4>
                 ${(rev.wins || []).length ? rev.wins.map((w, idx) => html`
-                  <div style="margin:6px 0">
-                    <div class="row" style="justify-content:space-between">
+                  <div>
+                    <div class="los-wrapped-row">
                       <span><b>#${idx + 1} ${w.name}</b></span>
-                      <span>${Math.round(w.rate * 100)}%</span>
+                      <span class="meta">${Math.round(w.rate * 100)}%</span>
                     </div>
-                    <div style="height:6px;border-radius:3px;background:rgba(128,128,128,0.2);margin-top:3px">
-                      <div style="height:100%;width:${Math.round(w.rate * 100)}%;border-radius:3px;background:var(--accent,#6c5ce7)"></div>
+                    <div class="los-bar">
+                      <div class="los-bar-fill" style="width:${Math.round(w.rate * 100)}%"></div>
                     </div>
                   </div>`) : html`<p class="muted">Log a few check-ins to unlock your top wins podium.</p>`}
               </div>` : ""}
 
             ${slide === 2 ? html`
-              <div style="padding:6px 0">
-                <h4 style="margin:0 0 8px">Blind Spots &amp; Gentle Insights</h4>
+              <div class="los-wrapped-slide">
+                <h4>Blind Spots &amp; Gentle Insights</h4>
                 ${(rev.blindSpots || []).length ? rev.blindSpots.map(b => html`
-                  <div class="row" style="justify-content:space-between;margin:6px 0">
+                  <div class="los-wrapped-row">
                     <span>${b.name}</span>
-                    <span class="badge">${Math.round(b.rate * 100)}%</span>
+                    <span class="los-badge">${Math.round(b.rate * 100)}%</span>
                   </div>`) : html`<p class="muted">No blind spots flagged this period.</p>`}
               </div>` : ""}
 
             ${slide === 3 ? html`
-              <div style="padding:6px 0">
-                <h4 style="margin:0 0 8px">1-Click Plan Revisions</h4>
+              <div class="los-wrapped-slide">
+                <h4>1-Click Plan Revisions</h4>
                 ${(rev.proposals || []).length ? rev.proposals.map(p => html`
-                  <div style="border-top:1px solid var(--line,#ddd);padding:8px 0">
-                    <div><b>${p.title}</b> <small class="badge">${p.status}</small></div>
-                    <div class="muted" style="font-size:0.9em;margin:4px 0">${p.reason}</div>
+                  <div class="los-wrapped-prop">
+                    <div class="los-wrapped-row"><b>${p.title}</b> <span class="los-badge">${p.status}</span></div>
+                    <div class="muted">${p.reason}</div>
                     ${p.status === "pending" ? html`
-                      <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">
+                      <div class="los-stats-row">
                         <button type="button" class="btn primary" data-los-prop-apply="${rev.id}" data-los-prop-id="${p.id}">Apply 1-Click Revision</button>
                         <button type="button" class="btn" data-los-prop-rev="${rev.id}" data-los-prop-id="${p.id}" data-los-prop-dec="dismissed">Dismiss</button>
                       </div>` : ""}
                   </div>`) : html`<p class="muted">Your current plan is balanced — no revisions needed.</p>`}
               </div>` : ""}
 
-            <div class="row" style="justify-content:space-between;margin-top:10px">
+            <div class="los-wrapped-nav">
               ${slide > 0 ? html`<button type="button" class="btn" data-los-review-slide="-1">← Prev</button>` : html`<span></span>`}
               ${slide < 3 ? html`<button type="button" class="btn primary" data-los-review-slide="1">Next →</button>` : html`<span></span>`}
             </div>
           </div>`;
         })() : html`<p class="muted">Generate a review to launch your interactive Wrapped story &amp; 1-click plan revisions.</p>`}
-      </div>`;
+      </section>`;
 }
 
 const MOOD_EMOJIS = ["", "😞", "😕", "😐", "🙂", "😄"];
@@ -151,9 +155,9 @@ export function adaptiveDayCard(vm = buildLifeOsViewModel()) {
           <span class="meta">${vm.schedule.slots.length} slot(s) · ${vm.moodSummary.count} check-in(s)</span>
         </div>
         ${recent.length > 0 ? html`
-          <details style="margin-top:2px;padding-top:8px;border-top:1px solid var(--line)">
-            <summary class="meta" style="cursor:pointer"><b>Mood history</b> (${recent.length} recent)</summary>
-            <ul class="los-list" style="margin-top:8px">
+          <details class="los-disclosure">
+            <summary><b>Mood history</b> (${recent.length} recent)</summary>
+            <ul class="los-list">
               ${recent.map(entry => {
                   const m = Math.max(1, Math.min(5, Number(entry.mood) || 3));
                   const shockTag = (entry.tags || []).find(t => ["rush", "free_day", "breakup", "grief", "illness"].includes(t)) || "none";

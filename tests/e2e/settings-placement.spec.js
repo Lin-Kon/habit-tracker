@@ -70,7 +70,7 @@ test("off days & holidays live on Calendar, coach settings on Guide, timers on T
 
     // Header -> Settings: focused groups, moved sections removed
     await page.locator('#settings-btn').click();
-    await expect(page.locator(".set-group")).toHaveCount(3);
+    await expect(page.locator(".set-group")).toHaveCount(4);
     for (const id of ["pref", "a11y", "rem", "lock", "bak", "test", "rules"]) {
         await expect(page.locator(`details[data-sec="${id}"]`)).toBeAttached();
     }

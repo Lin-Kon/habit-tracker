@@ -74,7 +74,7 @@ const aiSection = () => {
         <input type="text" id="aiTestInput" class="inp" placeholder="e.g. Morning workout" value="Morning workout" style="flex:1;min-width:0;" />
         <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>
     </div>
-    ${aiState.error ? html`<p class="set-note" style="color:var(--bad, #c0392b);margin-top:6px;">${aiState.error}</p>` : ""}
+    ${aiState.error ? html`<p class="err">${aiState.error}</p>` : ""}
     ${aiState.result.length ? html`<ul class="nl" style="margin-top:8px;">${aiState.result.map(item => html`<li>${item}</li>`)}</ul>` : ""}
 `;
 };

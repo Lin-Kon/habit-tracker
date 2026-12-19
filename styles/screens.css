@@ -739,190 +739,217 @@
 .pomo-pill { position: fixed; right: 12px; bottom: 68px; z-index: 40; border-radius: 999px; background: var(--card); border: 1px solid var(--line); padding: 2px; box-shadow: 0 2px 8px var(--line); opacity: 0.92; }
 .pomo-pill .nb { padding: 4px 8px; font-size: 12px; min-height: 0; }
 
-/* Life OS Cards (shared across Home, Plan, Settings, Profile) */
-.los-card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: var(--r-2xl);
-    padding: 14px 16px;
-    margin-bottom: 12px;
-    box-shadow: var(--shadow-soft);
+/* ---- Memory Palace Studio (MEM-001) & Wrapped Reviews (REVIEW-001) */
+.los-palace {
     display: grid;
-    gap: 10px;
+    gap: 12px;
 }
-.los-card-head {
+
+.los-palace > .los-card {
+    margin-bottom: 0;
+}
+
+.mp-hero {
+    border-color: color-mix(in srgb, var(--indigo) 35%, var(--line));
+    background: color-mix(in srgb, var(--indigo) 5%, var(--card));
+}
+
+.mp-queue {
+    border-left: 4px solid var(--indigo);
+}
+
+.mp-tour {
+    border: 1.5px solid var(--indigo);
+    background: color-mix(in srgb, var(--indigo) 6%, var(--card));
+}
+
+.mp-head {
     display: flex;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
+    align-items: center;
     flex-wrap: wrap;
+    gap: 10px;
 }
-.los-card h3 {
-    margin: 0;
-    font-size: 1rem;
-    line-height: 1.3;
+
+.mp-head-id {
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
-.los-card .muted {
-    color: var(--mute);
-    font-size: .86rem;
-    margin: 2px 0 0;
-    line-height: 1.4;
+
+.mp-controls {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
 }
-.los-card blockquote {
-    margin: 2px 0 0;
+
+.mp-search {
+    width: 150px;
+    flex: none;
+}
+
+.mp-palace-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.mp-queue-item {
+    border-top: 1px solid var(--line);
+    padding: 10px 0 4px;
+    display: grid;
+    gap: 8px;
+}
+
+.mp-reveal-box {
     padding: 10px 12px;
-    border-left: 3px solid var(--moss);
+    border: 1px solid color-mix(in srgb, var(--indigo) 30%, var(--line));
+    border-radius: var(--r-lg);
     background: var(--bg);
-    border-radius: 0 10px 10px 0;
-    font-style: italic;
-    font-size: .92rem;
-    line-height: 1.45;
-}
-.los-card input[type="text"],
-.los-card input[type="number"],
-.los-card select {
-    background: var(--bg);
-    color: var(--ink);
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 7px 10px;
-    font: inherit;
-    min-height: 36px;
-}
-.los-card .row {
-    display: flex;
-    align-items: center;
-}
-.los-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: .78rem;
-    font-weight: 600;
-    background: var(--bg);
-    color: var(--ink);
-    border: 1px solid var(--line);
-    white-space: nowrap;
-}
-.los-badge-active {
-    border-color: var(--moss);
-    color: var(--moss);
-}
-.los-badge-warn {
-    border-color: var(--warn-line);
-    color: var(--warn-ink);
-    background: var(--warn-bg);
-}
-.los-mood-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
 }
-.los-mood-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 8px 4px;
-    border-radius: 12px;
-    font-size: .82rem;
-    font-weight: 600;
-    min-height: 52px;
-}
-.los-mood-emoji {
-    font-size: 1.15rem;
-    line-height: 1;
-}
-.los-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
+
+.mp-rooms {
     display: grid;
-    gap: 6px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 12px;
 }
-.los-list-item {
+
+.mp-room {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--c, var(--indigo));
+    border-radius: var(--r-xl);
+    background: var(--bg);
+}
+
+.mp-room-head {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
-    padding: 8px 10px;
-    border-radius: 10px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    font-size: .88rem;
 }
-.los-bar {
-    height: 7px;
-    border-radius: 999px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    overflow: hidden;
+
+.mp-room-head h4 {
+    margin: 0;
+    font-size: .98rem;
 }
-.los-bar-fill {
-    height: 100%;
-    border-radius: 999px;
-    background: var(--moss);
-    transition: width .22s ease;
+
+.mp-swatches {
+    display: flex;
+    gap: 5px;
+    align-items: center;
 }
-.los-stats-row {
+
+.mp-swatch {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--c, var(--indigo));
+}
+
+.mp-swatch[aria-pressed="true"] {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink);
+}
+
+.mp-locus-form {
+    display: grid;
+    gap: 6px;
+}
+
+.mp-locus-row {
     display: flex;
     gap: 6px;
-    flex-wrap: wrap;
 }
-.los-form-panel {
+
+.mp-locus-row select {
+    width: 118px;
+    flex: none;
+}
+
+.mp-locus-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.mp-locus-item {
+    border-top: 1px solid var(--line);
+    padding: 8px 0 2px;
+    font-size: .9rem;
+    display: grid;
+    gap: 2px;
+}
+
+.los-wrapped-overlay {
     display: grid;
     gap: 10px;
-    padding: 12px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--indigo) 35%, var(--line));
+    border-radius: var(--r-xl);
     background: var(--bg);
 }
 
-/* Life OS Hub */
-.los-hub { display: grid; gap: 12px; }
-.los-hub .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-.los-hub .card h3 { margin: 0 0 6px; font-size: 1rem; }
-.los-hub .muted { color: var(--mute); font-size: .88rem; margin: 4px 0; }
-.los-hub blockquote { margin: 8px 0 0; padding: 8px 12px; border-left: 3px solid var(--moss); background: var(--bg); border-radius: 0 8px 8px 0; font-style: italic; }
-.los-hub input[type="text"],
-.los-hub input[type="number"],
-.los-hub select { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font: inherit; }
-.los-hub ul { list-style: none; padding-left: 0; display: grid; gap: 4px; }
-.los-hub .row { display: flex; align-items: center; }
-
-@media (min-width: 760px) {
-    .los-hub { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-}
-
-}
-
-/* Life OS Memory Palace Studio (MEM-001) & Wrapped Reviews (REVIEW-001) */
-.los-palace .card,
-.los-wrapped-overlay {
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-
-.los-palace .card:hover {
-    box-shadow: var(--shadow, 0 8px 24px currentColor);
-}
-
-.los-wrapped-overlay {
-    backdrop-filter: blur(10px);
-    box-shadow: var(--shadow, 0 12px 32px currentColor);
-}
-
-.los-palace .badge,
-.los-wrapped-overlay .badge {
-    display: inline-flex;
-    align-items: center;
+.los-wrapped-steps {
+    display: flex;
     gap: 4px;
-    padding: 3px 9px;
+}
+
+.los-wrapped-steps i {
+    flex: 1;
+    height: 4px;
     border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    background: var(--surface-2, var(--card-bg, transparent));
-    border: 1px solid var(--line, currentColor);
+    background: var(--miss);
+}
+
+.los-wrapped-steps i.on {
+    background: var(--indigo);
+}
+
+.los-wrapped-slide {
+    display: grid;
+    gap: 8px;
+    padding: 4px 0;
+}
+
+.los-wrapped-slide h4 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.los-wrapped-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.los-wrapped-prop {
+    border-top: 1px solid var(--line);
+    padding: 8px 0 2px;
+    display: grid;
+    gap: 4px;
+}
+
+.los-wrapped-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.los-wrapped-kicker {
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
 }

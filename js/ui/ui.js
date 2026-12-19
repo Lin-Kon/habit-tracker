@@ -5,10 +5,12 @@ import { holReset } from "#domain/holidays.js";
 import { TODAY, fmt } from "#domain/time-math.js";
 
 import { onCommit } from "#application/commit.js";
+import { dispatch } from "#application/dispatcher.js";
 import { getVault } from "#application/ports.js";
 
 import { overlapBlock, timelineHtml } from "#ui/insights.js";
 import { runHtml, tSigSync } from "#ui/timers.js";
+import { syncNotifications } from "#ui/notifications.js";
 
 import { applyA11y, moreView, navIdx, navList, navSnap, syncMoreMenu } from "#ui/kit/nav.js";
 import { mountRings, render, setRenderer } from "#ui/kit/ui-kit.js";
@@ -108,6 +110,7 @@ export function renderScreen() {
     // document.getElementById("fwd").disabled = navIdx >= navList.length - 1;
     document.querySelectorAll(".bnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === barOf(ui.view)));
     syncMoreMenu();
+    syncNotifications();
     const screens = {
         palace: memoryPalaceView,
         prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
@@ -138,4 +141,14 @@ export function renderScreen() {
 }
 setRenderer(renderScreen);
 onCommit(render);   /* this front end redraws after every committed change */
-onBadgesUnlocked(fresh => toast("🏆 Badge unlocked: " + fresh.map(b => b.icon + " " + b.name).join(", ")));
+onBadgesUnlocked(fresh => {
+    const names = fresh.map(b => b.icon + " " + b.name).join(", ");
+    dispatch("notifications/enqueue", {
+        title: "Badge unlocked!",
+        body: names,
+        priority: "low",
+        kind: "badge",
+        actionView: "insights",
+    });
+    toast("🏆 Badge unlocked: " + names);
+});

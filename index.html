@@ -36,10 +36,12 @@
       <div class="navbtns">
         <!-- <button id="back" data-history="back" class="nb" disabled aria-label="Back">‹ Back</button>
         <button id="fwd" data-history="fwd" class="nb" disabled aria-label="Forward">Forward ›</button> -->
+        <button id="notif-btn" class="nb notif-btn" data-notif-toggle="1" aria-label="Notifications" aria-expanded="false" aria-controls="notif-panel">🔔<span id="notif-badge" class="notif-badge" aria-live="polite" hidden>0</span></button>
         <button id="settings-btn" class="nb" data-view="set" aria-label="Settings">⚙️</button>
         <button id="avatar" class="avbtn" data-view="prof" aria-label="Profile and sync"></button>
       </div>
     </div>
+    <div id="notif-panel" class="notif-panel" role="dialog" aria-label="Notifications" hidden></div>
     <p class="sub" id="sub"></p>
     <div id="runbar"></div>
     <div id="view"></div>

@@ -2,21 +2,219 @@
 
 @layer screens {
     /* ---- Today */
-    .tday {
+    .home-utils {
+        display: flex;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+        gap: 6px;
+        margin-bottom: 12px;
+        align-items: center;
+    }
+
+    .home-utils::-webkit-scrollbar {
+        display: none;
+    }
+
+    .home-util-slot {
+        display: contents;
+    }
+
+    .home-util-btn {
+        flex: 0 0 auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 6px 11px;
+        font-size: .82rem;
+        font-weight: 600;
+        border-radius: 999px;
+        min-height: 34px;
+        white-space: nowrap;
+    }
+
+    .home-util-btn.on,
+    .home-util-btn[aria-pressed="true"] {
+        border-color: var(--moss);
+        background: color-mix(in srgb, var(--moss) 12%, var(--card));
+        color: var(--moss);
+    }
+
+    .home-hero {
         display: flex;
         align-items: center;
         gap: 14px;
+        margin-bottom: 12px;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-2xl);
+        background: var(--card);
+        box-shadow: var(--shadow-soft);
+    }
+
+    .home-hero .tring .tnum {
+        font-size: .95rem;
+    }
+
+    .home-hero-body {
+        flex: 1;
+        min-width: 0;
+        display: grid;
+        gap: 2px;
+    }
+
+    .home-hero-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .home-hero-top b {
+        font-size: 1.15rem;
+        font-weight: 800;
+        letter-spacing: -.01em;
+    }
+
+    .home-chat-link {
+        font-size: .82rem;
+        font-weight: 600;
+        color: var(--moss);
+        text-decoration: none;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--moss) 10%, var(--card));
+    }
+
+    .home-hero.done-all {
+        border-color: color-mix(in srgb, var(--emerald) 55%, var(--line));
+        background: color-mix(in srgb, var(--emerald) 8%, var(--card));
+    }
+
+    .home-hero-next {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: .9rem;
+        color: var(--ink);
+        overflow-wrap: anywhere;
+    }
+
+    .home-next-btn {
+        flex: none;
+        padding: 4px 10px;
+        font-size: .78rem;
+        font-weight: 700;
+        border-radius: 999px;
+        min-height: 28px;
+        border-color: color-mix(in srgb, var(--moss) 45%, var(--line));
+        color: var(--moss);
+        background: color-mix(in srgb, var(--moss) 8%, var(--card));
+    }
+
+    .home-hero-note {
+        font-size: .8rem;
+        line-height: 1.35;
+    }
+
+    .home-mood {
+        padding: 12px 14px;
+        gap: 8px;
+    }
+
+    .home-mood-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .home-mood-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .home-mood-label {
+        font-size: .92rem;
+        font-weight: 700;
+    }
+
+    .home-mood-select {
+        width: auto;
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: .82rem;
+        border-radius: 999px;
+    }
+
+    .home-mood-item {
+        padding: 7px 10px;
+    }
+
+    .home-mood-item-main {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    .home-mood-item-emoji {
+        font-size: 1.05rem;
+        line-height: 1;
+    }
+
+    .home-mood-item-time {
+        flex: none;
+        font-size: .78rem;
+        color: var(--mute);
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .today-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
         margin: 4px 0 6px;
     }
 
-    .tday .tring .tnum {
-        font-size: 1.05rem;
+    .today-sort {
+        flex: none;
+        width: auto;
+        min-height: 36px;
+        padding: 6px 10px;
+        font-size: .84rem;
+        font-weight: 600;
+        border-radius: var(--r-lg);
     }
 
-    .tdaytxt b {
-        display: block;
-        font-size: 1.15rem;
-        font-weight: 700;
+    .today-cats {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        flex: 1;
+        min-width: 0;
+    }
+
+    .today-cats::-webkit-scrollbar {
+        display: none;
+    }
+
+    .today-cats .chip {
+        padding: 6px 11px;
+        font-size: .82rem;
+        font-weight: 600;
+        border-radius: 999px;
+        white-space: nowrap;
+        min-height: 34px;
     }
 
     .tsec {
@@ -29,38 +227,46 @@
     }
 
     .tgoal {
-        margin: 12px 0;
-        padding: 12px 10px 4px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-2xl);
-        background: var(--card);
+        margin: 14px 0 10px;
+        padding: 6px 0 2px;
+        border: 0;
+        background: transparent;
     }
 
     .tgh {
         display: flex;
         align-items: center;
-        gap: 12px;
-        margin-bottom: 6px;
+        gap: 10px;
+        margin-bottom: 8px;
     }
 
     .tgh .tring .tnum {
-        font-size: .8rem;
+        font-size: .75rem;
     }
 
     .tgt {
-        font-size: 1.05rem;
+        font-size: 1rem;
         font-weight: 700;
     }
 
     .rail {
-        margin-left: 10px;
-        padding-left: 10px;
+        margin-left: 8px;
+        padding-left: 12px;
         border-left: 2px solid color-mix(in srgb, var(--indigo) 45%, var(--line));
     }
 
     .rail .habit.sm {
-        padding: 10px;
-        margin-bottom: 8px;
+        padding: 10px 4px;
+        margin-bottom: 0;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .rail .tobj:last-child .habit.sm:last-child {
+        border-bottom: 0;
     }
 
     .tgoal .habit.sm .top,
@@ -75,11 +281,12 @@
     .tobjh {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         margin-bottom: 4px;
     }
 
     .tobjh b {
+        font-size: .92rem;
         font-weight: 600;
     }
 
@@ -92,6 +299,37 @@
     .tdone > summary {
         color: var(--mute);
         font-weight: 600;
+    }
+
+    .home-ready {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: var(--r-2xl);
+        box-shadow: var(--shadow-soft);
+    }
+
+    .home-ready-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .home-ready-sel {
+        width: auto;
+        min-height: 32px;
+        padding: 4px 8px;
+        font-size: .82rem;
+        border-radius: var(--r-md);
+    }
+
+    .home-ready .qs {
+        margin: 8px 0 0;
+    }
+
+    .home-ready .qchip {
+        padding: 7px 12px;
+        font-size: .85rem;
     }
 
     /* ---- Home (the timers and the one-tap card) */
@@ -735,9 +973,7 @@
 @keyframes donePop { 0% { transform: scale(0.98); } 50% { transform: scale(1.015); } 100% { transform: scale(1); } }
 .trow.done { animation: donePop 0.22s ease; }
 
-/* Floating Pomodoro pill */
-.pomo-pill { position: fixed; right: 12px; bottom: 68px; z-index: 40; border-radius: 999px; background: var(--card); border: 1px solid var(--line); padding: 2px; box-shadow: 0 2px 8px var(--line); opacity: 0.92; }
-.pomo-pill .nb { padding: 4px 8px; font-size: 12px; min-height: 0; }
+/* Floating Pomodoro pill removed (moved into .home-utils on Today) */
 
 /* ---- Memory Palace Studio (MEM-001) & Wrapped Reviews (REVIEW-001) */
 .los-palace {

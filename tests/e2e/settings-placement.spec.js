@@ -1,4 +1,4 @@
-// Settings placement: verify moved managers work on Habits, Calendar, Guide and Today, and Settings stays focused.
+// Settings placement: verify moved managers work on Habits, Calendar, Guide and Settings, and Settings stays focused.
 import { test, expect } from "@playwright/test";
 import { seedState } from "./seed.js";
 
@@ -46,15 +46,13 @@ test("habit setup (categories, templates, times of day, budgets) works on the Ha
     expect(errors).toEqual([]);
 });
 
-test("off days & holidays live on Calendar, coach settings on Guide, timers on Today, and Settings is grouped", async ({ page }) => {
+test("off days & holidays live on Calendar, coach settings on Guide, and timers in Settings", async ({ page }) => {
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto("/");
 
-    // Today: Timer & Pomodoro settings
-    await expect(page.locator('details[data-sec="pom"]')).toBeAttached();
-    await page.locator('details[data-sec="pom"] summary').click();
-    await expect(page.locator("#kd")).toBeVisible();
+    // Today stays uncluttered: Timer & Pomodoro settings moved to Settings
+    await expect(page.locator('details[data-sec="pom"]')).toHaveCount(0);
 
     // Plan -> Calendar: Off days & Holidays
     await page.locator('.bnav button[data-view="plan"]').click();
@@ -68,13 +66,15 @@ test("off days & holidays live on Calendar, coach settings on Guide, timers on T
     await page.locator("[data-coachtoggle]").click();
     await expect(page.locator('details[data-sec="coach"] .set-badge')).toHaveText("Paused");
 
-    // Header -> Settings: focused groups, moved sections removed
+    // Header -> Settings: focused groups including Timer & Pomodoro settings
     await page.locator('#settings-btn').click();
     await expect(page.locator(".set-group")).toHaveCount(4);
-    for (const id of ["pref", "a11y", "rem", "lock", "bak", "test", "rules"]) {
+    for (const id of ["pref", "pom", "a11y", "rem", "lock", "bak", "test", "rules"]) {
         await expect(page.locator(`details[data-sec="${id}"]`)).toBeAttached();
     }
-    for (const moved of ["cats", "tpl", "tod", "bud", "off", "hol", "coach", "pom", "sync"]) {
+    await page.locator('details[data-sec="pom"] summary').click();
+    await expect(page.locator("#kd")).toBeVisible();
+    for (const moved of ["cats", "tpl", "tod", "bud", "off", "hol", "coach", "sync"]) {
         await expect(page.locator(`details[data-sec="${moved}"]`)).toHaveCount(0);
     }
     expect(errors).toEqual([]);

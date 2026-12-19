@@ -1,7 +1,8 @@
 import { mentorToneCard, peerDiscoveryCard } from "./view-lifeos.js";
 import { state } from "#domain/state.js";
-import { setAccessibility, setAvatarSize, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
+import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
 import { getAI, getVault } from "#application/ports.js";
+import { pomodoroSection } from "#ui/insights.js";
 
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
@@ -91,6 +92,7 @@ export function settingsView() {
     return html`<div class="set-page">
         <h2 class="set-group">App &amp; Display</h2>
         ${sec("pref", "Week & day rollover", prefBadge, prefsSection())}
+        ${pomodoroSection()}
         ${sec("a11y", "Accessibility & display", a11yBadge, a11ySection())}
         ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
         ${sec("ai", "Local AI", aiState.status, aiSection())}
@@ -186,5 +188,9 @@ onInput("slpStart", el => setSleep("start", el.value));
 onInput("slpEnd", el => setSleep("end", el.value));
 onInput("slpOn", el => setSleep("on", el.checked));
 onInput("a11yav", el => setAvatarSize(el.value));
+onInput("kd", el => {
+    const r = setKeepDays(el.value);
+    toast(r.shrunk ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.");
+});
 const A11Y = { a11yth: ["theme", false], a11yac: ["accent", false], a11yc: ["contrast", true], a11ym: ["motion", false], a11yt: ["text", false], a11yp: ["patterns", true], a11yd: ["dyslexic", true] };
 Object.entries(A11Y).forEach(([id, [field, isBox]]) => onInput(id, el => setAccessibility(field, isBox ? el.checked : el.value)));

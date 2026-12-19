@@ -5,6 +5,7 @@ import { fmtClock, hmFmt } from "#domain/time-math.js";
 import { bgH, canTime, checkAutoPause, endFocus, mmss, orphDue, runLong, stillTimingDue, getRemainingAdjBudget, getNextAdjUnlockMin } from "#domain/timer-logic.js";
 
 import { commit } from "#application/commit.js";
+import { dispatch } from "#application/dispatcher.js";
 import * as T from "#application/timer-commands.js";
 
 import { html } from "#ui/kit/template.js";
@@ -14,11 +15,21 @@ import { ic } from "#ui/views/view-day.js";
 
 /* timers.js: the timers on screen. The two bars, the one-second tick (clocks, pomodoro phases, the grace prompt), notifications, and the clicks that start and stop timers.
    The rules themselves are in timer-logic.js. Load after ui.js, before app.js. */
-export function ping(t, b) { toast(t + " " + b); try {
-    if (state.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted")
-        {new Notification(t, { body: b });}
+export function ping(t, b) {
+    toast(t + " " + b);
+    dispatch("notifications/enqueue", {
+        title: String(t || "Timer update"),
+        body: String(b || ""),
+        priority: "normal",
+        kind: "timer",
+        actionView: "home",
+    });
+    try {
+        if (state.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted") {
+            new Notification(t, { body: b });
+        }
+    } catch { /* Notification blocked or unsupported in this browser context. */ }
 }
-catch (e) { } }
 export let adjustT;
 // export function armTimerAdjust(which, id) {
 //     ui.timerAdjust = { which, id, until: Date.now() + 10000 };

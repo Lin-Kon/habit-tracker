@@ -5,7 +5,7 @@ import { addLiking, logMoodEntry } from "#domain/mood.js";
 import { addLocus, addRoom, createPalace, recordRecall } from "#domain/memory-palace.js";
 import { decideProposal, generateWrappedReview } from "#domain/reviews.js";
 import { recommendTechniques } from "#domain/techniques.js";
-import { enqueueNotification, releaseDeferredNotifications } from "#domain/focus.js";
+import { clearNotifications, enqueueNotification, markAllNotificationsRead, markNotificationRead, pruneNotifications, releaseDeferredNotifications, removeNotification } from "#domain/focus.js";
 import { calibrateHonesty, composeMentorLine, deepenCloseness, normalizeMentorState } from "#domain/mentor-engine.js";
 import { awardEffortXp, purchaseUpgrade } from "#domain/base.js";
 import { registerCommand } from "./dispatcher.js";
@@ -85,6 +85,20 @@ export function registerLifeOsCommands() {
             ctx.emit("cooldown/applied", res.cooldown);
         }
         ctx.emit("promise/evaluated", { id: state.promises[idx].id, outcome: res.outcome });
+        const pTitle = state.promises[idx].title || "Promise";
+        const pMsg = res.outcome === "kept"
+            ? `Kept: ${pTitle}`
+            : res.outcome === "forgiven"
+                ? `Protected: ${pTitle}`
+                : `Missed: ${pTitle}`;
+        const nRes = enqueueNotification(state.notifications, state.focusMode, {
+            title: pMsg,
+            body: res.message || "",
+            priority: res.cooldown ? "urgent" : "normal",
+            kind: "reminder",
+            actionView: "plan",
+        });
+        if (nRes.ok) { state.notifications = nRes.notifications; }
         return { ok: true, ...res };
     });
 
@@ -225,6 +239,16 @@ export function registerLifeOsCommands() {
             const rel = releaseDeferredNotifications(state.notifications);
             state.notifications = rel.notifications;
             released = rel.released;
+            if (released > 0) {
+                const nRes = enqueueNotification(state.notifications, state.focusMode, {
+                    title: "Focus Mode ended",
+                    body: `${released} deferred alert${released === 1 ? "" : "s"} released.`,
+                    priority: "low",
+                    kind: "focus",
+                    actionView: "home",
+                });
+                if (nRes.ok) { state.notifications = nRes.notifications; }
+            }
         }
         ctx.emit("focus/changed", { ...state.focusMode, released });
         return { ok: true, focusMode: state.focusMode, released };
@@ -236,6 +260,41 @@ export function registerLifeOsCommands() {
         state.notifications = res.notifications;
         ctx.emit(res.silenced ? "notification/deferred" : "notification/queued", res.notification);
         return { ok: true, notification: res.notification, silenced: res.silenced };
+    });
+
+    registerCommand("notifications/markRead", (payload, ctx) => {
+        const res = markNotificationRead(state.notifications, payload?.id);
+        state.notifications = res.notifications;
+        if (res.changed) { ctx.emit("notification/read", { id: payload?.id }); }
+        return { ok: true, changed: res.changed };
+    });
+
+    registerCommand("notifications/markAllRead", (_payload, ctx) => {
+        const res = markAllNotificationsRead(state.notifications);
+        state.notifications = res.notifications;
+        if (res.count > 0) { ctx.emit("notification/allRead", { count: res.count }); }
+        return { ok: true, count: res.count };
+    });
+
+    registerCommand("notifications/clear", (payload, ctx) => {
+        const res = clearNotifications(state.notifications, { onlyRead: Boolean(payload?.onlyRead) });
+        state.notifications = res.notifications;
+        if (res.removed > 0) { ctx.emit("notification/cleared", { removed: res.removed, onlyRead: Boolean(payload?.onlyRead) }); }
+        return { ok: true, removed: res.removed };
+    });
+
+    registerCommand("notifications/remove", (payload, ctx) => {
+        const res = removeNotification(state.notifications, payload?.id);
+        state.notifications = res.notifications;
+        if (res.removed > 0) { ctx.emit("notification/removed", { id: payload?.id }); }
+        return { ok: true, removed: res.removed };
+    });
+
+    registerCommand("notifications/restore", (payload, ctx) => {
+        const items = pruneNotifications(payload?.items || []);
+        state.notifications = items;
+        ctx.emit("notification/restored", { count: items.length });
+        return { ok: true, count: items.length };
     });
 
     registerCommand("mentor/configure", (payload, ctx) => {

@@ -4,7 +4,7 @@ import { behindList } from "#domain/stats.js";
 import { TODAY, fmtClock, hm2m, nowMin } from "#domain/time-math.js";
 
 import { reorder } from "#application/habit-commands.js";
-import { onEvent } from "#application/dispatcher.js";
+import { dispatch, onEvent } from "#application/dispatcher.js";
 import { registerAllCommands } from "#application/register-commands.js";
 import { start } from "#application/start.js";
 import { getStore } from "#application/ports.js";
@@ -23,17 +23,19 @@ document.addEventListener("click", e => { const sm = e.target.closest && e.targe
 /* Runs a destructive change immediately, keeps a snapshot (also in localStorage) and offers Undo. */
 export const notified = {};
 export function notifyBehind() {
-    if (!state.settings.notify || state.rough[TODAY()] || typeof Notification === "undefined" || Notification.permission !== "granted")
-        {return;}
+    if (state.rough[TODAY()]) { return; }
+    const canOsNotify = state.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
     behindList().forEach(b => {
         const k = TODAY() + "|" + b.h.id + "|" + (b.slot ? b.slot.id : "");
-        if (notified[k])
-            {return;}
+        if (notified[k]) { return; }
         notified[k] = 1;
-        try {
-            new Notification("Behind schedule: " + b.h.name + (b.slot ? " (" + b.slot.name + ")" : ""), { body: "It was due by the end of the " + b.p.name.toLowerCase() + " (" + b.p.to + ")." });
+        const title = "Behind schedule: " + b.h.name + (b.slot ? " (" + b.slot.name + ")" : "");
+        const body = "Due by the end of the " + b.p.name.toLowerCase() + " (" + b.p.to + ").";
+        dispatch("notifications/enqueue", { title, body, priority: "normal", kind: "reminder", actionView: "day" });
+        if (canOsNotify) {
+            try { new Notification(title, { body }); }
+            catch { /* Notification blocked or unsupported in this browser context. */ }
         }
-        catch { /* Notification blocked or unsupported in this browser context. */ }
     });
     const S = state.settings.sleep;
     if (S && S.on !== false && S.start && !S.active) {
@@ -41,10 +43,13 @@ export function notifyBehind() {
         const sk = "sleep|" + TODAY();
         if (diff > 0 && diff <= 30 && !notified[sk]) {
             notified[sk] = 1;
-            try {
-                new Notification("Wind-down reminder", { body: "Your default bedtime is in " + diff + " min." });
+            const title = "Wind-down reminder";
+            const body = "Your default bedtime is in " + diff + " min.";
+            dispatch("notifications/enqueue", { title, body, priority: "low", kind: "sleep", actionView: "home" });
+            if (canOsNotify) {
+                try { new Notification(title, { body }); }
+                catch { /* Notification blocked or unsupported in this browser context. */ }
             }
-            catch { /* Notification blocked or unsupported in this browser context. */ }
         }
     }
 }

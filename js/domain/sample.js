@@ -140,3 +140,76 @@ export function makeSampleGoals() {
         }
     ];
 }
+
+export function makeSampleNotifications() {
+    const now = Date.now();
+    const ago = (mins) => new Date(now - mins * 60000).toISOString();
+    return [
+        {
+            id: "sntf_1",
+            title: "Behind schedule: English grammar",
+            body: "Due by the end of the morning (12:00).",
+            priority: "normal",
+            kind: "reminder",
+            actionView: "day",
+            at: ago(12),
+            status: "queued",
+            read: false,
+        },
+        {
+            id: "sntf_2",
+            title: "Focus round done",
+            body: "Take a 5 minute break before starting your next round.",
+            priority: "normal",
+            kind: "timer",
+            actionView: "home",
+            at: ago(95),
+            status: "queued",
+            read: false,
+        },
+        {
+            id: "sntf_3",
+            title: "Badge unlocked!",
+            body: "🔥 7-Day Streak",
+            priority: "low",
+            kind: "badge",
+            actionView: "insights",
+            at: ago(60 * 5),
+            status: "queued",
+            read: true,
+        },
+        {
+            id: "sntf_4",
+            title: "Wind-down reminder",
+            body: "Your default bedtime is in 25 min.",
+            priority: "low",
+            kind: "sleep",
+            actionView: "home",
+            at: ago(60 * 27),
+            status: "queued",
+            read: true,
+        },
+        {
+            id: "sntf_5",
+            title: "Focus Mode ended",
+            body: "1 deferred alert released.",
+            priority: "low",
+            kind: "focus",
+            actionView: "home",
+            at: ago(60 * 24 * 3),
+            status: "queued",
+            read: true,
+        },
+        {
+            id: "sntf_6",
+            title: "Kept: Read 20 pages",
+            body: "Target met 5/5 this week. Keep going!",
+            priority: "normal",
+            kind: "reminder",
+            actionView: "plan",
+            at: ago(60 * 24 * 6),
+            status: "queued",
+            read: true,
+        },
+    ];
+}

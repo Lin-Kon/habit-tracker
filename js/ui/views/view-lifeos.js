@@ -125,9 +125,81 @@ export function wrappedReviewsCard() {
 const MOOD_EMOJIS = ["", "😞", "😕", "😐", "🙂", "😄"];
 const MOOD_LABELS = ["", "Low", "Down", "Okay", "Good", "Great"];
 
-export function adaptiveDayCard(vm = buildLifeOsViewModel()) {
+function fmtMoodWhen(entry) {
+    const raw = entry && (entry.at || entry.date);
+    if (!raw) { return ""; }
+    const ms = Date.parse(raw);
+    if (!Number.isFinite(ms)) { return String(raw); }
+    const dt = new Date(ms);
+    const now = new Date();
+    const isSameDay = dt.getFullYear() === now.getFullYear()
+        && dt.getMonth() === now.getMonth()
+        && dt.getDate() === now.getDate();
+    if (isSameDay && entry.at) {
+        const diffSec = Math.max(0, Math.round((now.getTime() - ms) / 1000));
+        if (diffSec < 60) { return "Just now"; }
+        const diffMin = Math.floor(diffSec / 60);
+        if (diffMin < 60) { return `${diffMin}m ago`; }
+        const diffHr = Math.floor(diffMin / 60);
+        return `${diffHr}h ago`;
+    }
+    const dayStr = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    if (!entry.at) { return dayStr; }
+    const timeStr = dt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+    return `${dayStr} · ${timeStr}`;
+}
+
+function renderRecentMoodItems(recent, shockLabels) {
+    return html`<ul class="los-list">
+      ${recent.map(entry => {
+          const m = Math.max(1, Math.min(5, Number(entry.mood) || 3));
+          const shockTag = (entry.tags || []).find(t => ["rush", "free_day", "breakup", "grief", "illness"].includes(t)) || "none";
+          const when = fmtMoodWhen(entry);
+          return html`
+            <li class="los-list-item home-mood-item">
+              <div class="home-mood-item-main">
+                <span class="home-mood-item-emoji" aria-hidden="true">${MOOD_EMOJIS[m]}</span>
+                <b>${MOOD_LABELS[m]}</b>
+                ${shockTag !== "none" ? html`<span class="los-badge">${shockLabels[shockTag] || shockTag}</span>` : ""}
+              </div>
+              <span class="home-mood-item-time">${when}</span>
+            </li>`;
+      })}
+    </ul>`;
+}
+
+export function adaptiveDayCard(vm = buildLifeOsViewModel(), { compact = false } = {}) {
     const recent = Array.isArray(vm.recentMoods) ? vm.recentMoods : [];
     const shockLabels = Object.fromEntries(SHOCK_OPTIONS);
+    if (compact) {
+        return html`
+      <section id="los-adaptive-day" class="los-card home-mood" aria-label="Adaptive Day and Mood">
+        <div class="home-mood-head">
+          <div class="home-mood-title">
+            <span class="home-mood-label">How are you feeling?</span>
+            ${vm.schedule.mode !== "normal" || vm.activeShock !== "none"
+                ? html`<span class="los-badge los-badge-active">${vm.schedule.mode} · ${vm.schedule.factor}x</span>`
+                : ""}
+          </div>
+          <select id="los-shock" class="home-mood-select" data-los-shock="1" aria-label="Day context">
+            ${SHOCK_OPTIONS.map(([val, lbl]) => html`
+              <option value="${val}"${vm.activeShock === val ? " selected" : ""}>${lbl}</option>`)}
+          </select>
+        </div>
+        <div class="los-mood-grid" role="group" aria-label="Rate your mood">
+          ${[1, 2, 3, 4, 5].map(n => html`
+            <button type="button" class="btn los-mood-btn${vm.latestMood.mood === n ? " primary" : ""}" data-los-mood="${n}" aria-pressed="${String(vm.latestMood.mood === n)}">
+              <span class="los-mood-emoji">${MOOD_EMOJIS[n]}</span>
+              <span>${MOOD_LABELS[n]}</span>
+            </button>`)}
+        </div>
+        ${recent.length > 0 ? html`
+          <details class="los-disclosure">
+            <summary><b>Recent check-ins</b> (${recent.length})</summary>
+            ${renderRecentMoodItems(recent, shockLabels)}
+          </details>` : ""}
+      </section>`;
+    }
     return html`
       <section id="los-adaptive-day" class="los-card" aria-label="Adaptive Day and Mood">
         <div class="los-card-head">
@@ -157,18 +229,7 @@ export function adaptiveDayCard(vm = buildLifeOsViewModel()) {
         ${recent.length > 0 ? html`
           <details class="los-disclosure">
             <summary><b>Mood history</b> (${recent.length} recent)</summary>
-            <ul class="los-list">
-              ${recent.map(entry => {
-                  const m = Math.max(1, Math.min(5, Number(entry.mood) || 3));
-                  const shockTag = (entry.tags || []).find(t => ["rush", "free_day", "breakup", "grief", "illness"].includes(t)) || "none";
-                  const when = entry.at ? String(entry.at).slice(0, 16).replace("T", " ") : (entry.date || "");
-                  return html`
-                    <li class="los-list-item">
-                      <span>${MOOD_EMOJIS[m]} <b>${MOOD_LABELS[m]}</b>${shockTag !== "none" ? html` · <span class="meta">${shockLabels[shockTag] || shockTag}</span>` : ""}</span>
-                      <span class="meta">${when}</span>
-                    </li>`;
-              })}
-            </ul>
+            ${renderRecentMoodItems(recent, shockLabels)}
           </details>` : ""}
       </section>`;
 }

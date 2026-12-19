@@ -15,6 +15,7 @@ import { toast } from "#ui/kit/toast.js";
 import { html } from "#ui/kit/template.js";
 import { ic } from "./view-day.js";
 import { finishOb, ob, obView } from "./view-guide-ob.js";
+import { suggestedTechniquesCard } from "./view-lifeos.js";
 
 /* view-guide.js: the Guide tab (Today, My plan, This week).
    Reads state and delegates all state mutations to guide-commands.js / settings-commands.js.
@@ -39,12 +40,11 @@ export function guideToday() {
             ? "Everything scheduled is done. Rest well."
             : html`<b>${ic(next)}${next.name}</b>${next.tiny ? ". On a hard day, even " + next.tiny + " " + (next.unit || "") + " counts." : ". Start with the smallest version you can."}`;
     const los = buildLifeOsViewModel(t);
-    const tip = los.techniques[0];
     return html`
         <div class="coach">${coachNote()}</div>
         <div class="gcard"><b>Your one small step today</b><p>${step}</p><button class="btn" data-view="day">Open my Log</button></div>
         <div class="gcard"><b>Where you are: ${ph.title}</b><p>${ph.text}</p><button class="link" data-obstart>Update my answers</button></div>
-        ${tip ? html`<div class="gcard"><b>Technique to try: ${tip.name}</b><p>${tip.summary}</p><button class="btn" data-view="home">Open on Home</button></div>` : ""}
+        ${suggestedTechniquesCard(los)}
         <div class="gcard"><b>A thought for today</b><p>${wisdomToday()}</p></div>`;
 }
 

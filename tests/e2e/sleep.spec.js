@@ -43,11 +43,11 @@ test("Going to sleep auto-pauses active timer, logs sleep on wake, and shows Sle
     // Click Going to sleep -> should auto-pause the running timer
     await page.locator("[data-sleeptog]").click();
     await expect(page.locator("[data-xend]")).toHaveCount(0);
-    await expect(page.locator("[data-sleeptog]")).toContainText("I'm awake");
+    await expect(page.locator("[data-sleeptog]")).toContainText("Awake");
 
-    // Click I'm awake -> should log the sleep session
+    // Click Awake -> should log the sleep session
     await page.locator("[data-sleeptog]").click();
-    await expect(page.locator("[data-sleeptog]")).toContainText("Going to sleep");
+    await expect(page.locator("[data-sleeptog]")).toContainText("Sleep");
 
     // Verify Sleep consistency appears in Insights
     await page.locator('.bnav button[data-view="insights"]').click();

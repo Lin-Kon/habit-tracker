@@ -1,7 +1,7 @@
 import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/state.js";
 import { migrateState } from "#domain/core.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from "#domain/habits.js";
-import { makeSample, makeSampleGoals } from "#domain/sample.js";
+import { makeSample, makeSampleGoals, makeSampleNotifications } from "#domain/sample.js";
 import { TEMPLATES } from "#domain/templates.js";
 import { TODAY, addDays } from "#domain/time-math.js";
 
@@ -228,6 +228,7 @@ export function loadSampleData() {
     state.habits = makeSample();
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));
     state.settings.goals = makeSampleGoals();
+    state.notifications = makeSampleNotifications();
     resetTransientSettings();
     state.memoryPalaces = [
         {

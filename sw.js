@@ -78,6 +78,7 @@ const SHELL = [
       "./js/ui/kit/ui-kit.js",
       "./js/ui/main.js",
       "./js/ui/mentor.js",
+      "./js/ui/notifications.js",
       "./js/ui/timers.js",
       "./js/ui/ui.js",
       "./js/ui/views/view-badges.js",

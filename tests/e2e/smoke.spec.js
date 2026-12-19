@@ -29,21 +29,21 @@ const tab = (page, view) => page.locator(`.bnav button[data-view="${view}"]`);
 
 test("the app opens on Today with the mentor and habit sections", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".mname")).toHaveText("Big Bro");
+    await expect(page.locator(".home-hero")).toBeVisible();
     await expect(page.locator(".tr-fg").first()).toBeAttached();
     await expect(page.locator(".trow").first()).toBeVisible();
 });
 
 test("ticking a habit updates the day count", async ({ page }) => {
     await page.goto("/");
-    const before = await page.locator(".tdaytxt b").innerText();
+    const before = await page.locator(".home-hero-top b").innerText();
     await page.locator('[data-id="m"].chk').first().click();
-    await expect(page.locator(".tdaytxt b")).not.toHaveText(before);
+    await expect(page.locator(".home-hero-top b")).not.toHaveText(before);
 });
 
 test("sort and category chips reorder the list", async ({ page }) => {
     await page.goto("/");
-    await page.locator('[data-tsort="name"]').click();
+    await page.locator("#tsort-sel").selectOption("name");
     await expect(page.locator(".trow .name").first()).toHaveText("English grammar");
     await page.locator('[data-tcat="health"]').click();
     await expect(page.locator(".trow .name")).toHaveText(["Drink water"]);
@@ -70,9 +70,10 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await expect(page.locator("#view")).toBeVisible();
     await page.locator("#settings-btn").click();
     await expect(page.locator('details[data-sec="pref"]')).toBeAttached();
+    await expect(page.locator('details[data-sec="pom"]')).toBeAttached();
     await expect(page.locator('details[data-sec="lock"]')).toBeAttached();
     await tab(page, "home").click();
-    await expect(page.locator('details[data-sec="pom"]')).toBeAttached();
+    await expect(page.locator(".home-hero")).toBeAttached();
 });
 
 test("the month calendar opens a day's detail", async ({ page }) => {
@@ -122,7 +123,7 @@ test("the app works offline after the first visit", async ({ page, context }) =>
     });
     await context.setOffline(true);
     await page.reload();
-    await expect(page.locator(".mname")).toHaveText("Big Bro");
+    await expect(page.locator(".home-hero")).toBeVisible();
     await context.setOffline(false);
 });
 // npx playwright test tests/e2e/smoke.spec.js:120 --project=phone-chromium --trace on

@@ -26,7 +26,8 @@ test.afterEach(async ({ page }, testInfo) => {
 test("Life OS features work across Home, Profile, and Settings", async ({ page }) => {
     await page.goto("/");
 
-    // Home: Adaptive Day & Mood + Focus Mode
+    // Home: Adaptive Day & Mood (progressive disclosure pill) + Focus Mode
+    await page.locator("[data-mood-toggle]").click();
     await page.locator('[data-los-mood="2"]').click();
     await expect(page.locator("#toast")).toContainText("Mood: Down");
 
@@ -34,7 +35,7 @@ test("Life OS features work across Home, Profile, and Settings", async ({ page }
     await expect(page.locator("#los-adaptive-day")).toContainText("care");
 
     await page.locator('[data-los-focus="1"]').click();
-    await expect(page.locator('section[aria-label="Focus Mode and Alerts"]')).toContainText("Active");
+    await expect(page.locator('section[aria-label="Focus Mode and Alerts"] [data-los-focus="0"]')).toBeVisible();
 
     // Profile -> Badges: XP, Level & Unlocks
     await page.locator("#avatar").click();

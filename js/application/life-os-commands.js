@@ -147,6 +147,44 @@ export function registerLifeOsCommands() {
         return { ok: true, proposal: res.proposal };
     });
 
+    registerCommand("GENERATE_REVIEW", (payload, ctx) => {
+        const review = generateWrappedReview({
+            period: payload?.period ?? "weekly",
+            habits: state.habits,
+            moodEntries: state.moodLogs,
+            roughDays: Object.keys(state.rough || {}).length,
+            label: payload?.label ?? "",
+        });
+        state.reviews.push(review);
+        ctx.emit("review/generated", review);
+        return { ok: true, review };
+    });
+
+    registerCommand("DISMISS_REVIEW", (payload, ctx) => {
+        const idx = state.reviews.findIndex(r => r && r.id === payload?.reviewId);
+        if (idx < 0) { return { ok: false, error: "Review not found." }; }
+        state.reviews[idx] = { ...state.reviews[idx], dismissed: true };
+        ctx.emit("review/dismissed", { reviewId: payload.reviewId });
+        return { ok: true, review: state.reviews[idx] };
+    });
+
+    registerCommand("APPLY_REVIEW_PLAN_REVISION", (payload, ctx) => {
+        const idx = state.reviews.findIndex(r => r && r.id === payload?.reviewId);
+        if (idx < 0) { return { ok: false, error: "Review not found." }; }
+        const res = decideProposal(state.reviews[idx], payload?.proposalId, "approved");
+        if (!res.ok) { return res; }
+        state.reviews[idx] = res.review;
+        const prop = res.proposal;
+        if (prop && prop.habitId && Number.isFinite(prop.suggestedTarget)) {
+            const habit = (state.habits || []).find(h => h && h.id === prop.habitId);
+            if (habit) {
+                habit.target = prop.suggestedTarget;
+            }
+        }
+        ctx.emit("review/planRevisionApplied", { reviewId: payload.reviewId, proposal: prop });
+        return { ok: true, proposal: prop };
+    });
+
     registerCommand("techniques/recommend", payload => ({
         ok: true,
         skipCommit: true,

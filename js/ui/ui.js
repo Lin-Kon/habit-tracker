@@ -21,6 +21,7 @@ import { guideView } from "#ui/views/view-guide.js";
 import { habitsScreen } from "#ui/views/view-habits.js";
 import { homeView } from "#ui/views/view-home.js";
 import { lifeOsView } from "#ui/views/view-lifeos.js";
+import { bindMemoryPalace, memoryPalaceView } from "#ui/views/view-memory-palace.js";
 import { barOf, insightsView, planView } from "#ui/views/view-plan.js";
 import { avatarHtml, avatarSize, profileView } from "#ui/views/view-profile.js";
 import { repView } from "#ui/views/view-reports.js";
@@ -110,6 +111,7 @@ export function renderScreen() {
     syncMoreMenu();
     const screens = {
         lifeos: lifeOsView,
+        palace: memoryPalaceView,
         prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),
         cal: calView, rep: () => repView() + overlapBlock(), guide: guideView, hab: habitsScreen,
@@ -122,6 +124,10 @@ export function renderScreen() {
         {morphHtml(viewEl, nextHtml);}
     else
         {viewEl.innerHTML = nextHtml;}
+    if (ui.view === "palace" && !viewEl.dataset.mpBound) {
+        viewEl.dataset.mpBound = "1";
+        bindMemoryPalace(viewEl);
+    }
     lastView = ui.view;
     mountRings(viewEl);
     restoreFocus(viewEl, fk);

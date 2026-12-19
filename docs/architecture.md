@@ -29,9 +29,9 @@ App data is held in the shared mutable `state` object from `js/domain/state.js` 
 | `domain` | Rules, state, dates, and screen-independent computations; modules are checked for Node importability and browser API use | `core.js`, `state.js`, `*-logic.js`, `lifeos-logic.js`, `timer-logic.js`, `coach.js`, `scheduler.js`, `promises.js`, `mood.js`, `memory-palace.js`, `reviews.js`, `techniques.js`, `focus.js`, `mentor-engine.js`, `base.js` |
 | `application` | Actions that change app data and coordinate commits | `commit.js`, `dispatcher.js`, `register-commands.js`, `life-os-commands.js`, `*-commands.js` |
 | `infrastructure` | Storage, AI provider access, encryption, and sync adapters | `store.js`, `local-ai.js`, `vault.js`, `sync-core.js`, `peer-discovery.js` |
-| `ui` | Browser rendering, event handling, navigation, and screen modules | `ui.js`, `view-*.js`, `view-lifeos.js`, `coach-chat.js`, `app.js`, `kit/celebrate.js` |
+| `ui` | Browser rendering, event handling, navigation, and screen modules | `ui.js`, `view-*.js`, `view-lifeos.js`, `view-memory-palace.js`, `coach-chat.js`, `app.js`, `kit/celebrate.js` |
 
-The source checker currently lists 17 domain modules, 5 application modules, 4 infrastructure modules, and the UI modules in its mapping. Update that checker when files move or are added; do not use older layer diagrams in archived context documents as the current definition.
+The source checker currently lists 17 domain modules, 5 application modules, 4 infrastructure modules, and the UI modules in its mapping, with zero `KNOWN_VIEW_CORE` exceptions (all views route through `*-logic.js` view-models rather than importing `core.js` directly). Update that checker when files move or are added; do not use older layer diagrams in archived context documents as the current definition.
 
 ## State change flow
 

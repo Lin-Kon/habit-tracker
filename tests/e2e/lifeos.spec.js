@@ -60,22 +60,26 @@ test("Life OS Hub supports promises consent, Memory Palace recall, Wrapped revie
     await page.locator('#los-promise-form button[type="submit"]').click();
     await expect(page.locator(".los-hub")).toContainText("Read daily");
 
-    // Memory Palace starter -> room -> locus -> recall
-    await page.locator("[data-los-quick-palace]").click();
-    await page.locator('#los-room-form input[name="name"]').fill("Study");
-    await page.locator('#los-room-form button[type="submit"]').click();
-    await page.locator('#los-locus-form input[name="anchor"]').fill("Desk");
-    await page.locator('#los-locus-form input[name="fact"]').fill("Spaced repetition works");
-    await page.locator('#los-locus-form button[type="submit"]').click();
-    await expect(page.locator(".los-hub")).toContainText("Spaced repetition works");
-    await page.locator('[data-los-recall-q="5"]').first().click();
-    await expect(page.locator("#toast")).toContainText("Next review");
-
-    // Wrapped review generation
-    await page.locator('[data-los-review="weekly"]').click();
-    await expect(page.locator("#toast")).toContainText("weekly review generated");
-
     // Opt-in peer discovery toggle
     await page.locator('[data-los-peer-opt="1"]').click();
     await expect(page.locator(".los-hub")).toContainText("Opted in");
+
+    // Memory Palace dedicated screen -> palace -> room -> locus -> recall
+    await page.locator('button[data-view="palace"]').click();
+    await page.locator('#mp-create-form input[name="name"]').fill("Starter Palace");
+    await page.locator('#mp-create-form button[type="submit"]').click();
+    await page.locator('#mp-room-form input[name="name"]').fill("Study");
+    await page.locator('#mp-room-form button[type="submit"]').click();
+    await page.locator('.mp-locus-form input[name="anchor"]').first().fill("Desk");
+    await page.locator('.mp-locus-form input[name="fact"]').first().fill("Spaced repetition works");
+    await page.locator('.mp-locus-form button[type="submit"]').first().click();
+    await expect(page.locator(".los-palace")).toContainText("Spaced repetition works");
+    await page.locator("[data-mp-reveal]").first().click();
+    await page.locator('[data-mp-recall-q="5"]').first().click();
+    await expect(page.locator("#toast")).toContainText("Recall logged");
+
+    // Wrapped review generation in Insights tab
+    await page.locator('button[data-view="insights"]').click();
+    await page.locator('[data-los-review="weekly"]').click();
+    await expect(page.locator("#toast")).toContainText("weekly review generated");
 });

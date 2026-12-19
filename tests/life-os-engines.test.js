@@ -240,3 +240,27 @@ test("peer-discovery enforces explicit opt-in and supports pluggable relay trans
     setPeerOptIn(false);
     setPeerTransport(null);
 });
+
+test("wrapped review commands generate, dismiss, and apply 1-click plan revisions", async () => {
+    registerLifeOsCommands();
+    state.habits = [{ id: "h_rev_1", name: "Deep Work", type: "count", target: 5, done: {} }];
+    state.reviews = [];
+
+    const gen = await dispatch("GENERATE_REVIEW", { period: "weekly", label: "2026-W51" });
+    assert.equal(gen.ok, true);
+    assert.equal(state.reviews.length, 1);
+    assert.ok(gen.review.proposals.length >= 1);
+
+    const prop = gen.review.proposals[0];
+    const applied = await dispatch("APPLY_REVIEW_PLAN_REVISION", {
+        reviewId: gen.review.id,
+        proposalId: prop.id,
+    });
+    assert.equal(applied.ok, true);
+    assert.equal(applied.proposal.status, "approved");
+    assert.equal(state.habits[0].target, prop.suggestedTarget);
+
+    const dismissed = await dispatch("DISMISS_REVIEW", { reviewId: gen.review.id });
+    assert.equal(dismissed.ok, true);
+    assert.equal(state.reviews[0].dismissed, true);
+});

@@ -25,6 +25,8 @@ const SHOCK_OPTIONS = [
     ["illness", "Illness"],
 ];
 
+let reviewSlideIdx = 0;
+
 function reportResult(res, okMsg) {
     if (res && res.ok) {
         if (okMsg) { toast(okMsg); }
@@ -33,10 +35,91 @@ function reportResult(res, okMsg) {
     }
 }
 
+export function wrappedReviewsCard() {
+    const vm = buildLifeOsViewModel();
+    return html`
+      <div class="card">
+        <h3>Wrapped Reviews</h3>
+        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
+          <button type="button" class="btn primary" data-los-review="weekly">Weekly Review</button>
+          <button type="button" class="btn" data-los-review="monthly">Monthly Review</button>
+          <button type="button" class="btn" data-los-review="yearly">Yearly Review</button>
+        </div>
+        ${vm.latestReview && !vm.latestReview.dismissed ? (() => {
+            const rev = vm.latestReview;
+            const slide = Math.max(0, Math.min(3, reviewSlideIdx));
+            return html`
+          <div class="los-wrapped-overlay" style="border:1px solid rgba(108,92,231,0.45);border-radius:14px;padding:14px;margin:8px 0;background:linear-gradient(135deg,rgba(108,92,231,0.14),rgba(0,206,201,0.08))">
+            <div class="row" style="gap:4px;margin-bottom:10px">
+              ${[0, 1, 2, 3].map(i => html`
+                <div style="flex:1;height:4px;border-radius:2px;background:${i <= slide ? "var(--accent,#6c5ce7)" : "rgba(128,128,128,0.25)"}"></div>`)}
+            </div>
+            <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+              <span class="badge" style="text-transform:uppercase">${rev.period} wrapped · ${slide + 1}/4</span>
+              <button type="button" class="btn" data-los-review-dismiss="${rev.id}">Dismiss</button>
+            </div>
+
+            ${slide === 0 ? html`
+              <div style="padding:8px 0">
+                <h4 style="margin:0 0 6px;font-size:1.15em">${rev.headline}</h4>
+                <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:8px">
+                  <span class="badge">Check-ins: <b>${rev.totalCompletions}</b></span>
+                  ${rev.avgMood !== null ? html`<span class="badge">Avg mood: <b>${rev.avgMood}/5</b></span>` : ""}
+                  ${rev.roughDays ? html`<span class="badge">Rough days protected: <b>${rev.roughDays}</b></span>` : ""}
+                </div>
+              </div>` : ""}
+
+            ${slide === 1 ? html`
+              <div style="padding:6px 0">
+                <h4 style="margin:0 0 8px">Top Wins Podium</h4>
+                ${(rev.wins || []).length ? rev.wins.map((w, idx) => html`
+                  <div style="margin:6px 0">
+                    <div class="row" style="justify-content:space-between">
+                      <span><b>#${idx + 1} ${w.name}</b></span>
+                      <span>${Math.round(w.rate * 100)}%</span>
+                    </div>
+                    <div style="height:6px;border-radius:3px;background:rgba(128,128,128,0.2);margin-top:3px">
+                      <div style="height:100%;width:${Math.round(w.rate * 100)}%;border-radius:3px;background:var(--accent,#6c5ce7)"></div>
+                    </div>
+                  </div>`) : html`<p class="muted">Log a few check-ins to unlock your top wins podium.</p>`}
+              </div>` : ""}
+
+            ${slide === 2 ? html`
+              <div style="padding:6px 0">
+                <h4 style="margin:0 0 8px">Blind Spots &amp; Gentle Insights</h4>
+                ${(rev.blindSpots || []).length ? rev.blindSpots.map(b => html`
+                  <div class="row" style="justify-content:space-between;margin:6px 0">
+                    <span>${b.name}</span>
+                    <span class="badge">${Math.round(b.rate * 100)}%</span>
+                  </div>`) : html`<p class="muted">No blind spots flagged this period.</p>`}
+              </div>` : ""}
+
+            ${slide === 3 ? html`
+              <div style="padding:6px 0">
+                <h4 style="margin:0 0 8px">1-Click Plan Revisions</h4>
+                ${(rev.proposals || []).length ? rev.proposals.map(p => html`
+                  <div style="border-top:1px solid var(--line,#ddd);padding:8px 0">
+                    <div><b>${p.title}</b> <small class="badge">${p.status}</small></div>
+                    <div class="muted" style="font-size:0.9em;margin:4px 0">${p.reason}</div>
+                    ${p.status === "pending" ? html`
+                      <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">
+                        <button type="button" class="btn primary" data-los-prop-apply="${rev.id}" data-los-prop-id="${p.id}">Apply 1-Click Revision</button>
+                        <button type="button" class="btn" data-los-prop-rev="${rev.id}" data-los-prop-id="${p.id}" data-los-prop-dec="dismissed">Dismiss</button>
+                      </div>` : ""}
+                  </div>`) : html`<p class="muted">Your current plan is balanced — no revisions needed.</p>`}
+              </div>` : ""}
+
+            <div class="row" style="justify-content:space-between;margin-top:10px">
+              ${slide > 0 ? html`<button type="button" class="btn" data-los-review-slide="-1">← Prev</button>` : html`<span></span>`}
+              ${slide < 3 ? html`<button type="button" class="btn primary" data-los-review-slide="1">Next →</button>` : html`<span></span>`}
+            </div>
+          </div>`;
+        })() : html`<p class="muted">Generate a review to launch your interactive Wrapped story &amp; 1-click plan revisions.</p>`}
+      </div>`;
+}
+
 export function lifeOsView() {
     const vm = buildLifeOsViewModel();
-    const firstPalace = vm.palaces[0] || null;
-    const firstRoom = firstPalace && firstPalace.rooms && firstPalace.rooms[0] ? firstPalace.rooms[0] : null;
 
     return html`
     <section class="los-hub" aria-label="Life OS Hub">
@@ -89,39 +172,7 @@ export function lifeOsView() {
           </div>`)}
       </div>
 
-      <div class="card">
-        <h3>Memory Palace</h3>
-        <p class="muted">Palaces: <b>${vm.palaces.length}</b> · Due loci: <b>${vm.dueLoci.length}</b></p>
-        ${!firstPalace ? html`
-          <button type="button" class="btn primary" data-los-quick-palace="1">Create Starter Palace</button>
-        ` : html`
-          <p class="muted">Active palace: <b>${firstPalace.name}</b> (${(firstPalace.rooms || []).length} room(s))</p>
-          <form id="los-room-form" class="row" style="gap:8px;margin:8px 0;flex-wrap:wrap">
-            <input name="name" type="text" placeholder="Add room (e.g. Study)" required>
-            <button type="submit" class="btn">Add Room</button>
-          </form>
-          ${firstRoom ? html`
-            <form id="los-locus-form" style="display:grid;gap:6px;margin:8px 0">
-              <div class="row" style="gap:6px;flex-wrap:wrap">
-                <input name="anchor" type="text" placeholder="Anchor (e.g. Desk)" required>
-                <input name="cue" type="text" placeholder="Vivid cue">
-              </div>
-              <input name="fact" type="text" placeholder="Fact to remember" required>
-              <div><button type="submit" class="btn primary">Add Locus to ${firstRoom.name}</button></div>
-            </form>
-          ` : ""}
-        `}
-        ${vm.dueLoci.slice(0, 5).map(item => html`
-          <div style="border-top:1px solid var(--line,#ddd);padding-top:8px;margin-top:8px">
-            <div><b>${item.roomName} · ${item.locus.anchor}:</b> ${item.locus.fact}</div>
-            ${item.locus.cue ? html`<small class="muted">Cue: ${item.locus.cue}</small>` : ""}
-            <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
-              <button type="button" class="btn" data-los-recall-p="${item.palaceId}" data-los-recall-r="${item.roomId}" data-los-recall-l="${item.locus.id}" data-los-recall-q="1">Blanked</button>
-              <button type="button" class="btn" data-los-recall-p="${item.palaceId}" data-los-recall-r="${item.roomId}" data-los-recall-l="${item.locus.id}" data-los-recall-q="3">Hard</button>
-              <button type="button" class="btn primary" data-los-recall-p="${item.palaceId}" data-los-recall-r="${item.roomId}" data-los-recall-l="${item.locus.id}" data-los-recall-q="5">Vivid</button>
-            </div>
-          </div>`)}
-      </div>
+
 
       <div class="card">
         <h3>Focus Mode &amp; Alerts</h3>
@@ -167,23 +218,7 @@ export function lifeOsView() {
         </div>
       </div>
 
-      <div class="card">
-        <h3>Wrapped Reviews</h3>
-        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">
-          <button type="button" class="btn primary" data-los-review="weekly">Weekly Review</button>
-          <button type="button" class="btn" data-los-review="monthly">Monthly Review</button>
-          <button type="button" class="btn" data-los-review="yearly">Yearly Review</button>
-        </div>
-        ${vm.latestReview ? html`
-          <p><b>${vm.latestReview.headline}</b></p>
-          ${vm.latestReview.proposals.map(p => html`
-            <div class="row" style="gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap">
-              <span>${p.title} <small class="muted">(${p.status})</small></span>
-              ${p.status === "pending" ? html`
-                <button type="button" class="btn" data-los-prop-rev="${vm.latestReview.id}" data-los-prop-id="${p.id}" data-los-prop-dec="approved">Approve</button>
-                <button type="button" class="btn" data-los-prop-rev="${vm.latestReview.id}" data-los-prop-id="${p.id}" data-los-prop-dec="dismissed">Dismiss</button>` : ""}
-            </div>`)}` : html`<p class="muted">Generate a review to see wins, blind spots, and suggested plan revisions.</p>`}
-      </div>
+
 
       <div class="card">
         <h3>Suggested Techniques</h3>
@@ -320,8 +355,31 @@ onAction("data-los-upgrade", el => {
 
 onAction("data-los-review", el => {
     const period = el.dataset.losReview || "weekly";
-    const res = dispatch("reviews/generate", { period });
+    reviewSlideIdx = 0;
+    const res = dispatch("GENERATE_REVIEW", { period });
     reportResult(res, `${period} review generated`);
+    if (res && res.ok) { render(); }
+});
+
+onAction("data-los-review-slide", el => {
+    const delta = Number(el.dataset.losReviewSlide) || 0;
+    reviewSlideIdx = Math.max(0, Math.min(3, reviewSlideIdx + delta));
+    render();
+});
+
+onAction("data-los-review-dismiss", el => {
+    const res = dispatch("DISMISS_REVIEW", { reviewId: el.dataset.losReviewDismiss });
+    reportResult(res, "Review dismissed");
+    if (res && res.ok) { render(); }
+});
+
+onAction("data-los-prop-apply", el => {
+    const res = dispatch("APPLY_REVIEW_PLAN_REVISION", {
+        reviewId: el.dataset.losPropApply,
+        proposalId: el.dataset.losPropId,
+    });
+    reportResult(res, "Plan revision applied");
+    if (res && res.ok) { render(); }
 });
 
 onAction("data-los-prop-dec", el => {
@@ -331,6 +389,7 @@ onAction("data-los-prop-dec", el => {
         decision: el.dataset.losPropDec,
     });
     reportResult(res, `Proposal ${el.dataset.losPropDec}`);
+    if (res && res.ok) { render(); }
 });
 
 onAction("data-los-peer-opt", el => {

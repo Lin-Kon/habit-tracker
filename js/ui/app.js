@@ -117,7 +117,7 @@ setInterval(() => { notifyBehind(); const el = document.getElementById("behindba
 setInterval(() => { const el = document.getElementById("runel"); if (el && state.settings.run)
     {el.textContent = fmtClock((Date.now() - state.settings.run.at) / 1000);} }, 1000);
 export const qv = new URLSearchParams(location.search).get("view");
-if (["day", "cal", "rep", "guide", "hab", "set", "lifeos"].includes(qv))
+if (["day", "cal", "rep", "guide", "hab", "set", "lifeos", "palace"].includes(qv))
     {ui.view = qv;}
 registerAllCommands();
 onEvent("celebration/triggered", ev => triggerCelebration(ev.data));

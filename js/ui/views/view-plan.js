@@ -6,6 +6,7 @@ import { html, markup } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 
 import { badgesView } from "./view-badges.js";
+import { wrappedReviewsCard } from "./view-lifeos.js";
 import { calView } from "./view-calendar.js";
 import { goalsView } from "./view-goals.js";
 import { habitsScreen } from "./view-habits.js";
@@ -27,7 +28,7 @@ export function planView() {
     return html`${summary}${subSwitch(PLAN_TABS, planTab, "data-ptab")}${body()}`;
 }
 export function insightsView() {
-    const body = { rep: () => html`${repView()}${overlapBlock()}<div class="gcard row" style="justify-content:space-between;align-items:center;margin-top:12px"><div><b>🏅 Milestones & Badges</b><p class="meta" style="margin:2px 0 0">See your earned streaks and focus badges.</p></div><button class="nb" data-itab="badges">View all</button></div>`, badges: badgesView }[insTab] || repView;
+    const body = { rep: () => html`${wrappedReviewsCard()}${repView()}${overlapBlock()}<div class="gcard row" style="justify-content:space-between;align-items:center;margin-top:12px"><div><b>🏅 Milestones & Badges</b><p class="meta" style="margin:2px 0 0">See your earned streaks and focus badges.</p></div><button class="nb" data-itab="badges">View all</button></div>`, badges: badgesView }[insTab] || repView;
     return html`${subSwitch(INS_TABS, insTab, "data-itab")}${body()}`;
 }
 /* Which bottom-bar button a view belongs to. */

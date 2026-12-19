@@ -223,12 +223,90 @@ function resetTransientSettings() {
 
 /** Replace current data with starter sample habits, goals, and default categories. */
 export function loadSampleData() {
+    const today = TODAY();
     state.habits = makeSample();
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));
     state.settings.goals = makeSampleGoals();
     resetTransientSettings();
+    state.memoryPalaces = [{
+        id: "mp_sample_home",
+        name: "Childhood Home",
+        theme: "home",
+        createdAt: today,
+        rooms: [
+            {
+                id: "rm_sample_door",
+                name: "Front Door",
+                loci: [
+                    {
+                        id: "loc_sample_1",
+                        anchor: "Brass Doorknob",
+                        cue: "👁️ Glowing neon key spinning in mid-air",
+                        fact: "SM-2 spaces intervals by ease factor after each recall",
+                        intervalDays: 1,
+                        ease: 2.5,
+                        reps: 0,
+                        nextReview: today,
+                        lastReview: null,
+                        attempts: 0,
+                    },
+                    {
+                        id: "loc_sample_2",
+                        anchor: "Welcome Mat",
+                        cue: "✋ Warm sand pouring out of the fibers",
+                        fact: "Effort-first habits count even 1–2 reps on rough days",
+                        intervalDays: 1,
+                        ease: 2.5,
+                        reps: 0,
+                        nextReview: today,
+                        lastReview: null,
+                        attempts: 0,
+                    },
+                ],
+            },
+            {
+                id: "rm_sample_study",
+                name: "Study Desk",
+                loci: [
+                    {
+                        id: "loc_sample_3",
+                        anchor: "Green Lamp",
+                        cue: "🔊 Humming like a tuning fork",
+                        fact: "4-layer architecture: domain -> application -> infrastructure -> ui",
+                        intervalDays: 3,
+                        ease: 2.6,
+                        reps: 3,
+                        nextReview: today,
+                        lastReview: today,
+                        attempts: 3,
+                    },
+                ],
+            },
+        ],
+    }];
+    state.reviews = [{
+        id: `rev_weekly_${today}`,
+        period: "weekly",
+        label: "Sample Week",
+        headline: "18 logged check-ins led by \"Deep Work\".",
+        totalCompletions: 18,
+        roughDays: 1,
+        avgMood: 4.1,
+        wins: [{ id: "h_s1", name: "Deep Work", doneCount: 6, rate: 0.86, target: 1 }],
+        blindSpots: [{ id: "h_s2", name: "Evening Stretch", doneCount: 1, rate: 0.14, target: 4 }],
+        proposals: [{
+            id: "rev_scale_h_s2",
+            kind: "scale_down_target",
+            habitId: "h_s2",
+            title: "Lower target for \"Evening Stretch\"",
+            reason: "Completed at 14% this week; a smaller baseline builds momentum.",
+            suggestedTarget: 3,
+            status: "pending",
+        }],
+        createdAt: new Date().toISOString(),
+    }];
     if (!state.profile)
-        {state.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: TODAY() };}
+        {state.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: today };}
 }
 
 /** Clear all user habits, goals, profile, and transient settings. */
@@ -236,6 +314,8 @@ export function clearAllData() {
     state.habits = [];
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));
     state.settings.goals = [];
+    state.memoryPalaces = [];
+    state.reviews = [];
     resetTransientSettings();
     state.periods = null;
     state.profile = null;

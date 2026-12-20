@@ -42,6 +42,25 @@ export function normalizeAccountState(raw) {
     };
 }
 
+export function normalizeIncomingSuggestion(raw) {
+    if (!raw || typeof raw !== "object" || typeof raw.name !== "string" || !raw.name.trim()) {
+        return null;
+    }
+    return {
+        id: String(raw.id || `sug_${Date.now().toString(36)}`).slice(0, 64),
+        fromName: typeof raw.fromName === "string" && raw.fromName.trim() ? raw.fromName.trim().slice(0, 40) : "Circle friend",
+        fromHandle: typeof raw.fromHandle === "string" && raw.fromHandle.trim() ? raw.fromHandle.trim().slice(0, 32) : null,
+        name: raw.name.trim().slice(0, 80),
+        cat: typeof raw.cat === "string" && raw.cat ? raw.cat.slice(0, 32) : "study",
+        type: ["yes", "num", "time"].includes(raw.type) ? raw.type : "yes",
+        unit: typeof raw.unit === "string" ? raw.unit.trim().slice(0, 24) : "",
+        goal: Number.isFinite(Number(raw.goal)) && Number(raw.goal) > 0 ? Number(raw.goal) : undefined,
+        freq: raw.freq && typeof raw.freq === "object" ? { ...raw.freq } : { t: "daily" },
+        note: typeof raw.note === "string" ? raw.note.trim().slice(0, 180) : "",
+        status: ["pending", "accepted", "declined"].includes(raw.status) ? raw.status : "pending"
+    };
+}
+
 export function normalizeCirclesState(raw) {
     if (!raw || typeof raw !== "object") { return defaultCirclesState(); }
     const members = Array.isArray(raw.members)
@@ -54,11 +73,16 @@ export function normalizeCirclesState(raw) {
                 relationship: typeof m.relationship === "string" ? m.relationship.trim().slice(0, 24) : "friend",
                 handle: typeof m.handle === "string" && m.handle.trim() ? m.handle.trim().slice(0, 32) : null,
                 notes: typeof m.notes === "string" ? m.notes.trim().slice(0, 240) : "",
-                status: m.status === "connected" ? "connected" : "invited"
+                status: m.status === "connected" ? "connected" : "invited",
+                editableByRecipient: m.editableByRecipient !== false,
+                createdAt: typeof m.createdAt === "number" && Number.isFinite(m.createdAt) ? m.createdAt : null
             }))
         : [];
     const incomingSuggestions = Array.isArray(raw.incomingSuggestions)
-        ? raw.incomingSuggestions.filter(s => s && typeof s === "object").slice(0, 50)
+        ? raw.incomingSuggestions
+            .map(normalizeIncomingSuggestion)
+            .filter(Boolean)
+            .slice(0, 50)
         : [];
     return { members, incomingSuggestions };
 }
@@ -182,4 +206,49 @@ export function cloneCommunityHabitTemplate(item, { id, created } = {}) {
     if (item.unit) { habit.unit = String(item.unit).trim().slice(0, 24); }
     if (Number.isFinite(Number(item.goal)) && Number(item.goal) > 0) { habit.goal = Number(item.goal); }
     return { ok: true, habit };
+}
+
+export const CIRCLE_RELATIONSHIPS = Object.freeze(["friend", "partner", "parent", "child", "cousin", "sibling", "mentor"]);
+
+export function createCircleInviteEntry({ name, relationship = "friend", handle = null, notes = "", id } = {}) {
+    const cleanName = typeof name === "string" ? name.trim().slice(0, 40) : "";
+    if (!cleanName) {
+        return { ok: false, error: "Enter a name for the person you are inviting." };
+    }
+    const rel = typeof relationship === "string" && relationship.trim()
+        ? relationship.trim().slice(0, 24)
+        : "friend";
+    const entry = {
+        id: String(id || `circ_${Date.now().toString(36)}`).slice(0, 64),
+        name: cleanName,
+        relationship: rel,
+        handle: typeof handle === "string" && handle.trim() ? handle.trim().slice(0, 32) : null,
+        notes: typeof notes === "string" ? notes.trim().slice(0, 240) : "",
+        status: "invited",
+        editableByRecipient: true,
+        createdAt: Date.now()
+    };
+    return { ok: true, member: entry };
+}
+
+export function buildVoluntaryCheckIn({ habit, handle = null, note = "" } = {}) {
+    if (!habit || typeof habit !== "object") {
+        return { ok: false, error: "Select a habit to share a check-in for." };
+    }
+    if (habit.arch) {
+        return { ok: false, error: "Archived habits cannot be shared." };
+    }
+    if (normalizeHabitVisibility(habit.visibility) === "private") {
+        return { ok: false, error: "Set habit visibility to Circle partners or Public before sharing a check-in." };
+    }
+    return {
+        ok: true,
+        checkIn: {
+            habitId: String(habit.id || "").slice(0, 64),
+            habitName: String(habit.name || "").trim().slice(0, 80),
+            authorHandle: typeof handle === "string" && handle.trim() ? handle.trim().slice(0, 32) : "anonymous",
+            note: typeof note === "string" ? note.trim().slice(0, 160) : "",
+            sharedAt: Date.now()
+        }
+    };
 }

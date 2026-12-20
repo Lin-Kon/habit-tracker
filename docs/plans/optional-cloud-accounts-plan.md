@@ -1,15 +1,16 @@
 ---
 id: optional-cloud-accounts-plan
 title: Optional Cloud Accounts, Encrypted Backup, Public Feed & Guidance Circles Plan
-purpose: Define the phased implementation blueprint, state slice boundaries, and infrastructure adapter ports for ADR 0005 without violating the offline-first zero-server root.
+purpose: Track phased implementation of opt-in cloud accounts, encrypted snapshot backup, public habit feed, and non-coercive guidance circles for ADR 0005.
 type: working
-status: working
-owner: engineering
+status: superseded
+owner: architecture
 audience: [developer, agent, maintainer]
 authoritative_for: []
 source_of_truth: false
 created: 2026-12-20
-completion_condition: Archive or supersede into docs/architecture.md once Phases 1-4 (ACCT-001, PLAT-005, SOC-001, SOC-002, SOC-003) are implemented
+completion_condition: Archive or supersede into [Architecture](../architecture.md) once Phases 1-4 (ACCT-001, PLAT-005, SOC-001, SOC-002, SOC-003) are implemented
+replacement: [docs/architecture.md, docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
 ---
 
 # Optional cloud accounts, encrypted backup, public feed & guidance circles plan
@@ -59,4 +60,6 @@ All network calls must live behind a pluggable adapter registered with `js/appli
 	• [x] Sign-up, sign-in, sign-out (preserving local data), startup session restore (restoreCloudSession() in js/application/start.js), and encrypted upload/restore commands (js/application/account-commands.js).
 	• [x] Settings UI controls for account auth and encrypted backup/restore (js/ui/views/view-settings.js).
 3. **Phase 3 — Public Habit Feed & Performance (`SOC-001`, `SOC-002`, `TECH-003`):** Add per-habit visibility toggles, lazy-loaded Community Feed view with mute/report controls, one-click draft cloning, and multi-year log indexing.
+[x] Phase 3 (SOC-001, SOC-002): Per-habit visibility controls (private/partners/public), sanitized public habit publishing, and category-filtered community habit feed with one-action cloning (tests/account-phase3.test.js).
 4. **Phase 4 — Non-Coercive Family & Friend Circles (`SOC-003`):** Add starter invite creation (name, relationship, customizable notes), recipient profile claim flow, voluntary progress check-ins, and review-gated habit suggestions.
+[x] Phase 4 (SOC-003): Non-coercive family and friend guidance circles with editable starter entries, voluntary progress check-ins, and user-approved habit suggestions (tests/account-phase4.test.js, tests/e2e/account.spec.js).

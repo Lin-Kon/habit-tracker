@@ -21,12 +21,12 @@ This directory tracks bounded Life OS deliverables across domain catalogs.
 <!-- GENERATED:ROADMAP-SUMMARY:START -->
 <!-- generator: tools/check-docs.mjs — Do not edit manually (DOC-007) -->
 
-Progress: **81/115** scoped deliverables implemented (**70%**) across **33** capabilities (81 implemented, 2 partial, 32 planned, 1 exploratory).
+Progress: **82/115** scoped deliverables implemented (**71%**) across **33** capabilities (82 implemented, 2 partial, 31 planned, 1 exploratory).
 
 | Domain File | Capabilities | Implemented | Partial | Planned | Exploratory |
 |---|---:|---:|---:|---:|---:|
 | [core-platform.yml](catalog/core-platform.yml) | 10 | 19 | 0 | 2 | 0 |
-| [engagement-mentor.yml](catalog/engagement-mentor.yml) | 3 | 7 | 1 | 14 | 0 |
+| [engagement-mentor.yml](catalog/engagement-mentor.yml) | 3 | 8 | 1 | 13 | 0 |
 | [execution-planning.yml](catalog/execution-planning.yml) | 10 | 18 | 0 | 8 | 0 |
 | [intelligence-continuity.yml](catalog/intelligence-continuity.yml) | 7 | 13 | 1 | 8 | 1 |
 | [scheduling.yml](catalog/scheduling.yml) | 1 | 10 | 0 | 0 | 0 |

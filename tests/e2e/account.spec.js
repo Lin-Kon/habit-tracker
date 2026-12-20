@@ -345,3 +345,130 @@ test("per-habit visibility, public feed publishing without notes, and one-action
     expect(clonedHabit).toBeTruthy();
     expect(clonedHabit.visibility).toBe("private");
 });
+
+test("non-coercive guidance circles: starter invites, voluntary check-ins, and user-approved suggestions (SOC-003)", async ({ page }) => {
+    await page.goto("/?view=set");
+
+    await page.evaluate(async () => {
+        const { registerCloudAdapter } = await import("/js/infrastructure/cloud-adapter.js");
+        const { state } = await import("/js/domain/state.js");
+        const { commit } = await import("/js/application/commit.js");
+
+        let session = null;
+        const checkIns = [];
+        window.__testCircleCheckIns = checkIns;
+
+        registerCloudAdapter({
+            id: "e2e-circles",
+            isConfigured: () => true,
+            auth: {
+                async signUp({ handle }) {
+                    return { ok: true, userId: "u_e2e_circ", handle, session: { userId: "u_e2e_circ", handle } };
+                },
+                async signIn({ handle }) {
+                    return { ok: true, userId: "u_e2e_circ", handle, session: { userId: "u_e2e_circ", handle } };
+                },
+                async signOut() {
+                    return { ok: true };
+                },
+                getSession: () => session,
+                setSession: s => { session = s; }
+            },
+            encryptedBackup: {
+                uploadSnapshot: async () => ({ ok: true }),
+                downloadLatestSnapshot: async () => ({ ok: false })
+            },
+            publicFeed: {
+                publishHabit: async () => ({ ok: true }),
+                unpublishHabit: async () => ({ ok: true }),
+                fetchFeed: async () => ({ ok: true, items: [], cursor: null }),
+                reportItem: async () => ({ ok: true })
+            },
+            circles: {
+                async createInvite({ member }) {
+                    return { ok: true, inviteCode: `INV_${member.id}` };
+                },
+                acceptInvite: async () => ({ ok: true }),
+                async sendSuggestion(msg) {
+                    checkIns.push(msg);
+                    return { ok: true };
+                },
+                async fetchCircleUpdates() {
+                    return {
+                        ok: true,
+                        suggestions: [
+                            { id: "e2e_sug_1", fromName: "Cousin Tariq", fromHandle: "tariq", name: "10m Evening Stretch", cat: "health", type: "yes", note: "Helps sleep!" },
+                            { id: "e2e_sug_2", fromName: "Cousin Tariq", fromHandle: "tariq", name: "5am Wakeup", cat: "health", type: "yes" }
+                        ],
+                        checkIns: []
+                    };
+                }
+            }
+        });
+
+        const today = new Date().toISOString().slice(0, 10);
+        state.habits.push({
+            id: "h_circ_partner",
+            name: "Partner Walk",
+            cat: "health",
+            type: "yes",
+            color: "#2f9e6e",
+            created: today,
+            cycles: 1,
+            visibility: "partners",
+            done: {},
+            skip: {},
+            notes: {}
+        });
+        commit();
+    });
+
+    // Sign up for optional cloud account in Settings
+    const acctSec = page.locator('details[data-sec="acct"]');
+    await acctSec.locator("summary").click();
+    await acctSec.locator('input[data-acct-optin="1"]').check();
+    await acctSec.locator("#acct-handle").fill("monirul");
+    await acctSec.locator("#acct-pass").fill("strongpass123");
+    await acctSec.locator('[data-acct-signup="1"]').click();
+    await expect(acctSec).toContainText("Signed in as @monirul");
+
+    const circleCard = page.locator('section[aria-label="Family and Friend Guidance Circles"]');
+    await expect(circleCard).toBeVisible();
+
+    // 1. Create a customizable starter invite for a family member
+    await circleCard.locator("#circ-name").fill("Cousin Tariq");
+    await circleCard.locator("#circ-rel").selectOption("cousin");
+    await circleCard.locator('input[name="notes"]').fill("Editable starter profile");
+    await circleCard.locator('#circ-invite-form button[type="submit"]').click();
+    await expect(circleCard).toContainText("Cousin Tariq");
+    await expect(circleCard).toContainText("cousin");
+
+    // 2. Share a voluntary check-in for the partners-visible habit
+    await circleCard.locator("#circ-checkin-habit").selectOption("h_circ_partner");
+    await circleCard.locator('[data-circ-checkin="1"]').click();
+    const sharedCount = await page.evaluate(() => window.__testCircleCheckIns.length);
+    expect(sharedCount).toBe(1);
+
+    // 3. Refresh circle updates: suggestions appear as pending, never auto-added to habits
+    await circleCard.locator('[data-circ-sync="1"]').click();
+    await expect(circleCard).toContainText("10m Evening Stretch");
+    await expect(circleCard).toContainText("5am Wakeup");
+
+    const beforeApproval = await page.evaluate(async () => {
+        const { state } = await import("/js/domain/state.js");
+        return state.habits.map(h => h.name);
+    });
+    expect(beforeApproval).not.toContain("10m Evening Stretch");
+    expect(beforeApproval).not.toContain("5am Wakeup");
+
+    // 4. Accept first suggestion as private; decline second suggestion
+    await circleCard.locator('[data-circ-sug="e2e_sug_1"][data-circ-dec="accept"]').click();
+    await circleCard.locator('[data-circ-sug="e2e_sug_2"][data-circ-dec="decline"]').click();
+
+    const afterApproval = await page.evaluate(async () => {
+        const { state } = await import("/js/domain/state.js");
+        return state.habits.map(h => ({ name: h.name, visibility: h.visibility }));
+    });
+    expect(afterApproval).toContainEqual({ name: "10m Evening Stretch", visibility: "private" });
+    expect(afterApproval.map(h => h.name)).not.toContain("5am Wakeup");
+});

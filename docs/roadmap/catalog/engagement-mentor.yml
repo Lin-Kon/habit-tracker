@@ -180,12 +180,12 @@ features:
     title: Opt-in public habit sharing and community habit feed
     group: intelligence
     spec: ../../adr/0005-optional-cloud-accounts-and-social-feed.md
-    status: partial
+    status: implemented
     tier: growth
     purpose: Allow opted-in account holders to share selected habits publicly or with accountability partners and adopt community habit templates.
     audiences: [direction_set, self_discovery, all_users]
     systems: [execution, intelligence, shared]
-    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-habits.js, js/ui/views/view-lifeos.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
+    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-habits.js, js/ui/views/view-lifeos.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]
     items:
       - id: SOC-001
         title: Publish selected habits and templates with per-habit privacy controls
@@ -195,6 +195,7 @@ features:
         depends_on: [ACCT-001, EXEC-001]
         acceptance: [Let opted-in users mark individual habits or templates as private partners-only or public, share progress check-ins without exposing private reflections or vault notes]
         evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/domain/core.js, js/application/account-commands.js, js/ui/views/view-habits.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
+
       - id: SOC-002
         title: Browse community habit feed and clone public habit templates
         system: shared
@@ -207,8 +208,8 @@ features:
       - id: SOC-003
         title: Non-coercive family and friend guidance circles with customizable invites
         system: shared
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [ACCT-001, SOC-001]
         acceptance: [Allow users to invite or create starter entries for friends or family such as a child or cousin with customizable name relationship and optional details that the recipient can freely edit upon creating their persona profile, enable voluntary progress check-ins and habit suggestions while guaranteeing the user retains final approval with zero forced tasks or remote locks]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/register-commands.js, js/ui/views/view-lifeos.js, js/ui/views/view-settings.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]

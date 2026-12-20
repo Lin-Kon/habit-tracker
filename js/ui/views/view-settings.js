@@ -1,4 +1,4 @@
-import { communityFeedCard, mentorToneCard, peerDiscoveryCard } from "./view-lifeos.js";
+import { guidanceCirclesCard, communityFeedCard, mentorToneCard, peerDiscoveryCard } from "./view-lifeos.js";
 import { state } from "#domain/state.js";
 import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
 import { getAI, getVault } from "#application/ports.js";
@@ -100,6 +100,7 @@ export function settingsView() {
         ${mentorToneCard()}
         ${peerDiscoveryCard()}
         ${communityFeedCard()}
+        ${guidanceCirclesCard()}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? "Opted In" : "Offline Root", cloudAccountSection())}

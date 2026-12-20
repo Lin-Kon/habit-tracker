@@ -557,6 +557,130 @@ export function communityFeedCard() {
   `;
 }
 
+export function guidanceCirclesCard() {
+  if (!state.account?.enabled) { return ""; }
+  const members = state.circles?.members || [];
+  const pending = (state.circles?.incomingSuggestions || []).filter(s => s.status === "pending");
+  const shareableHabits = (state.habits || []).filter(h => !h.arch && (h.visibility === "partners" || h.visibility === "public"));
+
+  return html`
+    <section class="los-card" aria-label="Family and Friend Guidance Circles">
+      <div class="los-card-head">
+        <div>
+          <h3>Family &amp; Friend Guidance Circles</h3>
+          <p class="muted">Create editable starter entries or invites for loved ones. Nothing is ever forced — you always approve suggestions.</p>
+        </div>
+        <button type="button" class="btn" data-circ-sync="1">Refresh circle</button>
+      </div>
+
+      <form id="circ-invite-form" class="los-form-panel">
+        <div class="cols">
+          <div>
+            <label class="note" for="circ-name">Name</label>
+            <input id="circ-name" name="name" maxlength="40" placeholder="e.g. Amina or Cousin Tariq" required>
+          </div>
+          <div>
+            <label class="note" for="circ-rel">Relationship</label>
+            <select id="circ-rel" name="relationship">
+              <option value="friend">Friend</option>
+              <option value="partner">Partner</option>
+              <option value="child">Child</option>
+              <option value="cousin">Cousin</option>
+              <option value="parent">Parent</option>
+              <option value="sibling">Sibling</option>
+            </select>
+          </div>
+        </div>
+        <input name="notes" maxlength="240" placeholder="Optional starter note (recipient can freely edit)">
+        <button type="submit" class="btn primary">Create starter invite</button>
+      </form>
+
+      ${members.length > 0 ? html`
+        <ul class="los-list">
+          ${members.map(m => html`
+            <li class="los-list-item">
+              <div>
+                <b>${m.name}</b> <span class="los-badge">${m.relationship}</span>
+                ${m.notes ? html`<div class="meta">${m.notes}</div>` : ""}
+              </div>
+              <button type="button" class="link danger" data-circ-rm="${m.id}">Remove</button>
+            </li>
+          `)}
+        </ul>
+      ` : html`<p class="meta">No circle members yet.</p>`}
+
+      ${shareableHabits.length > 0 ? html`
+        <div class="row wrap" style="gap:6px;align-items:center">
+          <select id="circ-checkin-habit" aria-label="Habit to share check-in">
+            ${shareableHabits.map(h => html`<option value="${h.id}">${h.name}</option>`)}
+          </select>
+          <button type="button" class="btn" data-circ-checkin="1">Share voluntary check-in</button>
+        </div>
+      ` : ""}
+
+      ${pending.length > 0 ? html`
+        <div style="display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)">
+          <span class="meta"><b>Incoming Habit Suggestions (Your Approval Required)</b></span>
+          ${pending.map(s => html`
+            <div class="los-list-item">
+              <div>
+                <b>${s.name}</b> <span class="muted">from ${s.fromName}</span>
+                ${s.note ? html`<div class="meta">${s.note}</div>` : ""}
+              </div>
+              <div class="row" style="gap:6px">
+                <button type="button" class="btn primary" data-circ-sug="${s.id}" data-circ-dec="accept">Accept as private</button>
+                <button type="button" class="btn" data-circ-sug="${s.id}" data-circ-dec="decline">Decline</button>
+              </div>
+            </div>
+          `)}
+        </div>
+      ` : ""}
+    </section>
+  `;
+}
+
+onSubmit("circ-invite-form", async form => {
+  const fd = new FormData(form);
+  const out = dispatch("account/inviteCircleMember", {
+    name: String(fd.get("name") || ""),
+    relationship: String(fd.get("relationship") || "friend"),
+    notes: String(fd.get("notes") || "")
+  });
+  const res = await out?.result;
+  reportResult(res, res?.member ? `Created editable circle entry for ${res.member.name}.` : "");
+  if (res?.ok) { form.reset(); render(); }
+});
+
+onAction("data-circ-rm", el => {
+  dispatch("account/removeCircleMember", { memberId: el.dataset.circRm });
+  toast("Removed from circle.");
+  render();
+});
+
+onAction("data-circ-checkin", async () => {
+  const habitId = document.getElementById("circ-checkin-habit")?.value || "";
+  const out = dispatch("account/shareCircleCheckIn", { habitId });
+  const res = await out?.result;
+  reportResult(res, "Voluntary progress check-in shared.");
+});
+
+onAction("data-circ-sync", async () => {
+  const out = dispatch("account/syncCircleUpdates");
+  const res = await out?.result;
+  reportResult(res, "Circle updates refreshed.");
+  render();
+});
+
+onAction("data-circ-sug", el => {
+  const out = dispatch("account/respondCircleSuggestion", {
+    suggestionId: el.dataset.circSug,
+    decision: el.dataset.circDec
+  });
+  const res = out?.result;
+  reportResult(res, res?.decision === "accepted" ? `Added "${res.habit.name}" to your private habits.` : "Suggestion declined.");
+  render();
+});
+
 onAction("data-los-mood", el => {
   const mood = Number(el.dataset.losMood) || 3;
   const vm = buildLifeOsViewModel();

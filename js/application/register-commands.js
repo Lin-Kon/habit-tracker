@@ -27,6 +27,13 @@ function wrapLegacy(type, fn, callArgs = payload => [payload]) {
 export function registerAllCommands() {
     registerLifeOsCommands();
 
+    wrapLegacy("account/inviteCircleMember", accountCmd.inviteCircleMember, p => [p]);
+    wrapLegacy("account/updateCircleMember", accountCmd.updateCircleMember, p => [p?.memberId, p?.patch ?? p]);
+    wrapLegacy("account/removeCircleMember", accountCmd.removeCircleMember, p => [p?.memberId]);
+    wrapLegacy("account/shareCircleCheckIn", accountCmd.shareCircleCheckIn, p => [p]);
+    wrapLegacy("account/syncCircleUpdates", accountCmd.syncCircleUpdates, () => []);
+    wrapLegacy("account/respondCircleSuggestion", accountCmd.respondToCircleSuggestion, p => [p?.suggestionId, p?.decision]);
+
     wrapLegacy("account/setHabitVisibility", accountCmd.setHabitVisibility, p => [p?.habitId, p?.visibility]);
     wrapLegacy("account/publishHabit", accountCmd.publishHabitToFeed, p => [p?.habitId]);
     wrapLegacy("account/fetchCommunityFeed", accountCmd.fetchCommunityFeed, p => [p]);

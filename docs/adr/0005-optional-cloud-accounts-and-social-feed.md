@@ -44,7 +44,7 @@ Life OS operates as a browser-native, zero-server personal life management app w
 ## Consequences
 
 * Revisits [ADR 0002](0002-adaptive-behavioral-conditioning.md) and [ADR 0003](0003-life-os-expansion.md) by expanding optional social capabilities beyond peer auto-discovery (`ENGAGE-011`) to include opt-in cloud accounts, free-will guidance circles, and public habit feeds, while preserving the local-first default.
-* [Product](../product.md), [Architecture](../architecture.md), [Documentation hub](../README.md), and `docs/roadmap/catalog/*.yml` (`ACCT-001`, `PLAT-005`, `TECH-003`, `AI-006`, `SOC-001`, `SOC-002`, `SOC-003`) are updated to reflect this direction.
+* [Product](../product.md), [Architecture](../architecture.md), [Documentation hub](../README.md), and `docs/roadmap/catalog/*.yml` (`ACCT-001`, `PLAT-005`, `TECH-003`, `AI-006`, `SOC-001`, `SOC-002`, `SOC-003`) are updated to reflect this direction. 
 
 ## Revisit when
 

@@ -64,6 +64,7 @@ const SHELL = [
       "./js/domain/timer-logic.js",
       "./js/domain/today-logic.js",
       "./js/infrastructure/cloud-adapter.js",
+      "./js/infrastructure/cloud-backup-crypto.js",
       "./js/infrastructure/local-ai.js",
       "./js/infrastructure/peer-discovery.js",
       "./js/infrastructure/store.js",

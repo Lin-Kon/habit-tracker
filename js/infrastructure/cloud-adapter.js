@@ -1,4 +1,5 @@
 import { registerCloud } from "#application/ports.js";
+import { decryptSnapshot, encryptSnapshot } from "./cloud-backup-crypto.js";
 
 const SESSION_KEY = "lifeos.cloud.session.v1";
 
@@ -6,6 +7,7 @@ function createNoopCloudAdapter() {
     return {
         id: "noop-offline",
         isConfigured: () => false,
+        crypto: { encryptSnapshot, decryptSnapshot },
         auth: {
             async signUp() {
                 return { ok: false, offline: true, error: "Cloud account backend is not configured yet." };
@@ -26,8 +28,8 @@ function createNoopCloudAdapter() {
             },
             setSession(session) {
                 try {
-                    if (!session) {globalThis.localStorage?.removeItem(SESSION_KEY);}
-                    else {globalThis.localStorage?.setItem(SESSION_KEY, JSON.stringify(session));}
+                    if (!session) { globalThis.localStorage?.removeItem(SESSION_KEY); }
+                    else { globalThis.localStorage?.setItem(SESSION_KEY, JSON.stringify(session)); }
                 } catch {
                     /* ignore storage restrictions */
                 }
@@ -79,7 +81,10 @@ export function registerCloudAdapter(adapter) {
     if (!adapter || typeof adapter !== "object") {
         throw new Error("Invalid cloud adapter");
     }
-    activeAdapter = adapter;
+    activeAdapter = {
+        ...adapter,
+        crypto: { encryptSnapshot, decryptSnapshot, ...adapter.crypto }
+    };
     registerCloud(activeAdapter);
     return activeAdapter;
 }

@@ -166,11 +166,11 @@ features:
       - id: PLAT-005
         title: Sync end-to-end encrypted state snapshots via opt-in cloud account
         system: core
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [PLAT-003, ACCT-001]
         acceptance: [Encrypt state snapshots client-side before upload for opted-in accounts, exclude locked vault secrets, preserve full offline local-first fallback when signed out or offline]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/infrastructure/cloud-backup-crypto.js, js/infrastructure/cloud-adapter.js, js/application/account-commands.js, js/ui/views/view-settings.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
 
       - id: TECH-003
         title: Index multi-year habit logs and lazy-load heavy UI views
@@ -185,20 +185,20 @@ features:
     title: Opt-in cloud accounts and granular privacy controls
     group: platform
     spec: ../../adr/0005-optional-cloud-accounts-and-social-feed.md
-    status: planned
+    status: implemented
     tier: growth
     purpose: Let users optionally create an account from Settings for cloud continuity and community features without compromising the offline zero-server root.
     systems: [core, shared]
-    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
+    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/infrastructure/cloud-adapter.js, js/infrastructure/cloud-backup-crypto.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
     items:
       - id: ACCT-001
         title: Opt-in account creation and authentication in Settings
         system: shared
-        status: partial
+        status: implemented
         tier: growth
         depends_on: [PLAT-001]
         acceptance: [Provide opt-in account sign-up and sign-in in Settings, keep full app functionality available anonymously offline with zero login walls, retain local data on sign-out]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/infrastructure/cloud-adapter.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/start.js, js/infrastructure/cloud-adapter.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
 
   - id: PLATFORM-PRIVACY
     title: Encrypted local vault for reflections and notes

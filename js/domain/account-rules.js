@@ -25,7 +25,7 @@ export function defaultCirclesState() {
 
 export function normalizeAccountState(raw) {
     const base = defaultAccountState();
-    if (!raw || typeof raw !== "object") {return base;}
+    if (!raw || typeof raw !== "object") { return base; }
     const slices = raw.shareSlices && typeof raw.shareSlices === "object" ? raw.shareSlices : {};
     return {
         enabled: Boolean(raw.enabled),
@@ -43,7 +43,7 @@ export function normalizeAccountState(raw) {
 }
 
 export function normalizeCirclesState(raw) {
-    if (!raw || typeof raw !== "object") {return defaultCirclesState();}
+    if (!raw || typeof raw !== "object") { return defaultCirclesState(); }
     const members = Array.isArray(raw.members)
         ? raw.members
             .filter(m => m && typeof m === "object" && typeof m.id === "string" && typeof m.name === "string")
@@ -58,28 +58,65 @@ export function normalizeCirclesState(raw) {
             }))
         : [];
     const incomingSuggestions = Array.isArray(raw.incomingSuggestions)
-        ? raw.incomingSuggestions
-            .filter(s => s && typeof s === "object" && typeof s.id === "string" && typeof s.title === "string")
-            .slice(0, 50)
-            .map(s => ({
-                id: s.id.slice(0, 64),
-                fromMemberId: typeof s.fromMemberId === "string" ? s.fromMemberId.slice(0, 64) : null,
-                fromName: typeof s.fromName === "string" ? s.fromName.trim().slice(0, 40) : "Circle member",
-                title: s.title.trim().slice(0, 80),
-                note: typeof s.note === "string" ? s.note.trim().slice(0, 240) : "",
-                createdAt: typeof s.createdAt === "number" ? s.createdAt : 0
-            }))
+        ? raw.incomingSuggestions.filter(s => s && typeof s === "object").slice(0, 50)
         : [];
     return { members, incomingSuggestions };
 }
 
-export function filterSharedContext(state, { vaultLocked = true } = {}) {
-    const acct = normalizeAccountState(state?.account);
+export function filterSharedContext(srcState, { vaultLocked = true } = {}) {
+    const acct = normalizeAccountState(srcState?.account);
     const slices = acct.shareSlices;
-    return {
-        habits: slices.habits ? (state?.habits || []).filter(h => !h.arch) : [],
-        goals: slices.goals ? state?.goals || [] : [],
-        mood: slices.mood ? state?.mood || {} : {},
-        reflections: slices.reflections && !vaultLocked ? state?.reflections || {} : {}
+    const habits = slices.habits && Array.isArray(srcState?.habits)
+        ? srcState.habits.filter(h => h && !h.arch)
+        : [];
+    const rawGoals = Array.isArray(srcState?.goals)
+        ? srcState.goals
+        : Array.isArray(srcState?.settings?.goals)
+            ? srcState.settings.goals
+            : [];
+    const goals = slices.goals ? rawGoals : [];
+    const mood = slices.mood
+        ? (Array.isArray(srcState?.moodLogs) ? srcState.moodLogs : (srcState?.mood || {}))
+        : (Array.isArray(srcState?.moodLogs) ? [] : {});
+    const reflections = slices.reflections && !vaultLocked && srcState?.reflections && typeof srcState.reflections === "object"
+        ? { ...srcState.reflections }
+        : {};
+    return { habits, goals, mood, reflections };
+}
+
+export function buildBackupPayload(srcState, { vaultLocked = true } = {}) {
+    const acct = normalizeAccountState(srcState?.account);
+    const shared = filterSharedContext(srcState, { vaultLocked });
+    const payload = {
+        v: 1,
+        createdAt: Date.now(),
+        slices: {}
     };
+
+    if (acct.shareSlices.habits) {
+        payload.slices.habits = shared.habits.map(h => {
+            if (!vaultLocked) { return { ...h }; }
+            const copy = { ...h };
+            delete copy.notes;
+            return copy;
+        });
+        payload.slices.cats = Array.isArray(srcState?.cats) ? [...srcState.cats] : [];
+    }
+    if (acct.shareSlices.goals) {
+        payload.slices.goals = shared.goals;
+    }
+    if (acct.shareSlices.mood) {
+        payload.slices.moodLogs = shared.mood;
+    }
+    if (acct.shareSlices.reflections && !vaultLocked) {
+        payload.slices.reflections = shared.reflections;
+    }
+    return payload;
+}
+
+export function validateBackupPayload(raw) {
+    if (!raw || typeof raw !== "object" || raw.v !== 1 || !raw.slices || typeof raw.slices !== "object") {
+        return { ok: false, error: "Invalid encrypted snapshot format." };
+    }
+    return { ok: true, payload: raw };
 }

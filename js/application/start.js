@@ -1,6 +1,7 @@
 import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/state.js";
 import { migrateState, norm } from "#domain/core.js";
 import { checkBadges } from "#domain/badges.js";
+import { restoreCloudSession } from "./account-commands.js";
 
 /* start.js: application-layer startup sequence (no DOM, no storage imports). */
 export async function start({ load, persist } = {}) {
@@ -28,6 +29,7 @@ export async function start({ load, persist } = {}) {
         state.settings.v5 = 1;
     }
     norm();
+    restoreCloudSession();
     if (persist)
         {persist();}
     checkBadges(true);

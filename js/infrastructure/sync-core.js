@@ -201,6 +201,9 @@ export function cleanHabit(v, id) {
         {h.timer = true;}
     if (SAFE.test(v.step || ""))
         {h.step = v.step;}
+    if (["private", "partners", "public"].includes(v.visibility)) {
+        h.visibility = v.visibility;
+    }
     return h;
 }
 /* Returns the cleaned value, or undefined when the record is not acceptable. */

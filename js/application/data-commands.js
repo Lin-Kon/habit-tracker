@@ -4,6 +4,7 @@ import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from 
 import { makeSample, makeSampleGoals, makeSampleNotifications } from "#domain/sample.js";
 import { TEMPLATES } from "#domain/templates.js";
 import { TODAY, addDays } from "#domain/time-math.js";
+import { getCloud } from "./ports.js";
 
 /* data-commands.js: pure data commands and serialization (application layer).
  * No DOM, toast, IndexedDB, or vault imports belong here. */
@@ -82,8 +83,7 @@ export function exportCsv(getNote = () => "") {
  */
 export function applyTemplate(id) {
     const T = TEMPLATES.find(x => x.id === id);
-    if (!T)
-        {return { added: 0, name: "" };}
+    if (!T) { return { added: 0, name: "" }; }
     let n = 0, grp = null;
     const catFor = name => {
         let c = state.cats.find(x => x.name.toLowerCase() === name.toLowerCase());
@@ -102,25 +102,17 @@ export function applyTemplate(id) {
         }
     }
     T.habits.forEach(d => {
-        if (state.habits.some(h => h.name.toLowerCase() === d.name.toLowerCase()))
-            {return;}
+        if (state.habits.some(h => h.name.toLowerCase() === d.name.toLowerCase())) { return; }
         const c = grp ? state.cats.find(x => x.id === grp.cat) : catFor(d.cat);
         const h = { id: Date.now().toString(36) + n, name: d.name, type: d.type, cat: c.id, color: PAL[state.habits.length % PAL.length], created: TODAY(), cycles: 1, done: {}, notes: {} };
         const i = guessIcon(d.name);
-        if (i)
-            {h.icon = i;}
-        if (d.freq)
-            {h.freq = d.freq;}
-        if (d.by)
-            {h.by = d.by;}
-        if (d.unit)
-            {h.unit = d.unit;}
-        if (d.mpu)
-            {h.mpu = d.mpu;}
-        if (d.target)
-            {h.target = d.target;}
-        if (grp)
-            {h.parent = grp.id;}
+        if (i) { h.icon = i; }
+        if (d.freq) { h.freq = d.freq; }
+        if (d.by) { h.by = d.by; }
+        if (d.unit) { h.unit = d.unit; }
+        if (d.mpu) { h.mpu = d.mpu; }
+        if (d.target) { h.target = d.target; }
+        if (grp) { h.parent = grp.id; }
         state.habits.push(h);
         n++;
     });
@@ -379,8 +371,7 @@ export function loadSampleData() {
         }],
         createdAt: new Date().toISOString(),
     }];
-    if (!state.profile)
-        {state.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: today };}
+    if (!state.profile) { state.profile = { name: "Sam", age: "23-29", role: "grad", focus: ["career", "skills", "move", "body", "fun"], rel: "", kids: "", money: "", tone: "warm", at: today }; }
 }
 
 /** Clear all user habits, goals, profile, and transient settings. */
@@ -393,4 +384,9 @@ export function clearAllData() {
     resetTransientSettings();
     state.periods = null;
     state.profile = null;
+    state.account = null;
+    state.circles = null;
+    const adapter = getCloud();
+    adapter?.auth?.signOut?.();
+    adapter?.auth?.setSession?.(null);
 }

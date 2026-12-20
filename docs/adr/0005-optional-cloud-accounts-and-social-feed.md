@@ -13,7 +13,7 @@ decision_status: accepted
 
 # ADR 0005: Offline-first zero-server root with opt-in cloud accounts and public habit feed
 
-* **Status:** Accepted product direction (planned implementation)
+* **Status:** Accepted product direction (implementation)
 * **Date:** 2026-12-20
 * **Decision owner:** Product owner
 * **Builds on:** [ADR 0001](0001-optional-ai-plugin.md), [ADR 0002](0002-adaptive-behavioral-conditioning.md), [ADR 0003](0003-life-os-expansion.md), and [ADR 0004](0004-state-v7-and-dispatcher.md)
@@ -28,17 +28,21 @@ Life OS operates as a browser-native, zero-server personal life management app w
 2. **Separation of local persona profile and cloud account:**
    * **Local persona profile (`state.profile`):** Stores customizable personal context (name, age bracket, role, tone, mentor identity, and optional profile details) locally on-device for guidance personalization—usable completely offline without an account.
    * **Opt-in cloud account (`ACCT-001`):** Enabled explicitly in **Settings** solely as a cloud transport layer for encrypted backup/restore, multi-device continuity, public habit feeds, and optional circle connections. Signing out or disabling the toggle leaves local data intact on the device.
+   * **Session cleanup on full local wipe (`data/clearAll`):** Clearing all local app data must also clear any persisted cloud session token so reloading the browser cannot silently re-attach a prior cloud account to a freshly wiped profile.
 3. **End-to-end encrypted cloud sync & privacy boundaries:**
    * Opted-in cloud backup (`PLAT-005`) encrypts user snapshots client-side before upload and excludes vault-locked reflections/secrets (`VAULT-001`) unless explicitly configured.
+   * Restoring an encrypted cloud snapshot captures a pre-restore undo snapshot (`ui.snap`) before overwriting local slices so users can immediately revert an accidental restore.
    * Users retain granular slice-level data-sharing controls (`AI-006`) over what leaves the device for cloud sync or cloud AI.
 4. **Opt-in public habit sharing & community feed:**
    * Signed-in users may explicitly publish selected habits, streaks, or reusable habit templates publicly or to chosen circles (`SOC-001`) with per-habit visibility toggles. Private reflections, mood logs, and vault notes are never eligible for public feed publication.
+   * Archiving or deleting a habit marked `public` automatically unpublishes it from the community feed so orphaned listings cannot persist after the habit leaves active tracking.
    * Signed-in users may browse a community habit feed and clone public habit templates into their local plan (`SOC-002`).
 5. **Non-coercive family & friend guidance circles (free-will invariant):**
    * Users may invite friends or family members (e.g., child, cousin, sibling, accountability partner) or pre-fill a starter invite with a name, relationship label, and optional notes (`SOC-003`). When the recipient sets up or claims their profile, all persona fields remain fully customizable by them.
    * **Strict agency & free will:** Guidance circles support encouragement, progress check-ins (only for habits the user chooses to share), and optional habit/goal suggestions. Life OS must **never** implement parental locks, forced task assignment, remote habit overrides, or punitive enforcement—the individual user always holds final approval over their own habits and profile.
 6. **Infrastructure adapter isolation & client scale:**
    * All authentication, encrypted cloud sync, circle invite, and feed transport logic must live behind `js/infrastructure/` adapters registered with `js/application/` via ports/callbacks, preserving browser-free `js/domain/` modules and `tools/check-layers.mjs` boundaries.
+   * Peer QR/LAN sync (`PLAT-002`) keeps `state.account` and `state.circles` strictly device-local while preserving per-habit `visibility` (`private`, `partners`, `public`) across a user's synced devices.
    * Multi-year single-user logs and feed/report views use indexed queries and lazy-loaded UI modules (`TECH-003`) so client performance remains fast as history and feed volume grow.
 
 ## Consequences

@@ -3,6 +3,7 @@ import { save } from "#domain/core.js";
 import { cycleEnd, freq, habitNameTaken, nameMsg, reorderSubset, safeColor, setSlots, slotNamesError, dayVal } from "#domain/habits.js";
 import { runStop, stopBg } from "#domain/timer-logic.js";
 import { commit } from "./commit.js";
+import { getCloud } from "./ports.js";
 
 /* habit-commands.js: what a person can change about a habit, as functions. No screen, no element, no toast: each one changes the data, saves it, and returns a plain result.
    A front end reads its input, calls the command, and shows the result. The result is { ok } and, when there is something to show:
@@ -15,6 +16,12 @@ import { commit } from "./commit.js";
    An id that matches no habit changes nothing and returns { ok: false }. */
 const find = id => state.habits.find(x => x.id === id);
 const kidsOf = h => state.habits.filter(k => k.parent === h.id);
+
+function unpublishIfPublic(habit) {
+    if (habit?.visibility === "public" && state.account?.enabled && state.account?.userId) {
+        getCloud()?.publicFeed?.unpublishHabit?.({ userId: state.account.userId, habitId: habit.id });
+    }
+}
 
 /* ---- one field of the edit panel */
 /* The boxes: "bg" (can run in the background), "timer", "holPause" (pause on national holidays), "weekPause" (lower the weekly goal on off days). */
@@ -217,12 +224,18 @@ export function toggleArchived(id) {
     if (!h)
         {return { ok: false };}
     h.archived = !h.archived;
-    kidsOf(h).forEach(k => { k.archived = h.archived; });
+    if (h.archived) { unpublishIfPublic(h); }
+    kidsOf(h).forEach(k => {
+        k.archived = h.archived;
+    if (k.archived) { unpublishIfPublic(k); }
+    });
     commit();
     return { ok: true };
 }
 /* Deleting a group does not delete its sub-habits: they become habits of their own. */
 export function deleteHabit(id) {
+    const target = find(id);
+    unpublishIfPublic(target);
     state.habits = state.habits.filter(h => h.id !== id);
     state.habits.forEach(h => { if (h.parent === id)
         {delete h.parent;} });

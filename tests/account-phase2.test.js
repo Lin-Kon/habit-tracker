@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { state } from "#domain/state.js";
+import { state, ui } from "#domain/state.js";
 import { norm } from "#domain/core.js";
 import { buildBackupPayload, validateBackupPayload } from "#domain/account-rules.js";
 import { decryptSnapshot, encryptSnapshot } from "#infrastructure/cloud-backup-crypto.js";
 import { registerCloudAdapter, resetCloudAdapter } from "#infrastructure/cloud-adapter.js";
 import { registerInfra } from "#application/ports.js";
 import { registerAllCommands } from "#application/register-commands.js";
+import { clearAllData } from "#application/data-commands.js";
 import { dispatch, resetDispatcher } from "#application/dispatcher.js";
 import { start } from "#application/start.js";
 import { H, reset } from "./helpers.js";
@@ -92,7 +93,7 @@ test("encryptSnapshot and decryptSnapshot round-trip and reject wrong passphrase
 });
 
 test("account sign-up, encrypted upload, restore, session reload, and sign-out preserve local data", async () => {
-        reset({ habits: [H({ id: "h_local", name: "Morning Walk", notes: { "2026-12-20": "vault secret" } })] });
+    reset({ habits: [H({ id: "h_local", name: "Morning Walk", notes: { "2026-12-20": "vault secret" } })] });
     resetDispatcher();
     registerAllCommands();
 
@@ -135,4 +136,76 @@ test("account sign-up, encrypted upload, restore, session reload, and sign-out p
     await out.result;
     assert.equal(state.account.userId, null);
     assert.equal(state.habits.length, 1);
+});
+
+test("encryptSnapshot and decryptSnapshot handle >200KB payloads without stack overflow", async () => {
+    const largeReflections = {};
+    for (let i = 0; i < 400; i++) {
+        largeReflections[`2026-01-${String(i).padStart(3, "0")}`] = "x".repeat(600);
+    }
+    const payload = { v: 1, createdAt: 1, slices: { reflections: largeReflections } };
+    const envelope = await encryptSnapshot(payload, "large-payload-passphrase");
+    assert.ok(envelope.ct.length > 200000);
+    const restored = await decryptSnapshot(envelope, "large-payload-passphrase");
+    assert.equal(validateBackupPayload(restored).ok, true);
+    assert.equal(Object.keys(restored.slices.reflections).length, 400);
+});
+
+test("restoreEncryptedBackup saves pre-restore state into ui.snap for undo", async () => {
+    reset({ habits: [H({ id: "h_remote", name: "Cloud Habit" })] });
+    resetDispatcher();
+    registerAllCommands();
+    const adapter = createMemoryCloudAdapter();
+    registerCloudAdapter(adapter);
+    registerInfra({ vault: { vaultLocked: () => false, vaultOn: () => false } });
+
+    await dispatch("account/signUp", { handle: "monirul", password: "password123" }).result;
+    dispatch("account/setBackupEnabled", { enabled: true });
+    await dispatch("account/uploadBackup", { passphrase: "backup-passphrase-99" }).result;
+
+    reset({ habits: [H({ id: "h_local_before", name: "Local Pre-Restore Habit" })] });
+    state.account.enabled = true;
+    state.account.backupEnabled = true;
+    state.account.userId = "u_1";
+    ui.snap = null;
+
+    const rest = await dispatch("account/restoreBackup", { passphrase: "backup-passphrase-99" }).result;
+    assert.equal(rest.ok, true);
+    assert.equal(state.habits[0].name, "Cloud Habit");
+    assert.ok(ui.snap, "restoreBackup should populate ui.snap before overwriting local state");
+    const snapParsed = JSON.parse(ui.snap);
+    assert.equal(snapParsed.habits[0].name, "Local Pre-Restore Habit");
+
+    resetCloudAdapter();
+    resetDispatcher();
+});
+
+test("clearAllData wipes account/circles state and clears persisted cloud session across reloads", async () => {
+    reset({ habits: [H({ id: "h1", name: "Walk" })] });
+    resetDispatcher();
+    registerAllCommands();
+    const adapter = createMemoryCloudAdapter();
+    let signOutCalls = 0;
+    const origSignOut = adapter.auth.signOut;
+    adapter.auth.signOut = async (...args) => {
+        signOutCalls += 1;
+        return origSignOut(...args);
+    };
+    registerCloudAdapter(adapter);
+
+    await dispatch("account/signUp", { handle: "monirul", password: "password123" }).result;
+    assert.equal(state.account.userId, "u_1");
+    assert.equal(adapter.auth.getSession()?.userId, "u_1");
+
+    clearAllData();
+    assert.equal(state.account, null);
+    assert.equal(state.circles, null);
+    assert.equal(adapter.auth.getSession(), null);
+    assert.equal(signOutCalls, 1);
+
+    await start({ load: async () => ({ data: null }) });
+    assert.equal(state.account.userId, null);
+
+    resetCloudAdapter();
+    resetDispatcher();
 });

@@ -1,4 +1,4 @@
-import { state } from "#domain/state.js";
+import { state, ui } from "#domain/state.js";
 import { norm } from "#domain/core.js";
 import { streak } from "#domain/habits.js";
 import { TODAY } from "#domain/time-math.js";
@@ -164,6 +164,12 @@ export async function restoreEncryptedBackup({ passphrase } = {}) {
     const valid = validateBackupPayload(decrypted);
     if (!valid.ok) { return valid; }
 
+    ui.snap = JSON.stringify({
+        habits: state.habits,
+        cats: state.cats,
+        settings: state.settings
+    });
+
     const s = valid.payload.slices;
     if (Array.isArray(s.habits)) { state.habits = s.habits; }
     if (Array.isArray(s.cats)) { state.cats = s.cats; }
@@ -179,7 +185,7 @@ export async function restoreEncryptedBackup({ passphrase } = {}) {
     norm();
     state.account.lastSyncAt = Date.now();
     commit();
-    return { ok: true, restoredAt: state.account.lastSyncAt };
+    return { ok: true, restoredAt: state.account.lastSyncAt, restoredSlices: Object.keys(s) };
 }
 
 export async function setHabitVisibility(habitId, visibility) {

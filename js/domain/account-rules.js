@@ -91,7 +91,7 @@ export function filterSharedContext(srcState, { vaultLocked = true } = {}) {
     const acct = normalizeAccountState(srcState?.account);
     const slices = acct.shareSlices;
     const habits = slices.habits && Array.isArray(srcState?.habits)
-        ? srcState.habits.filter(h => h && !h.arch)
+        ? srcState.habits.filter(h => h && !h.archived && !h.arch)
         : [];
     const rawGoals = Array.isArray(srcState?.goals)
         ? srcState.goals
@@ -155,7 +155,7 @@ export function buildPublicHabitSnapshot(habit, { handle = null, streak = 0 } = 
     if (!habit || typeof habit !== "object") {
         return { ok: false, error: "Habit not found." };
     }
-    if (habit.arch) {
+    if (habit.archived || habit.arch) {
         return { ok: false, error: "Archived habits cannot be published." };
     }
     if (normalizeHabitVisibility(habit.visibility) !== "public") {
@@ -172,7 +172,11 @@ export function buildPublicHabitSnapshot(habit, { handle = null, streak = 0 } = 
             type: ["yes", "num", "time", "group"].includes(habit.type) ? habit.type : "yes",
             color: typeof habit.color === "string" ? habit.color.slice(0, 24) : "#2f9e6e",
             unit: typeof habit.unit === "string" ? habit.unit.trim().slice(0, 24) : "",
-            goal: Number.isFinite(Number(habit.goal)) ? Number(habit.goal) : undefined,
+            target: habit.type === "time"
+                ? (typeof habit.target === "string" && habit.target ? habit.target.slice(0, 8) : undefined)
+                : (Number.isFinite(Number(habit.target ?? habit.goal)) && Number(habit.target ?? habit.goal) > 0
+                ? Number(habit.target ?? habit.goal)
+                : undefined),
             freq: habit.freq && typeof habit.freq === "object" ? { ...habit.freq } : { t: "daily" },
             cycles: Number.isFinite(Number(habit.cycles)) ? Math.max(1, Number(habit.cycles)) : 1,
             streak: Number.isFinite(Number(streak)) ? Math.max(0, Math.floor(Number(streak))) : 0,
@@ -204,7 +208,12 @@ export function cloneCommunityHabitTemplate(item, { id, created } = {}) {
         }
     };
     if (item.unit) { habit.unit = String(item.unit).trim().slice(0, 24); }
-    if (Number.isFinite(Number(item.goal)) && Number(item.goal) > 0) { habit.goal = Number(item.goal); }
+    const rawTarget = item.target ?? item.goal;
+    if (habit.type === "time" && typeof rawTarget === "string" && /^\d{2}:\d{2}$/.test(rawTarget)) {
+        habit.target = rawTarget;
+    } else if (Number.isFinite(Number(rawTarget)) && Number(rawTarget) > 0) {
+        habit.target = Number(rawTarget);
+    }
     return { ok: true, habit };
 }
 

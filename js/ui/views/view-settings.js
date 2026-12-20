@@ -260,7 +260,7 @@ onAction("data-acct-restore-now", async () => {
     const passphrase = document.getElementById("acct-bak-pass")?.value || "";
     const out = await dispatch("account/restoreBackup", { passphrase });
     const res = out?.result || out;
-    toast(res?.ok ? "Encrypted cloud snapshot restored." : (res?.error || "Restore failed."));
+    toast(res?.ok ? "Encrypted cloud snapshot restored." : (res?.error || "Restore failed."), Boolean(res?.ok));
     render();
 });
 

@@ -19,6 +19,7 @@ import "#domain/holidays.js";
 import "#domain/sample.js";
 import "#domain/templates.js";
 import "./timers.js";
+import "#infrastructure/cloud-adapter.js";
 import "#infrastructure/vault.js";
 import "#infrastructure/sync-core.js";
 

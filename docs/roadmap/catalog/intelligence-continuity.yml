@@ -246,8 +246,8 @@ features:
       - id: AI-006
         title: Granular slice-level data-sharing controls for cloud AI and accounts
         system: intelligence
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [AI-002, AI-005]
         acceptance: [Allow users in Settings to inspect and toggle which state slices habits goals mood reflections are shared with cloud AI or cloud account services, keep vault notes excluded while locked]
-        evidence: [docs/ai.md, docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
+        evidence: [docs/ai.md, docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/e2e/account.spec.js]

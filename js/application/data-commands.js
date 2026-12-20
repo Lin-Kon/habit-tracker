@@ -43,6 +43,8 @@ export const exportObj = () => ({
     focusMode: state.focusMode,
     mentorState: state.mentorState,
     baseProgression: state.baseProgression,
+    account: state.account,
+    circles: state.circles,
 });
 
 /** Serialize the full app state as formatted JSON. */

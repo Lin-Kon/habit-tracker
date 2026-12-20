@@ -1,10 +1,13 @@
 /* state.js: all shared mutable state. Modules read and change it through these two objects, never through loose variables.
    state = app data (habits, categories, settings). ui = screen state (which tab is open, selections, etc.). */
+
+import { defaultAccountState, defaultCirclesState } from "#domain/account-rules.js";
+
 export const STATE_VERSION = 7;
 export const DOMAIN_MAP_SLICES = ["badges", "plan", "reflections", "rough", "rest"];
 export const DOMAIN_SLICES = [...DOMAIN_MAP_SLICES, "adjLog", "periods", "profile"];
 export const LIFE_OS_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications"];
-export const LIFE_OS_OBJECT_SLICES = ["focusMode", "mentorState", "baseProgression"];
+export const LIFE_OS_OBJECT_SLICES = ["focusMode", "mentorState", "baseProgression", "account", "circles"];
 export const LIFE_OS_SLICES = [...LIFE_OS_ARRAY_SLICES, ...LIFE_OS_OBJECT_SLICES];
 
 export const state = {
@@ -37,6 +40,8 @@ export const state = {
     unlockedCompanions: ["default"],
   },
   baseProgression: { xp: 0, level: 1, upgrades: [], unlocks: [] },
+  account: defaultAccountState(),
+  circles: defaultCirclesState(),
   settings: {
     notify: false, hideDone: false, coachOn: true, promptSeen: false,
     weekStart: 6, weekend: [5, 6], rollover: 4, avatarSize: "medium",

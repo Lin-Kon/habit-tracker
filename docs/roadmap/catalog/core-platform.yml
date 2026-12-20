@@ -194,11 +194,11 @@ features:
       - id: ACCT-001
         title: Opt-in account creation and authentication in Settings
         system: shared
-        status: planned
+        status: partial
         tier: growth
         depends_on: [PLAT-001]
         acceptance: [Provide opt-in account sign-up and sign-in in Settings, keep full app functionality available anonymously offline with zero login walls, retain local data on sign-out]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/infrastructure/cloud-adapter.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/e2e/account.spec.js]
 
   - id: PLATFORM-PRIVACY
     title: Encrypted local vault for reflections and notes

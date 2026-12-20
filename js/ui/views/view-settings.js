@@ -101,12 +101,57 @@ export function settingsView() {
         ${peerDiscoveryCard()}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
+        ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? "Opted In" : "Offline Root", cloudAccountSection())}
         ${sec("bak", "Backup & restore", "JSON / CSV", backupSection())}
         ${sec("test", "Testing & reset", "", testingSection())}
         <h2 class="set-group">About</h2>
         ${sec("rules", "Rules & limits", "", rulesSection())}
     </div>`;
 }
+
+function cloudAccountSection() {
+    const acct = state.account || { enabled: false, shareSlices: { habits: true, goals: false, mood: false, reflections: false } };
+    const slices = [
+        ["habits", "Habits & streaks"],
+        ["goals", "Goals & milestones"],
+        ["mood", "Daily mood logs"],
+        ["reflections", "Reflections (excluded while Vault is locked)"]
+    ];
+    return html`
+    <p class="note">
+      Your local persona profile works 100% offline with zero server. Enable an optional account only if you want encrypted cloud backup, public habit feeds, or free-will family/friend circles.
+    </p>
+    <label class="chkrow">
+      <input type="checkbox" data-acct-optin="1"${acct.enabled ? " checked" : ""} />
+      <span>Enable optional cloud account features</span>
+    </label>
+    <div class="slrows" style="margin-top:10px">
+      <p class="note"><strong>Data slices allowed for cloud AI &amp; account sync:</strong></p>
+      ${slices.map(([key, label]) => html`
+        <label class="chkrow">
+          <input type="checkbox" data-acct-slice="${key}"${acct.shareSlices?.[key] ? " checked" : ""} />
+          <span>${label}</span>
+        </label>
+      `)}
+    </div>
+  `;
+}
+
+/* ---- Optional cloud account & slice sharing */
+onChange("data-acct-optin", async el => {
+    const { dispatch } = await import("#application/dispatcher.js");
+    const enabled = Boolean(el.checked);
+    dispatch("account/setOptIn", { enabled });
+    toast(enabled ? "Optional cloud account features enabled." : "Cloud account features turned off (local data kept).");
+    render();
+});
+
+onChange("data-acct-slice", async el => {
+    const { dispatch } = await import("#application/dispatcher.js");
+    const slice = el.dataset.acctSlice;
+    dispatch("account/setShareSlice", { slice, allowed: Boolean(el.checked) });
+    toast("Updated data-sharing preference.");
+});
 
 /* ---- notifications: ask for permission, or turn them off */
 onAction("data-notify", () => {

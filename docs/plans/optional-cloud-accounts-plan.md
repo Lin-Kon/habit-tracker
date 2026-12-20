@@ -51,7 +51,7 @@ All network calls must live behind a pluggable adapter registered with `js/appli
 
 ## 4. Phased Delivery
 
-1. **Phase 1 — State & Adapter Foundation (`ACCT-001`, `AI-006`):** Add `state.account` / `state.circles` migration, Settings opt-in UI, slice-level sharing toggles, and `cloud-adapter.js` with `noop` default + Node unit tests.
+1. **Phase 1 — State & Adapter Foundation (`ACCT-001` [partial], `AI-006` [implemented]) — Completed:** Added `state.account` / `state.circles` slices, Settings opt-in UI, slice-level sharing toggles (`js/domain/account-rules.js`, `js/application/account-commands.js`), and `js/infrastructure/cloud-adapter.js` (`noop` default) with Node (`tests/account-phase1.test.js`) and Playwright (`tests/e2e/account.spec.js`) coverage.
 2. **Phase 2 — Encrypted Cloud Backup (`PLAT-005`):** Wire client-side encrypted snapshot upload/restore and conflict review in Settings alongside existing QR/LAN sync (`PLAT-002`).
 3. **Phase 3 — Public Habit Feed & Performance (`SOC-001`, `SOC-002`, `TECH-003`):** Add per-habit visibility toggles, lazy-loaded Community Feed view with mute/report controls, one-click draft cloning, and multi-year log indexing.
 4. **Phase 4 — Non-Coercive Family & Friend Circles (`SOC-003`):** Add starter invite creation (name, relationship, customizable notes), recipient profile claim flow, voluntary progress check-ins, and review-gated habit suggestions.

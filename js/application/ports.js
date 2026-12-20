@@ -88,3 +88,7 @@ export const getVault = () => _vault;
 export const getSync = () => _sync;
 export const getAI = () => _ai;
 export const getPeerDiscovery = () => _peerDiscovery;
+
+let cloudPort = null;
+export function registerCloud(adapter) { cloudPort = adapter; }
+export function getCloud() { return cloudPort; }

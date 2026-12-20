@@ -9,6 +9,7 @@ import * as logCmd from "./log-commands.js";
 import * as mentorCmd from "./mentor-commands.js";
 import * as settingsCmd from "./settings-commands.js";
 import * as timerCmd from "./timer-commands.js";
+import * as accountCmd from "./account-commands.js";
 
 /* register-commands.js: registers both Life OS and existing *-commands.js modules
    with dispatcher.js so every mutation shares one unified command entry point.
@@ -25,6 +26,13 @@ function wrapLegacy(type, fn, callArgs = payload => [payload]) {
 
 export function registerAllCommands() {
     registerLifeOsCommands();
+
+    // Account commands
+    wrapLegacy("account/setOptIn", accountCmd.setAccountOptIn, p => [p?.enabled]);
+    wrapLegacy("account/setShareSlice", accountCmd.setShareSlice, p => [p?.slice, p?.allowed]);
+    wrapLegacy("account/setBackupEnabled", accountCmd.setCloudBackupEnabled, p => [p?.enabled]);
+    wrapLegacy("account/signIn", accountCmd.signInCloudAccount, p => [p]);
+    wrapLegacy("account/signOut", accountCmd.signOutCloudAccount, () => []);
 
     // Data commands
     wrapLegacy("data/applyTemplate", dataCmd.applyTemplate, p => [p?.id]);

@@ -47,9 +47,9 @@ The target product separates the **Core Engine** (data and rules), an **Intellig
 
 The repository also contains browser storage, vault encryption, QR sharing, and LAN sync modules. Their exact data formats and security behavior should be documented from the implementation when a detailed protocol reference is needed; older context files contain unverified or guessed specifics.
 
-## Optional cloud accounts and public habit feed (planned)
+## Optional cloud accounts and public habit feed
 
-The static browser client on GitHub Pages remains the zero-server default runtime. When a user explicitly opts in via **Settings** ([ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md)), optional cloud services—account authentication, client-side encrypted snapshot sync, and public habit feed APIs—attach strictly through `js/infrastructure/` adapters registered with `js/application/` via ports/callbacks. `js/domain/` stays pure, network-free, and Node-testable, and private vault notes (`js/infrastructure/vault.js`) are excluded from public feed payloads.
+The static browser client on GitHub Pages remains the zero-server default runtime ([ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md)). `state.account` and `state.circles` persist alongside `LIFE_OS_OBJECT_SLICES` (excluded from peer QR/LAN sync `SYNC_SET`), while **Settings** provides opt-in account controls (`ACCT-001`) and slice-level data-sharing toggles (`AI-006`) backed by `js/domain/account-rules.js` and `js/application/account-commands.js`. Optional cloud services—account authentication, client-side encrypted snapshot sync (`PLAT-005`), non-coercive guidance circles (`SOC-003`), and public habit feed APIs (`SOC-001`, `SOC-002`)—attach strictly through the `getCloud()` / `registerCloud()` port implemented by `js/infrastructure/cloud-adapter.js` (defaulting to an offline `noop` adapter), keeping `js/domain/` pure and private vault notes (`js/infrastructure/vault.js`) excluded while locked.
 
 ## Checks that protect the architecture
 

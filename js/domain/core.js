@@ -3,6 +3,7 @@ import { CAT_ICON, DEFAULT_CATS, PAL, WINDOW, safeColor } from "./habits.js";
 import { fixPeriods } from "./schedule-rules.js";
 import { compactEntries } from "./stats.js";
 import { TODAY, dayDiff } from "./time-math.js";
+import { normalizeAccountState, normalizeCirclesState } from "./account-rules.js";
 
 export const openSec = {};
 export const normHooks = [];
@@ -61,6 +62,8 @@ function hoistLegacySlices() {
 }
 
 export function norm() {
+    state.account = normalizeAccountState(state.account);
+    state.circles = normalizeCirclesState(state.circles);
     hoistLegacySlices();
     DOMAIN_MAP_SLICES.forEach(k => { state[k] = state[k] && typeof state[k] === "object" && !Array.isArray(state[k]) ? state[k] : {}; });
     if (!Array.isArray(state.adjLog)) { state.adjLog = []; }
@@ -133,6 +136,8 @@ export const snapshotState = () => ({
     focusMode: state.focusMode,
     mentorState: state.mentorState,
     baseProgression: state.baseProgression,
+    account: state.account,
+    circles: state.circles,
 });
 export const persist = () => persistence(snapshotState());
 

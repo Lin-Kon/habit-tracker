@@ -3,7 +3,7 @@ import { CAT_ICON, DEFAULT_CATS, PAL, WINDOW, safeColor } from "./habits.js";
 import { fixPeriods } from "./schedule-rules.js";
 import { compactEntries } from "./stats.js";
 import { TODAY, dayDiff } from "./time-math.js";
-import { normalizeAccountState, normalizeCirclesState } from "./account-rules.js";
+import { normalizeAccountState, normalizeCirclesState, normalizeHabitVisibility } from "./account-rules.js";
 
 export const openSec = {};
 export const normHooks = [];
@@ -95,15 +95,19 @@ export function norm() {
         if (c.icon === undefined) { c.icon = CAT_ICON[c.name] || "📁"; }
         c.color = safeColor(c.color, PAL[i % PAL.length]);
     });
-    state.habits.forEach((h, i) => {
-        h.type = h.type || "yes";
-        h.done = h.done || {};
-        h.notes = h.notes || {};
-        h.color = safeColor(h.color, PAL[i % PAL.length]);
-        h.created = h.created || TODAY();
-        if (!h.cycles) { h.cycles = Math.max(1, Math.ceil((dayDiff(h.created, TODAY()) + 1) / WINDOW)); }
-        if (!state.cats.some(c => c.id === h.cat)) { h.cat = state.cats[state.cats.length - 1].id; }
-    });
+    if (Array.isArray(state.habits)) {
+        state.habits.forEach((h, i) => {
+            if (!h || typeof h !== "object") { return; }
+            h.type = h.type || "yes";
+            h.done = h.done || {};
+            h.notes = h.notes || {};
+            h.color = safeColor(h.color, PAL[i % PAL.length]);
+            h.created = h.created || TODAY();
+            h.visibility = normalizeHabitVisibility(h.visibility);
+            if (!h.cycles) { h.cycles = Math.max(1, Math.ceil((dayDiff(h.created, TODAY()) + 1) / WINDOW)); }
+            if (!state.cats.some(c => c.id === h.cat)) { h.cat = state.cats[state.cats.length - 1].id; }
+        });
+    }
     if (typeof state.settings.keepDays !== "number") { state.settings.keepDays = 30; }
     if (state.settings.run && !state.habits.some(h => h.id === state.settings.run.id)) { state.settings.run = null; }
     compactEntries();

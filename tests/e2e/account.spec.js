@@ -150,3 +150,198 @@ test.describe("Optional Cloud Account & Encrypted Backup (ADR 0005 Phase 1 & 2)"
         expect(localHabitNamesAfterSignOut).toContain("E2E Morning Run");
     });
 });
+
+test("per-habit visibility, public feed publishing without notes, and one-action template cloning (SOC-001 & SOC-002)", async ({ page }) => {
+    await page.goto("/?view=hab");
+
+    // Inject an in-memory cloud adapter with a shared publicFeed store and seed a habit with private notes
+    await page.evaluate(async () => {
+        const { registerCloudAdapter } = await import("/js/infrastructure/cloud-adapter.js");
+        const { state } = await import("/js/domain/state.js");
+        const { commit } = await import("/js/application/commit.js");
+
+        let session = { userId: "u_e2e_pub", handle: "monirul" };
+        const publishedItems = [
+            {
+                habitId: "h_community_1",
+                authorHandle: "alex",
+                name: "Evening Mobility Flow",
+                cat: "health",
+                type: "yes",
+                color: "#2f9e6e",
+                freq: { t: "daily" },
+                cycles: 1,
+                streak: 21,
+                publishedAt: Date.now()
+            }
+        ];
+        window.__publishedItems = publishedItems;
+
+        registerCloudAdapter({
+            id: "e2e-feed-memory",
+            isConfigured: () => true,
+            auth: {
+                signUp: async ({ handle }) => ({ ok: true, userId: "u_e2e_pub", handle, session }),
+                signIn: async ({ handle }) => ({ ok: true, userId: "u_e2e_pub", handle, session }),
+                signOut: async () => ({ ok: true }),
+                getSession: () => session,
+                setSession: s => { session = s; }
+            },
+            encryptedBackup: {
+                uploadSnapshot: async () => ({ ok: true }),
+                downloadLatestSnapshot: async () => ({ ok: false })
+            },
+            publicFeed: {
+                async publishHabit({ item }) {
+                    const idx = publishedItems.findIndex(x => x.habitId === item.habitId);
+                    if (idx >= 0) { publishedItems[idx] = item; }
+                    else { publishedItems.push(item); }
+                    return { ok: true };
+                },
+                async unpublishHabit({ habitId }) {
+                    const idx = publishedItems.findIndex(x => x.habitId === habitId);
+                    if (idx >= 0) { publishedItems.splice(idx, 1); }
+                    return { ok: true };
+                },
+                async fetchFeed({ cat }) {
+                    const items = cat ? publishedItems.filter(x => x.cat === cat) : [...publishedItems];
+                    return { ok: true, items, cursor: null };
+                },
+                reportItem: async () => ({ ok: true })
+            },
+            circles: {
+                createInvite: async () => ({ ok: true }),
+                acceptInvite: async () => ({ ok: true }),
+                sendSuggestion: async () => ({ ok: true }),
+                fetchCircleUpdates: async () => ({ ok: true, suggestions: [], checkIns: [] })
+            }
+        });
+
+        const today = new Date().toISOString().slice(0, 10);
+        state.account.enabled = true;
+        state.account.userId = "u_e2e_pub";
+        state.account.handle = "monirul";
+        state.habits.push({
+            id: "h_e2e_pub",
+            name: "Deep Work Sprint",
+            cat: "study",
+            type: "yes",
+            color: "#3b82f6",
+            created: today,
+            cycles: 1,
+            visibility: "private",
+            done: {},
+            skip: {},
+            notes: { [today]: "Confidential vault reflection" }
+        });
+        commit();
+    });
+
+    // 1. Open the habit's edit panel on the Habits tab and set visibility to Public
+    await page.locator('[data-edit="h_e2e_pub"]').click();
+    const visSelect = page.locator('select[data-hvis="h_e2e_pub"]');
+    await expect(visSelect).toHaveValue("private");
+
+    await visSelect.selectOption("public");
+    const pubBtn = page.locator('[data-hpub="h_e2e_pub"]');
+    await expect(pubBtn).toBeVisible();
+    await pubBtn.click();
+
+    // Verify published item exists in the feed without private notes
+    await expect.poll(async () => page.evaluate(() => window.__publishedItems.length)).toBe(2);
+    const leakedNotes = await page.evaluate(() => {
+        const item = window.__publishedItems.find(x => x.habitId === "h_e2e_pub");
+        return JSON.stringify(item).includes("Confidential vault reflection") || item.notes !== undefined;
+    });
+    expect(leakedNotes).toBe(false);
+
+    // 2. Navigate to Settings -> Community Habit Feed, filter by category, and clone a template
+    await page.goto("/?view=set");
+
+    // Re-inject the same in-memory adapter after page navigation
+    await page.evaluate(async () => {
+        const { registerCloudAdapter } = await import("/js/infrastructure/cloud-adapter.js");
+        const { state } = await import("/js/domain/state.js");
+        const { commit } = await import("/js/application/commit.js");
+
+        const items = [
+            {
+                habitId: "h_community_1",
+                authorHandle: "alex",
+                name: "Evening Mobility Flow",
+                cat: "health",
+                type: "yes",
+                color: "#2f9e6e",
+                freq: { t: "daily" },
+                cycles: 1,
+                streak: 21,
+                publishedAt: Date.now()
+            },
+            {
+                habitId: "h_e2e_pub",
+                authorHandle: "monirul",
+                name: "Deep Work Sprint",
+                cat: "study",
+                type: "yes",
+                color: "#3b82f6",
+                freq: { t: "daily" },
+                cycles: 1,
+                streak: 0,
+                publishedAt: Date.now()
+            }
+        ];
+
+        registerCloudAdapter({
+            id: "e2e-feed-memory",
+            isConfigured: () => true,
+            auth: {
+                signUp: async () => ({ ok: true }),
+                signIn: async () => ({ ok: true }),
+                signOut: async () => ({ ok: true }),
+                getSession: () => ({ userId: "u_e2e_pub", handle: "monirul" }),
+                setSession: () => { }
+            },
+            encryptedBackup: {
+                uploadSnapshot: async () => ({ ok: true }),
+                downloadLatestSnapshot: async () => ({ ok: false })
+            },
+            publicFeed: {
+                publishHabit: async () => ({ ok: true }),
+                unpublishHabit: async () => ({ ok: true }),
+                async fetchFeed({ cat }) {
+                    return { ok: true, items: cat ? items.filter(x => x.cat === cat) : items, cursor: null };
+                },
+                reportItem: async () => ({ ok: true })
+            },
+            circles: {
+                createInvite: async () => ({ ok: true }),
+                acceptInvite: async () => ({ ok: true }),
+                sendSuggestion: async () => ({ ok: true }),
+                fetchCircleUpdates: async () => ({ ok: true, suggestions: [], checkIns: [] })
+            }
+        });
+
+        state.account.enabled = true;
+        state.account.userId = "u_e2e_pub";
+        state.account.handle = "monirul";
+        commit();
+    });
+
+    const feedCard = page.locator('section[aria-label="Community Habit Feed"]');
+    await expect(feedCard).toBeVisible();
+
+    // Filter feed to "health" category and refresh
+    await feedCard.locator("#feed-cat").selectOption("health");
+    await expect(feedCard).toContainText("Evening Mobility Flow");
+    await expect(feedCard).not.toContainText("Deep Work Sprint");
+
+    // Clone the community template into local private habits
+    await feedCard.locator('[data-feed-clone="0"]').click();
+
+    const clonedHabit = await page.evaluate(async () => {
+        const { state } = await import("/js/domain/state.js");
+        return state.habits.find(h => h.name === "Evening Mobility Flow");
+    });
+    expect(clonedHabit).toBeTruthy();
+    expect(clonedHabit.visibility).toBe("private");
+});

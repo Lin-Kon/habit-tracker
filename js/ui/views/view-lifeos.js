@@ -1,3 +1,4 @@
+import { state } from "#domain/state.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
 import { dispatch } from "#application/dispatcher.js";
 import { getPeerDiscovery } from "#application/ports.js";
@@ -10,34 +11,34 @@ import { toast } from "#ui/kit/toast.js";
    Writes ONLY via dispatch() (single command entry point). */
 
 const TONE_LABELS = {
-    compassionate: "Compassionate",
-    neutral: "Neutral",
-    strict: "Strict",
-    dark_humor: "Witty dark humor",
+  compassionate: "Compassionate",
+  neutral: "Neutral",
+  strict: "Strict",
+  dark_humor: "Witty dark humor",
 };
 
 const SHOCK_OPTIONS = [
-    ["none", "Normal day"],
-    ["rush", "Sudden rush"],
-    ["free_day", "Free day"],
-    ["breakup", "Breakup"],
-    ["grief", "Grief"],
-    ["illness", "Illness"],
+  ["none", "Normal day"],
+  ["rush", "Sudden rush"],
+  ["free_day", "Free day"],
+  ["breakup", "Breakup"],
+  ["grief", "Grief"],
+  ["illness", "Illness"],
 ];
 
 let reviewSlideIdx = 0;
 
 function reportResult(res, okMsg) {
-    if (res && res.ok) {
-        if (okMsg) { toast(okMsg); }
-    } else if (res && res.error) {
-        toast(res.error);
-    }
+  if (res && res.ok) {
+    if (okMsg) { toast(okMsg); }
+  } else if (res && res.error) {
+    toast(res.error);
+  }
 }
 
 export function wrappedReviewsCard() {
-    const vm = buildLifeOsViewModel();
-    return html`
+  const vm = buildLifeOsViewModel();
+  return html`
       <section class="los-card" aria-label="Wrapped Reviews">
         <div class="los-card-head">
           <div>
@@ -51,9 +52,9 @@ export function wrappedReviewsCard() {
           <button type="button" class="btn" data-los-review="yearly">Yearly Review</button>
         </div>
         ${vm.latestReview && !vm.latestReview.dismissed ? (() => {
-            const rev = vm.latestReview;
-            const slide = Math.max(0, Math.min(3, reviewSlideIdx));
-            return html`
+      const rev = vm.latestReview;
+      const slide = Math.max(0, Math.min(3, reviewSlideIdx));
+      return html`
           <div class="los-wrapped-overlay">
             <div class="los-wrapped-steps">
               ${[0, 1, 2, 3].map(i => html`<i${i <= slide ? ' class="on"' : ""}></i>`)}
@@ -118,7 +119,7 @@ export function wrappedReviewsCard() {
               ${slide < 3 ? html`<button type="button" class="btn primary" data-los-review-slide="1">Next →</button>` : html`<span></span>`}
             </div>
           </div>`;
-        })() : html`<p class="muted">Generate a review to launch your interactive Wrapped story &amp; 1-click plan revisions.</p>`}
+    })() : html`<p class="muted">Generate a review to launch your interactive Wrapped story &amp; 1-click plan revisions.</p>`}
       </section>`;
 }
 
@@ -126,36 +127,36 @@ const MOOD_EMOJIS = ["", "😞", "😕", "😐", "🙂", "😄"];
 const MOOD_LABELS = ["", "Low", "Down", "Okay", "Good", "Great"];
 
 function fmtMoodWhen(entry) {
-    const raw = entry && (entry.at || entry.date);
-    if (!raw) { return ""; }
-    const ms = Date.parse(raw);
-    if (!Number.isFinite(ms)) { return String(raw); }
-    const dt = new Date(ms);
-    const now = new Date();
-    const isSameDay = dt.getFullYear() === now.getFullYear()
-        && dt.getMonth() === now.getMonth()
-        && dt.getDate() === now.getDate();
-    if (isSameDay && entry.at) {
-        const diffSec = Math.max(0, Math.round((now.getTime() - ms) / 1000));
-        if (diffSec < 60) { return "Just now"; }
-        const diffMin = Math.floor(diffSec / 60);
-        if (diffMin < 60) { return `${diffMin}m ago`; }
-        const diffHr = Math.floor(diffMin / 60);
-        return `${diffHr}h ago`;
-    }
-    const dayStr = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    if (!entry.at) { return dayStr; }
-    const timeStr = dt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-    return `${dayStr} · ${timeStr}`;
+  const raw = entry && (entry.at || entry.date);
+  if (!raw) { return ""; }
+  const ms = Date.parse(raw);
+  if (!Number.isFinite(ms)) { return String(raw); }
+  const dt = new Date(ms);
+  const now = new Date();
+  const isSameDay = dt.getFullYear() === now.getFullYear()
+    && dt.getMonth() === now.getMonth()
+    && dt.getDate() === now.getDate();
+  if (isSameDay && entry.at) {
+    const diffSec = Math.max(0, Math.round((now.getTime() - ms) / 1000));
+    if (diffSec < 60) { return "Just now"; }
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) { return `${diffMin}m ago`; }
+    const diffHr = Math.floor(diffMin / 60);
+    return `${diffHr}h ago`;
+  }
+  const dayStr = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (!entry.at) { return dayStr; }
+  const timeStr = dt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  return `${dayStr} · ${timeStr}`;
 }
 
 function renderRecentMoodItems(recent, shockLabels) {
-    return html`<ul class="los-list">
+  return html`<ul class="los-list">
       ${recent.map(entry => {
-          const m = Math.max(1, Math.min(5, Number(entry.mood) || 3));
-          const shockTag = (entry.tags || []).find(t => ["rush", "free_day", "breakup", "grief", "illness"].includes(t)) || "none";
-          const when = fmtMoodWhen(entry);
-          return html`
+    const m = Math.max(1, Math.min(5, Number(entry.mood) || 3));
+    const shockTag = (entry.tags || []).find(t => ["rush", "free_day", "breakup", "grief", "illness"].includes(t)) || "none";
+    const when = fmtMoodWhen(entry);
+    return html`
             <li class="los-list-item home-mood-item">
               <div class="home-mood-item-main">
                 <span class="home-mood-item-emoji" aria-hidden="true">${MOOD_EMOJIS[m]}</span>
@@ -164,22 +165,22 @@ function renderRecentMoodItems(recent, shockLabels) {
               </div>
               <span class="home-mood-item-time">${when}</span>
             </li>`;
-      })}
+  })}
     </ul>`;
 }
 
 export function adaptiveDayCard(vm = buildLifeOsViewModel(), { compact = false } = {}) {
-    const recent = Array.isArray(vm.recentMoods) ? vm.recentMoods : [];
-    const shockLabels = Object.fromEntries(SHOCK_OPTIONS);
-    if (compact) {
-        return html`
+  const recent = Array.isArray(vm.recentMoods) ? vm.recentMoods : [];
+  const shockLabels = Object.fromEntries(SHOCK_OPTIONS);
+  if (compact) {
+    return html`
       <section id="los-adaptive-day" class="los-card home-mood" aria-label="Adaptive Day and Mood">
         <div class="home-mood-head">
           <div class="home-mood-title">
             <span class="home-mood-label">How are you feeling?</span>
             ${vm.schedule.mode !== "normal" || vm.activeShock !== "none"
-                ? html`<span class="los-badge los-badge-active">${vm.schedule.mode} · ${vm.schedule.factor}x</span>`
-                : ""}
+        ? html`<span class="los-badge los-badge-active">${vm.schedule.mode} · ${vm.schedule.factor}x</span>`
+        : ""}
           </div>
           <select id="los-shock" class="home-mood-select" data-los-shock="1" aria-label="Day context">
             ${SHOCK_OPTIONS.map(([val, lbl]) => html`
@@ -199,8 +200,8 @@ export function adaptiveDayCard(vm = buildLifeOsViewModel(), { compact = false }
             ${renderRecentMoodItems(recent, shockLabels)}
           </details>` : ""}
       </section>`;
-    }
-    return html`
+  }
+  return html`
       <section id="los-adaptive-day" class="los-card" aria-label="Adaptive Day and Mood">
         <div class="los-card-head">
           <div>
@@ -235,7 +236,7 @@ export function adaptiveDayCard(vm = buildLifeOsViewModel(), { compact = false }
 }
 
 export function focusModeCard(vm = buildLifeOsViewModel()) {
-    return html`
+  return html`
       <section class="los-card" aria-label="Focus Mode and Alerts">
         <div class="los-card-head">
           <div>
@@ -257,7 +258,7 @@ export function focusModeCard(vm = buildLifeOsViewModel()) {
 }
 
 export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
-    return html`
+  return html`
       <section class="los-card" aria-label="Suggested Techniques">
         <div class="los-card-head">
           <div>
@@ -277,7 +278,7 @@ export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
 }
 
 export function mentorToneCard(vm = buildLifeOsViewModel(), { compact = false } = {}) {
-    return html`
+  return html`
       <section class="los-card" aria-label="Mentor Tone and Honesty">
         <div class="los-card-head">
           <div>
@@ -305,12 +306,12 @@ export function mentorToneCard(vm = buildLifeOsViewModel(), { compact = false } 
 }
 
 export function baseProgressionCard(vm = buildLifeOsViewModel()) {
-    const unlocks = vm.unlocks || [];
-    const nextUnlock = unlocks.find(u => !u.unlocked);
-    const pct = nextUnlock
-        ? Math.min(100, Math.round((vm.base.xp / Math.max(1, nextUnlock.minXp)) * 100))
-        : 100;
-    return html`
+  const unlocks = vm.unlocks || [];
+  const nextUnlock = unlocks.find(u => !u.unlocked);
+  const pct = nextUnlock
+    ? Math.min(100, Math.round((vm.base.xp / Math.max(1, nextUnlock.minXp)) * 100))
+    : 100;
+  return html`
       <section class="los-card" aria-label="Base Progression and Unlocks">
         <div class="los-card-head">
           <div>
@@ -344,8 +345,8 @@ export function baseProgressionCard(vm = buildLifeOsViewModel()) {
 }
 
 export function peerDiscoveryCard() {
-    const optedIn = getPeerDiscovery().isPeerOptedIn();
-    return html`
+  const optedIn = getPeerDiscovery().isPeerOptedIn();
+  return html`
       <section class="los-card" aria-label="Peer Discovery">
         <div class="los-card-head">
           <div>
@@ -366,10 +367,10 @@ export function peerDiscoveryCard() {
 }
 
 const PROMISE_PRESETS = [
-    { label: "📖 Read 10m", title: "Read 10 minutes", target: 5, periodDays: 7, consequenceType: "timer_freeze" },
-    { label: "🏃 Move 20m", title: "Move 20 minutes", target: 4, periodDays: 7, consequenceType: "habit_cooldown" },
-    { label: "🧘 Meditate", title: "Meditate 5 minutes", target: 7, periodDays: 7, consequenceType: "timer_freeze" },
-    { label: "💧 Hydrate", title: "Drink 2L water", target: 5, periodDays: 7, consequenceType: "habit_cooldown" },
+  { label: "📖 Read 10m", title: "Read 10 minutes", target: 5, periodDays: 7, consequenceType: "timer_freeze" },
+  { label: "🏃 Move 20m", title: "Move 20 minutes", target: 4, periodDays: 7, consequenceType: "habit_cooldown" },
+  { label: "🧘 Meditate", title: "Meditate 5 minutes", target: 7, periodDays: 7, consequenceType: "timer_freeze" },
+  { label: "💧 Hydrate", title: "Drink 2L water", target: 5, periodDays: 7, consequenceType: "habit_cooldown" },
 ];
 
 const PERIOD_PILLS = [3, 7, 14, 30];
@@ -377,22 +378,22 @@ const PERIOD_PILLS = [3, 7, 14, 30];
 let promiseFilter = "all";
 
 export function promisesCard(vm = buildLifeOsViewModel()) {
-    const active = vm.activePromises || [];
-    const past = vm.pastPromises || [];
-    const filtered = promiseFilter === "all"
-        ? active
-        : active.filter(p => p.consequenceType === promiseFilter);
-    const filteredPast = promiseFilter === "all"
-        ? past
-        : past.filter(p => p.consequenceType === promiseFilter);
+  const active = vm.activePromises || [];
+  const past = vm.pastPromises || [];
+  const filtered = promiseFilter === "all"
+    ? active
+    : active.filter(p => p.consequenceType === promiseFilter);
+  const filteredPast = promiseFilter === "all"
+    ? past
+    : past.filter(p => p.consequenceType === promiseFilter);
 
-    const daysLeft = (endDate) => {
-        if (!endDate || !vm.today) { return null; }
-        const ms = new Date(endDate + "T00:00:00Z") - new Date(vm.today + "T00:00:00Z");
-        return Math.ceil(ms / 86400000);
-    };
+  const daysLeft = (endDate) => {
+    if (!endDate || !vm.today) { return null; }
+    const ms = new Date(endDate + "T00:00:00Z") - new Date(vm.today + "T00:00:00Z");
+    return Math.ceil(ms / 86400000);
+  };
 
-    return html`
+  return html`
       <section class="los-card" aria-label="Evidence-Gated Promises" style="gap:14px">
         <div class="los-card-head">
           <div>
@@ -467,20 +468,20 @@ export function promisesCard(vm = buildLifeOsViewModel()) {
           ${filtered.length === 0 ? html`
             <p class="muted" style="margin:4px 0">
               ${active.length === 0
-                  ? "No active promises yet. Pick a quick template above or craft a custom commitment."
-                  : "No promises match this filter."}
+        ? "No active promises yet. Pick a quick template above or craft a custom commitment."
+        : "No promises match this filter."}
             </p>` : filtered.map(p => {
-                const progress = Number(p.progress || 0);
-                const target = Math.max(1, Number(p.target || 1));
-                const pct = Math.min(100, Math.round((progress / target) * 100));
-                const rem = daysLeft(p.endDate);
-                const remLabel = rem === null ? `due ${p.endDate}` : rem <= 0 ? "due today" : `${rem}d left`;
-                const cLabel = p.consequenceType === "timer_freeze" ? "🧊 1d timer freeze" : "⏸️ 7d habit cooldown";
-                const isFull = progress >= target;
-                const loggedToday = Number(p.periodDays || 1) > 1 && target <= Number(p.periodDays || 1) && p.lastLoggedDate === vm.today;
-                const logDisabled = isFull || loggedToday;
-                const logLabel = isFull ? "Full" : loggedToday ? "Logged today" : "+1 Log";
-                return html`
+          const progress = Number(p.progress || 0);
+          const target = Math.max(1, Number(p.target || 1));
+          const pct = Math.min(100, Math.round((progress / target) * 100));
+          const rem = daysLeft(p.endDate);
+          const remLabel = rem === null ? `due ${p.endDate}` : rem <= 0 ? "due today" : `${rem}d left`;
+          const cLabel = p.consequenceType === "timer_freeze" ? "🧊 1d timer freeze" : "⏸️ 7d habit cooldown";
+          const isFull = progress >= target;
+          const loggedToday = Number(p.periodDays || 1) > 1 && target <= Number(p.periodDays || 1) && p.lastLoggedDate === vm.today;
+          const logDisabled = isFull || loggedToday;
+          const logLabel = isFull ? "Full" : loggedToday ? "Logged today" : "+1 Log";
+          return html`
                   <div class="los-list-item" style="flex-direction:column;align-items:stretch;gap:8px">
                     <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
                       <div>
@@ -496,15 +497,15 @@ export function promisesCard(vm = buildLifeOsViewModel()) {
                       <div class="los-bar-fill" style="width:${pct}%"></div>
                     </div>
                   </div>`;
-            })}
+        })}
         </div>
 
         ${filteredPast.length > 0 ? html`
           <div style="display:grid;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)">
             <span class="meta"><b>Past Commitments</b> (${filteredPast.length})</span>
             ${filteredPast.slice().reverse().map(p => {
-                const statusBadge = p.status === "kept" ? "✅ Kept" : p.status === "forgiven" ? "🛡️ Forgiven" : "⚠️ Missed";
-                return html`
+          const statusBadge = p.status === "kept" ? "✅ Kept" : p.status === "forgiven" ? "🛡️ Forgiven" : "⚠️ Missed";
+          return html`
                   <div class="los-list-item">
                     <div>
                       <b>${p.title}</b>
@@ -512,213 +513,286 @@ export function promisesCard(vm = buildLifeOsViewModel()) {
                     </div>
                     <span class="los-badge">${statusBadge}</span>
                   </div>`;
-            })}
+        })}
           </div>` : ""}
       </section>`;
 }
 
+const feedUi = { cat: "", items: [], loaded: false, busy: false, error: "" };
+
+export function communityFeedCard() {
+  if (!state.account?.enabled) { return ""; }
+  return html`
+    <section class="los-card" aria-label="Community Habit Feed">
+      <div class="los-card-head">
+        <div>
+          <h3>Community Habit Feed</h3>
+          <p class="muted">Optional public habit templates &amp; streaks — clone any habit as private on your device.</p>
+        </div>
+        <div class="row wrap" style="gap:6px">
+          <select id="feed-cat" data-feed-cat="1" aria-label="Filter community feed by category">
+            <option value=""${feedUi.cat === "" ? " selected" : ""}>All categories</option>
+            ${(state.cats || []).map(c => html`<option value="${c.id}"${feedUi.cat === c.id ? " selected" : ""}>${c.name}</option>`)}
+          </select>
+          <button type="button" class="btn" data-feed-refresh="1"${feedUi.busy ? " disabled" : ""}>${feedUi.busy ? "Loading..." : "Refresh feed"}</button>
+        </div>
+      </div>
+      ${feedUi.error ? html`<p class="err">${feedUi.error}</p>` : ""}
+      ${!feedUi.items.length
+      ? html`<p class="meta">${feedUi.loaded ? "No public habits in this category yet." : "Click Refresh feed to browse shared habit templates."}</p>`
+      : html`
+          <ul class="los-list">
+            ${feedUi.items.map((item, idx) => html`
+              <li class="los-list-item">
+                <div>
+                  <b>${item.name}</b>
+                  <span class="muted"> · @${item.authorHandle || "anonymous"} · ${item.streak || 0}d streak</span>
+                </div>
+                <button type="button" class="btn primary" data-feed-clone="${idx}">Clone habit</button>
+              </li>
+            `)}
+          </ul>
+        `}
+    </section>
+  `;
+}
+
 onAction("data-los-mood", el => {
-    const mood = Number(el.dataset.losMood) || 3;
-    const vm = buildLifeOsViewModel();
-    const tags = vm.activeShock !== "none" ? [vm.activeShock] : [];
-    const res = dispatch("mood/log", { mood, energy: mood, tags });
-    reportResult(res, `${MOOD_EMOJIS[mood]} Mood: ${MOOD_LABELS[mood]}`);
+  const mood = Number(el.dataset.losMood) || 3;
+  const vm = buildLifeOsViewModel();
+  const tags = vm.activeShock !== "none" ? [vm.activeShock] : [];
+  const res = dispatch("mood/log", { mood, energy: mood, tags });
+  reportResult(res, `${MOOD_EMOJIS[mood]} Mood: ${MOOD_LABELS[mood]}`);
 });
 
 onChange("data-los-shock", el => {
-    const shock = el.value || "none";
-    const vm = buildLifeOsViewModel();
-    const tags = shock !== "none" ? [shock] : [];
-    const shockLabel = (SHOCK_OPTIONS.find(([v]) => v === shock) || [shock, shock])[1];
-    const res = dispatch("mood/log", {
-        mood: vm.latestMood.mood,
-        energy: vm.latestMood.energy,
-        tags,
-        recordCheckIn: false,
-    });
-    reportResult(res, `Day context: ${shockLabel}`);
+  const shock = el.value || "none";
+  const vm = buildLifeOsViewModel();
+  const tags = shock !== "none" ? [shock] : [];
+  const shockLabel = (SHOCK_OPTIONS.find(([v]) => v === shock) || [shock, shock])[1];
+  const res = dispatch("mood/log", {
+    mood: vm.latestMood.mood,
+    energy: vm.latestMood.energy,
+    tags,
+    recordCheckIn: false,
+  });
+  reportResult(res, `Day context: ${shockLabel}`);
 });
 
 onSubmit("los-promise-form", form => {
-    const fd = new FormData(form);
-    const res = dispatch("promises/create", {
-        title: String(fd.get("title") || ""),
-        target: Number(fd.get("target") || 1),
-        periodDays: Number(fd.get("periodDays") || 7),
-        consequenceType: String(fd.get("consequenceType") || "habit_cooldown"),
-        consentAcknowledged: fd.get("consent") === "on",
-    });
-    reportResult(res, "Promise created");
-    if (res && res.ok) { form.reset(); }
+  const fd = new FormData(form);
+  const res = dispatch("promises/create", {
+    title: String(fd.get("title") || ""),
+    target: Number(fd.get("target") || 1),
+    periodDays: Number(fd.get("periodDays") || 7),
+    consequenceType: String(fd.get("consequenceType") || "habit_cooldown"),
+    consentAcknowledged: fd.get("consent") === "on",
+  });
+  reportResult(res, "Promise created");
+  if (res && res.ok) { form.reset(); }
 });
 
 onAction("data-los-log-promise", el => {
-    const vm = buildLifeOsViewModel();
-    const res = dispatch("promises/progress", {
-        id: el.dataset.losLogPromise,
-        delta: 1,
-        today: vm.today,
-    });
-    const p = res?.promise;
-    const msg = p && p.progress >= p.target
-        ? `Target reached (${p.progress}/${p.target})! Click Complete to finish.`
-        : `Progress logged (${p?.progress ?? "?"}/${p?.target ?? "?"})`;
-    reportResult(res, msg);
+  const vm = buildLifeOsViewModel();
+  const res = dispatch("promises/progress", {
+    id: el.dataset.losLogPromise,
+    delta: 1,
+    today: vm.today,
+  });
+  const p = res?.promise;
+  const msg = p && p.progress >= p.target
+    ? `Target reached (${p.progress}/${p.target})! Click Complete to finish.`
+    : `Progress logged (${p?.progress ?? "?"}/${p?.target ?? "?"})`;
+  reportResult(res, msg);
 });
 
 onAction("data-los-eval-promise", el => {
-    const vm = buildLifeOsViewModel();
-    const res = dispatch("promises/evaluate", {
-        id: el.dataset.losEvalPromise,
-        today: vm.today,
-        context: vm.activeShock,
-    });
-    reportResult(res, res.message || "Promise evaluated");
+  const vm = buildLifeOsViewModel();
+  const res = dispatch("promises/evaluate", {
+    id: el.dataset.losEvalPromise,
+    today: vm.today,
+    context: vm.activeShock,
+  });
+  reportResult(res, res.message || "Promise evaluated");
 });
 
 onAction("data-los-preset", el => {
-    const preset = PROMISE_PRESETS[Number(el.dataset.losPreset)];
-    const form = document.getElementById("los-promise-form");
-    if (!preset || !form) { return; }
-    if (form.elements.title) { form.elements.title.value = preset.title; }
-    if (form.elements.target) { form.elements.target.value = String(preset.target); }
-    if (form.elements.periodDays) { form.elements.periodDays.value = String(preset.periodDays); }
-    if (form.elements.consequenceType) { form.elements.consequenceType.value = preset.consequenceType; }
+  const preset = PROMISE_PRESETS[Number(el.dataset.losPreset)];
+  const form = document.getElementById("los-promise-form");
+  if (!preset || !form) { return; }
+  if (form.elements.title) { form.elements.title.value = preset.title; }
+  if (form.elements.target) { form.elements.target.value = String(preset.target); }
+  if (form.elements.periodDays) { form.elements.periodDays.value = String(preset.periodDays); }
+  if (form.elements.consequenceType) { form.elements.consequenceType.value = preset.consequenceType; }
 });
 
 onAction("data-los-period", el => {
-    const form = document.getElementById("los-promise-form");
-    if (form && form.elements.periodDays) {
-        form.elements.periodDays.value = String(Number(el.dataset.losPeriod) || 7);
-    }
+  const form = document.getElementById("los-promise-form");
+  if (form && form.elements.periodDays) {
+    form.elements.periodDays.value = String(Number(el.dataset.losPeriod) || 7);
+  }
 });
 
 onAction("data-los-pfilter", el => {
-    promiseFilter = el.dataset.losPfilter || "all";
-    render();
+  promiseFilter = el.dataset.losPfilter || "all";
+  render();
 });
 
 onAction("data-los-quick-palace", () => {
-    const res = dispatch("palace/create", { name: "Home Palace", theme: "home" });
-    reportResult(res, "Starter Memory Palace created");
+  const res = dispatch("palace/create", { name: "Home Palace", theme: "home" });
+  reportResult(res, "Starter Memory Palace created");
 });
 
 onSubmit("los-room-form", form => {
-    const vm = buildLifeOsViewModel();
-    const palace = vm.palaces[0];
-    if (!palace) { return; }
-    const fd = new FormData(form);
-    const res = dispatch("palace/addRoom", { palaceId: palace.id, name: String(fd.get("name") || "") });
-    reportResult(res, "Room added");
-    if (res && res.ok) { form.reset(); }
+  const vm = buildLifeOsViewModel();
+  const palace = vm.palaces[0];
+  if (!palace) { return; }
+  const fd = new FormData(form);
+  const res = dispatch("palace/addRoom", { palaceId: palace.id, name: String(fd.get("name") || "") });
+  reportResult(res, "Room added");
+  if (res && res.ok) { form.reset(); }
 });
 
 onSubmit("los-locus-form", form => {
-    const vm = buildLifeOsViewModel();
-    const palace = vm.palaces[0];
-    const room = palace && palace.rooms && palace.rooms[0];
-    if (!palace || !room) { return; }
-    const fd = new FormData(form);
-    const res = dispatch("palace/addLocus", {
-        palaceId: palace.id,
-        roomId: room.id,
-        anchor: String(fd.get("anchor") || ""),
-        cue: String(fd.get("cue") || ""),
-        fact: String(fd.get("fact") || ""),
-    });
-    reportResult(res, "Locus added");
-    if (res && res.ok) { form.reset(); }
+  const vm = buildLifeOsViewModel();
+  const palace = vm.palaces[0];
+  const room = palace && palace.rooms && palace.rooms[0];
+  if (!palace || !room) { return; }
+  const fd = new FormData(form);
+  const res = dispatch("palace/addLocus", {
+    palaceId: palace.id,
+    roomId: room.id,
+    anchor: String(fd.get("anchor") || ""),
+    cue: String(fd.get("cue") || ""),
+    fact: String(fd.get("fact") || ""),
+  });
+  reportResult(res, "Locus added");
+  if (res && res.ok) { form.reset(); }
 });
 
 onAction("data-los-recall-l", el => {
-    const res = dispatch("palace/recall", {
-        palaceId: el.dataset.losRecallP,
-        roomId: el.dataset.losRecallR,
-        locusId: el.dataset.losRecallL,
-        quality: Number(el.dataset.losRecallQ) || 3,
-    });
-    reportResult(res, res.locus ? `Next review: ${res.locus.nextReview}` : "Recall recorded");
+  const res = dispatch("palace/recall", {
+    palaceId: el.dataset.losRecallP,
+    roomId: el.dataset.losRecallR,
+    locusId: el.dataset.losRecallL,
+    quality: Number(el.dataset.losRecallQ) || 3,
+  });
+  reportResult(res, res.locus ? `Next review: ${res.locus.nextReview}` : "Recall recorded");
 });
 
 onAction("data-los-focus", el => {
-    const active = el.dataset.losFocus === "1";
-    const res = dispatch("focus/set", { active, label: active ? "Deep focus" : "" });
-    reportResult(res, active ? "Focus Mode enabled" : `Focus Mode ended (${res.released || 0} released)`);
+  const active = el.dataset.losFocus === "1";
+  const res = dispatch("focus/set", { active, label: active ? "Deep focus" : "" });
+  reportResult(res, active ? "Focus Mode enabled" : `Focus Mode ended (${res.released || 0} released)`);
 });
 
 onAction("data-los-xp", el => {
-    const amount = Number(el.dataset.losXp) || 10;
-    const res = dispatch("base/awardXp", { amount });
-    reportResult(res, `+${res.gained || amount} effort XP`);
+  const amount = Number(el.dataset.losXp) || 10;
+  const res = dispatch("base/awardXp", { amount });
+  reportResult(res, `+${res.gained || amount} effort XP`);
 });
 
 onChange("data-los-tone", el => {
-    const res = dispatch("mentor/configure", { tone: el.value });
-    reportResult(res, `Mentor tone: ${TONE_LABELS[el.value] || el.value}`);
+  const res = dispatch("mentor/configure", { tone: el.value });
+  reportResult(res, `Mentor tone: ${TONE_LABELS[el.value] || el.value}`);
 });
 
 onAction("data-los-react", el => {
-    const res = dispatch("mentor/react", { reaction: el.dataset.losReact });
-    reportResult(res, "Mentor honesty calibrated");
+  const res = dispatch("mentor/react", { reaction: el.dataset.losReact });
+  reportResult(res, "Mentor honesty calibrated");
 });
 
 onAction("data-los-upgrade", el => {
-    const res = dispatch("base/purchaseUpgrade", { upgradeId: el.dataset.losUpgrade });
-    reportResult(res, res.upgrade ? `Added ${res.upgrade.label}` : "");
+  const res = dispatch("base/purchaseUpgrade", { upgradeId: el.dataset.losUpgrade });
+  reportResult(res, res.upgrade ? `Added ${res.upgrade.label}` : "");
 });
 
 onAction("data-los-review", el => {
-    const period = el.dataset.losReview || "weekly";
-    reviewSlideIdx = 0;
-    const res = dispatch("GENERATE_REVIEW", { period });
-    reportResult(res, `${period} review generated`);
-    if (res && res.ok) { render(); }
+  const period = el.dataset.losReview || "weekly";
+  reviewSlideIdx = 0;
+  const res = dispatch("GENERATE_REVIEW", { period });
+  reportResult(res, `${period} review generated`);
+  if (res && res.ok) { render(); }
 });
 
 onAction("data-los-review-slide", el => {
-    const delta = Number(el.dataset.losReviewSlide) || 0;
-    reviewSlideIdx = Math.max(0, Math.min(3, reviewSlideIdx + delta));
-    render();
+  const delta = Number(el.dataset.losReviewSlide) || 0;
+  reviewSlideIdx = Math.max(0, Math.min(3, reviewSlideIdx + delta));
+  render();
 });
 
 onAction("data-los-review-dismiss", el => {
-    const res = dispatch("DISMISS_REVIEW", { reviewId: el.dataset.losReviewDismiss });
-    reportResult(res, "Review dismissed");
-    if (res && res.ok) { render(); }
+  const res = dispatch("DISMISS_REVIEW", { reviewId: el.dataset.losReviewDismiss });
+  reportResult(res, "Review dismissed");
+  if (res && res.ok) { render(); }
 });
 
 onAction("data-los-prop-apply", el => {
-    const res = dispatch("APPLY_REVIEW_PLAN_REVISION", {
-        reviewId: el.dataset.losPropApply,
-        proposalId: el.dataset.losPropId,
-    });
-    reportResult(res, "Plan revision applied");
-    if (res && res.ok) { render(); }
+  const res = dispatch("APPLY_REVIEW_PLAN_REVISION", {
+    reviewId: el.dataset.losPropApply,
+    proposalId: el.dataset.losPropId,
+  });
+  reportResult(res, "Plan revision applied");
+  if (res && res.ok) { render(); }
 });
 
 onAction("data-los-prop-dec", el => {
-    const res = dispatch("reviews/decideProposal", {
-        reviewId: el.dataset.losPropRev,
-        proposalId: el.dataset.losPropId,
-        decision: el.dataset.losPropDec,
-    });
-    reportResult(res, `Proposal ${el.dataset.losPropDec}`);
-    if (res && res.ok) { render(); }
+  const res = dispatch("reviews/decideProposal", {
+    reviewId: el.dataset.losPropRev,
+    proposalId: el.dataset.losPropId,
+    decision: el.dataset.losPropDec,
+  });
+  reportResult(res, `Proposal ${el.dataset.losPropDec}`);
+  if (res && res.ok) { render(); }
 });
 
 onAction("data-los-peer-opt", el => {
-    const enabled = el.dataset.losPeerOpt === "1";
-    getPeerDiscovery().setPeerOptIn(enabled);
-    toast(enabled ? "Peer discovery enabled (opt-in)" : "Peer discovery turned off");
-    render();
+  const enabled = el.dataset.losPeerOpt === "1";
+  getPeerDiscovery().setPeerOptIn(enabled);
+  toast(enabled ? "Peer discovery enabled (opt-in)" : "Peer discovery turned off");
+  render();
 });
 
 onAction("data-los-peer-scan", async () => {
-    const token = getPeerDiscovery().buildAnonymousToken({ goals: [], focusAreas: [] });
-    const res = await getPeerDiscovery().discoverPeers({ goals: [], focusAreas: token.focusAreas });
-    if (!res.ok) {
-        toast(res.error);
-        return;
-    }
-    toast(res.offline ? "Offline mode — no relay transport configured yet." : `Found ${res.peers.length} peer(s).`);
+  const token = getPeerDiscovery().buildAnonymousToken({ goals: [], focusAreas: [] });
+  const res = await getPeerDiscovery().discoverPeers({ goals: [], focusAreas: token.focusAreas });
+  if (!res.ok) {
+    toast(res.error);
+    return;
+  }
+  toast(res.offline ? "Offline mode — no relay transport configured yet." : `Found ${res.peers.length} peer(s).`);
+});
+
+async function loadFeed() {
+  feedUi.busy = true;
+  feedUi.error = "";
+  render();
+  const out = dispatch("account/fetchCommunityFeed", { cat: feedUi.cat });
+  const res = await out?.result;
+  feedUi.busy = false;
+  feedUi.loaded = true;
+  if (res?.ok) {
+    feedUi.items = res.items;
+  } else {
+    feedUi.error = res?.error || "Could not load feed.";
+  }
+  render();
+}
+
+onChange("data-feed-cat", el => {
+  feedUi.cat = el.value;
+  loadFeed();
+});
+
+onAction("data-feed-refresh", () => {
+  loadFeed();
+});
+
+onAction("data-feed-clone", el => {
+  const item = feedUi.items[Number(el.dataset.feedClone)];
+  if (!item) { return; }
+  const out = dispatch("account/cloneCommunityHabit", { item });
+  const res = out?.result;
+  toast(res?.ok ? `Cloned "${res.habit.name}" to your private habits.` : (res?.error || "Clone failed."));
+  render();
 });

@@ -27,6 +27,11 @@ function wrapLegacy(type, fn, callArgs = payload => [payload]) {
 export function registerAllCommands() {
     registerLifeOsCommands();
 
+    wrapLegacy("account/setHabitVisibility", accountCmd.setHabitVisibility, p => [p?.habitId, p?.visibility]);
+    wrapLegacy("account/publishHabit", accountCmd.publishHabitToFeed, p => [p?.habitId]);
+    wrapLegacy("account/fetchCommunityFeed", accountCmd.fetchCommunityFeed, p => [p]);
+    wrapLegacy("account/cloneCommunityHabit", accountCmd.cloneCommunityHabit, p => [p?.item ?? p]);
+
     wrapLegacy("account/setBackupEnabled", accountCmd.setCloudBackupEnabled, p => [p?.enabled]);
     wrapLegacy("account/restoreSession", accountCmd.restoreCloudSession, () => []);
     wrapLegacy("account/uploadBackup", accountCmd.uploadEncryptedBackup, p => [p]);

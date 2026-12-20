@@ -120,3 +120,66 @@ export function validateBackupPayload(raw) {
     }
     return { ok: true, payload: raw };
 }
+
+export const HABIT_VISIBILITIES = Object.freeze(["private", "partners", "public"]);
+
+export function normalizeHabitVisibility(value) {
+    return HABIT_VISIBILITIES.includes(value) ? value : "private";
+}
+
+export function buildPublicHabitSnapshot(habit, { handle = null, streak = 0 } = {}) {
+    if (!habit || typeof habit !== "object") {
+        return { ok: false, error: "Habit not found." };
+    }
+    if (habit.arch) {
+        return { ok: false, error: "Archived habits cannot be published." };
+    }
+    if (normalizeHabitVisibility(habit.visibility) !== "public") {
+        return { ok: false, error: "Set habit visibility to Public before publishing." };
+    }
+
+    return {
+        ok: true,
+        item: {
+            habitId: String(habit.id || "").slice(0, 64),
+            authorHandle: typeof handle === "string" && handle.trim() ? handle.trim().slice(0, 32) : "anonymous",
+            name: String(habit.name || "Untitled Habit").trim().slice(0, 80),
+            cat: typeof habit.cat === "string" ? habit.cat.slice(0, 32) : "study",
+            type: ["yes", "num", "time", "group"].includes(habit.type) ? habit.type : "yes",
+            color: typeof habit.color === "string" ? habit.color.slice(0, 24) : "#2f9e6e",
+            unit: typeof habit.unit === "string" ? habit.unit.trim().slice(0, 24) : "",
+            goal: Number.isFinite(Number(habit.goal)) ? Number(habit.goal) : undefined,
+            freq: habit.freq && typeof habit.freq === "object" ? { ...habit.freq } : { t: "daily" },
+            cycles: Number.isFinite(Number(habit.cycles)) ? Math.max(1, Number(habit.cycles)) : 1,
+            streak: Number.isFinite(Number(streak)) ? Math.max(0, Math.floor(Number(streak))) : 0,
+            publishedAt: Date.now()
+        }
+    };
+}
+
+export function cloneCommunityHabitTemplate(item, { id, created } = {}) {
+    if (!item || typeof item !== "object" || typeof item.name !== "string" || !item.name.trim()) {
+        return { ok: false, error: "Invalid community habit template." };
+    }
+    const habit = {
+        id: String(id || `h_pub_${Date.now().toString(36)}`).slice(0, 64),
+        name: item.name.trim().slice(0, 80),
+        cat: typeof item.cat === "string" && item.cat ? item.cat.slice(0, 32) : "study",
+        type: ["yes", "num", "time"].includes(item.type) ? item.type : "yes",
+        color: typeof item.color === "string" && item.color ? item.color.slice(0, 24) : "#2f9e6e",
+        created: typeof created === "string" && created ? created : new Date().toISOString().slice(0, 10),
+        cycles: 1,
+        freq: item.freq && typeof item.freq === "object" ? { ...item.freq } : { t: "daily" },
+        visibility: "private",
+        done: {},
+        skip: {},
+        notes: {},
+        clonedFrom: {
+            habitId: typeof item.habitId === "string" ? item.habitId.slice(0, 64) : null,
+            authorHandle: typeof item.authorHandle === "string" ? item.authorHandle.slice(0, 32) : null
+        }
+    };
+    if (item.unit) { habit.unit = String(item.unit).trim().slice(0, 24); }
+    if (Number.isFinite(Number(item.goal)) && Number(item.goal) > 0) { habit.goal = Number(item.goal); }
+    return { ok: true, habit };
+}

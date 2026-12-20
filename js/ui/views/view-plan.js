@@ -1,3 +1,4 @@
+import { ui } from "#domain/state.js";
 import { gl } from "#domain/goals-logic.js";
 import { planSummary } from "#domain/habits-logic.js";
 
@@ -34,5 +35,13 @@ export function insightsView() {
 /* Which bottom-bar button a view belongs to. */
 export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", goals: "plan", promises: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights", guide: "guide", palace: "palace" })[v] || "";
 /* ---- the two combined tabs: Plan and Insights switch between their screens */
+onAction("data-first-habit", () => {
+    planTab = "hab";
+    ui.showNew = true;
+    ui.habManage = "";
+    ui.reorder = false;
+    ui.view = "plan";
+    render();
+});
 onAction("data-ptab", el => { planTab = el.dataset.ptab; render(); });
 onAction("data-itab", el => { insTab = el.dataset.itab; render(); });

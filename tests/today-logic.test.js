@@ -37,6 +37,13 @@ test("a habit with a deadline and a live goal shows in both Due soon and its goa
   assert.deepEqual(names(p.goals[0].objectives[0].habits),["Read"]);
 });
 
+test("standalone habits exclude deadline habits already surfaced in Due soon",()=>{
+  reset({habits:[H({id:"a",name:"Due",by:"morning"}),H({id:"b",name:"Loose"})]});
+  const p=plan();
+  assert.deepEqual(names(p.due),["Due"]);
+  assert.deepEqual(names(p.standalone),["Loose"]);
+});
+
 test("standalone habits exclude those linked to a live goal",()=>{
   reset({habits:[H({id:"a",name:"Linked",obj:"o1"}),H({id:"b",name:"Loose"})]});
   setGoals([goal("g1",["o1"])]);

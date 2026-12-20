@@ -2,6 +2,53 @@
 
 @layer screens {
     /* ---- Today */
+    .today-page {
+        display: grid;
+        gap: 12px;
+    }
+
+    .today-dashboard {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "primary" "tools";
+        gap: 16px;
+        align-items: start;
+    }
+
+    .today-primary {
+        grid-area: primary;
+        min-width: 0;
+    }
+
+    .today-secondary {
+        grid-area: tools;
+        display: grid;
+        align-content: start;
+        gap: 12px;
+        min-width: 0;
+    }
+
+    .today-secondary:empty {
+        display: none;
+    }
+
+    .today-secondary > * {
+        margin-bottom: 0;
+    }
+
+    @media (min-width: 1200px) {
+        .today-dashboard.has-tools {
+            grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+            grid-template-areas: "primary tools";
+            gap: 24px;
+        }
+
+        .today-dashboard.has-tools .today-secondary {
+            position: sticky;
+            top: 24px;
+        }
+    }
+
     .home-utils {
         display: flex;
         flex-wrap: nowrap;
@@ -50,6 +97,61 @@
         border-radius: var(--r-2xl);
         background: var(--card);
         box-shadow: var(--shadow-soft);
+    }
+
+    .home-hero-empty {
+        align-items: center;
+        gap: 16px;
+        padding: 18px;
+    }
+
+    .home-hero-empty-icon {
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+        background: color-mix(in srgb, var(--moss) 12%, var(--card));
+        color: var(--moss);
+        font-size: 1.35rem;
+    }
+
+    .home-hero-empty .home-hero-body {
+        gap: 4px;
+    }
+
+    .home-hero-empty .home-hero-top b {
+        font-size: 1.1rem;
+    }
+
+    .home-hero-empty .meta {
+        margin: 0;
+        font-size: .9rem;
+        line-height: 1.4;
+    }
+
+    .home-hero-empty > .add,
+    .home-hero-empty > .btn {
+        flex: none;
+        min-height: 44px;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 480px) {
+        .home-hero-empty {
+            align-items: flex-start;
+            flex-wrap: wrap;
+        }
+
+        .home-hero-empty .home-hero-body {
+            flex: 1 1 calc(100% - 64px);
+        }
+
+        .home-hero-empty > .add,
+        .home-hero-empty > .btn {
+            width: 100%;
+        }
     }
 
     .home-hero .tring .tnum {

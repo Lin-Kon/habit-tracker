@@ -21,6 +21,19 @@ import { ci, ic, row } from "./view-day.js";
 export const todayPrefs = () => (state.settings.today ||= { sort: "smart", cat: "" });
 
 export function todayHeader(all) {
+    if (!all.length) {
+        const hasHabits = state.habits.some(h => h.type !== "group" && !h.archived);
+        return html`<section class="home-hero home-hero-empty" aria-labelledby="today-empty-title">
+            <span class="home-hero-empty-icon" aria-hidden="true">${hasHabits ? "☀️" : "＋"}</span>
+            <div class="home-hero-body">
+                <div class="home-hero-top"><b id="today-empty-title">${hasHabits ? "A clear day" : "Start with one small habit"}</b></div>
+                <p class="meta">${hasHabits ? "Nothing is scheduled today. Rest, or review your routine." : "Choose one action you want to make easier to repeat. You can change it anytime."}</p>
+            </div>
+            ${hasHabits
+                ? html`<button type="button" class="btn" data-view="plan">Review plan</button>`
+                : html`<button type="button" class="add" data-first-habit>Create your first habit</button>`}
+        </section>`;
+    }
     const t = TODAY(), done = all.filter(h => isDone(h, t)).length, p = pct(done, all.length);
     const allDone = all.length > 0 && done === all.length;
     const next = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t)) && !isDone(h, t))[0];
@@ -31,14 +44,12 @@ export function todayHeader(all) {
             : next.type === "yes"
                 ? html`<button type="button" class="nb home-next-btn chk" data-id="${next.id}" data-d="${t}" aria-label="Mark ${next.name} done">✓ Done</button>`
                 : "";
-    const nextLine = !all.length
-        ? "Add a habit in Plan to get started."
-        : next
-            ? html`<span>Next: <b>${ic(next)}${next.name}</b></span>${nextAction}`
-            : "All scheduled habits are done. Rest well.";
+    const nextLine = !next
+        ? "All scheduled habits are done. Rest well."
+        : html`<span>Next: <b>${ic(next)}${next.name}</b></span>${nextAction}`;
     const note = coachOn() ? coachNote() : "";
     const m = coachOn() ? mentor() : null;
-    return html`<section class="home-hero${allDone ? " done-all" : ""}">${ring(p, "var(--emerald)", 64, "day")}<div class="home-hero-body"><div class="home-hero-top"><b>${all.length ? done + " of " + all.length + " done" : "Nothing scheduled"}</b>${m ? html`<button type="button" class="link home-chat-link" data-coach-chat="1" aria-label="Chat with ${m.name}">${m.emoji} <span class="mname">${m.name}</span></button>` : ""}</div><div class="meta home-hero-next">${nextLine}</div>${note ? html`<div class="meta home-hero-note">${note}</div>` : ""}</div></section>`;
+    return html`<section class="home-hero${allDone ? " done-all" : ""}">${ring(p, "var(--emerald)", 64, "day")}<div class="home-hero-body"><div class="home-hero-top"><b>${done} of ${all.length} done</b>${m ? html`<button type="button" class="link home-chat-link" data-coach-chat="1" aria-label="Chat with ${m.name}">${m.emoji} <span class="mname">${m.name}</span></button>` : ""}</div><div class="meta home-hero-next">${nextLine}</div>${note ? html`<div class="meta home-hero-note">${note}</div>` : ""}</div></section>`;
 }
 
 export function todayControls(plan) {
@@ -67,7 +78,7 @@ export function goalBlock({ goal, objectives }, t) {
 export function todayList({ afterHeader = "" } = {}) {
     const t = TODAY(), p = todayPrefs(), plan = planToday({ sort: p.sort, cat: p.cat, t });
     if (!plan.all.length)
-        {return html`${todayHeader(plan.all)}${afterHeader}<p class="empty">Nothing is scheduled for today. Add habits in the Plan tab, or enjoy the free day.</p>`;}
+        {return html`${todayHeader(plan.all)}${afterHeader}`;}
     const nothingLeft = !plan.pending.length && !plan.finished.length, allDone = !plan.pending.length;
     return html`${todayHeader(plan.all)}${afterHeader}${todayControls(plan)}${section("Due soon", plan.due, t)}${plan.goals.map(g => goalBlock(g, t))}${section("Standalone habits", plan.standalone, t)}${nothingLeft
         ? html`<p class="empty">Nothing in this category today.</p>`

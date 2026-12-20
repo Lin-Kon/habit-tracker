@@ -49,7 +49,10 @@ export function homeView() {
     const T = homeTimers();
     const los = buildLifeOsViewModel(TODAY());
     const moodDrawer = ui.moodOpen ? adaptiveDayCard(los, { compact: true }) : "";
-    return html`${dateStrip(TODAY())}${homeUtilities(T, los)}${moodDrawer}${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${todayList()}${T.mode === "ready" ? readyCard(T) : ""}`;
+    const activeTimers = html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}`;
+    const hasQuickTimer = T.mode === "ready" && T.ready.any;
+    const quickTimer = hasQuickTimer ? readyCard(T) : "";
+    return html`<div class="today-page">${dateStrip(TODAY())}${homeUtilities(T, los)}${moodDrawer}${activeTimers}<div class="today-dashboard${hasQuickTimer ? " has-tools" : ""}"><div class="today-primary">${todayList()}</div><aside class="today-secondary" aria-label="Quick timer">${quickTimer}</aside></div></div>`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */

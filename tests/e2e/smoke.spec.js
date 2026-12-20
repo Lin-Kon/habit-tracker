@@ -76,6 +76,22 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await expect(page.locator(".home-hero")).toBeAttached();
 });
 
+test("empty Today opens the new-habit form directly", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#settings-btn").click();
+    await page.locator('details[data-sec="test"] > summary').click();
+    await page.locator("[data-clear]").click();
+    await page.locator('.bnav button[data-view="home"]').click();
+
+    const emptyCard = await page.locator(".home-hero-empty").boundingBox();
+    expect(emptyCard.height).toBeLessThan(240);
+    await expect(page.locator(".home-ready")).toHaveCount(0);
+    await expect(page.locator("[data-first-habit]")).toHaveText("Create your first habit");
+    await page.locator("[data-first-habit]").click();
+    await expect(page.locator('[data-ptab][aria-pressed="true"]')).toHaveAttribute("data-ptab", "hab");
+    await expect(page.locator("#f")).toBeVisible();
+});
+
 test("the month calendar opens a day's detail", async ({ page }) => {
     await page.goto("/");
     await tab(page, "plan").click();

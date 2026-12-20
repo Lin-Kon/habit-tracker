@@ -86,6 +86,10 @@
         margin-right: 6px;
         border-radius: 50%;
     }
+    
+    .trow .name {
+        overflow-wrap: break-word;
+    }
 
     /* ---- buttons */
     .add {

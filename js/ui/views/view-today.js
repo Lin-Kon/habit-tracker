@@ -60,27 +60,34 @@ export function todayControls(plan) {
 }
 
 /* A titled block of habit rows. Nothing is drawn for an empty list. */
-export function section(title, list, t) {
-    if (!list.length) {return "";}
-    const allDone = list.every(h => isDone(h, t));
-    if (allDone) {
-        return html`<details class="tsec-wrap"><summary class="tsec">${title} · ✓ All ${list.length} done</summary>${list.map(h => row(h, t, { today: 1 }))}</details>`;
+export function section(title, list, t, totalCount = list.length) {
+    if (!totalCount) {
+        return "";
+    }
+    if (!list.length) {
+        return html`<div class="tsec-done"><span>✓</span><b>${title}</b><span class="meta">All ${totalCount} done</span></div>`;
     }
     return html`<h2 class="tsec">${title}</h2>${list.map(h => row(h, t, { today: 1 }))}`;
 }
 
 /* A goal, its objectives, and the habits due today under each objective. */
-export function goalBlock({ goal, objectives }, t) {
+export function goalBlock({ goal, objectives, totalCount = 0 }, t) {
     const count = objectives.reduce((n, x) => n + x.habits.length, 0);
+    if (!count) {
+        return totalCount
+        ? html`<div class="tsec-done"><span>✓</span><b>${goal.name}</b><span class="meta">Done for today (${totalCount})</span></div>`
+        : "";
+    }
     return html`<section class="tgoal"><div class="tgh">${ring(goalProg(goal), "var(--indigo)", 42, "g:" + goal.id)}<div><div class="tgt">${goal.name}</div><div class="meta">${count} to do today</div></div></div><div class="rail">${objectives.map(({ obj, habits }) => html`<div class="tobj"><div class="tobjh">${ring(objProg(obj).p, "var(--indigo)", 28, "o:" + obj.id)}<b>${obj.name}</b></div>${habits.map(h => row(h, t, { today: 1 }))}</div>`)}</div></section>`;
 }
 
-export function todayList({ afterHeader = "" } = {}) {
+export function todayList() {
     const t = TODAY(), p = todayPrefs(), plan = planToday({ sort: p.sort, cat: p.cat, t });
-    if (!plan.all.length)
-        {return html`${todayHeader(plan.all)}${afterHeader}`;}
+    if (!plan.all.length) {
+        return html`${todayHeader(plan.all)}`;
+    }
     const nothingLeft = !plan.pending.length && !plan.finished.length, allDone = !plan.pending.length;
-    return html`${todayHeader(plan.all)}${afterHeader}${todayControls(plan)}${section("Due soon", plan.due, t)}${plan.goals.map(g => goalBlock(g, t))}${section("Standalone habits", plan.standalone, t)}${nothingLeft
+    return html`${todayHeader(plan.all)}${todayControls(plan)}${section("Due soon", plan.due, t, plan.dueTotal)}${plan.goals.map(g => goalBlock(g, t))}${section("Standalone habits", plan.standalone, t, plan.standaloneTotal)}${nothingLeft
         ? html`<p class="empty">Nothing in this category today.</p>`
         : allDone ? html`<p class="empty">Everything shown here is done. Rest well.</p>` : ""}${plan.finished.length
         ? html`<details class="rs tdone" data-sec="tdone"${openSec.tdone ? " open" : ""}><summary>Done and skipped <span class="meta">(${plan.finished.length})</span></summary>${plan.finished.map(h => row(h, t, { today: 1 }))}</details>`

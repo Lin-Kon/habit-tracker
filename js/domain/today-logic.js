@@ -58,28 +58,48 @@ export function compareBy(sort, now = nowMin(), t = TODAY()) {
             || cmp(minutesLeft(a, now, t), minutesLeft(b, now, t)) || byName(a, b);
     }
 }
+
 /* Everything the Today screen shows.
    opts.sort: a key of TODAY_SORTS. opts.cat: a category id, or "" for all categories. */
 export function planToday({ sort = "smart", cat = "", now = nowMin(), t = TODAY() } = {}) {
     const all = todayHabits(t);
     const inCat = h => !cat || h.cat === cat;
     const order = compareBy(sort, now, t);
-    const pending = all.filter(h => isPending(h, t) && inCat(h)).sort(order);
-    const finished = all.filter(h => !isPending(h, t) && inCat(h)).sort(byName);
+    const scoped = all.filter(inCat);
+    const pending = scoped.filter(h => isPending(h, t)).sort(order);
+    const finished = scoped.filter(h => !isPending(h, t)).sort(byName);
     const goals = (state.settings.goals || []).filter(g => g.status === "active");
     const liveObjectives = new Set(goals.flatMap(g => g.obj.map(o => o.id)));
-    const due = pending.filter(h => deadlineOf(h, t));
+
+    const isDueItem = h => Boolean(deadlineOf(h, t));
+    const isStandaloneItem = h => !isDueItem(h) && !(h.obj && liveObjectives.has(h.obj));
+
+    const due = pending.filter(isDueItem);
+    const dueTotal = scoped.filter(isDueItem).length;
+    const standalone = pending.filter(isStandaloneItem);
+    const standaloneTotal = scoped.filter(isStandaloneItem).length;
+
     return {
         all,
         pending,
         finished,
         due,
+        dueTotal,
         goals: goals
-            .map(g => ({ goal: g, objectives: g.obj.map(o => ({ obj: o, habits: pending.filter(h => h.obj === o.id) })).filter(x => x.habits.length) }))
-            .filter(x => x.objectives.length),
-        standalone: pending.filter(h => !due.includes(h) && !(h.obj && liveObjectives.has(h.obj))),
+        .map(g => {
+            const objIds = new Set(g.obj.map(o => o.id));
+            const totalCount = scoped.filter(h => h.obj && objIds.has(h.obj)).length;
+            const objectives = g.obj
+            .map(o => ({ obj: o, habits: pending.filter(h => h.obj === o.id) }))
+            .filter(x => x.habits.length);
+            return { goal: g, objectives, totalCount };
+        })
+        .filter(x => x.totalCount > 0),
+        standalone,
+        standaloneTotal,
     };
 }
+
 /* The categories that have habits today, in the order they appear in the app. */
 export const todayCategories = all => {
     const ids = new Set(all.map(h => h.cat));

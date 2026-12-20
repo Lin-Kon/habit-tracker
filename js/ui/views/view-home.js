@@ -4,7 +4,7 @@ import { homeTimers } from "#domain/home-logic.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
 import { adaptiveDayCard } from "./view-lifeos.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
-import { mmss, stillTimingDue } from "#domain/timer-logic.js";
+import { mmss, stillTimingDue, orphDue } from "#domain/timer-logic.js";
 import { byName } from "#domain/today-logic.js";
 
 import { clearRoughDay, setRoughDay, takeRestDay, toggleSleep, undoRestDay } from "#application/home-commands.js";
@@ -49,10 +49,17 @@ export function homeView() {
     const T = homeTimers();
     const los = buildLifeOsViewModel(TODAY());
     const moodDrawer = ui.moodOpen ? adaptiveDayCard(los, { compact: true }) : "";
-    const activeTimers = html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}`;
-    const hasQuickTimer = T.mode === "ready" && T.ready.any;
-    const quickTimer = hasQuickTimer ? readyCard(T) : "";
-    return html`<div class="today-page">${dateStrip(TODAY())}${homeUtilities(T, los)}${moodDrawer}${activeTimers}<div class="today-dashboard${hasQuickTimer ? " has-tools" : ""}"><div class="today-primary">${todayList()}</div><aside class="today-secondary" aria-label="Quick timer">${quickTimer}</aside></div></div>`;
+    const hasTools = Boolean(
+        orphDue() ||
+        T.mode === "running" ||
+        T.active ||
+        T.mode === "break" ||
+        (T.mode === "ready" && T.ready.any)
+    );
+    const sideCards = hasTools
+    ? html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${T.mode === "ready" && T.ready.any ? readyCard(T) : ""}`
+    : "";
+    return html`<div class="today-page">${dateStrip(TODAY())}${homeUtilities(T, los)}${moodDrawer}<div class="today-dashboard${hasTools ? " has-tools" : ""}"><div class="today-primary">${todayList()}</div><aside class="today-secondary" aria-label="Timers and tools">${sideCards}</aside></div></div>`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */

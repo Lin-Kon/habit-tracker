@@ -6,6 +6,18 @@
         margin: 0 auto;
         padding: 26px 16px 104px; /* room for the bottom bar */
     }
+    @media (min-width: 900px) {
+        main {
+            margin: 0 0 0 224px;
+            padding: 24px 20px 64px 20px;
+        }
+    }
+    @media (min-width: 1200px) {
+        main {
+            margin: 0 0 0 232px;
+            padding: 32px 48px 64px 32px;
+        }
+    }
 
     .hdr {
         display: flex;

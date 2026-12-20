@@ -144,6 +144,7 @@ features:
         tier: foundation
         acceptance: [Pair user devices through supported sync method, review incoming changes before applying them]
         evidence: [js/sync-core.js, tests/e2e/sync.spec.js]
+      
       - id: PLAT-003
         title: Merge encrypted peer sync records with tombstones and explicit scope
         system: core
@@ -152,6 +153,7 @@ features:
         depends_on: [PLAT-002]
         acceptance: [Merge per-record newest-stamp-wins with 180-day tombstones AES-GCM pairing codes review and undo over Wi-Fi or QR, exclude goals mentor grace off-days sleep budgets intervals and obj/bg/holPause/weekPause]
         evidence: [js/sync-core.js, vendor/@lin-kon/qr-data-share, tests/e2e/sync.spec.js]
+      
       - id: PLAT-004
         title: Prompt users when a new service worker version is ready
         system: shared
@@ -160,6 +162,43 @@ features:
         depends_on: [PLAT-001]
         acceptance: [Display an update toast when a new service worker finishes installing offline]
         evidence: [js/main.js, sw.js]
+
+      - id: PLAT-005
+        title: Sync end-to-end encrypted state snapshots via opt-in cloud account
+        system: core
+        status: planned
+        tier: growth
+        depends_on: [PLAT-003, ACCT-001]
+        acceptance: [Encrypt state snapshots client-side before upload for opted-in accounts, exclude locked vault secrets, preserve full offline local-first fallback when signed out or offline]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
+
+      - id: TECH-003
+        title: Index multi-year habit logs and lazy-load heavy UI views
+        system: core
+        status: planned
+        tier: growth
+        depends_on: [TECH-002]
+        acceptance: [Partition or index multi-year completion and entry logs for fast search and rollups, lazy-load heavy secondary views such as Reports Memory Palace and Community Feed]
+        evidence: [docs/architecture.md]
+
+  - id: CLOUD-ACCOUNTS
+    title: Opt-in cloud accounts and granular privacy controls
+    group: platform
+    spec: ../../adr/0005-optional-cloud-accounts-and-social-feed.md
+    status: planned
+    tier: growth
+    purpose: Let users optionally create an account from Settings for cloud continuity and community features without compromising the offline zero-server root.
+    systems: [core, shared]
+    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
+    items:
+      - id: ACCT-001
+        title: Opt-in account creation and authentication in Settings
+        system: shared
+        status: planned
+        tier: growth
+        depends_on: [PLAT-001]
+        acceptance: [Provide opt-in account sign-up and sign-in in Settings, keep full app functionality available anonymously offline with zero login walls, retain local data on sign-out]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md]
 
   - id: PLATFORM-PRIVACY
     title: Encrypted local vault for reflections and notes

@@ -1,0 +1,57 @@
+---
+id: optional-cloud-accounts-plan
+title: Optional Cloud Accounts, Encrypted Backup, Public Feed & Guidance Circles Plan
+purpose: Define the phased implementation blueprint, state slice boundaries, and infrastructure adapter ports for ADR 0005 without violating the offline-first zero-server root.
+type: working
+status: working
+owner: engineering
+audience: [developer, agent, maintainer]
+authoritative_for: []
+source_of_truth: false
+created: 2026-12-20
+completion_condition: Archive or supersede into docs/architecture.md once Phases 1-4 (ACCT-001, PLAT-005, SOC-001, SOC-002, SOC-003) are implemented
+---
+
+# Optional cloud accounts, encrypted backup, public feed & guidance circles plan
+
+* **Status:** Draft implementation blueprint (planned)
+* **Governing decision:** [ADR 0005](../adr/0005-optional-cloud-accounts-and-social-feed.md)
+* **Architecture reference:** [Architecture](../architecture.md)
+
+## 1. State Slice Boundaries (State v8 target)
+
+Keep **local persona data** separate from **cloud transport state** and **circle suggestions**:
+
+* **`state.profile` (existing — travels in `SYNC_SET`):** Local persona context (`name`, `age`, `role`, `tone`, `mentor`, optional customizable fields). Works 100% offline with zero account.
+* **`state.account` (new — non-secret cloud transport preferences):**
+  * `enabled`: boolean (`false` by default; toggled in Settings).
+  * `userId` / `handle`: string | null (display handle for opted-in feed/circles; never stores auth tokens).
+  * `backupEnabled`: boolean (client-side encrypted snapshot sync toggle).
+  * `shareSlices`: `{ habits: boolean, goals: boolean, mood: boolean, reflections: boolean }` (granular privacy controls; vault-locked entries remain excluded).
+  * `lastSyncAt`: number | null.
+* **`state.circles` (new — non-coercive family/friend guidance circles):**
+  * `members`: array of `{ id, name, relationship, handle, notes, status: "invited" | "connected" }` (starter details created by inviter, fully editable by recipient once they set up their persona profile).
+  * `incomingSuggestions`: array of untrusted draft habit/goal suggestions awaiting explicit user approval, edit, or dismissal.
+* **Per-habit visibility field (`habit.visibility`):** `"private"` (default) | `"circle"` | `"public"`. Private reflections (`state.reflections`) and vault-encrypted notes are never serialized into feed or circle payloads.
+
+## 2. Infrastructure Adapter Ports (`js/infrastructure/cloud-adapter.js`)
+
+All network calls must live behind a pluggable adapter registered with `js/application/` via callbacks, defaulting to an offline `noop` adapter:
+
+* **`auth` port:** `signUp(credentials)`, `signIn(credentials)`, `signOut()`, `getSession()` (session tokens stay in `infrastructure/` storage, never in `state`).
+* **`encryptedBackup` port:** `uploadSnapshot(encryptedBlob, meta)`, `downloadLatestSnapshot()` (reuses client-side Web Crypto encryption from `js/infrastructure/vault.js` / `js/infrastructure/sync-core.js`).
+* **`publicFeed` port:** `publishHabit(sanitizedHabitDto)`, `unpublishHabit(habitId)`, `fetchFeed({ category, cursor })`, `reportItem(itemId, reason)`.
+* **`circles` port:** `createInvite(starterProfileDto)`, `acceptInvite(inviteCode, localProfileDto)`, `sendSuggestion(memberId, draftHabitDto)`, `fetchCircleUpdates()`.
+
+## 3. Invariants & Guardrails
+
+* **Zero-server root invariant:** With `state.account.enabled === false` or `navigator.onLine === false`, zero network requests are attempted and all core features work identically to today.
+* **Free-will invariant (`SOC-003`):** Circle members cannot lock settings, force habit creation, modify another user's habits, or trigger punitive rules. Incoming suggestions and cloned feed templates (`SOC-002`) always enter a local review step and can never create evidence-gated **promises**.
+* **Layer & performance compliance (`TECH-003`):** `js/domain/` imports zero `infrastructure/` or `ui/` modules (`tools/check-layers.mjs`), multi-year logs use indexed queries, and the Community Feed / Circles UI lazy-loads on demand.
+
+## 4. Phased Delivery
+
+1. **Phase 1 — State & Adapter Foundation (`ACCT-001`, `AI-006`):** Add `state.account` / `state.circles` migration, Settings opt-in UI, slice-level sharing toggles, and `cloud-adapter.js` with `noop` default + Node unit tests.
+2. **Phase 2 — Encrypted Cloud Backup (`PLAT-005`):** Wire client-side encrypted snapshot upload/restore and conflict review in Settings alongside existing QR/LAN sync (`PLAT-002`).
+3. **Phase 3 — Public Habit Feed & Performance (`SOC-001`, `SOC-002`, `TECH-003`):** Add per-habit visibility toggles, lazy-loaded Community Feed view with mute/report controls, one-click draft cloning, and multi-year log indexing.
+4. **Phase 4 — Non-Coercive Family & Friend Circles (`SOC-003`):** Add starter invite creation (name, relationship, customizable notes), recipient profile claim flow, voluntary progress check-ins, and review-gated habit suggestions.

@@ -209,6 +209,7 @@ features:
         tier: foundation
         acceptance: [Core flows remain available when AI is offline, AI requests occur only for AI-assisted features]
         evidence: [js/local-ai.js, js/coach-chat.js, vendor/@lin-kon/ai-provider]
+        
       - id: AI-002
         title: Build request-specific context from relevant Life OS records
         system: intelligence
@@ -217,6 +218,7 @@ features:
         depends_on: [UNDER-001, INTEL-001]
         acceptance: [Select only context relevant to the request, identify records summarized to the model]
         evidence: [js/coach.js, js/coach-chat.js]
+
       - id: AI-003
         title: Retrieve relevant history for user questions
         system: intelligence
@@ -224,6 +226,7 @@ features:
         tier: growth
         depends_on: [AI-002]
         acceptance: [Retrieve relevant user-approved history, show or summarize which evidence informed the response]
+
       - id: AI-004
         title: Require explicit permission before AI-triggered changes
         system: adaptation
@@ -231,6 +234,7 @@ features:
         tier: growth
         depends_on: [AI-002, EXEC-001, EXEC-003]
         acceptance: [AI may propose supported writes, user explicitly approves before mutation, app reports result]
+
       - id: AI-005
         title: Align default cloud and local Qwen 7B provider configuration
         system: intelligence
@@ -238,3 +242,12 @@ features:
         tier: growth
         acceptance: [Default cloud endpoint and model are explicit, advanced API key and local Qwen 7B model configuration available in Settings]
         evidence: [js/view-settings.js, js/local-ai.js, vendor/@lin-kon/ai-provider]
+
+      - id: AI-006
+        title: Granular slice-level data-sharing controls for cloud AI and accounts
+        system: intelligence
+        status: planned
+        tier: growth
+        depends_on: [AI-002, AI-005]
+        acceptance: [Allow users in Settings to inspect and toggle which state slices habits goals mood reflections are shared with cloud AI or cloud account services, keep vault notes excluded while locked]
+        evidence: [docs/ai.md, docs/adr/0005-optional-cloud-accounts-and-social-feed.md]

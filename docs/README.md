@@ -36,6 +36,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
 | [Target architecture plan](plans/life-os-architecture-plan.md) | Draft vertical-slice target architecture, domain engines, and phased migration plan |
+| [Optional cloud accounts plan](plans/optional-cloud-accounts-plan.md) | Draft implementation blueprint, state slice boundaries, and adapter ports for ADR 0005 |
 | [API and data](api.md) | Interface map; code and tests define exact behavior |
 | [Development](development.md) | Setup, checks, and contribution guidance |
 | [AI integration](ai.md) | AI direction, provider implementation, context, and permissions |
@@ -45,6 +46,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [ADR 0002](adr/0002-adaptive-behavioral-conditioning.md) | Accepted local-first adaptive behavioral conditioning decision and rationale |
 | [ADR 0003](adr/0003-life-os-expansion.md) | Accepted Life OS expansion, evidence-gated promises, and vertical-slice architecture decision |
 | [ADR 0004](adr/0004-state-v7-and-dispatcher.md) | Accepted and implemented state v7 slices, unified dispatcher, and Life OS engine architecture |
+| [ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md) | Accepted offline-first zero-server root with opt-in cloud accounts and public habit feed decision |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |
 | [Narrative engine](narrative/engine.md) | Mentor personas, character journey arcs, dark-mode story rules, and sensory concepts (draft) |
 | [Habit-type vignettes](narrative/vignettes.md) | Short character stories mapped to each habit category (draft) |

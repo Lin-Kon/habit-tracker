@@ -47,6 +47,10 @@ The target product separates the **Core Engine** (data and rules), an **Intellig
 
 The repository also contains browser storage, vault encryption, QR sharing, and LAN sync modules. Their exact data formats and security behavior should be documented from the implementation when a detailed protocol reference is needed; older context files contain unverified or guessed specifics.
 
+## Optional cloud accounts and public habit feed (planned)
+
+The static browser client on GitHub Pages remains the zero-server default runtime. When a user explicitly opts in via **Settings** ([ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md)), optional cloud services—account authentication, client-side encrypted snapshot sync, and public habit feed APIs—attach strictly through `js/infrastructure/` adapters registered with `js/application/` via ports/callbacks. `js/domain/` stays pure, network-free, and Node-testable, and private vault notes (`js/infrastructure/vault.js`) are excluded from public feed payloads.
+
 ## Checks that protect the architecture
 
 `npm run check` invokes scripts that check vendored files, service worker assets, import cycles, layer boundaries, CSS conventions, and state-change conventions, then runs Node tests. The workflow in `.github/workflows/pages.yml` also runs Playwright browser tests before deployment.

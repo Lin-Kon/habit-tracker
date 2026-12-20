@@ -143,18 +143,109 @@ test("archiving or deleting a public habit unpublishes it from the community fee
         },
         circles: { createInvite: async () => ({ ok: true }), acceptInvite: async () => ({ ok: true }), sendSuggestion: async () => ({ ok: true }), fetchCircleUpdates: async () => ({ ok: true }) }
     });
-    
+
     await dispatch("account/signUp", { handle: "john", password: "password123" }).result;
     await dispatch("account/publishHabit", { habitId: "h_arch_pub" }).result;
     await dispatch("account/publishHabit", { habitId: "h_del_pub" }).result;
     assert.equal(published.length, 2);
-    
+
     dispatch("habits/toggleArchived", { id: "h_arch_pub" });
     assert.equal(published.length, 1);
     assert.equal(published[0].habitId, "h_del_pub");
 
     dispatch("habits/delete", { id: "h_del_pub" });
     assert.equal(published.length, 0);
+
+    resetCloudAdapter();
+    resetDispatcher();
+});
+
+test("account/reportItem enforces sign-in, validates itemId, and forwards trimmed reason to adapter", async () => {
+    reset({ habits: [] });
+    state.account = null;
+    resetDispatcher();
+    registerAllCommands();
+    const reports = [];
+    registerCloudAdapter({
+        id: "feed-report-test",
+        isConfigured: () => true,
+        auth: {
+            signUp: async ({ handle }) => ({ ok: true, userId: "u_reporter", handle }),
+            signIn: async ({ handle }) => ({ ok: true, userId: "u_reporter", handle }),
+            signOut: async () => ({ ok: true }),
+            getSession: () => null,
+            setSession: () => { }
+        },
+        encryptedBackup: { uploadSnapshot: async () => ({ ok: true }), downloadLatestSnapshot: async () => ({ ok: false }) },
+        publicFeed: {
+            publishHabit: async () => ({ ok: true }),
+            unpublishHabit: async () => ({ ok: true }),
+            fetchFeed: async () => ({ ok: true, items: [], cursor: null }),
+            async reportItem(payload) {
+                reports.push(payload);
+                return { ok: true };
+            }
+        },
+        circles: { createInvite: async () => ({ ok: true }), acceptInvite: async () => ({ ok: true }), sendSuggestion: async () => ({ ok: true }), fetchCircleUpdates: async () => ({ ok: true }) }
+    });
+
+    const unauth = await dispatch("account/reportItem", { itemId: "item_1" }).result;
+    assert.equal(unauth.ok, false);
+
+    await dispatch("account/signUp", { handle: "monirul", password: "password123" }).result;
+
+    const missingId = await dispatch("account/reportItem", {}).result;
+    assert.equal(missingId.ok, false);
+
+    const reported = await dispatch("account/reportItem", { itemId: "item_42", reason: "  spam link  " }).result;
+    assert.equal(reported.ok, true);
+    assert.equal(reported.itemId, "item_42");
+    assert.deepEqual(reports, [{ userId: "u_reporter", itemId: "item_42", reason: "spam link" }]);
+
+    resetCloudAdapter();
+    resetDispatcher();
+});
+
+test("account/fetchCommunityFeed forwards cursor tokens and returns next page cursors", async () => {
+    reset({ habits: [] });
+    resetDispatcher();
+    registerAllCommands();
+    const pages = {
+        first: { items: [{ id: "f1", name: "Page 1 Habit", cat: "health" }], cursor: "cursor_p2" },
+        cursor_p2: { items: [{ id: "f2", name: "Page 2 Habit", cat: "health" }], cursor: null }
+    };
+    const seenQueries = [];
+    registerCloudAdapter({
+        id: "feed-cursor-test",
+        isConfigured: () => true,
+        auth: { signUp: async () => ({ ok: true }), signIn: async () => ({ ok: true }), signOut: async () => ({ ok: true }), getSession: () => null, setSession: () => { } },
+        encryptedBackup: { uploadSnapshot: async () => ({ ok: true }), downloadLatestSnapshot: async () => ({ ok: false }) },
+        publicFeed: {
+            publishHabit: async () => ({ ok: true }),
+            unpublishHabit: async () => ({ ok: true }),
+            async fetchFeed({ cat, cursor }) {
+                seenQueries.push({ cat, cursor });
+                const page = pages[cursor || "first"] || { items: [], cursor: null };
+                return { ok: true, items: page.items, cursor: page.cursor };
+            },
+            reportItem: async () => ({ ok: true })
+        },
+        circles: { createInvite: async () => ({ ok: true }), acceptInvite: async () => ({ ok: true }), sendSuggestion: async () => ({ ok: true }), fetchCircleUpdates: async () => ({ ok: true }) }
+    });
+
+    const p1 = await dispatch("account/fetchCommunityFeed", { cat: "health" }).result;
+    assert.equal(p1.ok, true);
+    assert.deepEqual(p1.items.map(x => x.id), ["f1"]);
+    assert.equal(p1.cursor, "cursor_p2");
+
+    const p2 = await dispatch("account/fetchCommunityFeed", { cat: "health", cursor: p1.cursor }).result;
+    assert.equal(p2.ok, true);
+    assert.deepEqual(p2.items.map(x => x.id), ["f2"]);
+    assert.equal(p2.cursor, null);
+    assert.deepEqual(seenQueries, [
+        { cat: "health", cursor: null },
+        { cat: "health", cursor: "cursor_p2" }
+    ]);
 
     resetCloudAdapter();
     resetDispatcher();

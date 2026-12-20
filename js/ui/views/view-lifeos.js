@@ -518,7 +518,7 @@ export function promisesCard(vm = buildLifeOsViewModel()) {
       </section>`;
 }
 
-const feedUi = { cat: "", items: [], loaded: false, busy: false, error: "" };
+const feedUi = { cat: "", items: [], cursor: null, reportedIds: new Set(), loaded: false, busy: false, error: "" };
 
 export function communityFeedCard() {
   if (!state.account?.enabled) { return ""; }
@@ -542,16 +542,25 @@ export function communityFeedCard() {
       ? html`<p class="meta">${feedUi.loaded ? "No public habits in this category yet." : "Click Refresh feed to browse shared habit templates."}</p>`
       : html`
           <ul class="los-list">
-            ${feedUi.items.map((item, idx) => html`
+            
+            ${feedUi.items.map((item, idx) => feedUi.reportedIds.has(item.id || item.habitId) ? "" : html`
               <li class="los-list-item">
                 <div>
                   <b>${item.name}</b>
                   <span class="muted"> · @${item.authorHandle || "anonymous"} · ${item.streak || 0}d streak</span>
                 </div>
-                <button type="button" class="btn primary" data-feed-clone="${idx}">Clone habit</button>
+                <div class="row" style="gap:6px">
+                  <button type="button" class="btn primary" data-feed-clone="${idx}">Clone habit</button>
+                  <button type="button" class="nb" data-feed-report="${idx}" aria-label="Report ${item.name}">Report</button>
+                </div>
               </li>
             `)}
           </ul>
+          ${feedUi.cursor ? html`
+            <div style="margin-top:8px">
+              <button type="button" class="btn" data-feed-more="1"${feedUi.busy ? " disabled" : ""}>${feedUi.busy ? "Loading..." : "Load more"}</button>
+            </div>
+          ` : ""}
         `}
     </section>
   `;
@@ -561,7 +570,7 @@ export function guidanceCirclesCard() {
   if (!state.account?.enabled) { return ""; }
   const members = state.circles?.members || [];
   const pending = (state.circles?.incomingSuggestions || []).filter(s => s.status === "pending");
-  const shareableHabits = (state.habits || []).filter(h => !h.arch && (h.visibility === "partners" || h.visibility === "public"));
+  const shareableHabits = (state.habits || []).filter(h => !h.archived && !h.arch && (h.visibility === "partners" || h.visibility === "public"));
 
   return html`
     <section class="los-card" aria-label="Family and Friend Guidance Circles">
@@ -887,16 +896,20 @@ onAction("data-los-peer-scan", async () => {
   toast(res.offline ? "Offline mode — no relay transport configured yet." : `Found ${res.peers.length} peer(s).`);
 });
 
-async function loadFeed() {
+async function loadFeed({ append = false } = {}) {
   feedUi.busy = true;
   feedUi.error = "";
   render();
-  const out = dispatch("account/fetchCommunityFeed", { cat: feedUi.cat });
+  const out = dispatch("account/fetchCommunityFeed", {
+    cat: feedUi.cat,
+    cursor: append ? feedUi.cursor : null
+  });
   const res = await out?.result;
   feedUi.busy = false;
   feedUi.loaded = true;
   if (res?.ok) {
-    feedUi.items = res.items;
+    feedUi.items = append ? [...feedUi.items, ...res.items] : res.items;
+    feedUi.cursor = res.cursor ?? null;
   } else {
     feedUi.error = res?.error || "Could not load feed.";
   }
@@ -905,11 +918,16 @@ async function loadFeed() {
 
 onChange("data-feed-cat", el => {
   feedUi.cat = el.value;
+  feedUi.cursor = null;
   loadFeed();
 });
 
 onAction("data-feed-refresh", () => {
-  loadFeed();
+  loadFeed({ append: false });
+});
+
+onAction("data-feed-more", () => {
+  if (feedUi.cursor && !feedUi.busy) { loadFeed({ append: true }); }
 });
 
 onAction("data-feed-clone", el => {
@@ -919,4 +937,16 @@ onAction("data-feed-clone", el => {
   const res = out?.result;
   toast(res?.ok ? `Cloned "${res.habit.name}" to your private habits.` : (res?.error || "Clone failed."));
   render();
+});
+
+onAction("data-feed-report", async el => {
+  const item = feedUi.items[Number(el.dataset.feedReport)];
+  const itemId = item?.id || item?.habitId;
+  if (!itemId) { return; }
+  const out = dispatch("account/reportItem", { itemId, reason: "user_flag" });
+  const res = await out?.result;
+  if (res?.ok) {
+    feedUi.reportedIds.add(itemId);
+  }
+  toast(res?.ok ? "Reported and hidden from your feed." : (res?.error || "Could not report item."));+  render();
 });

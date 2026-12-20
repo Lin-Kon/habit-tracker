@@ -260,6 +260,21 @@ export function cloneCommunityHabit(templateItem) {
     return { ok: true, habit: built.habit };
 }
 
+export async function reportCommunityItem({ itemId, reason = "inappropriate" } = {}) {
+    state.account = normalizeAccountState(state.account);
+    if (!state.account.enabled || !state.account.userId) {
+        return { ok: false, error: "Sign in to an optional cloud account first." };
+    }
+    if (!itemId) { return { ok: false, error: "Feed item ID is required." }; }
+    const adapter = getCloud();
+    if (!adapter?.publicFeed?.reportItem) {
+        return { ok: false, offline: true, error: "Reporting endpoint not configured." };
+    }
+    const cleanReason = String(reason || "inappropriate").trim().slice(0, 120);
+    const res = await adapter.publicFeed.reportItem({ userId: state.account.userId, itemId, reason: cleanReason });
+    return res?.ok ? { ok: true, itemId } : (res || { ok: false, error: "Could not report item." });
+}
+
 export async function inviteCircleMember({ name, relationship, handle, notes } = {}) {
     state.circles = normalizeCirclesState(state.circles);
     const built = createCircleInviteEntry({ name, relationship, handle, notes });

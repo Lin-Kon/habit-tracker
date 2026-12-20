@@ -472,3 +472,83 @@ test("non-coercive guidance circles: starter invites, voluntary check-ins, and u
     expect(afterApproval).toContainEqual({ name: "10m Evening Stretch", visibility: "private" });
     expect(afterApproval.map(h => h.name)).not.toContain("5am Wakeup");
 });
+
+test("community feed paginates with Load more and hides items after Report", async ({ page }) => {
+    await page.goto("/?view=set");
+
+    await page.evaluate(async () => {
+        const { registerCloudAdapter } = await import("/js/infrastructure/cloud-adapter.js");
+        const { dispatch } = await import("/js/application/dispatcher.js");
+
+        window.__feedReports = [];
+        const pages = {
+            first: {
+                items: [{ id: "feed_1", habitId: "feed_1", name: "Morning Stretch", cat: "health", authorHandle: "amina", streak: 5 }],
+                cursor: "page_2"
+            },
+            page_2: {
+                items: [{ id: "feed_2", habitId: "feed_2", name: "Evening Reading", cat: "study", authorHandle: "tariq", streak: 11 }],
+                cursor: null
+            }
+        };
+
+        registerCloudAdapter({
+            id: "e2e-feed-pagination",
+            isConfigured: () => true,
+            auth: {
+                signUp: async ({ handle }) => ({ ok: true, userId: "u_e2e", handle, session: { userId: "u_e2e", handle } }),
+                signIn: async ({ handle }) => ({ ok: true, userId: "u_e2e", handle, session: { userId: "u_e2e", handle } }),
+                signOut: async () => ({ ok: true }),
+                getSession: () => null,
+                setSession: () => { }
+            },
+            encryptedBackup: {
+                uploadSnapshot: async () => ({ ok: true }),
+                downloadLatestSnapshot: async () => ({ ok: false })
+            },
+            publicFeed: {
+                publishHabit: async () => ({ ok: true }),
+                unpublishHabit: async () => ({ ok: true }),
+                async fetchFeed({ cursor }) {
+                    const page = pages[cursor || "first"] || { items: [], cursor: null };
+                    return { ok: true, items: page.items, cursor: page.cursor };
+                },
+                async reportItem(payload) {
+                    window.__feedReports.push(payload);
+                    return { ok: true };
+                }
+            },
+            circles: {
+                createInvite: async () => ({ ok: true }),
+                acceptInvite: async () => ({ ok: true }),
+                sendSuggestion: async () => ({ ok: true }),
+                fetchCircleUpdates: async () => ({ ok: true, suggestions: [], checkIns: [] })
+            }
+        });
+
+        await dispatch("account/signUp", { handle: "john", password: "password123" }).result;
+        const { render } = await import("/js/ui/kit/ui-kit.js");
+        render();
+    });
+
+    const feedSection = page.locator('section[aria-label="Community Habit Feed"]');
+    await expect(feedSection).toBeVisible();
+
+    await feedSection.locator("[data-feed-refresh]").click();
+    await expect(feedSection).toContainText("Morning Stretch");
+    await expect(feedSection).not.toContainText("Evening Reading");
+
+    const loadMoreBtn = feedSection.locator("[data-feed-more]");
+    await expect(loadMoreBtn).toBeVisible();
+    await loadMoreBtn.click();
+
+    await expect(feedSection).toContainText("Evening Reading");
+    await expect(loadMoreBtn).toHaveCount(0);
+
+    await feedSection.locator('[data-feed-report="0"]').click();
+    await expect(feedSection).not.toContainText("Morning Stretch");
+    await expect(feedSection).toContainText("Evening Reading");
+
+    const reports = await page.evaluate(() => window.__feedReports);
+    expect(reports).toEqual([{ userId: "u_e2e", itemId: "feed_1", reason: "user_flag" }]);
+});

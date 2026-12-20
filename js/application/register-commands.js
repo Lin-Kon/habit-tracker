@@ -38,6 +38,7 @@ export function registerAllCommands() {
     wrapLegacy("account/publishHabit", accountCmd.publishHabitToFeed, p => [p?.habitId]);
     wrapLegacy("account/fetchCommunityFeed", accountCmd.fetchCommunityFeed, p => [p]);
     wrapLegacy("account/cloneCommunityHabit", accountCmd.cloneCommunityHabit, p => [p?.item ?? p]);
+    wrapLegacy("account/reportItem", accountCmd.reportCommunityItem, p => [p]);
 
     wrapLegacy("account/setBackupEnabled", accountCmd.setCloudBackupEnabled, p => [p?.enabled]);
     wrapLegacy("account/restoreSession", accountCmd.restoreCloudSession, () => []);

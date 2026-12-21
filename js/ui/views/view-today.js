@@ -3,7 +3,7 @@ import { coachNote, coachOn } from "#domain/coach.js";
 import { mentor } from "#application/mentor-commands.js";
 import { openSec } from "#domain/core.js";
 import { goalProg, objProg } from "#domain/goals-logic.js";
-import { act, isDone, isDue, isWeekly, vis } from "#domain/habits.js";
+import { isDone } from "#domain/habits.js";
 import { canTime } from "#domain/timer-logic.js";
 import { TODAY, pct } from "#domain/time-math.js";
 import { TODAY_SORTS, pickNextHabit, planToday, todayCategories } from "#domain/today-logic.js";
@@ -58,11 +58,6 @@ export function todayControls(plan) {
         ? html`<div class="today-cats" role="group" aria-label="Filter by category">${[["", "All"], ...cats.map(c => [c.id, html`${ci(c)}${c.name}`])].map(([val, lbl]) => html`<button type="button" class="nb chip" data-tcat="${val}" aria-pressed="${String(p.cat === val)}">${lbl}</button>`)}</div>`
         : ""}</div>`;
 }
-
-const getNextId = t => {
-    const next = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t)) && !isDone(h, t))[0];
-    return next ? next.id : "";
-};
 
 /* A titled block of habit rows. Nothing is drawn for an empty list. */
 export function section(title, list, t, totalCount = list.length, ctx = { index: 0, nextId: "" }) {

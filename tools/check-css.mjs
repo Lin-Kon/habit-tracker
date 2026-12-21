@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT_DIR } from "./shell-list.mjs";
+import { buildCssContent } from "./build-css.mjs";
 
 const dir = path.join(ROOT_DIR, "styles");
 const uiDir = path.join(ROOT_DIR, "js", "ui");
@@ -29,6 +30,9 @@ const IMPORTANT_OK = new Set(["base.css", "accessibility.css"]);
 // Dynamic CSS custom properties set inline at runtime by UI templates.
 const RUNTIME_VARS = new Set(["--c", "--p", "--s", "--m", "--b", "--d", "--x", "--y", "--h", "--w", "--i"]);
 const FORBIDDEN_INLINE_STYLE = /linear-gradient|radial-gradient|conic-gradient|\brgba?\(|\bhsla?\(|\bbox-shadow\s*:|\bbackdrop-filter\s*:|#[0-9a-fA-F]{3,8}\b/i;
+const CSS_TOTAL_BUDGET = 180_000;
+const CSS_FILE_BUDGET = 50_000;
+const CANONICAL_COMPONENTS = [".add", ".btn", ".nb", ".chip", ".qchip", ".card", ".los-card", ".los-badge"];
 const problems = [];
 
 function walkJs(folder) {
@@ -43,11 +47,20 @@ function walkJs(folder) {
 }
 
 // 1. Reject unregistered CSS files so ad-hoc stylesheets cannot bypass the template.
-const actualCssFiles = fs.readdirSync(dir).filter(f => f.endsWith(".css"));
+const actualCssFiles = fs.readdirSync(dir).filter(f => f.endsWith(".css") && f !== "app.css");
+let cssTotalBytes = 0;
 for (const file of actualCssFiles) {
     if (!Object.hasOwn(LAYERS, file)) {
         problems.push(`${file}: unregistered stylesheet in styles/. Reuse tokens.css/components.css/screens.css or register its @layer in tools/check-css.mjs.`);
     }
+    const cssBytes = Buffer.byteLength(fs.readFileSync(path.join(dir, file), "utf8"));
+    cssTotalBytes += cssBytes;
+    if (cssBytes > CSS_FILE_BUDGET) {
+        problems.push(`${file}: stylesheet exceeds ${CSS_FILE_BUDGET} byte budget (${cssBytes} bytes). Split or consolidate it after a usage and visual audit.`);
+    }
+}
+if (cssTotalBytes > CSS_TOTAL_BUDGET) {
+    problems.push(`styles/: total CSS exceeds ${CSS_TOTAL_BUDGET} byte budget (${cssTotalBytes} bytes). Consolidate or defer feature styles rather than growing the bundle.`);
 }
 
 // 2. Collect all defined custom properties across registered stylesheets.
@@ -64,6 +77,15 @@ for (const file of Object.keys(LAYERS)) {
 // 3. Validate each registered stylesheet.
 for (const [file, layer] of Object.entries(LAYERS)) {
     const css = strippedCss.get(file);
+    if (file !== "components.css") {
+        for (const primitive of CANONICAL_COMPONENTS) {
+            const escaped = primitive.replace(".", "\\.");
+            const baseRule = new RegExp(`(^|[\\r\\n])\\s*${escaped}\\s*\\{`);
+            if (baseRule.test(css)) {
+                problems.push(`${file}: base rule ${primitive} must live in components.css. Keep this file limited to variants, context overrides, or state-specific styling.`);
+            }
+        }
+    }
     const layerRe = new RegExp(`@layer ${layer}\\s*\\{`);
     const match = layerRe.exec(css);
     if (!match) {
@@ -116,6 +138,13 @@ for (const full of uiFiles) {
             }
         }
     }
+}
+
+const bundlePath = path.join(dir, "app.css");
+if (!fs.existsSync(bundlePath)) {
+    problems.push("styles/app.css: missing production bundle. Run npm run css:build.");
+} else if (fs.readFileSync(bundlePath, "utf8") !== buildCssContent()) {
+    problems.push("styles/app.css: stale production bundle. Run npm run css:build.");
 }
 
 if (problems.length) {

@@ -16,7 +16,7 @@ This document describes the current code organization on the audited `main` bran
 
 ## Runtime shape
 
-Life OS is a static browser app built from native JavaScript modules. It has no required application server or build step. `tools/serve.mjs` serves it locally for development; GitHub Actions runs checks and browser tests before publishing the static site to GitHub Pages.
+Life OS is a static browser app built from native JavaScript modules. It has no required application server. `tools/serve.mjs` serves it locally for development, and source CSS loads directly on localhost. `npm run build` is an optional production asset step that bundles registered source stylesheets into `styles/app.css` and regenerates the service-worker shell; GitHub Actions runs checks, browser tests, and production staging before publishing to GitHub Pages.
 
 App data is held in the shared mutable `state` object from `js/domain/state.js` (`STATE_VERSION = 7`). Domain slices (`habits`, `cats`, `badges`, `plan`, `reflections`, `rough`, `rest`, `adjLog`, `periods`, `profile`) live at the top level of `state`, separate from user preferences in `state.settings`. Legacy v6 payloads are upgraded automatically by `migrateState()` in `js/domain/core.js` during startup (`js/application/start.js`), storage load (`js/infrastructure/store.js`), and import (`js/application/data-commands.js`). `ui` holds transient screen state. `js/infrastructure/store.js` persists app state in IndexedDB and has a browser-storage fallback. A service worker caches the app assets for offline use; `npm run sw` regenerates its asset list.
 

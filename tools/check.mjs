@@ -16,7 +16,7 @@ const docsOnly = process.argv.includes("--docs-only");
 // npm run docs:sync	Updates the generated progress table in docs/roadmap/README.md (DOC-007)	After editing docs/roadmap/catalog/*.yml
 // npm run docs:json	Outputs minimal JSON status + dependency graph for AI agents	            When an AI agent needs roadmap context
 // npm run check:docs	Runs only Docs & links validation (~0.1s)	                                Before committing docs-only changes
-// npm run check	    Runs all 8 sequential checks + parallel ESLint & unit tests	                Before committing code or in CI
+// npm run check	    Runs all sequential checks + parallel ESLint & unit tests	                Before committing code or in CI
 // npm run check:all	Runs full check + Playwright e2e suite	                                    Before major releases or UI changes
 
 const sequentialSteps = docsOnly
@@ -28,6 +28,7 @@ const sequentialSteps = docsOnly
         ["Named imports", "node", ["tools/check-imports.mjs"]],
         ["Architecture layers", "node", ["tools/check-layers.mjs"]],
         ["Stylesheet rules", "node", ["tools/check-css.mjs"]],
+        ["CSS audit", "node", ["tools/check-css-audit.mjs", "--summary"]],
         ["JS conventions", "node", ["tools/check-js.mjs"]],
         ["Docs & links", "node", ["tools/check-docs.mjs"]],
     ];

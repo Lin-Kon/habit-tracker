@@ -38,6 +38,9 @@ npm run check
 - `npm run e2e` runs the Playwright suite.
 - `npm run check` (`node tools/check.mjs`) runs the full static, documentation (`tools/check-docs.mjs`), vendored-file, service worker, import-cycle, layer, CSS, JS, and Node test suite (`npm run check:docs` runs docs-only mode).
 - `npm run lint` runs ESLint across the repository.
+- `npm run css:build` rebuilds `styles/app.css`; localhost loads source stylesheets while hosted deployments load the bundle.
+- `npm run build` rebuilds both `styles/app.css` and `sw.js`.
+- `npm run stage` creates `_site/`, which is generated output and excluded from source linting.
 - `npm run sw` (`node tools/build-sw.mjs`) regenerates `sw.js` from `tools/sw.template.js` after adding or removing app assets.
 
 ## Repository tools (`tools/`)

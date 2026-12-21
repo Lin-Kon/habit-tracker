@@ -72,13 +72,6 @@
         object-fit: cover;
     }
 
-    .pfhead {
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        margin-bottom: 6px;
-    }
-
     .pf-hero-top {
         display: flex;
         align-items: center;
@@ -164,12 +157,7 @@
         padding: 2px;
     }
 
-    .chkrow {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-weight: 600;
-    }
+    .chkrow,
 
     .chkrow input {
         width: auto;

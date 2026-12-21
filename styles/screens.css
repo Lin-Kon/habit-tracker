@@ -19,75 +19,6 @@
         min-width: 0;
     }
 
-    .today-dashboard {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "tools" "primary";
-        gap: 16px;
-        align-items: start;
-    }
-
-    .today-dashboard:not(.has-tools) {
-        grid-template-areas: "primary";
-    }
-
-    .today-primary {
-        grid-area: primary;
-        min-width: 0;
-    }
-
-    .today-secondary {
-        grid-area: tools;
-        display: grid;
-        align-content: start;
-        gap: 12px;
-        min-width: 0;
-    }
-
-    .today-secondary:empty {
-        display: none;
-    }
-
-    .today-secondary>* {
-        margin-bottom: 0;
-    }
-
-    @media (min-width: 960px) {
-        .today-secondary .bigt {
-            font-size: clamp(2.2rem, 3vw, 2.75rem);
-        }
-
-        .today-dashboard.has-tools {
-            grid-template-columns: minmax(0, 1fr) minmax(268px, 310px);
-            grid-template-areas: "primary tools";
-            gap: 18px;
-        }
-
-        .today-dashboard.has-tools .today-secondary {
-            position: sticky;
-            top: 24px;
-        }
-
-        .today-dashboard.has-tools .today-secondary .home-ready {
-            margin-top: 0;
-        }
-
-        .today-secondary .bigt {
-            font-size: clamp(2.1rem, 3vw, 2.75rem);
-        }
-
-        .today-secondary .hcard {
-            padding: 14px 16px;
-        }
-    }
-
-    @media (min-width: 1200px) {
-        .today-dashboard.has-tools {
-            grid-template-columns: minmax(0, 1fr) minmax(300px, 340px);
-            gap: 24px;
-        }
-    }
-
     .home-utils {
         display: flex;
         align-items: center;
@@ -304,7 +235,8 @@
         gap: 8px;
     }
 
-    .home-mood-head {
+    .home-mood-head,
+    .mp-palace-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -471,7 +403,7 @@
         box-shadow: none;
     }
 
-    .rail .tobj:last-child .habit.sm:last-child {
+    .tobj:last-child>.habit.sm {
         border-bottom: 0;
     }
 
@@ -562,12 +494,6 @@
         flex: 0 0 auto;
         position: relative;
         z-index: 1;
-    }
-
-    .trow-right-main {
-        display: inline-flex;
-        align-items: center;
-        gap: 8px;
     }
 
     .trow-ctl-col {
@@ -700,14 +626,6 @@
         font-size: .95rem;
     }
 
-    /* 3-column slot grid for Drink water */
-    .slots {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        margin-top: 10px;
-    }
-
     .slot-step {
         display: grid;
         grid-template-columns: 28px minmax(0, 1fr) 28px;
@@ -743,52 +661,6 @@
         margin: 0;
     }
 
-
-    /* Boxed session slots (Morning (0/1) - +) */
-    .slots.slots-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        margin-top: 10px;
-    }
-
-    .slot-box {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        gap: 6px;
-        padding: 8px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-lg);
-        background: var(--bg);
-        min-width: 0;
-    }
-
-    .slot-box.done {
-        opacity: .6;
-        border-color: color-mix(in srgb, var(--emerald) 45%, var(--line));
-    }
-
-    .slot-box-head {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        font-size: .78rem;
-        color: var(--mute);
-    }
-
-    .slot-box-name {
-        color: var(--ink);
-        font-weight: 600;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .slot-box-head em {
-        font-style: normal;
-        font-size: .68rem;
-    }
 
     .slot-btn {
         min-height: 34px;
@@ -1171,12 +1043,7 @@
         font-weight: 600;
     }
 
-    .dcat i {
-        flex: none;
-        width: 9px;
-        height: 9px;
-        border-radius: 50%;
-    }
+    .dcat i,
 
     .dcat small {
         margin-left: auto;
@@ -1573,18 +1440,18 @@
             margin-bottom: 0;
         }
 
-        :has(> .hrow):not(.hv-cards):not(.hv-compact) {
+        .hv-list {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 8px;
             align-items: start;
         }
 
-        :has(> .hrow):not(.hv-cards):not(.hv-compact)>.hrow {
+        .hv-list>.hrow {
             margin-bottom: 0;
         }
 
-        :has(> .hrow):not(.hv-cards):not(.hv-compact)> :not(.hrow) {
+        .hv-list> :not(.hrow) {
             grid-column: 1 / -1;
         }
     }
@@ -1724,11 +1591,6 @@
         gap: 6px;
     }
 
-    .home-ready-actions {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-    }
 
     .home-ready-caret {
         display: none;
@@ -1870,14 +1732,6 @@
     .mp-search {
         width: 150px;
         flex: none;
-    }
-
-    .mp-palace-bar {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
     }
 
     .mp-queue-item {

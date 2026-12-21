@@ -14,16 +14,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Life OS">
 
-  <link rel="stylesheet" href="styles/tokens.css">
-  <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/layout.css">
-  <link rel="stylesheet" href="styles/components.css">
-  <link rel="stylesheet" href="styles/habits.css">
-  <link rel="stylesheet" href="styles/management.css">
-  <link rel="stylesheet" href="styles/overlays.css">
-  <link rel="stylesheet" href="styles/coach.css">
-  <link rel="stylesheet" href="styles/screens.css">
-  <link rel="stylesheet" href="styles/accessibility.css">
+  <script>
+    (() => {
+      const isLocal = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
+      const styles = isLocal
+        ? ["tokens", "base", "layout", "components", "habits", "management", "overlays", "coach", "screens", "accessibility"]
+        : ["app"];
+      styles.forEach(name => {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = `styles/${name}.css`;
+        document.head.appendChild(link);
+      });
+    })();
+  </script>
 </head>
 
 <body>
@@ -43,8 +47,8 @@
     </div>
     <div id="notif-panel" class="notif-panel" role="dialog" aria-label="Notifications" hidden></div>
     <p class="sub" id="sub"></p>
-    <div id="runbar"></div>
-    <div id="view"></div>
+    <div id="runbar" class="runbar-slot"></div>
+    <div id="view" class="view-slot"></div>
   </main>
 
   <nav class="bnav" aria-label="Main">

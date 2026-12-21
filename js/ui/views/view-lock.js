@@ -74,6 +74,7 @@ onAction("data-vprint", () => {
     if (!p) {
         p = document.createElement("div");
         p.id = "vprint";
+        p.className = "vprint";
         document.body.appendChild(p);
     }
     p.innerHTML = html`<h1>Life OS recovery key</h1><p>Keep this somewhere safe. It opens your private reflections and notes if you forget your passphrase.</p><p class="rkey">${getVault().fmtRec(ui.vaultRecovery)}</p>`;

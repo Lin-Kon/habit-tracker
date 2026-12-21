@@ -8,7 +8,8 @@
         min-width: 0;
     }
 
-    .mh {
+    .mh,
+    .notif-head {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -28,14 +29,14 @@
         overflow-wrap: anywhere;
     }
 
-    .meta {
+    .meta,
+    .los-disclosure > summary {
         color: var(--mute);
         font-size: .88rem;
     }
 
     .note,
-    .empty,
-    #msg {
+    .empty {
         color: var(--mute);
         font-size: .88rem;
     }
@@ -123,6 +124,24 @@
     .btn-danger {
         border-color: color-mix(in srgb, var(--danger) 45%, var(--line));
         color: var(--danger);
+    }
+
+    .nb {
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--card);
+    }
+
+    .nb[aria-pressed="true"] {
+        border-color: var(--moss);
+        background: var(--moss);
+        color: var(--on);
+    }
+
+    .nb:disabled {
+        opacity: .35;
+        cursor: default;
     }
 
     /* ---- settings and management sections */
@@ -244,6 +263,24 @@
         color: var(--on-fill);
     }
 
+    .date-pill,
+    .tab,
+    .nb,
+    .add,
+    .btn,
+    .qchip {
+        transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .date-pill:active,
+    .tab:active,
+    .nb:active,
+    .add:active,
+    .btn:active,
+    .qchip:active {
+        transform: scale(0.97);
+    }
+
     .tinychip {
         margin: 1px 1px 0;
         padding: 0px 6px;
@@ -282,7 +319,8 @@
         font-size: 1.1rem;
     }
 
-    .ip button[aria-pressed="true"] {
+    .ip button[aria-pressed="true"],
+    .tonebtn[aria-pressed="true"] {
         border-color: var(--moss);
         box-shadow: inset 0 0 0 2px var(--moss);
     }
@@ -342,11 +380,6 @@
         display: block;
         margin-top: 2px;
         color: var(--mute);
-    }
-
-    .tonebtn[aria-pressed="true"] {
-        border-color: var(--moss);
-        box-shadow: inset 0 0 0 2px var(--moss);
     }
 
     /* ---- cards and panels */
@@ -596,10 +629,6 @@
         line-height: 1;
     }
 
-/* Micro-interactions */
-.date-pill, .tab, .nb, .add, .btn, .qchip { transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease; }
-.date-pill:active, .tab:active, .nb:active, .add:active, .btn:active, .qchip:active { transform: scale(0.97); }
-
 /* ---- Canonical Life OS card, badge, list, bar, and form templates (shared across all screens) */
 .card,
 .los-card {
@@ -793,10 +822,6 @@
     box-shadow: none;
 }
 
-.los-disclosure > summary {
-    font-size: .88rem;
-    color: var(--mute);
-}
 
 /* ---- Notification Center (header bell, unread badge & inbox popover/drawer) */
 .notif-btn {
@@ -857,13 +882,6 @@
 
 .notif-panel[hidden] {
     display: none;
-}
-
-.notif-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
 }
 
 .notif-head-title {

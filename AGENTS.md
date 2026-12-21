@@ -37,3 +37,18 @@ Whenever a user changes product direction, vision, or architecture:
 - Respect the 4-layer boundary enforced by `tools/check-layers.mjs` (`domain` -> `application` -> `infrastructure` -> `ui`). Domain and application modules must remain pure Node-importable ES modules with zero browser APIs.
 - Run `npm run check` (`node tools/check.mjs`) after code or documentation changes (unless the user asks to skip checks), and `npm run e2e` when UI or browser flows change.
 - Run `npm run sw` after adding or removing app assets.
+
+## 5. CSS Brain Surgery Rules
+
+- **No append-only CSS:** Never place a new override at the end of a stylesheet merely because it is convenient. Update the component or feature section that owns the class.
+- **One owner per primitive:** Shared cards, badges, buttons, fields, lists, bars, and form panels belong in `styles/components.css`; element defaults belong in `styles/base.css`; page shell and structural grids belong in `styles/layout.css`; screen composition belongs in `styles/screens.css`; theme and accessibility overrides belong in `styles/accessibility.css`.
+- **Base rule before variants:** Define `.btn`, `.add`, `.nb`, `.card`, `.los-card`, and similar primitives once in their owning section. Add variants as adjacent selectors in the same section. Screen-only sizing and positioning belongs in `styles/screens.css`, never as a second base definition.
+- **Granular edits only:** Preserve fallback declarations, theme selectors, state selectors, and responsive blocks. Do not merge rules that change specificity, media behavior, pseudo-elements, or selector target semantics.
+- **No blanket selector rewrites:** Do not replace multiple selectors or declarations in one pass unless a usage audit confirms every target and fallback.
+- **No duplicate colour or shape values:** Use semantic tokens from `styles/tokens.css`. Do not copy literal hex, RGB, HSL, radius, or shadow values into component or screen files.
+- **No cascade repairs at the file tail:** Do not use `!important`, another stylesheet position, or a later rule to defeat specificity. Fix selector ownership and specificity at the source.
+- **State and context stay local:** Add `:hover`, `:active`, `:disabled`, `[aria-*]`, and responsive rules adjacent to the canonical primitive and its variants.
+- **Verify CSS changes efficiently:** Run `npm run css:audit -- --summary` and targeted/static checks that cover the changed file. Do not run or report the full Playwright suite unless the user provides test results or explicitly asks for direct browser verification.
+- **User-run test reporting:** Ask the user to run browser/E2E tests when visual validation would add tool-output cost. Accept pass/fail summaries and only inspect a failing trace or screenshot when needed.
+- **Read the visual standard:** Follow `docs/standards/css.md` for visual hierarchy, whitespace, brand, CTA, 2027 material treatments, and audience-specific requirements.
+- **Ask before consequential UI changes:** Confirm before changing global primitives, navigation, destructive actions, accessibility defaults, CSS ownership, or third-party visual dependencies.

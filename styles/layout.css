@@ -33,8 +33,8 @@
 
         main>.hdr,
         main>.sub,
-        main>#runbar,
-        main>#view {
+        main>.runbar-slot,
+        main>.view-slot {
             max-width: 1360px;
             margin-right: auto;
         }
@@ -91,12 +91,6 @@
         gap: 6px;
         align-items: center;
         flex-wrap: nowrap;
-    }
-
-    @media (max-width: 419px) {
-        #fwd {
-            display: none;
-        }
     }
 
     .sub {
@@ -156,33 +150,9 @@
         color: var(--moss);
     }
 
-    @media (max-width: 767px) {
-        .bnav {
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            z-index: 100;
-            display: flex;
-            gap: 2px;
-            padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
-            border-top: 1px solid var(--line);
-            background: var(--card);
-        }
-    }
-
     @media (min-width: 768px) {
         .bnav {
-            position: fixed;
-            left: 0;
-            right: 0;
-            bottom: 0;
             z-index: 40;
-            display: flex;
-            gap: 2px;
-            padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
-            border-top: 1px solid var(--line);
-            background: var(--card);
         }
 
         .bnav button {
@@ -285,7 +255,7 @@
             flex-direction: row;
         }
 
-        #toast {
+        .toast {
             bottom: 24px;
         }
     }
@@ -360,24 +330,6 @@
         text-align: center;
     }
 
-    .nb {
-        padding: 8px 14px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-lg);
-        background: var(--card);
-    }
-
-    .nb[aria-pressed="true"] {
-        border-color: var(--moss);
-        background: var(--moss);
-        color: var(--on);
-    }
-
-    .nb:disabled {
-        opacity: .35;
-        cursor: default;
-    }
-
     .tools {
         display: flex;
         gap: 8px;
@@ -401,10 +353,6 @@
         background: color-mix(in srgb, var(--moss) 14%, var(--card));
     }
 
-    .runbar #runel {
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-    }
 
     .runbar .nb {
         margin-left: auto;
@@ -451,7 +399,7 @@
     }
 
     /* toast: short confirmations, above the bottom bar */
-    #toast {
+    .toast {
         position: fixed;
         left: 12px;
         right: 12px;
@@ -469,7 +417,7 @@
         color: var(--bg);
     }
 
-    #toast button {
+    .toast button {
         border: 0;
         background: none;
         color: var(--bg);

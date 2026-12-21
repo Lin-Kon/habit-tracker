@@ -198,17 +198,20 @@
         transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .12s ease;
     }
 
-    .numin input:hover {
+    .numin input:hover,
+    .numin .tval:hover {
         border-color: var(--mute);
     }
 
-    .numin input:focus-visible {
+    .numin input:focus-visible,
+    .numin .tval:focus-visible {
         outline: none;
         border-color: var(--c, var(--moss));
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--moss)) 22%, transparent);
     }
 
-    .numin.ok input {
+    .numin.ok input,
+    .numin.ok .tval {
         background: var(--c);
         border-color: transparent;
         color: var(--on-fill);
@@ -240,25 +243,10 @@
         transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease, transform .12s ease;
     }
 
-    .numin .tval:hover {
-        border-color: var(--mute);
-    }
-
-    .numin .tval:focus-visible {
-        outline: none;
-        border-color: var(--c, var(--moss));
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--c, var(--moss)) 22%, transparent);
-    }
-
     .numin .tval:active {
         transform: scale(.97);
     }
 
-    .numin.ok .tval {
-        background: var(--c);
-        border-color: transparent;
-        color: var(--on-fill);
-    }
 
     .slots {
         display: flex;

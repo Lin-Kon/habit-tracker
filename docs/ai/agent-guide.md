@@ -35,6 +35,7 @@ If an active document conflicts with source or tests, report the mismatch and up
 | AI/provider work | [AI integration](../ai.md), [Features](../features.md), [ADR 0001](../adr/0001-optional-ai-plugin.md) | `js/local-ai.js`, `js/coach.js`, provider package, tests |
 | Bug fix or data change | [API map](../api.md), [Architecture](../architecture.md) | Code, normalization/import/sync paths, relevant tests |
 | Setup, checks, or CI | [Development](../development.md), [Documentation standards](../standards/documentation.md) | `package.json`, `tools/`, `.github/workflows/` |
+| CSS, UI styling, or visual refactor | [CSS system standard](../standards/css.md), [CSS optimization plan](../plans/css-architecture-optimization-plan.md) | `styles/`, `tools/check-css.mjs`, `tools/check-css-audit.mjs`, relevant browser tests |
 | Documentation change | [Documentation standards](../standards/documentation.md), [documentation hub](../README.md) | Current document owner, affected code/tests, links |
 | Roadmap status or deliverables | [Roadmap hub](../roadmap/README.md), domain files in `docs/roadmap/catalog/*.yml` | `tools/check-docs.mjs`, linked spec and evidence files. Agents can run node tools/check-docs.mjs --json to get the full status and dependency graph in minimal tokens without reading every YAML file manually. |
 

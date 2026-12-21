@@ -3,7 +3,7 @@ import globals from "globals";
 
 export default [
     {
-        ignores: ["node_modules/**", "vendor/**", "test-results/**", "tools/sw.template.js"],
+        ignores: ["node_modules/**", "vendor/**", "_site/**", "test-results/**", "tools/sw.template.js"],
     },
     js.configs.recommended,
     {

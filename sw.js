@@ -7,6 +7,7 @@ const SHELL = [
       "./icon.svg",
       "./icon-180.png",
       "./styles/accessibility.css",
+      "./styles/app.css",
       "./styles/base.css",
       "./styles/coach.css",
       "./styles/components.css",

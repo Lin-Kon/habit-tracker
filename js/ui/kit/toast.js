@@ -7,6 +7,7 @@ export function toast(text, undo) {
     if (!el) {
         el = document.createElement("div");
         el.id = "toast";
+        el.className = "toast";
         el.setAttribute("role", "status");
         document.body.appendChild(el);
     }

@@ -111,16 +111,16 @@
     }
 
     /* printing: only the view you asked to print. Overrides the app's own display rules, so it lives with the other overrides. */
-    #vprint {
+    .vprint {
         display: none;
     }
 
     @media print {
-        body > *:not(#vprint) {
+        body > *:not(.vprint) {
             display: none !important;
         }
 
-        #vprint {
+        .vprint {
             display: block;
             padding: 40px;
             font-family: system-ui, sans-serif;

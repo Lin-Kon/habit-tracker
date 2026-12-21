@@ -67,11 +67,6 @@
         cursor: not-allowed;
     }
 
-    .tadj-btn.is-locked {
-        opacity: 0.35;
-        cursor: not-allowed;
-    }
-
     @keyframes tadj-shake {
         0%, 100% { transform: translateX(0); }
         25% { transform: translateX(-4px); }

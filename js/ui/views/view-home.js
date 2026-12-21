@@ -1,9 +1,11 @@
 import { state, ui } from "#domain/state.js";
+import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
 import { homeTimers } from "#domain/home-logic.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
 import { adaptiveDayCard } from "./view-lifeos.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
+import { planToday } from "#domain/today-logic.js";
 import { mmss, stillTimingDue, orphDue } from "#domain/timer-logic.js";
 import { byName } from "#domain/today-logic.js";
 
@@ -14,7 +16,7 @@ import { dateStrip } from "#ui/kit/nav.js";
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
-import { todayList } from "./view-today.js";
+import { todayPrefs, todayListBody, todayHeader } from "./view-today.js";
 import { ic } from "./view-day.js";
 
 const MOOD_EMOJIS = ["", "😞", "😕", "😐", "🙂", "😄"];
@@ -46,9 +48,13 @@ export function homeUtilities(T, los) {
 }
 
 export function homeView() {
+    const t = TODAY();
+    const p = todayPrefs();
+    const plan = planToday({ sort: p.sort, cat: p.cat, t });
     const T = homeTimers();
-    const los = buildLifeOsViewModel(TODAY());
+    const los = buildLifeOsViewModel(t);
     const moodDrawer = ui.moodOpen ? adaptiveDayCard(los, { compact: true }) : "";
+
     const hasTools = Boolean(
         orphDue() ||
         T.mode === "running" ||
@@ -56,10 +62,24 @@ export function homeView() {
         T.mode === "break" ||
         (T.mode === "ready" && T.ready.any)
     );
+
     const sideCards = hasTools
-    ? html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${T.mode === "ready" && T.ready.any ? readyCard(T) : ""}`
-    : "";
-    return html`<div class="today-page">${dateStrip(TODAY())}${homeUtilities(T, los)}${moodDrawer}<div class="today-dashboard${hasTools ? " has-tools" : ""}"><div class="today-primary">${todayList()}</div><aside class="today-secondary" aria-label="Timers and tools">${sideCards}</aside></div></div>`;
+        ? html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${T.mode === "ready" && T.ready.any ? readyCard(T) : ""}`
+        : "";
+
+    return html`
+    <div class="today-page">
+        ${dateStrip(t)}
+        ${homeUtilities(T, los)}
+        ${moodDrawer}
+        <div class="today-bento${hasTools ? " has-tools" : ""}">
+        <div class="today-bento-hero">${todayHeader(plan.all)}</div>
+            ${hasTools ? html`<aside class="today-bento-timer" aria-label="Timers and tools">${sideCards}</aside>` : ""}
+        </div>
+        <div class="today-primary">
+            ${todayListBody(plan, t)}
+        </div>
+    </div>`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -67,9 +87,9 @@ export function runningCard(T) {
     const r = T.run, still = stillTimingDue();
     return html`<section class="hcard main" style="--c:${safeColor(r.habit.color)}"><div class="hlab">Now</div><div class="hname">${ic(r.habit)}${r.habit.name}</div><div class="bigt" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</div>${r.focusing
         ? html`<div class="hsub">🍅 Round ${r.round} · <b data-tkleft="${r.focusUntil}">${mmss(r.focusUntil - Date.now())}</b> left in this focus</div>` : ""}${still
-        ? html`<div class="runbar orph" style="margin-top:8px">Still timing <b>${r.habit.name}</b>? <span class="row"><button class="nb" data-xkeep>Yes, keep going</button></span></div>`
-        : r.long
-            ? html`<p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}${adjustChips("run", r.habit.id, r.at)}<div class="row wrap"><button class="add" data-xend>Stop and save</button><button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${r.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
+            ? html`<div class="runbar orph" style="margin-top:8px">Still timing <b>${r.habit.name}</b>? <span class="row"><button class="nb" data-xkeep>Yes, keep going</button></span></div>`
+            : r.long
+                ? html`<p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}${adjustChips("run", r.habit.id, r.at)}<div class="row wrap"><button class="add" data-xend>Stop and save</button><button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${r.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
 }
 
 /* a break between focus rounds: its countdown, the next round, and End session */
@@ -87,9 +107,20 @@ export const timeOptions = list => list.slice().sort(byName).map(x => html`<opti
 /* nothing is running: slim quick-start timer strip with recent chips and a dropdown */
 export function readyCard(T) {
     const r = T.ready;
-    return html`<section class="hcard home-ready" style="--c:var(--moss)"><div class="home-ready-head"><span class="hlab">Quick timer</span>${r.any ? html`<select id="xhsel" class="home-ready-sel" aria-label="Choose a habit to time"><option value="">More…</option>${timeOptions(r.all)}</select>` : ""}</div>${r.any
-        ? html`<div class="qs">${r.recent.map(x => timeChip(x, "data-xstart"))}</div>`
-        : html`<p class="meta">No habit can be timed yet. Add one in the Plan tab.</p>`}</section>`;
+    const isOpen = openSec.qtimer !== false;
+    return html`<section class="hcard home-ready" style="--c:var(--moss)">
+    <details class="home-ready-disclosure" data-sec="qtimer"${isOpen ? " open" : ""}>
+      <summary class="home-ready-head">
+        <span class="home-ready-title">
+        <span class="hlab">Quick timer</span>
+        <span class="home-ready-caret" aria-hidden="true">▾</span></span>
+        ${r.any ? html`<select id="xhsel" class="home-ready-sel" aria-label="Choose a habit to time"><option value="">More…</option>${timeOptions(r.all)}</select>` : ""}
+      </summary>
+      ${r.any
+            ? html`<div class="qs">${r.recent.map(x => timeChip(x, "data-xstart"))}</div>`
+            : html`<p class="meta">No habit can be timed yet. Add one in the Plan tab.</p>`}
+    </details>
+  </section>`;
 }
 
 /* background timer: running (with Stop), or the habits that can run in the background */
@@ -99,11 +130,12 @@ export function backgroundCard(T) {
         return html`<section class="hcard bgc" style="--c:${safeColor(b.habit.color)}"><div class="hlab">Background</div><div class="mh"><div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div><b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b></div>${!T.run && !T.brk ? html`<p class="hint" style="margin:6px 0 0">Main task stopped — switch this to main or stop it.</p>` : ""}${adjustChips("bg", b.habit.id, b.at)}<div class="row wrap"><button class="btn" data-xswapbg>Make main</button><button class="btn" data-xbgstop>Stop background</button><button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
     }
     const c = T.bgChoices;
+    const bgSelectList = c.other.length ? c.other : c.quick;
     return html`<section class="hcard bgc" style="--c:var(--mute)"><div class="hlab">Background (optional)</div>${c.quick.length
         ? html`<div class="qs">${c.quick.map(x => timeChip(x, "data-xbg"))}</div>`
-        : html`<p class="meta">Something playing while you work, like a TV series or music. Pick one below and it is remembered here.</p>`}${c.other.length
-        ? html`<select id="xbgsel" aria-label="Add a background habit"><option value="">Add a background habit…</option>${timeOptions(c.other)}</select>`
-        : ""}</section>`;
+        : html`<p class="meta">Something playing while you work, like a TV series or music. Pick one below and it is remembered here.</p>`}${bgSelectList.length
+            ? html`<select id="xbgsel" aria-label="Add a background habit"><option value="">Add a background habit…</option>${timeOptions(bgSelectList)}</select>`
+            : ""}</section>`;
 }
 
 /* ---- Today and Home: rest days, rough days, feeling drawer and sleep toggle */

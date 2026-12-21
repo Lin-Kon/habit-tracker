@@ -13,7 +13,7 @@ import { runHtml, tSigSync } from "#ui/timers.js";
 import { syncNotifications } from "#ui/notifications.js";
 
 import { applyA11y, moreView, navIdx, navList, navSnap, syncMoreMenu } from "#ui/kit/nav.js";
-import { mountRings, render, setRenderer } from "#ui/kit/ui-kit.js";
+import { observeCardDensity, mountRings, render, setRenderer } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 import { calView } from "#ui/views/view-calendar.js";
@@ -104,8 +104,12 @@ export function renderScreen() {
     const subs = { prof: "Your profile and device sync", home: "Focus now, track the rest", day: A.length ? n + " of " + A.length + " done" : "No habits yet", plan: "Calendar, habits and goals", insights: "Reports and achievements", cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations", guide: "Guidance, small steps and achievements", hab: "Add, edit and archive", set: "Preferences, display, lock and backup", goals: "Goals, objectives and progress", more: "More from Life OS" };
     document.getElementById("sub").textContent = subs[ui.view];
     const hd = document.getElementById("hdr-date");
-    if (hd)
-        {hd.textContent = fmt(TODAY(), { weekday: "long", month: "short", day: "numeric" });}
+    if (hd) {
+        const isMobile = typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches;
+        hd.textContent = isMobile
+            ? fmt(TODAY(), { weekday: "short", day: "numeric", month: "short" })
+            : fmt(TODAY(), { weekday: "long", day: "numeric", month: "short" });
+    }
     // document.getElementById("back").disabled = navIdx <= 0;
     // document.getElementById("fwd").disabled = navIdx >= navList.length - 1;
     document.querySelectorAll(".bnav button").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === barOf(ui.view)));
@@ -131,6 +135,7 @@ export function renderScreen() {
     }
     lastView = ui.view;
     mountRings(viewEl);
+    observeCardDensity(viewEl);
     restoreFocus(viewEl, fk);
     const av = document.getElementById("avatar");
     if (av)

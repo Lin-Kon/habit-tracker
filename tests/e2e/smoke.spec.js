@@ -156,7 +156,6 @@ test("header date, More submenu, quick-adjust timer chips, and Make main switch 
     await page.locator('[data-xadj="run"][data-delta="10"]').click();
     await expect(page.locator(".bigt")).toContainText("0:10:");
 
-
     // 1. Grab the first available background habit dynamically from the dropdown
     const bgOption = page.locator('#xbgsel option:not([value=""])').first();
     const bgId = await bgOption.getAttribute('value');

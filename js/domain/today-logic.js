@@ -105,3 +105,14 @@ export const todayCategories = all => {
     const ids = new Set(all.map(h => h.cat));
     return state.cats.filter(c => ids.has(c.id));
 };
+
+export function pickNextHabit(t = TODAY(), now = nowMin()) {
+    const candidates = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t)) && !isDone(h, t) && !skipped(h, t));
+    if (!candidates.length) {
+        return null;
+    }
+    const isFarTime = h => h.type === "time" && minutesLeft(h, now, t) > 90;
+    const actionable = candidates.filter(h => !isFarTime(h));
+    const pool = actionable.length ? actionable : candidates;
+    return pool.slice().sort(compareBy("smart", now, t))[0] || null;
+}

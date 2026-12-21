@@ -23,10 +23,8 @@ export function ring(p, colour, size, key = "") {
 export function mountRings(root) {
     root.querySelectorAll(".tr-fg").forEach(el => {
         const { key, from, to, c } = el.dataset;
-        if (key)
-            {ringMemory.set(key, +to);}
-        if (from === to)
-            {return;}
+        if (key) { ringMemory.set(key, +to); }
+        if (from === to) { return; }
         requestAnimationFrame(() => requestAnimationFrame(() => {
             el.style.strokeDashoffset = (c * (1 - to / 100)).toFixed(2);
         }));
@@ -42,8 +40,7 @@ export function onInput(id, fn) { INPUT_HANDLERS.set(id, fn); }
 export function dispatchAction(e) {
     for (const [attr, fn] of ACTION_HANDLERS) {
         const el = e.target.closest && e.target.closest("[" + attr + "]");
-        if (el && fn(el, e) !== false)
-            {return true;}
+        if (el && fn(el, e) !== false) { return true; }
     }
     return false;
 }
@@ -52,15 +49,13 @@ export const CHANGE_HANDLERS = [];
 export function onChange(attr, fn) { CHANGE_HANDLERS.push([attr, fn]); }
 export function dispatchChange(e) {
     for (const [attr, fn] of CHANGE_HANDLERS) {
-        if (e.target.hasAttribute && e.target.hasAttribute(attr) && fn(e.target, e) !== false)
-            {return true;}
+        if (e.target.hasAttribute && e.target.hasAttribute(attr) && fn(e.target, e) !== false) { return true; }
     }
     return false;
 }
 export function dispatchInput(e) {
     const fn = INPUT_HANDLERS.get(e.target.id);
-    if (!fn)
-        {return false;}
+    if (!fn) { return false; }
     fn(e.target, e);
     return true;
 }
@@ -93,8 +88,7 @@ if (typeof document !== "undefined") {
     document.addEventListener("submit", e => {
         e.preventDefault();
         const fn = SUBMIT_HANDLERS.get(e.target.id);
-        if (fn)
-            {fn(e.target, e);}
+        if (fn) { fn(e.target, e); }
     });
 }
 /* Show a message under the habit form, or clear it when m is empty. */
@@ -106,8 +100,7 @@ export function formErr(m) {
     }
     if (m) {
         const n = document.getElementById("n");
-        if (n)
-            {n.focus();}
+        if (n) { n.focus(); }
     }
 }
 /* Show a message under the category form, or clear it when m is empty. */
@@ -119,3 +112,26 @@ export function catErr(m) {
     }
 }
 
+const cardDensityObserver = typeof ResizeObserver !== "undefined"
+    ? new ResizeObserver(entries => {
+        for (const entry of entries) {
+            const w = entry.contentBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+            if (w > 0) {
+                entry.target.dataset.density = w < 420 ? "compact" : "default";
+            }
+        }
+    })
+    : null;
+
+export function observeCardDensity(root = document) {
+    if (!cardDensityObserver) {
+        return;
+    }
+    root.querySelectorAll(".habit.sm").forEach(card => {
+        if (card.dataset.bound === "density") {
+            return;
+        }
+        card.dataset.bound = "density";
+        cardDensityObserver.observe(card);
+    });
+}

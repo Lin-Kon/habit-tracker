@@ -6,7 +6,7 @@ import { goalProg, objProg } from "#domain/goals-logic.js";
 import { act, isDone, isDue, isWeekly, vis } from "#domain/habits.js";
 import { canTime } from "#domain/timer-logic.js";
 import { TODAY, pct } from "#domain/time-math.js";
-import { TODAY_SORTS, planToday, todayCategories } from "#domain/today-logic.js";
+import { TODAY_SORTS, pickNextHabit, planToday, todayCategories } from "#domain/today-logic.js";
 
 import { setTodayCategory, setTodaySort } from "#application/settings-commands.js";
 
@@ -36,14 +36,14 @@ export function todayHeader(all) {
     }
     const t = TODAY(), done = all.filter(h => isDone(h, t)).length, p = pct(done, all.length);
     const allDone = all.length > 0 && done === all.length;
-    const next = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t)) && !isDone(h, t))[0];
+    const next = pickNextHabit(t);
     const nextAction = !next
         ? ""
         : canTime(next)
             ? html`<button type="button" class="nb home-next-btn" data-xstart="${next.id}" aria-label="Start ${next.name}">▶ Start</button>`
             : next.type === "yes"
                 ? html`<button type="button" class="nb home-next-btn chk" data-id="${next.id}" data-d="${t}" aria-label="Mark ${next.name} done">✓ Done</button>`
-                : "";
+                : html`<button type="button" class="nb home-next-btn" data-nt="${next.id}" aria-label="Log ${next.name}">Log</button>`;
     const nextLine = !next
         ? "All scheduled habits are done. Rest well."
         : html`<span>Next: <b>${ic(next)}${next.name}</b></span>${nextAction}`;
@@ -59,26 +59,47 @@ export function todayControls(plan) {
         : ""}</div>`;
 }
 
+const getNextId = t => {
+    const next = act().filter(h => h.type !== "group" && vis(h, t) && (isWeekly(h) || isDue(h, t)) && !isDone(h, t))[0];
+    return next ? next.id : "";
+};
+
 /* A titled block of habit rows. Nothing is drawn for an empty list. */
-export function section(title, list, t, totalCount = list.length) {
+export function section(title, list, t, totalCount = list.length, ctx = { index: 0, nextId: "" }) {
     if (!totalCount) {
         return "";
     }
     if (!list.length) {
         return html`<div class="tsec-done"><span>✓</span><b>${title}</b><span class="meta">All ${totalCount} done</span></div>`;
     }
-    return html`<h2 class="tsec">${title}</h2>${list.map(h => row(h, t, { today: 1 }))}`;
+    return html`<h2 class="tsec">${title}</h2>${list.map(h => row(h, t, { today: 1, index: ctx.index++, nextId: ctx.nextId }))}`;
 }
 
 /* A goal, its objectives, and the habits due today under each objective. */
-export function goalBlock({ goal, objectives, totalCount = 0 }, t) {
+export function goalBlock({ goal, objectives, totalCount = 0 }, t, ctx = { index: 0, nextId: "" }) {
     const count = objectives.reduce((n, x) => n + x.habits.length, 0);
     if (!count) {
         return totalCount
-        ? html`<div class="tsec-done"><span>✓</span><b>${goal.name}</b><span class="meta">Done for today (${totalCount})</span></div>`
-        : "";
+            ? html`<div class="tsec-done"><span>✓</span><b>${goal.name}</b><span class="meta">Done for today (${totalCount})</span></div>`
+            : "";
     }
-    return html`<section class="tgoal"><div class="tgh">${ring(goalProg(goal), "var(--indigo)", 42, "g:" + goal.id)}<div><div class="tgt">${goal.name}</div><div class="meta">${count} to do today</div></div></div><div class="rail">${objectives.map(({ obj, habits }) => html`<div class="tobj"><div class="tobjh">${ring(objProg(obj).p, "var(--indigo)", 28, "o:" + obj.id)}<b>${obj.name}</b></div>${habits.map(h => row(h, t, { today: 1 }))}</div>`)}</div></section>`;
+    return html`<section class="tgoal"><div class="tgh">${ring(goalProg(goal), "var(--indigo)", 42, "g:" + goal.id)}<div><div class="tgt">${goal.name}</div><div class="meta">${count} to do today</div></div></div><div class="rail">${objectives.map(({ obj, habits }) => html`<div class="tobj"><div class="tobjh">${ring(objProg(obj).p, "var(--indigo)", 28, "o:" + obj.id)}<b>${obj.name}</b></div>${habits.map(h => row(h, t, { today: 1, index: ctx.index++, nextId: ctx.nextId }))}</div>`)}</div></section>`;
+}
+
+export function todayListBody(plan, t = TODAY()) {
+    if (!plan.all.length) {
+        return "";
+    }
+    const nothingLeft = !plan.pending.length && !plan.finished.length;
+    const allDone = !plan.pending.length;
+    const next = pickNextHabit(t);
+    const ctx = { index: 0, nextId: next ? next.id : "" };
+
+    return html`${todayControls(plan)}${section("Due soon", plan.due, t, plan.dueTotal, ctx)}${plan.goals.map(g => goalBlock(g, t, ctx))}${section("Standalone habits", plan.standalone, t, plan.standaloneTotal, ctx)}${nothingLeft
+        ? html`<p class="empty">Nothing in this category today.</p>`
+        : allDone ? html`<p class="empty">Everything shown here is done. Rest well.</p>` : ""}${plan.finished.length
+            ? html`<details class="rs tdone" data-sec="tdone"${openSec.tdone ? " open" : ""}><summary>Done and skipped <span class="meta">(${plan.finished.length})</span></summary>${plan.finished.map(h => row(h, t, { today: 1, index: 99, nextId: "" }))}</details>`
+            : ""}`;
 }
 
 export function todayList() {
@@ -86,12 +107,7 @@ export function todayList() {
     if (!plan.all.length) {
         return html`${todayHeader(plan.all)}`;
     }
-    const nothingLeft = !plan.pending.length && !plan.finished.length, allDone = !plan.pending.length;
-    return html`${todayHeader(plan.all)}${todayControls(plan)}${section("Due soon", plan.due, t, plan.dueTotal)}${plan.goals.map(g => goalBlock(g, t))}${section("Standalone habits", plan.standalone, t, plan.standaloneTotal)}${nothingLeft
-        ? html`<p class="empty">Nothing in this category today.</p>`
-        : allDone ? html`<p class="empty">Everything shown here is done. Rest well.</p>` : ""}${plan.finished.length
-        ? html`<details class="rs tdone" data-sec="tdone"${openSec.tdone ? " open" : ""}><summary>Done and skipped <span class="meta">(${plan.finished.length})</span></summary>${plan.finished.map(h => row(h, t, { today: 1 }))}</details>`
-        : ""}`;
+    return html`${todayHeader(plan.all)}${todayListBody(plan, t)}`;
 }
 
 onAction("data-tsort", el => setTodaySort(el.dataset.tsort));

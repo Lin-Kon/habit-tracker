@@ -1,17 +1,52 @@
 /* layout.css: the app frame. Page width, header, the bottom bar, segmented controls, the run bar, toasts, overlays and print. */
 
 @layer layout {
+
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: clip;
+    }
+
     main {
+        position: relative;
+        z-index: 1;
+        width: 100%;
         max-width: 600px;
         margin: 0 auto;
-        padding: 26px 16px 104px; /* room for the bottom bar */
+        padding: 20px 16px calc(116px + env(safe-area-inset-bottom, 0px));
     }
-    @media (min-width: 900px) {
+
+    @media (max-width: 767px) {
         main {
-            margin: 0 0 0 224px;
-            padding: 24px 20px 64px 20px;
+            padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
         }
     }
+
+    @media (min-width: 768px) {
+        main {
+            width: auto;
+            max-width: none;
+            margin: 0 0 0 224px;
+            padding: 24px 24px 64px 24px;
+        }
+
+        main>.hdr,
+        main>.sub,
+        main>#runbar,
+        main>#view {
+            max-width: 1360px;
+            margin-right: auto;
+        }
+    }
+
+    @media (min-width: 900px) {
+        main {
+            margin: 0 0 0 232px;
+            padding: 28px 32px 64px 32px;
+        }
+    }
+
     @media (min-width: 1200px) {
         main {
             margin: 0 0 0 232px;
@@ -23,29 +58,39 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 8px;
+        flex-wrap: nowrap;
     }
 
     .hdr-brand {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
         min-width: 0;
+        white-space: nowrap;
     }
 
     .hdr-brand h1 {
         margin: 0;
+        font-size: clamp(1.18rem, 4vw, 1.5rem);
         line-height: 1.1;
+        white-space: nowrap;
     }
 
     .hdr-date {
-        /* margin: 2px 0 0; */
-        /* font-size: .78rem; */
         color: var(--mute);
-        /* line-height: 1.2; */
+        font-size: .84rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
     .navbtns {
         display: flex;
+        flex: none;
         gap: 6px;
         align-items: center;
+        flex-wrap: nowrap;
     }
 
     @media (max-width: 419px) {
@@ -65,7 +110,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        z-index: 15;
+        z-index: 100;
         display: flex;
         gap: 2px;
         padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
@@ -109,6 +154,57 @@
     .bnav button[aria-pressed="true"] {
         background: color-mix(in srgb, var(--moss) 16%, var(--card));
         color: var(--moss);
+    }
+
+    @media (max-width: 767px) {
+        .bnav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 100;
+            display: flex;
+            gap: 2px;
+            padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+            border-top: 1px solid var(--line);
+            background: var(--card);
+        }
+    }
+
+    @media (min-width: 768px) {
+        .bnav {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 40;
+            display: flex;
+            gap: 2px;
+            padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+            border-top: 1px solid var(--line);
+            background: var(--card);
+        }
+
+        .bnav button {
+            flex: none;
+            width: 100%;
+            min-height: 48px;
+            flex-direction: row;
+            justify-content: flex-start;
+            gap: 12px;
+            padding: 10px 12px;
+            border-radius: var(--r-lg);
+            font-size: .9rem;
+            text-align: left;
+        }
+
+        .bnav button span {
+            flex: 1;
+            width: auto;
+            font-size: .9rem;
+            line-height: 1.3;
+            text-align: left;
+        }
     }
 
     .more-menu {
@@ -155,7 +251,7 @@
         line-height: 1;
     }
 
-    .more-item > span:last-child {
+    .more-item>span:last-child {
         font-size: .92rem;
         line-height: 1.3;
     }
@@ -178,59 +274,6 @@
     }
 
     @media (min-width: 900px) {
-        main {
-            width: auto;
-            max-width: none;
-            margin: 0 0 0 232px;
-            padding: 32px 48px 64px 32px;
-        }
-
-        main > .hdr,
-        main > .sub,
-        main > #runbar,
-        main > #view {
-            max-width: 1360px;
-            margin-right: auto;
-        }
-
-        .bnav {
-            top: 16px;
-            bottom: 16px;
-            left: 16px;
-            right: auto;
-            width: 200px;
-            max-width: none;
-            margin: 0;
-            flex-direction: column;
-            align-items: stretch;
-            gap: 6px;
-            padding: 12px;
-            border: 1px solid var(--line);
-            border-radius: var(--r-2xl);
-            box-shadow: var(--shadow-soft);
-        }
-
-        .bnav button {
-            flex: none;
-            width: 100%;
-            min-height: 48px;
-            flex-direction: row;
-            justify-content: flex-start;
-            gap: 12px;
-            padding: 10px 12px;
-            border-radius: var(--r-lg);
-            font-size: .9rem;
-            text-align: left;
-        }
-
-        .bnav button span {
-            flex: 1;
-            width: auto;
-            font-size: .9rem;
-            line-height: 1.3;
-            text-align: left;
-        }
-
         .more-menu {
             left: calc(100% + 8px);
             right: auto;

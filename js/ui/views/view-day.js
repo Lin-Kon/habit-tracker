@@ -21,14 +21,13 @@ import { toast } from "#ui/kit/toast.js";
 
 /* view-day.js: the Log tab (daily check-ins, groups, sessions, deadlines, skip). */
 export let graceOpen = false;
-export const valText = (h, d) => { if (h.type === "group")
-    {return isDone(h, d) ? "✓" : "";} const v = dayVal(h, d); if (!v)
-    {return "";} if (h.type === "yes")
-    {return hasSlots(h) ? v + "/" + h.slots.length : "✓";} if (h.type === "num")
-    {return String(r1(v));} return v; };
+export const valText = (h, d) => {
+    if (h.type === "group") { return isDone(h, d) ? "✓" : ""; } const v = dayVal(h, d); if (!v) { return ""; } if (h.type === "yes") { return hasSlots(h) ? v + "/" + h.slots.length : "✓"; } if (h.type === "num") { return String(r1(v)); } return v;
+};
 /* After a habit is logged: show the coach's line, when there is one. */
-const coachToast = (h, d, was) => { const m = logMessage(h, d, was); if (m)
-    {toast(m);} };
+const coachToast = (h, d, was) => {
+    const m = logMessage(h, d, was); if (m) { toast(m); }
+};
 /* The words under a habit's name in the Habits list. Plain text; the template that draws it escapes it. */
 export const typeLabel = h => {
     if (h.type === "group") {
@@ -44,25 +43,65 @@ export const ci = c => c.icon ? html`<span class="ic">${c.icon}</span> ` : "";
 export const streakText = (h, d) => isWeekly(h) ? weekDone(h, d) + " of " + (freq(h).n || 1) + " this week · " + streak(h) + "-week streak" : streak(h) + "-day streak";
 export const offBanner = () => {
     const H = holidaysOn(ui.sel), own = state.settings.days && state.settings.days[ui.sel];
-    if (!H.length && !own)
-        {return "";}
+    if (!H.length && !own) { return ""; }
     return html`<div class="gcard"><b>${H.map(x => x.name).join(", ") || "Off day"}</b>${manualOff(ui.sel)
         ? html`<p class="meta">Habits are not scheduled today, so they do not count for or against you.</p>`
         : html`<p class="meta">Holiday today. It only affects habits set to pause on national holidays.</p>`}${own ? html`<button class="link" data-offdel="${ui.sel}">Remove this off day</button>` : ""}</div>`;
 };
+
 export function slotCells(h, d, fut) {
     const v = h.done[d] || {};
-    return html`<div class="slots">${h.slots.map(s => {
-        const p = periodOf(s.by), al = h.name + " " + s.name;
+    const perSlotTarget = h.type === "num" && h.target && h.slots.length
+        ? Math.max(1, Math.round((h.target / h.slots.length) * 10) / 10)
+        : 1;
+
+    const orderedSlots = [...h.slots].sort((a, b) => {
+        const aDone = (Number(v[a.id]) || 0) >= perSlotTarget;
+        const bDone = (Number(v[b.id]) || 0) >= perSlotTarget;
+        return Number(aDone) - Number(bDone);
+    });
+
+    return html`<div class="slots slots-inline">${orderedSlots.map(s => {
+        const al = h.name + " " + s.name;
+        const val = Number(v[s.id]) || 0;
+        const slotDone = val >= perSlotTarget;
+        const ratio = h.type === "num" ? `${r1(val)}/${perSlotTarget}` : `${val ? 1 : 0}/1`;
         const control = h.type === "num"
-            ? html`<input type="number" min="0" step="any" inputmode="decimal" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" value="${v[s.id] || ""}" placeholder="0" ${fut ? "disabled" : ""} aria-label="${al}">`
-            : html`<button class="chk slot" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" aria-pressed="${String(!!v[s.id])}" ${fut ? "disabled" : ""} aria-label="${al}">${v[s.id] ? "✓" : ""}</button>`;
-        const to12 = p && p.to ? (() => { const [hh, mm] = p.to.split(":").map(Number); return `${hh % 12 || 12}:${String(mm).padStart(2, "0")} ${hh < 12 ? "AM" : "PM"}`; })() : "";
-        return html`<div class="slot"><span>${s.name}${to12 ? html`<em>by ${to12}</em>` : ""}</span>${control}</div>`;
+            ? html`<span class="slot-inline-step" data-slot-step>
+                <button type="button" class="nb slot-btn" data-slot-delta="-1" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" ${fut || val <= 0 ? "disabled" : ""} aria-label="Decrease ${al}">−</button>
+                <input type="number" min="0" step="any" inputmode="decimal" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" value="${v[s.id] || ""}" placeholder="0" ${fut ? "disabled" : ""} aria-label="${al}">
+                <button type="button" class="nb slot-btn" data-slot-delta="1" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" ${fut ? "disabled" : ""} aria-label="Increase ${al}">+</button>
+            </span>`
+            : html`<button type="button" class="chk slot" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" aria-pressed="${String(!!v[s.id])}" ${fut ? "disabled" : ""} aria-label="${al}">${v[s.id] ? "✓" : ""}</button>`;
+        return html`<div class="slot-pill${slotDone ? " done" : ""}">
+            <span class="slot-pill-lbl">${s.name} <b>(${ratio})</b></span>
+            ${control}
+        </div>`;
     })}</div>`;
 }
+
+if (typeof document !== "undefined" && !document.documentElement.dataset.slotStepBound) {
+    document.documentElement.dataset.slotStepBound = "1";
+    onAction("data-slot-delta", el => {
+        const stepEl = el.closest("[data-slot-step]");
+        const input = stepEl && stepEl.querySelector('input[type="number"]');
+        if (!input || input.disabled) {
+            return;
+        }
+        const delta = Number(el.dataset.slotDelta) || 0;
+        const cur = Number(input.value) || 0;
+        const next = Math.max(0, Math.round((cur + delta) * 100) / 100);
+        const r = setAmount(el.dataset.id, el.dataset.d, String(next), el.dataset.slot);
+        if (r.ok) {
+            coachToast(r.habit, el.dataset.d, r.was);
+        }
+    });
+}
+
 export function row(h, d, o) {
     const T = !!(o && o.today);
+    const showDots = !T || (o.index !== undefined && o.index < 2);
+    const isNext = T && o.nextId === h.id;
     const fut = d > TODAY(), sk = skipped(h, d), dis = fut ? "disabled" : "";
     const v = h.done[d], note = getVault().noteGet(h, d), nlock = getVault().noteLocked(h, d), open = ui.noteOpen[h.id];
     const S = hasSlots(h), tm = tmValue(h), done = isDone(h, d);
@@ -70,60 +109,84 @@ export function row(h, d, o) {
     const unit = h.unit || "", target = h.target ? " / " + h.target : "";
 
     let ctl;
-    if (sk) {ctl = html`<div class="skipbox">Skip</div>`;}
-    else if (S) {ctl = html`<div class="gbadge${done ? " ok" : ""}">${done ? "✓" : r1(dayVal(h, d))}</div>`;}
-    else if (tm) {ctl = html`<div class="numin${done ? " ok" : ""}"><div class="tval">${r1(dayVal(h, d) || 0)}</div><span>${unit}${target}</span></div>`;}
-    else if (h.type === "num") {ctl = html`<label class="numin${done ? " ok" : ""}"><input type="number" min="0" step="any" inputmode="decimal" ${idAttrs} value="${v || ""}" placeholder="0" ${dis} aria-label="${h.name} amount"><span>${unit}${target}</span></label>`;}
-    else if (h.type === "time") {ctl = html`<label class="numin wide${done ? " ok" : ""}"><input type="time" ${idAttrs} value="${v || ""}" ${dis} aria-label="${h.name} time"><span>${h.target ? "by " + h.target : "time"}</span></label>`;}
-    else {ctl = html`<button class="chk" ${idAttrs} aria-pressed="${String(!!v)}" ${dis} aria-label="Mark ${h.name} done">${v ? "✓" : ""}</button>`;}
+    if (sk) { ctl = html`<div class="skipbox">Skip</div>`; }
+    else if (S) { ctl = html`<div class="gbadge${done ? " ok" : ""}">${done ? "✓" : r1(dayVal(h, d)) + (h.target ? "/" + h.target : "")}</div>`; }
+    else if (tm) { ctl = html`<div class="numin${done ? " ok" : ""}"><div class="tval">${r1(dayVal(h, d) || 0)}</div><span>${unit}${target}</span></div>`; }
+    else if (h.type === "num") { ctl = html`<label class="numin${done ? " ok" : ""}"><input type="number" min="0" step="any" inputmode="decimal" ${idAttrs} value="${v || ""}" placeholder="0" ${dis} aria-label="${h.name} amount"><span>${unit}${target}</span></label>`; }
+    else if (h.type === "time") { ctl = html`<label class="numin wide${done ? " ok" : ""}"><input type="time" ${idAttrs} value="${v || ""}" ${dis} aria-label="${h.name} time"><span>${h.target ? "by " + h.target : "time"}</span></label>`; }
+    else { ctl = html`<button class="chk" ${idAttrs} aria-pressed="${String(!!v)}" ${dis} aria-label="Mark ${h.name} done">${v ? "✓" : ""}</button>`; }
 
     const m = [streakText(h, d)];
-    if (S) {m.push(h.type === "num" ? r1(dayVal(h, d)) + (h.target ? " of " + h.target : "") + " " + unit : dayVal(h, d) + " of " + (h.need || h.slots.length) + " done");}
-    else if (h.by && periodOf(h.by)) {m.push("by " + periodOf(h.by).name.toLowerCase());}
+    if (S) { m.push(h.type === "num" ? r1(dayVal(h, d)) + (h.target ? " of " + h.target : "") + " " + unit : dayVal(h, d) + " of " + (h.need || h.slots.length) + " done"); }
+    else if (h.by && periodOf(h.by)) { m.push("by " + periodOf(h.by).name.toLowerCase()); }
     if (h.type === "time" && v && h.target) {
         const df = tmin(v) - tmin(h.target);
         m.push(df > 0 ? hmFmt(df) + " late" : "on time");
     }
+
     const runOn = !!state.settings.run && state.settings.run.id === h.id;
     const tb = h.timer && !S && !sk && d === TODAY()
-        ? html`<button class="tbtn${runOn ? " on" : ""}" data-ttoggle="${h.id}" aria-label="${runOn ? "Pause timer for " : "Start timer for "}${h.name}">${runOn ? "⏸" : "▶"}</button>`
+        ? (isNext && !runOn
+            ? html`<button type="button" class="tbtn-start" data-ttoggle="${h.id}" aria-label="Start timer for ${h.name}">▶ Start</button>`
+            : html`<button type="button" class="tbtn${runOn ? " on" : ""}" data-ttoggle="${h.id}" aria-label="${runOn ? "Pause timer for " : "Start timer for "}${h.name}">${runOn ? "⏸" : "▶"}</button>`)
         : "";
-    if (h.timer && !tm && entMins(h, d) > 0) {m.push("⏱ " + hmFmt(entMins(h, d)));}
-    if (isSmall(h, d)) {m.push("small step counted");}
+
+    if (h.timer && !tm && entMins(h, d) > 0) { m.push("⏱ " + hmFmt(entMins(h, d))); }
+    if (isSmall(h, d)) { m.push("small step counted"); }
+
     const tinySteps = () => {
         const base = h.tiny, tgt = h.target || 0;
         const raw = tgt >= 45 ? [base, Math.round(tgt / 3), Math.round(tgt / 2)]
             : tgt >= 15 ? [base, Math.round(tgt / 3), Math.round((tgt * 2) / 3)]
-            : [base];
+                : [base];
         return [...new Set(raw.filter(v => v > 0 && (!tgt || v < tgt)))].sort((a, b) => a - b).slice(0, 3);
     };
     const tc = h.tiny && h.type === "num" && !S && !sk && d <= TODAY() && !isDone(h, d)
-        ? html`<span class="row wrap">${tinySteps().map((v, i) => html`<button class="tinychip" data-tiny="${h.id}" data-d="${d}" data-step="${v}">${i === 0 ? `Small step: ${v}` : `+${v}`} ${unit}</button>`)}</span>`
+        ? html`<div class="tiny-stack">${tinySteps().map((v, i) => html`<button type="button" class="tinychip" data-tiny="${h.id}" data-d="${d}" data-step="${v}">${i === 0 ? `${v} ${unit}` : `+${v}${unit[0] || ""}`}</button>`)}</div>`
         : "";
-    if (sk) {m.push("skipped");}
-    if (nlock && !open) {m.push("🔒 Locked note");}
-    else if (note && !open) {m.push(note);}
+
+    if (sk) { m.push("skipped"); }
+    if (nlock && !open) { m.push("🔒 Locked note"); }
+    else if (note && !open) { m.push(note); }
 
     const pnl = open ? html`<div class="pnl">${h.desc ? html`<p class="desc">${h.desc}</p>` : ""}<input class="nt" data-note ${idAttrs} value="${nlock ? "" : note}" maxlength="200" ${nlock ? "disabled" : ""} placeholder="Note for this day" aria-label="Note for ${h.name}">${h.type === "time" && state.settings.rollover > 0 ? html`<p class="hint">Times before ${tstr(state.settings.rollover * 60)} count as late night of this day.</p>` : ""}${!isWeekly(h) && !fut ? html`<button class="link" data-skip="${h.id}" data-d="${d}">${sk ? "Undo skip" : "Skip this day (not counted for or against you)"}</button>` : ""}${h.timer && !S ? timeLog(h, d) : ""}</div>` : "";
     const cls = "habit sm" + (sk ? " skipd" : "") + (T ? " trow" + (done ? " done" : "") : "");
-    return html`<section class="${cls}" data-pat="${patOf(h)}" style="--c:${safeColor(h.color)}"><div class="top">${ctl}<div class="grow"><div class="name">${ic(h)}${h.name}</div><div class="meta">${T ? todayMeta(h, d) : m.join(" · ")}</div></div>${tb}<button class="link" data-nt="${h.id}">${open ? "Close" : "More"}</button></div>${tc}${S && !sk ? slotCells(h, d, fut) : ""}${pnl}</section>`;
+    const moreBtn = showDots
+        ? html`<button type="button" class="link trow-more" data-nt="${h.id}" aria-expanded="${String(!!open)}" aria-label="${open ? "Close details" : "More options"} for ${h.name}">${open ? "✕" : "⋮"}</button>`
+        : "";
+
+    const rightCol = html`<div class="trow-right">
+        <div class="trow-ctl-col">${ctl}${tc}</div>
+        ${tb}
+        ${moreBtn}
+    </div>`;
+
+    return html`<section class="${cls}" data-pat="${patOf(h)}" style="--c:${safeColor(h.color)}">
+        <div class="top trow-split">
+            <div class="grow trow-body-tap" data-nt="${h.id}" role="button" tabindex="0" aria-expanded="${String(!!open)}">
+                <div class="name">${ic(h)}${h.name}</div>
+                <div class="meta">${T ? todayMeta(h, d) : m.join(" · ")}</div>
+            </div>
+            ${rightCol}
+        </div>
+        ${S && !sk ? slotCells(h, d, fut) : ""}
+        ${pnl}
+    </section>`;
 }
+
 export function groupCard(g, d, K, V) {
     const col = state.settings.collapsed["g" + g.id], n = K.filter(k => isDone(k, d)).length, ok = isDone(g, d);
     return html`<section class="habit sm group" style="--c:${safeColor(g.color)}"><div class="top"><div class="gbadge${ok ? " ok" : ""}">${ok ? "✓" : n + "/" + K.length}</div><div class="grow"><div class="name">${ic(g)}${g.name}</div><div class="meta">${streakText(g, d)} · ${n} of ${K.length} done</div></div><button class="link" data-gc="${g.id}">${col ? "Show" : "Hide"}</button></div>${col ? "" : html`<div class="kids">${V.map(k => row(k, d))}</div>`}</section>`;
 }
 export function behindHtml() {
-    if (ui.sel !== TODAY() || state.rough[TODAY()])
-        {return "";}
+    if (ui.sel !== TODAY() || state.rough[TODAY()]) { return ""; }
     const b = behindList();
-    if (!b.length)
-        {return "";}
+    if (!b.length) { return ""; }
     const items = b.map(x => html`${ic(x.h)}${x.h.name}${x.slot ? " (" + x.slot.name + ")" : ""}, due by ${x.p.to}`);
     return html`<div class="behind">⏰ <b>Behind schedule:</b> ${items.map((it, i) => i ? html` · ${it}` : it)}</div>`;
 }
 export function cycleHtml() {
-    if (ui.sel !== TODAY())
-        {return "";}
+    if (ui.sel !== TODAY()) { return ""; }
     const t = TODAY();
     return html`${act().filter(h => h.type !== "group" && t > cycleEnd(h) && t <= addDays(cycleEnd(h), 7))
         .map(h => html`<div class="cyc">🎉 <b>${h.name}</b> finished its ${WINDOW * (h.cycles || 1)}-day cycle. <button class="link" data-extend="${h.id}">Add 66 more days</button></div>`)}`;
@@ -149,8 +212,7 @@ export function dayView() {
         ${offBanner()}
         <div id="behindbar">${behindHtml()}</div>
         ${cycleHtml()}${graceHtml()}${attentionHtml()}${coachCard()}`;
-    if (!plan.anyHabits)
-        {return html`${head}<p class="empty">No habits yet. Add one in the Habits tab, or start from a template in Settings.</p>`;}
+    if (!plan.anyHabits) { return html`${head}<p class="empty">No habits yet. Add one in the Habits tab, or start from a template in Settings.</p>`; }
     const off2 = plan.offCount;
     const legend = off2 || ui.showOff ? html`<p class="legend">${off2} habit${off2 === 1 ? "" : "s"} not scheduled for this day. <button class="link" data-showoff>${ui.showOff ? "Hide them" : "Show them"}</button></p>` : "";
     return html`${head}${plan.sections.map(s => sectionHtml(s, day))}${legend}`;
@@ -160,7 +222,7 @@ export function dayView() {
 export function sectionHtml(s, day) {
     const c = s.category;
     const body = s.items.map(it => {
-        if (it.group) {return it.showGroup ? groupCard(it.group, day, it.all, it.shown) : "";}
+        if (it.group) { return it.showGroup ? groupCard(it.group, day, it.all, it.shown) : ""; }
         return it.shown ? row(it.habit, day) : "";
     }).filter(Boolean);
     const contents = s.collapsed ? "" : body.length ? body : html`<p class="empty" style="margin:0 0 8px">All done.</p>`;
@@ -179,29 +241,27 @@ export function timeLog(h, d) {
 }
 export function coachCard() {
     const t = TODAY();
-    if (ui.sel !== t)
-        {return "";}
-    if (!state.profile)
-        {return (!state.settings.promptSeen && !state.habits.length)
+    if (ui.sel !== t) { return ""; }
+    if (!state.profile) {
+        return (!state.settings.promptSeen && !state.habits.length)
             ? html`<div class="gcard"><b>Want guidance that fits your life?</b><p class="meta">Answer a few short questions and get small, doable steps for where you are right now. Everything stays on your device.</p><button class="add" data-obstart>Take the questionnaire</button> <button class="link" data-pdismiss>Not now</button></div>`
-            : "";}
-    if (!coachOn())
-        {return "";}
+            : "";
+    }
+    if (!coachOn()) { return ""; }
     const r = state.rough[t];
-    if (r)
-        {return html`<div class="coach rough">${coachNote()}<div class="row wrap" style="margin-top:8px">${r === 2
+    if (r) {
+        return html`<div class="coach rough">${coachNote()}<div class="row wrap" style="margin-top:8px">${r === 2
             ? html`<button class="btn" data-restundo>Undo rest day</button>`
-            : html`<button class="btn" data-roughoff>I am okay now</button>`}</div></div>`;}
+            : html`<button class="btn" data-roughoff>I am okay now</button>`}</div></div>`;
+    }
     return html`${ui.roughOpen
         ? html`<div class="gcard"><b>Some days are heavy. That is okay.</b><p class="meta">Choose what feels right. Neither choice counts against you.</p><div class="row wrap"><button class="btn" data-roughon>Small steps only</button><button class="btn" data-rest>Take a rest day</button></div><p class="hint">Small steps only: do the smallest version of what you can, and the rest can wait. Rest day: today is left out of your totals and your streaks are protected.</p></div>`
         : ""}<div class="coach">${coachNote()}</div>`;
 }
 export function graceHtml() {
     const g = state.settings.grace.days[ui.sel];
-    if (g)
-        {return html`<div class="gcard"><b>Grace day</b><p class="meta">${(GRACE_REASONS.find(r => r[0] === g) || [])[1] || ""} · habits paused, streaks kept. ${graceLeft()} of ${state.settings.grace.max} left.</p><button class="link" data-gundo="${ui.sel}">Undo grace day</button></div>`;}
-    if (ui.sel !== TODAY() || state.settings.grace.max < 1)
-        {return "";}
+    if (g) { return html`<div class="gcard"><b>Grace day</b><p class="meta">${(GRACE_REASONS.find(r => r[0] === g) || [])[1] || ""} · habits paused, streaks kept. ${graceLeft()} of ${state.settings.grace.max} left.</p><button class="link" data-gundo="${ui.sel}">Undo grace day</button></div>`; }
+    if (ui.sel !== TODAY() || state.settings.grace.max < 1) { return ""; }
     return html`<p class="legend">${graceLeft()} of ${state.settings.grace.max} grace days left in this 66-day window. <button class="link" data-gopen>Use a grace day</button></p>${graceOpen
         ? html`<div class="row wrap">${GRACE_REASONS.map(([v, l]) => html`<button class="btn" data-guse="${v}">${l}</button>`)}</div>`
         : ""}`;
@@ -214,8 +274,7 @@ export function spanText(m) {
 /* The meta line under a habit title: category, parent objective, deadline and streak. Used by row() in view-day.js. */
 export function todayMeta(h, d) {
     const c = catOf(h.cat), f = h.obj && findObj(h.obj), parts = [html`<span class="cchip">${ci(c)}${c.name}</span>`];
-    if (f)
-        {parts.push(html`<span class="objn">${f.o.name}</span>`);}
+    if (f) { parts.push(html`<span class="objn">${f.o.name}</span>`); }
     const dl = d === TODAY() && isPending(h, d) ? deadlineOf(h, d) : "";
     if (dl) {
         const left = minutesLeft(h, nowMin(), d), [dh, dm] = dl.split(":").map(Number), dl12 = `${dh % 12 || 12}:${String(dm).padStart(2, "0")} ${dh < 12 ? "AM" : "PM"}`;
@@ -235,12 +294,10 @@ onAction("data-guse", el => {
 onAction("data-gundo", el => undoGraceDay(el.dataset.gundo));
 /* The check-off buttons carry data-id and data-d. Other buttons with data-id (the timer log's delete) are passed on. */
 onAction("data-id", el => {
-    if (!el.classList.contains("chk"))
-        {return false;}
+    if (!el.classList.contains("chk")) { return false; }
     ui.armed = null;
     const r = toggleDone(el.dataset.id, el.dataset.d, el.dataset.slot);
-    if (r.ok)
-        {coachToast(r.habit, el.dataset.d, r.was);}
+    if (r.ok) { coachToast(r.habit, el.dataset.d, r.was); }
 });
 onAction("data-cc", el => toggleSectionCollapsed(el.dataset.cc));
 onAction("data-gc", el => toggleSectionCollapsed("g" + el.dataset.gc));
@@ -249,8 +306,7 @@ onAction("data-nt", el => { const k = el.dataset.nt; ui.noteOpen[k] = !ui.noteOp
 onAction("data-skip", el => toggleSkip(el.dataset.skip, el.dataset.d));
 onAction("data-tiny", el => {
     const r = takeSmallStep(el.dataset.tiny, el.dataset.d, el.dataset.step);
-    if (r.ok)
-        {coachToast(r.habit, el.dataset.d, r.was);}
+    if (r.ok) { coachToast(r.habit, el.dataset.d, r.was); }
 });
 onAction("data-offtoggle", () => toggleOffDay(ui.sel));
 onAction("data-offdel", el => removeOffDay(el.dataset.offdel));
@@ -258,8 +314,7 @@ onAction("data-pdis", el => dismissPrompt(el.dataset.pdis));
 /* ---- Log: step between days, and back to today */
 onAction("data-nav", el => {
     const next = addDays(ui.sel, +el.dataset.nav), range = bounds();
-    if (next < range.min || next > range.max)
-        {return;}
+    if (next < range.min || next > range.max) { return; }
     ui.sel = next;
     ui.noteOpen = {};
     render();
@@ -269,26 +324,21 @@ onAction("data-today", () => { ui.sel = TODAY(); render(); });
 /* Vault / encrypted private note: kept in the view because vault.js is infrastructure and cannot be imported by *-commands.js. */
 onChange("data-note", el => {
     const h = state.habits.find(x => x.id === el.dataset.id);
-    if (!h)
-        {return;}
+    if (!h) { return; }
     getVault().noteSet(h, el.dataset.d, el.value.trim()).then(ok => {
-        if (!ok)
-            {toast("Unlock to change private notes.");}
+        if (!ok) { toast("Unlock to change private notes."); }
         commit();
     });
 });
 onChange("data-id", el => {
     // fields that belong to another handler are passed on
-    if (el.hasAttribute("data-f") || el.hasAttribute("data-ef") || el.hasAttribute("data-note") || el.hasAttribute("data-slby"))
-        {return false;}
+    if (el.hasAttribute("data-f") || el.hasAttribute("data-ef") || el.hasAttribute("data-note") || el.hasAttribute("data-slby")) { return false; }
     const r = el.type === "number" ? setAmount(el.dataset.id, el.dataset.d, el.value, el.dataset.slot) : el.type === "time" ? setTimeOfDay(el.dataset.id, el.dataset.d, el.value) : { ok: false };
-    if (r.ok)
-        {coachToast(r.habit, el.dataset.d, r.was);}
+    if (r.ok) { coachToast(r.habit, el.dataset.d, r.was); }
 });
 
 /* The "got it" prompts for the day. Dismissed prompts stay hidden for the day. */
 export function attentionHtml() {
-    if (ui.sel !== TODAY())
-        {return "";}
+    if (ui.sel !== TODAY()) { return ""; }
     return html`${attentionPrompts().map(p => html`<div class="gcard" style="padding:10px 12px"><p class="meta" style="margin:0 0 6px">${p.text}</p><button class="link" data-pdis="${p.k}">Got it</button></div>`)}`;
 }

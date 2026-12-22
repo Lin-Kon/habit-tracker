@@ -109,7 +109,7 @@
         gap: 2px;
         padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
         border-top: 1px solid var(--line);
-        background: var(--card);
+        background: var(--card-bg);
     }
 
     .bnav button {
@@ -123,11 +123,45 @@
         gap: 3px;
         padding: 6px 0;
         border: 0;
-        border-radius: var(--r-lg);
+        border-radius: var(--r-btn);
         background: none;
         color: var(--mute);
         font-size: .68rem;
         font-weight: 600;
+        transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    :root[data-surface="hardware"] .bnav button,
+    :root[data-surface="glass"] .bnav button {
+        border: var(--btn-border);
+        background: var(--btn-bg);
+        box-shadow: var(--btn-shadow);
+    }
+
+    .bnav button:hover:not(:disabled) {
+        color: var(--ink);
+    }
+
+    :root[data-surface="hardware"] .bnav button:hover:not(:disabled),
+    :root[data-surface="glass"] .bnav button:hover:not(:disabled) {
+        background: var(--btn-bg-hover);
+        box-shadow: var(--btn-shadow-hover);
+    }
+
+    .bnav button[aria-pressed="true"] {
+        background: color-mix(in srgb, var(--moss) 16%, var(--card));
+        color: var(--moss);
+    }
+
+    :root[data-surface="hardware"] .bnav button:active,
+    :root[data-surface="hardware"] .bnav button[aria-pressed="true"],
+    :root[data-surface="glass"] .bnav button:active,
+    :root[data-surface="glass"] .bnav button[aria-pressed="true"] {
+        transform: translateY(var(--btn-press-y));
+        border-color: var(--moss);
+        background: var(--btn-pressed-bg);
+        color: var(--moss);
+        box-shadow: var(--btn-pressed-shadow);
     }
 
     .bnav button svg {
@@ -152,7 +186,20 @@
 
     @media (min-width: 768px) {
         .bnav {
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: auto;
             z-index: 40;
+            width: 224px;
+            max-width: none;
+            margin: 0;
+            flex-direction: column;
+            gap: 4px;
+            padding: 20px 12px;
+            border-top: 0;
+            border-right: 1px solid var(--line);
+            border-radius: 0;
         }
 
         .bnav button {
@@ -177,6 +224,27 @@
         }
     }
 
+    @media (min-width: 900px) {
+        .bnav {
+            width: 232px;
+        }
+
+        .more-menu {
+            left: calc(100% + 8px);
+            right: auto;
+            bottom: 0;
+        }
+
+        .more-item {
+            padding: 10px 12px;
+            flex-direction: row;
+        }
+
+        .toast {
+            bottom: 24px;
+        }
+    }
+
     .more-menu {
         position: absolute;
         right: 8px;
@@ -187,10 +255,10 @@
         gap: 4px;
         /* width: min(280px, calc(100vw - 16px)); */
         padding: 8px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-2xl);
-        background: var(--card);
-        box-shadow: var(--shadow-lift);
+        border: var(--card-border);
+        border-radius: var(--r-card);
+        background: var(--card-bg);
+        box-shadow: var(--card-rim), var(--shadow-lift);
     }
 
     .more-item {
@@ -449,4 +517,11 @@
         background: transparent;
     }
 
+    @supports (backdrop-filter: blur(16px)) {
+
+        :root[data-surface="glass"] .bnav,
+        :root[data-surface="glass"] .more-menu {
+            backdrop-filter: var(--card-blur);
+        }
+    }
 }

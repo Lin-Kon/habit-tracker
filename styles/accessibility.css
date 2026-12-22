@@ -40,9 +40,13 @@
         --moss: #1d4a2c;
         --on: #fff;
         --miss: #e6e6e6;
+        --bg-fx: none;
+        --card-bg: #fff;
+        --btn-bg: #fff;
     }
 
-    html[data-contrast="high"][data-theme="dark"] {
+    html[data-contrast="high"][data-theme="dark"],
+    html[data-contrast="high"][data-theme="hud"] {
         --ink: #fff;
         --mute: #d0dbd3;
         --line: #8a9a90;
@@ -51,6 +55,9 @@
         --moss: #9be0a8;
         --on: #000;
         --miss: #333;
+        --bg-fx: none;
+        --card-bg: #000;
+        --btn-bg: #000;
     }
 
     @media (prefers-color-scheme: dark) {

@@ -19,11 +19,17 @@
 
     body {
         margin: 0;
-        background: var(--bg);
+        background-color: var(--bg);
+        background-image: var(--bg-fx);
+        background-size: var(--bg-size);
         color: var(--ink);
         font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
         line-height: 1.45;
         overscroll-behavior-y: contain;
+    }
+
+    :root[data-surface="hardware"] body {
+        background-size: 16px 16px;
     }
 
     [hidden] {
@@ -84,6 +90,7 @@
     }
 
     @media (pointer: coarse) {
+
         input,
         select,
         textarea {
@@ -94,13 +101,13 @@
     details {
         margin-bottom: 10px;
         padding: 12px 14px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-2xl);
-        background: var(--card);
-        box-shadow: var(--shadow-soft);
+        border: var(--card-border);
+        border-radius: var(--r-card);
+        background: var(--card-bg);
+        box-shadow: var(--card-rim), var(--shadow-soft);
     }
 
-    details > summary {
+    details>summary {
         display: flex;
         align-items: center;
         gap: 8px;
@@ -109,11 +116,11 @@
         cursor: pointer;
     }
 
-    details > summary::-webkit-details-marker {
+    details>summary::-webkit-details-marker {
         display: none;
     }
 
-    details > summary::before {
+    details>summary::before {
         content: "";
         flex: none;
         width: 7px;
@@ -124,17 +131,23 @@
         transform: rotate(-45deg);
     }
 
-    details[open] > summary::before {
+    details[open]>summary::before {
         transform: rotate(45deg);
     }
 
-    details[open] > summary {
+    details[open]>summary {
         margin-bottom: 10px;
     }
 
     @media (prefers-reduced-motion: no-preference) {
-        details > summary::before {
+        details>summary::before {
             transition: transform .18s ease;
+        }
+    }
+
+    @supports (backdrop-filter: blur(16px)) {
+        :root[data-surface="glass"] details {
+            backdrop-filter: var(--card-blur);
         }
     }
 }

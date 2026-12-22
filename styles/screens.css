@@ -78,10 +78,15 @@
         gap: 14px;
         margin-bottom: 12px;
         padding: 14px 16px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-2xl);
-        background: var(--card);
-        box-shadow: var(--shadow-soft);
+        border: var(--card-border);
+        border-radius: var(--r-card);
+        box-shadow: var(--card-rim), var(--shadow-soft);
+        background: var(--card-bg);
+        background-color: var(--card-bg);
+        background-image: var(--card-fx);
+        background-position: var(--card-fx-pos);
+        background-size: var(--card-fx-size);
+        background-repeat: var(--card-fx-rep);
     }
 
     .home-hero-empty {
@@ -181,16 +186,30 @@
     .home-chat-link {
         display: inline-flex;
         align-items: center;
-        gap: 4px;
+        gap: 5px;
         font-size: .82rem;
         font-weight: 600;
         color: var(--moss);
         text-decoration: none;
-        padding: 2px 8px;
-        border-radius: 999px;
-        background: color-mix(in srgb, var(--moss) 10%, var(--card));
+        padding: 4px 10px;
+        border: var(--btn-border);
+        border-radius: var(--r-btn);
+        background: var(--btn-bg);
+        box-shadow: var(--btn-shadow);
         white-space: nowrap;
         flex: none;
+    }
+
+    .home-chat-link:hover:not(:disabled) {
+        background: var(--btn-bg-hover);
+        box-shadow: var(--btn-shadow-hover);
+    }
+
+    .home-chat-link:active:not(:disabled) {
+        transform: translateY(var(--btn-press-y));
+        border-color: var(--moss);
+        background: var(--btn-pressed-bg);
+        box-shadow: var(--btn-pressed-shadow);
     }
 
     .home-chat-link .mname {
@@ -200,7 +219,8 @@
 
     .home-hero.done-all {
         border-color: color-mix(in srgb, var(--emerald) 55%, var(--line));
-        background: color-mix(in srgb, var(--emerald) 8%, var(--card));
+        background: color-mix(in srgb, var(--emerald) 10%, var(--card-bg));
+        box-shadow: var(--card-rim), var(--accent-glow), var(--shadow-soft);
     }
 
     .home-hero-next {
@@ -215,14 +235,27 @@
 
     .home-next-btn {
         flex: none;
-        padding: 4px 10px;
+        padding: 4px 12px;
         font-size: .78rem;
         font-weight: 700;
-        border-radius: 999px;
-        min-height: 28px;
-        border-color: color-mix(in srgb, var(--moss) 45%, var(--line));
+        border: var(--btn-border);
+        border-radius: var(--r-btn);
         color: var(--moss);
-        background: color-mix(in srgb, var(--moss) 8%, var(--card));
+        background: var(--btn-bg);
+        box-shadow: var(--btn-shadow);
+        min-height: 28px;
+    }
+
+    .home-next-btn:hover:not(:disabled) {
+        background: var(--btn-bg-hover);
+        box-shadow: var(--btn-shadow-hover);
+    }
+
+    .home-next-btn:active:not(:disabled) {
+        transform: translateY(var(--btn-press-y));
+        border-color: var(--moss);
+        background: var(--btn-pressed-bg);
+        box-shadow: var(--btn-pressed-shadow);
     }
 
     .home-hero-note {
@@ -836,10 +869,14 @@
     .hcard {
         margin-bottom: 12px;
         padding: 18px;
-        border: 1px solid var(--line);
+        border: var(--card-border);
         border-radius: var(--r-3xl);
-        background: var(--card);
-        box-shadow: var(--shadow-lift);
+        box-shadow: var(--card-rim), var(--shadow-lift);
+        background: var(--card-bg);
+        background-color: var(--card-bg);
+        background-position: var(--card-fx-pos);
+        background-size: var(--card-fx-size);
+        background-repeat: var(--card-fx-rep);
     }
 
     .hcard.main {
@@ -1308,9 +1345,10 @@
     .lvl {
         margin-bottom: 14px;
         padding: 14px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-xl);
-        background: var(--card);
+        border: var(--card-border);
+        border-radius: var(--r-card);
+        background: var(--card-bg);
+        box-shadow: var(--card-rim), var(--shadow-soft);
     }
 
     .lvl b {
@@ -1477,14 +1515,34 @@
         justify-content: center;
         gap: 2px;
         padding: 8px 4px;
-        border-radius: 12px;
-        border: 1px solid var(--line);
-        background: var(--card);
+        border-radius: var(--r-btn);
+        border: var(--btn-border);
+        background: var(--btn-bg);
+        box-shadow: var(--btn-shadow);
         color: var(--ink);
         font: inherit;
         cursor: pointer;
         flex: 1 0 46px;
         min-width: 46px;
+    }
+
+    .date-pill:hover:not(:disabled) {
+        background: var(--btn-bg-hover);
+        box-shadow: var(--btn-shadow-hover);
+    }
+
+    .date-pill:active:not(:disabled),
+    .date-pill.active {
+        transform: translateY(var(--btn-press-y));
+        background: var(--btn-pressed-bg);
+        border-color: var(--moss);
+        color: var(--moss);
+        box-shadow: var(--btn-pressed-shadow);
+    }
+
+    .date-pill.active span {
+        color: var(--moss);
+        opacity: 0.9;
     }
 
     @media (max-width: 767px) {
@@ -1889,4 +1947,22 @@
         letter-spacing: .04em;
     }
 
+    :root[data-surface="hardware"] .date-pill,
+    :root[data-surface="hardware"] .home-hero,
+    :root[data-surface="hardware"] .home-ready {
+        background-image: var(--card-fx);
+        background-position: var(--card-fx-pos);
+        background-size: var(--card-fx-size);
+        background-repeat: var(--card-fx-rep);
+    }
+
+    @supports (backdrop-filter: blur(16px)) {
+
+        :root[data-surface="glass"] .home-hero,
+        :root[data-surface="glass"] .hcard,
+        :root[data-surface="glass"] .lvl,
+        :root[data-surface="glass"] .date-pill {
+            backdrop-filter: var(--card-blur);
+        }
+    }
 }

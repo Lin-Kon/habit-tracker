@@ -47,7 +47,7 @@ export function setAvatarSize(size) {
 }
 /* field: theme (auto/light/dark), accent (moss/ocean/plum/terracotta/slate), contrast and patterns and dyslexic (on or off), motion (a word), text (a size in percent). */
 export function setAccessibility(field, value) {
-    if (!["theme", "accent", "contrast", "motion", "text", "patterns", "dyslexic"].includes(field))
+    if (!["theme", "surface", "accent", "contrast", "motion", "text", "patterns", "dyslexic"].includes(field))
         {return { ok: false };}
     state.settings.a11y = state.settings.a11y || {};
     state.settings.a11y[field] = field === "text" ? +value : value;

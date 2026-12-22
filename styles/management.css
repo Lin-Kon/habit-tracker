@@ -1,5 +1,6 @@
 /* management.css: profile, forms, categories and reorder controls. */
 @layer components {
+
     /* ---- the mentor card and its editor */
     .mentor {
         display: flex;
@@ -56,10 +57,11 @@
         justify-content: center;
         width: var(--s);
         height: var(--s);
-        border: 2px solid var(--c, var(--moss));
+        border: 2px solid var(--card);
         border-radius: 50%;
-        background: color-mix(in srgb, var(--c, var(--moss)) 20%, var(--card));
-        font-size: calc(var(--s) * .46);
+        background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c, var(--moss)) 16%, var(--card)), var(--bg));
+        box-shadow: 0 0 0 2px var(--c, var(--moss)), var(--shadow-soft);
+        font-size: calc(var(--s) * .48);
         font-weight: 700;
         line-height: 1;
         overflow: hidden;
@@ -168,11 +170,11 @@
         gap: 8px;
         margin-bottom: 10px;
         padding: 14px;
-        border: 1px solid var(--line);
+        border: var(--card-border);
         border-left: 6px solid var(--c);
-        border-radius: var(--r-2xl);
-        background: var(--card);
-        box-shadow: var(--shadow-soft);
+        border-radius: var(--r-card);
+        background: var(--card-bg);
+        box-shadow: var(--card-rim), var(--shadow-soft);
     }
 
     textarea[data-f] {
@@ -188,7 +190,7 @@
         gap: 8px;
     }
 
-    .cols > div {
+    .cols>div {
         min-width: 0;
     }
 
@@ -302,4 +304,9 @@
         box-shadow: 0 6px 18px var(--shade);
     }
 
+    @supports (backdrop-filter: blur(16px)) {
+        :root[data-surface="glass"] .edit {
+            backdrop-filter: var(--card-blur);
+        }
+    }
 }

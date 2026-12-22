@@ -1,14 +1,23 @@
 /* habits.css: habit cards, progress fields and session controls. */
 @layer components {
+
     /* ---- habit cards */
     .habit {
         margin-bottom: 12px;
         padding: 14px 16px;
-        border: 1px solid var(--line);
+        border: var(--card-border);
         border-left: 6px solid var(--c);
-        border-radius: var(--r-2xl);
-        background: var(--card);
-        box-shadow: var(--shadow-soft);
+        border-radius: var(--r-card);
+        background: color-mix(in srgb, var(--c) var(--card-tint), var(--card-bg));
+        box-shadow: var(--card-rim), var(--shadow-soft);
+    }
+
+    @supports (backdrop-filter: blur(16px)) {
+
+        :root[data-surface="glass"] .habit,
+        :root[data-surface="glass"] .hrow {
+            backdrop-filter: var(--card-blur);
+        }
     }
 
     .habit.sm {
@@ -26,9 +35,9 @@
         gap: 14px;
     }
 
-    .top > .chk,
-    .top > .gbadge,
-    .top > .skipbox {
+    .top>.chk,
+    .top>.gbadge,
+    .top>.skipbox {
         align-self: center;
     }
 
@@ -59,7 +68,7 @@
         font-size: .82rem;
     }
 
-    .mline > span + span::before {
+    .mline>span+span::before {
         content: "·";
         margin-right: 6px;
         opacity: .5;
@@ -130,6 +139,13 @@
 
     .habit.sm .chk {
         font-size: 1.2rem;
+    }
+
+
+    .chk[aria-pressed="true"],
+    .gbadge.ok,
+    .tbtn.on {
+        box-shadow: var(--accent-glow);
     }
 
     .chk[aria-pressed="true"] {

@@ -106,15 +106,159 @@ so the order no longer depends on which stylesheet is linked first. */
     }
 
     /* 4. Curated accent presets (override --moss only, keeping semantic colours intact) */
-    :root[data-accent="ocean"] { --moss: var(--is-light, #1e5b82) var(--is-dark, #67b7e6); }
-    :root[data-accent="plum"] { --moss: var(--is-light, #6d3b7d) var(--is-dark, #c996db); }
-    :root[data-accent="terracotta"] { --moss: var(--is-light, #a14a2a) var(--is-dark, #ea9675); }
-    :root[data-accent="slate"] { --moss: var(--is-light, #3d4f5f) var(--is-dark, #9cb3c9); }
+    :root[data-accent="ocean"] {
+        --moss: var(--is-light, #1e5b82) var(--is-dark, #67b7e6);
+    }
+
+    :root[data-accent="plum"] {
+        --moss: var(--is-light, #6d3b7d) var(--is-dark, #c996db);
+    }
+
+    :root[data-accent="terracotta"] {
+        --moss: var(--is-light, #a14a2a) var(--is-dark, #ea9675);
+    }
+
+    :root[data-accent="slate"] {
+        --moss: var(--is-light, #3d4f5f) var(--is-dark, #9cb3c9);
+    }
 
     @supports (color: light-dark(#fff, #000)) {
-        :root[data-accent="ocean"] { --moss: light-dark(#1e5b82, #67b7e6); }
-        :root[data-accent="plum"] { --moss: light-dark(#6d3b7d, #c996db); }
-        :root[data-accent="terracotta"] { --moss: light-dark(#a14a2a, #ea9675); }
-        :root[data-accent="slate"] { --moss: light-dark(#3d4f5f, #9cb3c9); }
+        :root[data-accent="ocean"] {
+            --moss: light-dark(#1e5b82, #67b7e6);
+        }
+
+        :root[data-accent="plum"] {
+            --moss: light-dark(#6d3b7d, #c996db);
+        }
+
+        :root[data-accent="terracotta"] {
+            --moss: light-dark(#a14a2a, #ea9675);
+        }
+
+        :root[data-accent="slate"] {
+            --moss: light-dark(#3d4f5f, #9cb3c9);
+        }
+    }
+
+    /* 5. Surface presets (bento default, glass, hardware) */
+    :root {
+        --accent-glow: none;
+        --bg-fx: none;
+        --bg-size: auto;
+        --card-bg: var(--card);
+        --card-border: 1px solid var(--line);
+        --card-rim: none;
+        --card-blur: none;
+        --card-tint: 0%;
+        --card-fx: none;
+        --card-fx-pos: 0 0;
+        --card-fx-size: auto;
+        --card-fx-rep: repeat;
+        --r-card: var(--r-2xl);
+        --r-cta: 999px;
+        --r-btn: var(--r-lg);
+
+        /* Default Bento: calm matte controls */
+        --btn-bg: var(--card);
+        --btn-bg-hover: color-mix(in srgb, var(--ink) 4%, var(--card));
+        --btn-border: 1px solid var(--line);
+        --btn-shadow: var(--shadow-soft);
+        --btn-shadow-hover: var(--shadow-lift);
+        --btn-pressed-bg: color-mix(in srgb, var(--moss) 14%, var(--card));
+        --btn-pressed-shadow: none;
+        --btn-press-y: 0px;
+        --btn-primary-bg: var(--moss);
+        --btn-primary-shadow: var(--shadow-soft);
+    }
+
+    /* 2027 Liquid Glass: translucent frosted surfaces + luminous rim + glowing selected tint */
+    :root[data-surface="glass"] {
+        --bg-fx:
+            radial-gradient(circle at 18% 8%, color-mix(in srgb, var(--moss) 26%, transparent), transparent 46%),
+            radial-gradient(circle at 84% 26%, color-mix(in srgb, var(--indigo) 18%, transparent), transparent 50%),
+            radial-gradient(circle at 48% 82%, color-mix(in srgb, var(--emerald) 18%, transparent), transparent 55%);
+        --card-bg: color-mix(in srgb, var(--card) 66%, transparent);
+        --card-border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+        --card-rim: inset 0 1px 0 color-mix(in srgb, #fff 36%, transparent);
+        --card-blur: blur(18px) saturate(1.3);
+        --card-tint: 10%;
+        --r-btn: 999px;
+
+        --btn-bg: color-mix(in srgb, var(--card) 58%, transparent);
+        --btn-bg-hover: color-mix(in srgb, var(--card) 76%, transparent);
+        --btn-border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+        --btn-shadow:
+            inset 0 1px 0 color-mix(in srgb, #fff 38%, transparent),
+            0 4px 12px color-mix(in srgb, #000 14%, transparent);
+        --btn-shadow-hover:
+            inset 0 1px 0 color-mix(in srgb, #fff 48%, transparent),
+            0 6px 16px color-mix(in srgb, #000 20%, transparent);
+        --btn-pressed-bg: color-mix(in srgb, var(--moss) 22%, color-mix(in srgb, var(--card) 65%, transparent));
+        --btn-pressed-shadow:
+            inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+            0 0 0 1px color-mix(in srgb, var(--moss) 35%, transparent);
+        --btn-press-y: 0px;
+    }
+
+    /* Neo-Tactile Hardware Instrument: machined keycaps + physical travel + recessed switch wells */
+    :root[data-surface="hardware"] {
+        --bg-fx: none;
+        --bg-size: auto;
+        --card-border: 2px solid var(--line);
+        --card-rim: inset 0 1px 0 color-mix(in srgb, #fff 12%, transparent),
+            inset 0 -2px 0 color-mix(in srgb, #000 28%, transparent);
+        --r-card: var(--r-lg);
+        --r-cta: var(--r-sm);
+        --r-btn: var(--r-sm);
+
+        --btn-bg: linear-gradient(165deg, color-mix(in srgb, #fff 9%, var(--card)), color-mix(in srgb, #000 8%, var(--card)));
+        --btn-bg-hover: linear-gradient(165deg, color-mix(in srgb, #fff 14%, var(--card)), color-mix(in srgb, #000 5%, var(--card)));
+        --btn-border: 1.5px solid var(--line);
+        --btn-shadow:
+            inset 1px 1px 0 color-mix(in srgb, #fff 20%, transparent),
+            inset -1px -1px 0 color-mix(in srgb, #000 24%, transparent),
+            0 2px 0 var(--line),
+            0 4px 8px color-mix(in srgb, #000 26%, transparent);
+        --btn-shadow-hover:
+            inset 1px 1px 0 color-mix(in srgb, #fff 28%, transparent),
+            inset -1px -1px 0 color-mix(in srgb, #000 20%, transparent),
+            0 2px 0 var(--line),
+            0 6px 12px color-mix(in srgb, #000 32%, transparent);
+        --btn-pressed-bg: linear-gradient(180deg, color-mix(in srgb, #000 14%, var(--bg)), color-mix(in srgb, var(--moss) 10%, var(--bg)));
+        --btn-pressed-shadow:
+            inset 1px 2px 5px color-mix(in srgb, #000 45%, transparent),
+            inset -1px -1px 0 color-mix(in srgb, #fff 10%, transparent);
+        --btn-press-y: 1px;
+        --card-fx:
+            radial-gradient(circle, var(--bg) 0 1.6px, color-mix(in srgb, var(--line) 85%, var(--ink)) 1.8px 2.6px, transparent 3px),
+            radial-gradient(circle, var(--bg) 0 1.6px, color-mix(in srgb, var(--line) 85%, var(--ink)) 1.8px 2.6px, transparent 3px),
+            radial-gradient(circle, var(--bg) 0 1.6px, color-mix(in srgb, var(--line) 85%, var(--ink)) 1.8px 2.6px, transparent 3px),
+            radial-gradient(circle, var(--bg) 0 1.6px, color-mix(in srgb, var(--line) 85%, var(--ink)) 1.8px 2.6px, transparent 3px);
+        --card-fx-pos: top 6px left 6px, top 6px right 6px, bottom 6px left 6px, bottom 6px right 6px;
+        --card-fx-size: 7px 7px;
+        --card-fx-rep: no-repeat;
+    }
+
+    /* 6. Futuristic Bioluminescent HUD theme */
+    :root[data-theme="hud"] {
+        --accent-glow: 0 0 14px color-mix(in srgb, #34d399 28%, transparent);
+        color-scheme: dark;
+        --is-light: initial;
+        --is-dark: ;
+        --bg: #080c0a;
+        --card: #0e1613;
+        --ink: #e4f5ec;
+        --mute: #7fa393;
+        --line: #1f4738;
+        --miss: #12201b;
+        --on: #06120d;
+        --moss: #10b981;
+        --emerald: #34d399;
+        --bg-fx:
+            linear-gradient(to right, color-mix(in srgb, #10b981 7%, transparent) 1px, transparent 1px),
+            linear-gradient(to bottom, color-mix(in srgb, #10b981 7%, transparent) 1px, transparent 1px);
+        --bg-size: 28px 28px;
+        --card-rim: inset 0 1px 0 color-mix(in srgb, #34d399 30%, transparent);
+        --accent-glow: 0 0 14px color-mix(in srgb, #34d399 28%, transparent);
     }
 }

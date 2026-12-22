@@ -38,6 +38,7 @@ If an active document conflicts with source or tests, report the mismatch and up
 | CSS, UI styling, or visual refactor | [CSS system standard](../standards/css.md), [CSS optimization plan](../plans/css-architecture-optimization-plan.md) | `styles/`, `tools/check-css.mjs`, `tools/check-css-audit.mjs`, relevant browser tests |
 | Documentation change | [Documentation standards](../standards/documentation.md), [documentation hub](../README.md) | Current document owner, affected code/tests, links |
 | Roadmap status or deliverables | [Roadmap hub](../roadmap/README.md), domain files in `docs/roadmap/catalog/*.yml` | `tools/check-docs.mjs`, linked spec and evidence files. Agents can run node tools/check-docs.mjs --json to get the full status and dependency graph in minimal tokens without reading every YAML file manually. |
+| UI design, visual polish, layout spacing, or screen UX | [2027 Visual & UX Design Standard](../standards/ui-ux.md), [CSS System Standard](../standards/css.md) | `styles/`, `js/ui/`, `tests/e2e/` |
 
 
 ## Documentation behavior

@@ -80,7 +80,10 @@ export function norm() {
         state.baseProgression = { xp: 0, level: 1, upgrades: [], unlocks: [] };
     }
     ["collapsed", "hcollapsed", "days", "budgets", "dismissed"].forEach(k => state.settings[k] = state.settings[k] || {});
-    state.settings.a11y = Object.assign({ theme: "auto", accent: "moss", contrast: false, motion: "auto", text: 100 }, state.settings.a11y);
+    state.settings.a11y = Object.assign( 
+        { theme: "auto", surface: "bento", accent: "moss", contrast: false, motion: "auto", text: 100 }, 
+        state.settings.a11y
+    );
     state.settings.sleep = Object.assign({ start: "01:00", end: "09:00", on: true, active: null }, state.settings.sleep);
     state.settings.place = state.settings.place || {};
     state.settings.holOff = state.settings.holOff || {};

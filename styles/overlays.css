@@ -1,5 +1,6 @@
 /* overlays.css: sync media and adjustment toasts. */
 @layer components {
+
     /* ---- the sync sheet */
     .ovc {
         display: grid;
@@ -7,9 +8,10 @@
         width: 100%;
         max-width: 440px;
         padding: 16px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-xl);
-        background: var(--card);
+        border: var(--card-border);
+        border-radius: var(--r-card);
+        background: var(--card-bg);
+        box-shadow: var(--card-rim), var(--shadow-lift);
     }
 
     .ovc h2 {
@@ -68,9 +70,19 @@
     }
 
     @keyframes tadj-shake {
-        0%, 100% { transform: translateX(0); }
-        25% { transform: translateX(-4px); }
-        75% { transform: translateX(4px); }
+
+        0%,
+        100% {
+            transform: translateX(0);
+        }
+
+        25% {
+            transform: translateX(-4px);
+        }
+
+        75% {
+            transform: translateX(4px);
+        }
     }
 
     .tadj-btn.shake {
@@ -82,7 +94,7 @@
         Toast/ Snackbar
         stackable along with close button
      */
-     /* The outer container handles the fixed bottom position */
+    /* The outer container handles the fixed bottom position */
     .adj-toast-stack {
         position: fixed;
         left: 50%;
@@ -99,7 +111,7 @@
 
     /* Each toast is a separate, self-contained card with its own border, shadow, and bar */
     .adj-toast {
-        position: relative; /* MUST be relative, not fixed */
+        position: relative;
         width: 100%;
         display: flex;
         align-items: center;
@@ -108,13 +120,13 @@
         pointer-events: auto;
         opacity: 0;
         transform: translateY(12px) scale(0.97);
-        background: var(--card);
+        background: var(--card-bg);
         color: var(--ink);
-        border: 1px solid var(--line);
-        border-radius: 10px;
+        border: var(--card-border);
+        border-radius: var(--r-lg);
         padding: 11px 12px 14px 14px;
         font-size: 0.88rem;
-        box-shadow: var(--shadow-lift);
+        box-shadow: var(--card-rim), var(--shadow-lift);
         overflow: hidden;
         text-align: left;
         transition: opacity 0.18s ease, transform 0.18s ease;
@@ -191,9 +203,20 @@
     }
 
     @keyframes adj-bar-shrink {
-        from { transform: scaleX(1); }
-        to { transform: scaleX(0); }
+        from {
+            transform: scaleX(1);
+        }
+
+        to {
+            transform: scaleX(0);
+        }
     }
 
+    @supports (backdrop-filter: blur(16px)) {
 
+        :root[data-surface="glass"] .ovc,
+        :root[data-surface="glass"] .adj-toast {
+            backdrop-filter: var(--card-blur);
+        }
+    }
 }

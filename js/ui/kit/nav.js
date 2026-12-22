@@ -19,32 +19,33 @@ export function resetTransientUi() {
 
 // Capture the UI fields needed to restore a screen when navigating backward or forward.
 export const navSnap = () => Object.fromEntries(NAV_KEYS.map(k => [k, ui[k]]));
-export function navPush() { navList[navIdx] = navSnap(); navList.length = navIdx + 1; navList.push(null); navIdx++; try {
-    history.pushState({ navIdx }, "");
-    navHS = true;
+export function navPush() {
+    navList[navIdx] = navSnap(); navList.length = navIdx + 1; navList.push(null); navIdx++; try {
+        history.pushState({ navIdx }, "");
+        navHS = true;
+    }
+        catch (e) { }
 }
-catch (e) { } }
 export function navApply(i) {
     navList[navIdx] = navSnap();
     navIdx = i;
     const s = navList[i];
-    if (!s)
-        {return;}
-    for (const k of NAV_KEYS) {ui[k] = s[k];}
+    if (!s) { return; }
+    for (const k of NAV_KEYS) { ui[k] = s[k]; }
     resetTransientUi();
     render();
     window.scrollTo(0, 0);
 }
 export function navGo(i) {
-    if (i < 0 || i >= navList.length || i === navIdx)
-        {return;}
+    if (i < 0 || i >= navList.length || i === navIdx) { return; }
     if (navHS) {
         const before = navIdx;
         try {
             // Prefer native browser history; apply locally if no popstate arrives.
             history.go(i - navIdx);
-            setTimeout(() => { if (navIdx === before)
-                {navApply(i);} }, 300);
+            setTimeout(() => {
+                if (navIdx === before) { navApply(i); }
+            }, 300);
             return;
         }
         catch (e) { }
@@ -68,31 +69,33 @@ export function dateStrip(activeDate = TODAY()) {
 /** Transition to a view with optional selected date, history push, and scroll reset. */
 export function navigateTo(view, { sel, push = false, resetNotes = false, scrollTop = false } = {}) {
     ui.moreOpen = false;
-    if (push && view !== ui.view) {navPush();}
-    if (sel !== undefined) {ui.sel = sel;}
+    if (push && view !== ui.view) { navPush(); }
+    if (sel !== undefined) { ui.sel = sel; }
     ui.view = view;
-    if (resetNotes) {ui.noteOpen = {};}
+    if (resetNotes) { ui.noteOpen = {}; }
     ui.armed = null;
     render();
-    if (scrollTop && typeof window !== "undefined") {window.scrollTo(0, 0);}
+    if (scrollTop && typeof window !== "undefined") { window.scrollTo(0, 0); }
 }
 
 onAction("data-pickday", el => {
     const d = el.dataset.pickday;
-    if (!d) {return;}
+    if (!d) { return; }
     if (d === TODAY()) {
         navigateTo("home");
     } else {
         navigateTo("day", { sel: d });
     }
 });
-if (typeof window !== "undefined")
-    {window.addEventListener("popstate", e => { const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length)
-        {navApply(i);} });}
+if (typeof window !== "undefined") {
+    window.addEventListener("popstate", e => {
+        const i = e.state && e.state.navIdx !== undefined ? e.state.navIdx : 0; if (i !== navIdx && i >= 0 && i < navList.length) { navApply(i); }
+    });
+}
 
 /**
     Sub Menu 
-*/ 
+*/
 export const MORE_VIEWS = ["more", "guide", "set", "prof"];
 // const MORE_ITEMS = [["guide", "🧭", "Guide", "Coach, my plan and weekly note"], ["set", "⚙️", "Settings", "Preferences, display, lock and backup"], ["prof", "👤", "Profile", "Your name, avatar and device sync"]];
 const MORE_ITEMS = [["guide", "🧭", "Guide"], ["set", "⚙️", "Settings"], ["prof", "👤", "Profile"]];
@@ -102,14 +105,12 @@ export function moreView() {
 }
 
 export function syncMoreMenu() {
-    if (typeof document === "undefined")
-        {return;}
+    if (typeof document === "undefined") { return; }
     const menu = document.getElementById("more-menu");
     const btn = document.querySelector('.bnav button[data-view="more"]');
-    if (!menu || !btn)
-        {return;}
+    if (!menu || !btn) { return; }
     if (!menu.hasChildNodes()) {
-        menu.innerHTML = html`${MORE_ITEMS.map(([v, i, t, s=""]) => html`<button class="more-item" role="menuitem" data-view="${v}"><span class="mi">${i}</span><span><b>${t}</b><small>${s}</small></span></button>`)}`;
+        menu.innerHTML = html`${MORE_ITEMS.map(([v, i, t, s = ""]) => html`<button class="more-item" role="menuitem" data-view="${v}"><span class="mi">${i}</span><span><b>${t}</b><small>${s}</small></span></button>`)}`;
     }
     menu.hidden = !ui.moreOpen;
     btn.setAttribute("aria-expanded", String(!!ui.moreOpen));
@@ -121,7 +122,7 @@ if (typeof document !== "undefined") {
     const isMouseDevice = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
     const openMoreOnHover = e => {
-        if (e.pointerType !== "mouse" || !isMouseDevice()) {return;}
+        if (e.pointerType !== "mouse" || !isMouseDevice()) { return; }
         clearTimeout(moreHoverT);
         if (!ui.moreOpen) {
             ui.moreOpen = true;
@@ -130,7 +131,7 @@ if (typeof document !== "undefined") {
     };
 
     const closeMoreOnLeave = e => {
-        if (e.pointerType !== "mouse" || !isMouseDevice()) {return;}
+        if (e.pointerType !== "mouse" || !isMouseDevice()) { return; }
         clearTimeout(moreHoverT);
         moreHoverT = setTimeout(() => {
             if (ui.moreOpen) {
@@ -143,7 +144,7 @@ if (typeof document !== "undefined") {
     const bindMoreHover = () => {
         const btn = document.querySelector('.bnav button[data-view="more"]');
         const menu = document.getElementById("more-menu");
-        if (!btn || !menu || btn.dataset.hoverBound) {return;}
+        if (!btn || !menu || btn.dataset.hoverBound) { return; }
         btn.dataset.hoverBound = "1";
 
         btn.addEventListener("pointerenter", openMoreOnHover);
@@ -160,10 +161,8 @@ if (typeof document !== "undefined") {
     }
 
     document.addEventListener("click", e => {
-        if (!ui.moreOpen)
-            {return;}
-        if (e.target.closest && (e.target.closest("#more-menu") || e.target.closest('.bnav button[data-view="more"]')))
-            {return;}
+        if (!ui.moreOpen) { return; }
+        if (e.target.closest && (e.target.closest("#more-menu") || e.target.closest('.bnav button[data-view="more"]'))) { return; }
         ui.moreOpen = false;
         syncMoreMenu();
     });
@@ -173,8 +172,7 @@ if (typeof document !== "undefined") {
             ui.moreOpen = false;
             syncMoreMenu();
             const btn = document.querySelector('.bnav button[data-view="more"]');
-            if (btn)
-                {btn.focus();}
+            if (btn) { btn.focus(); }
         }
     });
 }
@@ -184,15 +182,17 @@ export function applyA11y() {
     const sysReduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     const motion = A.motion || "auto";
     const theme = A.theme || "auto";
-    if (theme === "light" || theme === "dark")
-        {root.dataset.theme = theme;}
-    else
-        {delete root.dataset.theme;}
+    if (theme === "light" || theme === "dark" || theme === "hud") { root.dataset.theme = theme; }
+    else { delete root.dataset.theme; }
+    const surface = A.surface || "bento";
+    if (surface !== "bento") {
+        root.dataset.surface = surface;
+    } else {
+        delete root.dataset.surface;
+    }
     const accent = A.accent || "moss";
-    if (accent !== "moss")
-        {root.dataset.accent = accent;}
-    else
-        {delete root.dataset.accent;}
+    if (accent !== "moss") { root.dataset.accent = accent; }
+    else { delete root.dataset.accent; }
     b.toggle("hc", !!A.contrast);
     b.toggle("reduce", motion === "reduce" || (motion !== "full" && sysReduce));
     b.toggle("pat", !!A.patterns);
@@ -203,10 +203,10 @@ export function applyA11y() {
     root.style.fontSize = (A.text || 100) + "%";
 }
 /* ---- navigation: the bottom bar, the header's Back and Forward, and opening a day */
-onAction("data-history", el => { if (el.dataset.history === "back")
-    {goBack();}
-else
-    {goForward();} });
+onAction("data-history", el => {
+    if (el.dataset.history === "back") { goBack(); }
+    else { goForward(); }
+});
 onAction("data-view", el => {
     const next = el.dataset.view;
     if (next === "more") {

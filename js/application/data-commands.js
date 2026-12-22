@@ -350,6 +350,31 @@ export function loadSampleData() {
             ],
         },
     ];
+    state.tasks = [
+        { id: "task_sample_read", title: "Read one chapter", notes: "Capture one useful idea afterward.", dueAt: `${today}T19:00:00`, goalId: "g1", lifeArea: "learning", status: "open", createdAt: addDays(today, -2), updatedAt: addDays(today, -2), completedAt: null },
+        { id: "task_sample_review", title: "Review weekly direction", notes: "Choose one sustainable adjustment.", dueAt: null, goalId: "g1", lifeArea: "planning", status: "completed", createdAt: addDays(today, -4), updatedAt: addDays(today, -1), completedAt: addDays(today, -1) },
+    ];
+    state.knowledgeBank = [
+        { id: "kb_sample_active_recall", title: "Active recall", summary: "Close the notes and retrieve the answer before checking.", notes: "Use for study sessions.", source: "Sample learning note", tags: ["learning", "memory"], origin: "user", goalId: "g1", taskId: "task_sample_read", createdAt: addDays(today, -5), updatedAt: addDays(today, -1), recallCount: 2, appliedAt: addDays(today, -1), applicationNote: "Used during the chapter review.", palaceLink: { palaceId: "mp_sample_home", roomId: "rm_sample_study", locusId: "loc_sample_4" } },
+        { id: "kb_sample_if_then", title: "If-Then intention", summary: "After an existing anchor, take one tiny next step.", notes: "Keep the step easy to start.", source: "Sample technique", tags: ["habits", "planning"], origin: "coach", goalId: "g1", taskId: null, createdAt: addDays(today, -3), updatedAt: addDays(today, -3), recallCount: 0, appliedAt: null, palaceLink: null },
+    ];
+    state.friends = [
+        { id: "mira", name: "Mira", emoji: "🪴", style: "curious", line: "No agenda today. We can just look around.", visits: 3, lastSeenAt: addDays(today, -1) },
+        { id: "orin", name: "Orin", emoji: "🦊", style: "playful", line: "I found a small detail worth noticing.", visits: 1, lastSeenAt: addDays(today, -4) },
+        { id: "sana", name: "Sana", emoji: "🕯️", style: "quiet", line: "You can sit here for a while. Nothing needs fixing.", visits: 2, lastSeenAt: addDays(today, -2) },
+    ];
+    state.friendMessages = [
+        { id: "msg_sample_1", friendId: "mira", from: "user", text: "I want a quiet evening.", at: `${today}T18:30:00` },
+        { id: "msg_sample_2", friendId: "mira", from: "friend", text: "That is worth noticing. What part feels most interesting to you?", at: `${today}T18:30:02` },
+    ];
+    state.periodReflections = [
+        { id: "reflection_sample_week", period: "weekly", periodKey: today, text: "I returned to reading after a difficult week.", whatMattered: "Returning gently mattered.", learned: "Small starts reduce resistance.", next: "Keep one short reading session.", goalId: "g1", taskId: "task_sample_read", habitId: "r", createdAt: addDays(today, -1), updatedAt: addDays(today, -1) },
+    ];
+    state.periodPlans = [
+        { id: "plan_sample_week", period: "weekly", periodKey: today, title: "A steady reading week", priorities: ["One chapter"], notes: "Protect recovery time and keep the first step small.", goalIds: ["g1"], taskIds: ["task_sample_read"], habitIds: ["r"], knowledgeIds: ["kb_sample_active_recall"], status: "draft", createdAt: addDays(today, -1), updatedAt: addDays(today, -1) },
+    ];
+    state.garden = { species: "cherry", stage: 9, water: 8, sunlight: 4, nutrients: 5, roots: 7, lastReason: "A week of steady care and learning", lastCareAt: `${today}T08:00:00`, history: [{ kind: "roots", amount: 1, reason: "Recorded a weekly reflection", at: `${today}T08:00:00` }, { kind: "nutrients", amount: 1, reason: "Applied idea: Active recall", at: addDays(today, -1) + "T18:00:00" }], pet: { type: "cat", name: "Tom", emoji: "😾", line: "Tom is plotting against the curtains.", mood: "content", careCount: 4 } };
+    state.settings.selectedFriendId = "mira";
     state.reviews = [{
         id: `rev_weekly_${today}`,
         period: "weekly",

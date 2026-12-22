@@ -140,7 +140,7 @@ features:
         status: planned
         tier: growth
         depends_on: [TODAY-002, EXEC-003, PROMISE-001, INTEL-003]
-        acceptance: [Display schedules tasks habits promises goals life progress and comparative category stats on Home rather than a long habit list]
+        acceptance: [Make Today a Coach-led daily home with current context and one or a few feasible actions, show compact schedule/habit/goal/promise/task/learning state as implemented, link to detail screens, avoid a long habit list and keep mentor switches user-controlled]
       - id: FOCUS-001
         title: Provide a notification system with Focus Mode to silence distractions
         system: execution

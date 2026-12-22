@@ -6,8 +6,8 @@ import { defaultAccountState, defaultCirclesState } from "#domain/account-rules.
 export const STATE_VERSION = 7;
 export const DOMAIN_MAP_SLICES = ["badges", "plan", "reflections", "rough", "rest"];
 export const DOMAIN_SLICES = [...DOMAIN_MAP_SLICES, "adjLog", "periods", "profile"];
-export const LIFE_OS_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications"];
-export const LIFE_OS_OBJECT_SLICES = ["focusMode", "mentorState", "baseProgression", "account", "circles"];
+export const LIFE_OS_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications", "tasks", "knowledgeBank", "friends", "friendMessages", "periodReflections", "periodPlans"];
+export const LIFE_OS_OBJECT_SLICES = ["focusMode", "mentorState", "baseProgression", "account", "circles", "garden"];
 export const LIFE_OS_SLICES = [...LIFE_OS_ARRAY_SLICES, ...LIFE_OS_OBJECT_SLICES];
 
 export const state = {
@@ -30,6 +30,13 @@ export const state = {
   memoryPalaces: [],
   reviews: [],
   notifications: [],
+  tasks: [],
+  knowledgeBank: [],
+  friends: [{ id: "mira", name: "Mira", emoji: "🪴", style: "curious", line: "No agenda today. We can just look around." }, { id: "orin", name: "Orin", emoji: "🦊", style: "playful", line: "I found a small detail worth noticing." }, { id: "sana", name: "Sana", emoji: "🕯️", style: "quiet", line: "You can sit here for a while. Nothing needs fixing." }],
+  friendMessages: [],
+  periodReflections: [],
+  periodPlans: [],
+  garden: { species: "oak", stage: 0, water: 0, sunlight: 0, nutrients: 0, roots: 0, lastReason: "A seed waiting for care", history: [], pet: { type: "cat", name: "Tom", mood: "resting", careCount: 0 } },
   focusMode: { active: false, until: null, label: "", allowUrgent: true },
   mentorState: {
     persona: "stoic_companion",
@@ -45,7 +52,7 @@ export const state = {
   settings: {
     notify: false, hideDone: false, coachOn: true, promptSeen: false,
     weekStart: 6, weekend: [5, 6], rollover: 4, avatarSize: "medium",
-    collapsed: {}, hcollapsed: {},
+    collapsed: {}, hcollapsed: {}, selectedFriendId: "mira",
   },
 };
 
@@ -85,6 +92,7 @@ export const ui = {
   timerAdjust: null,
   views: {},
   modals: {},
+  exploreHome: false,
 };
 
 /** Return a scoped state bag for a specific view under `ui.views[name]`. */

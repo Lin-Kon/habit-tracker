@@ -3,11 +3,13 @@ import { restDay, undoRest } from "#domain/habits.js";
 import { TODAY } from "#domain/time-math.js";
 import { endSession } from "#domain/timer-logic.js";
 import { commit } from "./commit.js";
+import { recordGardenCare } from "#domain/garden.js";
 
 /* home-commands.js: rough day, rest day, and sleep toggle commands. No screen, no element, no toast. */
 
 export function setRoughDay() {
     state.rough[TODAY()] = 1;
+    state.garden = recordGardenCare(state.garden, "roots", 1, "Marked a difficult day and protected capacity");
     commit();
 }
 
@@ -19,6 +21,7 @@ export function clearRoughDay() {
 export function takeRestDay() {
     const n = restDay();
     state.rough[TODAY()] = 2;
+    state.garden = recordGardenCare(state.garden, "roots", 1, "Chose a deliberate rest day");
     commit();
     return n;
 }

@@ -1,4 +1,5 @@
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
+import { state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onInput, onSubmit, render, ring } from "#ui/kit/ui-kit.js";
@@ -41,6 +42,7 @@ export function memoryPalaceView() {
     const dueLoci = vm.dueLoci || [];
 
     const activePalace = palaces.find(p => p.id === uiState.selectedPalaceId) || palaces[0] || null;
+    const knowledge = (state.knowledgeBank || []).filter(item => !item.palaceLink);
     const allLoci = activePalace
         ? (activePalace.rooms || []).flatMap(r => (r.loci || []).map(l => ({ ...l, roomName: r.name, roomId: r.id })))
         : [];
@@ -148,6 +150,8 @@ export function memoryPalaceView() {
           ` : ""}
         </div>` : ""}
 
+      ${knowledge.length && palaces.some(p => (p.rooms || []).length) ? html`<div class="los-card"><div class="mp-head"><div><h3>Knowledge Bank</h3><p class="muted">Place a saved idea into a room to practice active recall.</p></div><span class="los-badge">${knowledge.length} available</span></div>${knowledge.slice(0, 8).map(item => html`<form class="kb-place-form row wrap" data-kb-id="${item.id}"><b>${item.title}</b><select name="palaceId" aria-label="Choose palace">${palaces.filter(p => (p.rooms || []).length).map(p => html`<option value="${p.id}">${p.name}</option>`)}</select><select name="roomId" aria-label="Choose room">${palaces.filter(p => (p.rooms || []).length).flatMap(p => (p.rooms || []).map(room => html`<option value="${room.id}">${p.name} · ${room.name}</option>`))}</select><button type="submit" class="btn primary">Place for recall</button></form>`)}</div>` : ""}
+
       ${activePalace ? html`
         <div class="los-card">
           <div class="mp-head">
@@ -249,6 +253,14 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.mpLocus
     document.documentElement.dataset.mpLocusBound = "1";
     document.addEventListener("submit", async e => {
         const form = e.target;
+        if (form && form.classList && form.classList.contains("kb-place-form")) {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const res = await dispatch("knowledge/placeInPalace", { id: form.dataset.kbId, palaceId: String(fd.get("palaceId") || ""), roomId: String(fd.get("roomId") || "") });
+            reportResult(res, "Saved idea placed in Memory Palace.");
+            if (res && res.ok) { render(); }
+            return;
+        }
         if (!form || !form.classList || !form.classList.contains("mp-locus-form")) { return; }
         e.preventDefault();
         const fd = new FormData(form);

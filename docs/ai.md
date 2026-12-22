@@ -28,6 +28,8 @@ The intended structure separates three responsibilities:
 
 This is the target architecture. Current code has an app-facing provider adapter, provider switching, and coach context assembly, but the complete context, memory-retrieval, and authorized tool-execution layers are not established as implemented. The current provider modes also do not exactly match the target names; see the implementation notes below.
 
+**Coach** names the cross-system coordination and guidance role; **mentor** names the selected character/persona voice and relationship. The Coach may work through deterministic rules or an optional AI provider. A mentor is not a model, provider, or separate owner of habits/goals. Provider changes or outages must not silently change the selected mentor or interrupt core domain workflows.
+
 AI is not the product differentiator. The differentiator is accumulated personal context and actionable intelligence across a person's changing goals, routines, pauses, and life stages. The intelligence layer should use AI only when it adds value; the product's continuity should remain useful without a model.
 
 ## Data-informed assistance and actions

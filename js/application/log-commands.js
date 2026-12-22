@@ -3,6 +3,7 @@ import { dismissKey } from "#domain/coach.js";
 import { dayVal, isDone, setVal, undoGrace, unitMins, useGrace } from "#domain/habits.js";
 import { addEntry, tmValue } from "#domain/stats.js";
 import { commit } from "./commit.js";
+import { recordGardenCare } from "#domain/garden.js";
 
 /* log-commands.js: what a person can do on the Log, as functions. No screen, no element, no toast: each one changes the data, commits, and returns a plain result.
    The result is { ok }. A change to a habit's value also returns the habit and `was`, whether it was already done that day before the change: the coach's line
@@ -14,13 +15,11 @@ const find = id => state.habits.find(x => x.id === id);
 /* The check button: done or not done. For a habit with sessions, the button of one session (slot). */
 export function toggleDone(id, date, slot) {
     const h = find(id);
-    if (!h)
-        {return { ok: false };}
+    if (!h) { return { ok: false }; }
     const was = isDone(h, date);
-    if (slot)
-        {setVal(h, date, slot, (h.done[date] || {})[slot] ? 0 : 1);}
-    else
-        {setVal(h, date, null, h.done[date] ? 0 : 1);}
+    if (slot) { setVal(h, date, slot, (h.done[date] || {})[slot] ? 0 : 1); }
+    else { setVal(h, date, null, h.done[date] ? 0 : 1); }
+    if (!was && isDone(h, date)) { state.garden = recordGardenCare(state.garden, "water", 1, `Completed habit: ${h.name}`) };
     commit();
     return { ok: true, habit: h, was };
 }
@@ -28,11 +27,9 @@ export function toggleDone(id, date, slot) {
    what is not a number is zero. */
 export function setAmount(id, date, text, slot) {
     const h = find(id);
-    if (!h)
-        {return { ok: false };}
+    if (!h) { return { ok: false }; }
     const was = isDone(h, date);
-    if (slot)
-        {setVal(h, date, slot, parseFloat(text) || 0);}
+    if (slot) { setVal(h, date, slot, parseFloat(text) || 0); }
     else {
         const v = parseFloat(text);
         setVal(h, date, null, v > 0 ? v : 0);
@@ -43,8 +40,7 @@ export function setAmount(id, date, text, slot) {
 /* A time of day typed for a habit such as waking up. An empty text clears it. */
 export function setTimeOfDay(id, date, text) {
     const h = find(id);
-    if (!h)
-        {return { ok: false };}
+    if (!h) { return { ok: false }; }
     const was = isDone(h, date);
     setVal(h, date, null, text);
     commit();
@@ -54,24 +50,20 @@ export function setTimeOfDay(id, date, text) {
 export function takeSmallStep(id, date, amount) {
     const h = find(id);
     const amt = amount != null ? +amount : h && h.tiny;
-    if (!h || !amt)
-        {return { ok: false };}
+    if (!h || !amt) { return { ok: false }; }
     const was = isDone(h, date);
-    if (tmValue(h))
-        {addEntry(h, date, { t: "", d: Math.round(amt * unitMins(h) * 60), man: 1 });}
-    else
-        {setVal(h, date, null, (dayVal(h, date) || 0) + amt);}
+    if (tmValue(h)) { addEntry(h, date, { t: "", d: Math.round(amt * unitMins(h) * 60), man: 1 }); }
+    else { setVal(h, date, null, (dayVal(h, date) || 0) + amt); }
+    if (!was && isDone(h, date)) { state.garden = recordGardenCare(state.garden, "water", 1, `Small step: ${h.name}`) };
     commit();
     return { ok: true, habit: h, was };
 }
 /* Skipping a day takes the habit out of that day's count and removes any value already logged for it; skipping again brings it back. */
 export function toggleSkip(id, date) {
     const h = find(id);
-    if (!h)
-        {return { ok: false };}
+    if (!h) { return { ok: false }; }
     h.skip = h.skip || {};
-    if (h.skip[date])
-        {delete h.skip[date];}
+    if (h.skip[date]) { delete h.skip[date]; }
     else {
         h.skip[date] = 1;
         delete h.done[date];

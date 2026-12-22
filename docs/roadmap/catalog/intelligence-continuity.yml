@@ -21,12 +21,27 @@ features:
         acceptance: [Create and revisit reflections, protect supported private notes with the vault]
         evidence: [js/vault.js, js/coach.js, tests]
       - id: UNDER-002
-        title: Share mood, energy, and personal likings to power self-discovery and emotional growth
+        title: Support mood, energy, day context, and personal-liking records for self-discovery
+        system: understanding
+        status: partial
+        tier: growth
+        depends_on: [UNDER-001]
+        acceptance: [Record mood and energy check-ins with day-context tags, maintain supported personal-liking records, keep full longitudinal emotion analysis and mentor-linked recommendation flow planned]
+        evidence: [js/domain/mood.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js]
+      - id: UNDER-003
+        title: Support daily weekly monthly and yearly user-authored reflections
         system: understanding
         status: planned
         tier: growth
         depends_on: [UNDER-001]
-        acceptance: [Log mood and energy updates with mentor/friend, store personal likings such as sports movies TV shows and hobbies to suggest aligned interests and goals]
+        acceptance: [Create edit revisit and privately store reflections at daily weekly monthly and yearly cadences, allow a user to skip or combine a period, preserve prior entries, keep reflection separate from required task completion]
+      - id: UNDER-004
+        title: Create period plans linked to reflection and Life OS records
+        system: adaptation
+        status: planned
+        tier: growth
+        depends_on: [UNDER-003, EXEC-004]
+        acceptance: [Create daily weekly monthly and yearly plans with priorities habits tasks learning recovery and review sections, link plan entries to existing goals or life areas, show Coach suggestions as drafts, require user approval before changing records, preserve superseded plans]
 
   - id: ANALYTICS
     title: Progress analytics, badges, and attention budgets
@@ -58,7 +73,7 @@ features:
         status: planned
         tier: growth
         depends_on: [INTEL-001, UNDER-001]
-        acceptance: [Compare user effort against research-backed baselines calibrated to reported mood or condition e.g. depression vs baseline, highlight effort-over-results progress]
+        acceptance: [Interpret user effort in light of self-reported mood and context without diagnosing, qualify comparisons and show their evidence, highlight effort-over-results progress]
       - id: REVIEW-001
         title: Deliver Spotify-Wrapped-style weekly, monthly, and yearly reviews that drive plan revisions
         system: adaptation
@@ -75,6 +90,14 @@ features:
         depends_on: [MENTOR-001]
         acceptance: [Recommend techniques such as spaced repetition and focus methods based on user struggles, let mentors deliver tips and tricks with witty dark humor during problem-solving chats]
         evidence: [js/domain/techniques.js, js/domain/mentor-engine.js, js/ui/views/view-lifeos.js, js/ui/views/view-guide.js, js/ui/coach-chat.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+      - id: INTEL-005
+        title: Retrieve relevant Knowledge Bank ideas for Coach guidance
+        system: intelligence
+        status: partial
+        tier: growth
+        depends_on: [COACH-002]
+        acceptance: [Search saved titles summaries notes sources and tags against the current user question or context, prefer previously applied items, return a small ranked set with an explainable reason, allow dismissal or correction, never write a task plan or learning record without user approval]
+        evidence: [js/domain/knowledge-retrieval.js, js/application/life-os-commands.js]
       - id: BADGE-001
         title: Award 22 badges across 5 groups with XP and level progression
         system: intelligence
@@ -126,6 +149,30 @@ features:
         tier: foundation
         acceptance: [Support warm steady and friend name-aware tones across daily line post-logging feedback welcome-back after >=3 idle days and weekly letter]
         evidence: [js/coach.js, js/view-guide.js]
+      - id: COACH-002
+        title: Build moment-aware Coach guidance across Life OS domains
+        system: intelligence
+        status: planned
+        tier: growth
+        spec: ../../features.md
+        depends_on: [TODAY-003, UNDER-002, EXEC-003, INTEL-004]
+        acceptance: [Use relevant current time, user-stated situation, mood/energy, schedule, goals, promises, habits, and learning context where implemented, avoid stale or infeasible suggestions, ask when uncertainty affects the choice, request confirmation before domain writes]
+      - id: COACH-003
+        title: Learn a correctable support-preference model without personality testing
+        system: adaptation
+        status: planned
+        tier: growth
+        spec: ../../behavioral-engagement.md
+        depends_on: [COACH-002, MENTOR-007]
+        acceptance: [Use stated preferences, explicit corrections, optional calibration questions, and response feedback as tentative local hypotheses, let users inspect/correct/reset, do not assign fixed personality types]
+      - id: COACH-004
+        title: Measure mentor usefulness through local user-centered outcomes
+        system: intelligence
+        status: planned
+        tier: growth
+        spec: ../../behavioral-engagement.md
+        depends_on: [COACH-002, MENTOR-006, MENTOR-007]
+        acceptance: [Attribute relevant suggestions and optional helpfulness feedback per mentor, use supported chosen-action outcomes and meaningful returns to user goals, show uncertainty, never optimize app opens/time-in-app or claim causation from weak samples]
       - id: GUIDE-001
         title: Filter ~50 rule-based starter habit suggestions by user profile
         system: understanding

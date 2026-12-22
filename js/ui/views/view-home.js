@@ -3,19 +3,20 @@ import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
 import { homeTimers } from "#domain/home-logic.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
-import { adaptiveDayCard } from "./view-lifeos.js";
+import { adaptiveDayCard, gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard, friendTranscriptCard } from "./view-lifeos.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
 import { planToday } from "#domain/today-logic.js";
 import { mmss, stillTimingDue, orphDue } from "#domain/timer-logic.js";
 import { byName } from "#domain/today-logic.js";
 
 import { clearRoughDay, setRoughDay, takeRestDay, toggleSleep, undoRestDay } from "#application/home-commands.js";
+import { dispatch } from "#application/dispatcher.js";
 
 import { adjustChips, orphCard } from "#ui/timers.js";
 import { dateStrip } from "#ui/kit/nav.js";
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, render } from "#ui/kit/ui-kit.js";
+import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { todayPrefs, todayListBody, todayHeader } from "./view-today.js";
 import { ic } from "./view-day.js";
 
@@ -44,10 +45,12 @@ export function homeUtilities(T, los) {
             <button type="button" class="nb home-util-btn${los.focusActive ? " on" : ""}" data-los-focus="${los.focusActive ? "0" : "1"}" aria-pressed="${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${los.notificationsCount > 0 ? html` <span class="set-badge">${los.notificationsCount}</span>` : ""}</button>
         </section>
         <button type="button" class="nb home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomodoro ${P.on ? "on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>
+        <button type="button" class="nb home-util-btn" data-explore-open aria-label="Explore home">🏡 Explore</button>
     </div>`;
 }
 
 export function homeView() {
+    if (ui.exploreHome) { return exploreHomeView() };
     const t = TODAY();
     const p = todayPrefs();
     const plan = planToday({ sort: p.sort, cat: p.cat, t });
@@ -77,9 +80,27 @@ export function homeView() {
             ${hasTools ? html`<aside class="today-bento-timer" aria-label="Timers and tools">${sideCards}</aside>` : ""}
         </div>
         <div class="today-primary">
+            ${gardenCard()}
+            ${gardenMetricsCard()}
+            ${periodReflectionCard()}
+            ${reflectionSuggestionActions()}
+            ${periodPlanCard()}
+            ${knowledgeBankCard()}
+            ${knowledgeEditCard()}
+            ${friendTranscriptCard()}
             ${todayListBody(plan, t)}
         </div>
     </div>`;
+}
+
+export function exploreHomeView() {
+    const g = state.garden || {};
+    const pet = g.pet || { type: "cat", name: "Tom", emoji: "😾", mood: "resting", line: "Tom is resting." };
+    const selectedFriendId = state.settings.selectedFriendId || "mira";
+    const baseFriend = (state.friends || []).find(entry => entry.id === selectedFriendId) || (state.friends || [])[0];
+    const recentChat = (state.friendMessages || []).filter(message => message.friendId === baseFriend?.id).slice(-4);
+    const friend = baseFriend ? { ...baseFriend, line: recentChat.length ? recentChat.map(message => `${message.from === "user" ? "You" : baseFriend.name}: ${message.text}`).join(" · ") : baseFriend.line } : null;
+    return html`<div class="today-page explore-home"><div class="home-hero"><div class="home-hero-body"><div class="home-hero-top"><b>Welcome home</b><button type="button" class="link" data-explore-close>Return to Today</button></div><p class="meta">You can stay here without completing anything.</p></div></div>${gardenCard()}<section class="los-card explore-room" aria-label="Explore your home"><h3>Your spaces</h3><div class="row wrap"><button type="button" class="btn" data-view="palace">🧠 Visit Memory Palace</button><button type="button" class="btn" data-view="guide">💬 Talk with Coach</button></div><div class="pet-card"><span class="friend-avatar">${pet.emoji || "🐾"}</span><div><b>${pet.name} the ${pet.type}</b><p class="muted">${pet.line || `${pet.name} is ${pet.mood}.`}</p></div><button type="button" class="nb" data-pet-care="feed">Feed</button><button type="button" class="nb" data-pet-care="play">Play</button><button type="button" class="nb" data-pet-care="rest">Rest</button></div><div class="pet-roster">${["cat", "dog", "snake", "bird"].map(type => html`<button type="button" class="nb" data-pet-type="${type}">Choose ${type}</button>`)}</div>${friend ? html`<div class="friend-card"><span class="friend-avatar">${friend.emoji}</span><div><b>${friend.name}</b><p class="muted">${friend.line}</p></div><button type="button" class="btn" data-friend-greet="${friend.id}">Say hello</button></div><div class="friend-roster" aria-label="Choose a friend">${(state.friends || []).map(entry => html`<button type="button" class="nb${entry.id === friend.id ? " on" : ""}" data-friend-select="${entry.id}">${entry.emoji} ${entry.name}</button>`)}</div><form id="friend-chat-form" class="friend-chat" data-friend-chat="${friend.id}"><input name="text" required placeholder="Say something to ${friend.name}…" aria-label="Message ${friend.name}"><button type="submit" class="btn primary">Send</button></form>` : ""}<p class="muted">Look around, talk, remember, or rest. Your progress stays safe while you are away.</p></section></div>`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -140,6 +161,23 @@ export function backgroundCard(T) {
 
 /* ---- Today and Home: rest days, rough days, feeling drawer and sleep toggle */
 onAction("data-mood-toggle", () => { ui.moodOpen = !ui.moodOpen; render(); });
+onAction("data-explore-open", () => { ui.exploreHome = true; render(); });
+onAction("data-explore-close", () => { ui.exploreHome = false; render(); });
+onAction("data-friend-greet", async el => { const res = await dispatch("friends/greet", { id: el.dataset.friendGreet }); if (res?.ok) { render(); }});
+onAction("data-friend-select", async el => { const res = await dispatch("friends/select", { id: el.dataset.friendSelect }); if (res?.ok) { render(); }});
+onAction("data-pet-type", async el => { const res = await dispatch("garden/setPet", { type: el.dataset.petType }); if (res?.ok) { render(); }});
+onSubmit("friend-chat-form", async form => { const fd = new FormData(form); const res = await dispatch("friends/chat", { id: form.dataset.friendChat, text: fd.get("text") }); if (res?.ok) { form.reset(); render(); } });
+if (typeof document !== "undefined" && !document.documentElement.dataset.friendChatBound) {
+    document.documentElement.dataset.friendChatBound = "1";
+    document.addEventListener("submit", async e => {
+        const form = e.target;
+        if (!form || !form.dataset || !form.dataset.friendChat) { return };
+        e.preventDefault();
+        const fd = new FormData(form);
+        const res = await dispatch("friends/chat", { id: form.dataset.friendChat, text: fd.get("text") });
+        if (res?.ok) { render(); }
+    });
+}
 onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });
 onAction("data-roughon", () => { ui.roughOpen = false; setRoughDay(); });
 onAction("data-roughoff", () => { clearRoughDay(); });

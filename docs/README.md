@@ -49,6 +49,8 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [ADR 0003](adr/0003-life-os-expansion.md) | Accepted Life OS expansion, evidence-gated promises, and vertical-slice architecture decision |
 | [ADR 0004](adr/0004-state-v7-and-dispatcher.md) | Accepted and implemented state v7 slices, unified dispatcher, and Life OS engine architecture |
 | [ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md) | Accepted offline-first zero-server root with opt-in cloud accounts and public habit feed decision |
+| [ADR 0006](adr/0006-cooperative-companion-and-mentor-bonding.md) | Accepted cooperative default companion, mentor bonding, and mentor-shaped exploration direction |
+| [ADR 0007](adr/0007-living-companion-home-and-meaningful-progression.md) | Accepted living home, garden, companions, meaningful progression, and fair commerce boundaries |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |
 | [Narrative engine](narrative/engine.md) | Mentor personas, character journey arcs, dark-mode story rules, and sensory concepts (draft) |
 | [Habit-type vignettes](narrative/vignettes.md) | Short character stories mapped to each habit category (draft) |

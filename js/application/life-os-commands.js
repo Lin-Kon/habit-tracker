@@ -9,6 +9,12 @@ import { clearNotifications, enqueueNotification, markAllNotificationsRead, mark
 import { calibrateHonesty, composeMentorLine, deepenCloseness, normalizeMentorState } from "#domain/mentor-engine.js";
 import { awardEffortXp, purchaseUpgrade } from "#domain/base.js";
 import { registerCommand } from "./dispatcher.js";
+import { createTask, updateTask } from "#domain/tasks.js";
+import { createKnowledgeItem, recordApplication } from "#domain/knowledge-bank.js";
+import { recordGardenCare } from "#domain/garden.js";
+import { createPeriodReflection } from "#domain/period-reflections.js";
+import { createPeriodPlan } from "#domain/period-plans.js";
+import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 
 /* life-os-commands.js: application-layer command handlers for Phase 3 & 4 Life OS engines.
    Call registerLifeOsCommands() once at startup to expose them through dispatcher.js.
@@ -18,6 +24,215 @@ import { registerCommand } from "./dispatcher.js";
  * Register all Life OS domain commands with the central dispatcher.
  */
 export function registerLifeOsCommands() {
+    registerCommand("knowledge/findRelevant", payload => ({ ok: true, skipCommit: true, matches: findRelevantKnowledge(state.knowledgeBank, payload?.query, payload?.limit) }));
+    registerCommand("reflections/createPeriod", (payload, ctx) => {
+        const res = createPeriodReflection(payload);
+        if (!res.ok) { return res };
+        state.periodReflections.push(res.reflection);
+        state.garden = recordGardenCare(state.garden, "roots", 1, `Recorded a ${res.reflection.period} reflection`);
+        ctx.emit("reflection/created", res.reflection);
+        return { ok: true, reflection: res.reflection };
+    });
+    registerCommand("reflections/updatePeriod", (payload, ctx) => {
+        const idx = state.periodReflections.findIndex(item => item && item.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Reflection not found." } };
+        const text = String(payload?.text ?? state.periodReflections[idx].text).trim();
+        if (!text) { return { ok: false, error: "Reflection text is required." } };
+        state.periodReflections[idx] = { ...state.periodReflections[idx], text, whatMattered: String(payload?.whatMattered ?? state.periodReflections[idx].whatMattered).trim(), learned: String(payload?.learned ?? state.periodReflections[idx].learned).trim(), updatedAt: new Date().toISOString() };
+        ctx.emit("reflection/updated", state.periodReflections[idx]);
+        return { ok: true, reflection: state.periodReflections[idx] };
+    });
+    registerCommand("reflections/deletePeriod", (payload, ctx) => {
+        const idx = state.periodReflections.findIndex(item => item && item.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Reflection not found." } };
+        const [reflection] = state.periodReflections.splice(idx, 1);
+        ctx.emit("reflection/deleted", reflection);
+        return { ok: true, reflection };
+    });
+    registerCommand("plans/createPeriod", (payload, ctx) => {
+        const res = createPeriodPlan(payload);
+        state.periodPlans.push(res.plan);
+        ctx.emit("plan/periodCreated", res.plan);
+        return { ok: true, plan: res.plan };
+    });
+    registerCommand("plans/createFromReflection", (payload, ctx) => {
+        const reflection = state.periodReflections.find(item => item && item.id === payload?.reflectionId);
+        if (!reflection) { return { ok: false, error: "Reflection not found." } };
+        const res = createPeriodPlan({ period: reflection.period, periodKey: reflection.periodKey, title: `Next ${reflection.period} direction`, notes: reflection.next || reflection.learned || reflection.whatMattered || "Review this reflection and choose a next direction." });
+        state.periodPlans.push(res.plan);
+        ctx.emit("plan/periodCreatedFromReflection", { plan: res.plan, reflection });
+        return { ok: true, plan: res.plan, reflection };
+    });
+    registerCommand("plans/suggestRevision", payload => {
+        const reflection = state.periodReflections.find(item => item && item.id === payload?.reflectionId);
+        if (!reflection) { return { ok: false, error: "Reflection not found." }};
+        const suggestions = [];
+        if (reflection.learned) { suggestions.push({ kind: "learning", text: `Carry this learning into your next ${reflection.period} plan: ${reflection.learned}` })};
+        if (reflection.next) { suggestions.push({ kind: "direction", text: `Consider making this the next ${reflection.period} direction: ${reflection.next}` })};
+        if (reflection.whatMattered) { suggestions.push({ kind: "continuity", text: `Keep space for what mattered: ${reflection.whatMattered}` })};
+        if (!suggestions.length) { suggestions.push({ kind: "review", text: "Review the reflection and choose one small direction to carry forward." })};
+        return { ok: true, skipCommit: true, reflection, suggestions };
+    });
+    registerCommand("plans/createFromSuggestion", (payload, ctx) => {
+        const period = ["daily", "weekly", "monthly", "yearly"].includes(payload?.period) ? payload.period : "daily";
+        const text = String(payload?.text || "").trim();
+        if (!text) { return { ok: false, error: "Suggestion text is required." }};
+        const res = createPeriodPlan({ period, title: `Next ${period} direction`, notes: text });
+        state.periodPlans.push(res.plan);
+        ctx.emit("plan/periodCreatedFromSuggestion", res.plan);
+        return { ok: true, plan: res.plan };
+    });
+    registerCommand("plans/setStatus", (payload, ctx) => {
+        const idx = state.periodPlans.findIndex(plan => plan && plan.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Plan not found." } };
+        const status = ["draft", "approved", "archived"].includes(payload?.status) ? payload.status : "draft";
+        state.periodPlans[idx] = { ...state.periodPlans[idx], status, updatedAt: new Date().toISOString() };
+        ctx.emit("plan/statusChanged", state.periodPlans[idx]);
+        return { ok: true, plan: state.periodPlans[idx] };
+    });
+    registerCommand("plans/updatePeriod", (payload, ctx) => {
+        const idx = state.periodPlans.findIndex(plan => plan && plan.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Plan not found." } };
+        state.periodPlans[idx] = { ...state.periodPlans[idx], title: String(payload?.title ?? state.periodPlans[idx].title).trim(), notes: String(payload?.notes ?? state.periodPlans[idx].notes).trim(), goalIds: payload?.goalIds ?? state.periodPlans[idx].goalIds, taskIds: payload?.taskIds ?? state.periodPlans[idx].taskIds, habitIds: payload?.habitIds ?? state.periodPlans[idx].habitIds, knowledgeIds: payload?.knowledgeIds ?? state.periodPlans[idx].knowledgeIds, updatedAt: new Date().toISOString() };
+        ctx.emit("plan/periodUpdated", state.periodPlans[idx]);
+        return { ok: true, plan: state.periodPlans[idx] };
+    });
+    registerCommand("garden/recordCare", (payload, ctx) => {
+        state.garden = recordGardenCare(state.garden, payload?.kind, payload?.amount, payload?.reason);
+        ctx.emit("garden/grown", state.garden.history[0]);
+        return { ok: true, garden: state.garden };
+    });
+    registerCommand("garden/setSpecies", (payload, ctx) => {
+        const allowed = ["oak", "cherry", "willow", "pine"];
+        if (!allowed.includes(payload?.species)) { return { ok: false, error: "Unknown tree species." } };
+        state.garden = { ...state.garden, species: payload.species };
+        ctx.emit("garden/speciesChanged", state.garden);
+        return { ok: true, garden: state.garden };
+    });
+    registerCommand("garden/petCare", (payload, ctx) => {
+        const action = ["feed", "play", "rest"].includes(payload?.action) ? payload.action : "rest";
+        const pet = { ...(state.garden.pet || { type: "cat", name: "Tom", careCount: 0 }), mood: action === "feed" ? "content" : action === "play" ? "playful" : "resting", careCount: Number(state.garden.pet?.careCount || 0) + 1 };
+        state.garden = { ...state.garden, pet };
+        ctx.emit("garden/petCared", pet);
+        return { ok: true, pet };
+    });
+    registerCommand("garden/setPet", (payload, ctx) => {
+        const types = { cat: ["Tom", "😾", "Tom is plotting against the curtains."], dog: ["Biscuit", "🐶", "Biscuit demands a walk, or perhaps a biscuit."], snake: ["Noodle", "🐍", "Noodle is judging your posture silently."], bird: ["Peep", "🐦", "Peep has announced the important news: chirp."] };
+        if (!types[payload?.type]) { return { ok: false, error: "Unknown pet type." } };
+        const [name, emoji, line] = types[payload.type];
+        state.garden = { ...state.garden, pet: { ...(state.garden.pet || {}), type: payload.type, name, emoji, line, mood: "resting" } };
+        ctx.emit("garden/petChanged", state.garden.pet);
+        return { ok: true, pet: state.garden.pet };
+    });
+    registerCommand("friends/greet", (payload, ctx) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id) || state.friends[0];
+        if (!friend) { return { ok: false, error: "Friend not found." } };
+        const next = { ...friend, lastSeenAt: new Date().toISOString(), visits: Number(friend.visits || 0) + 1 };
+        state.friends = state.friends.map(entry => entry.id === next.id ? next : entry);
+        ctx.emit("friend/greeted", next);
+        return { ok: true, friend: next };
+    });
+    registerCommand("friends/select", (payload, ctx) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id);
+        if (!friend) { return { ok: false, error: "Friend not found." } };
+        state.settings.selectedFriendId = friend.id;
+        ctx.emit("friend/selected", friend);
+        return { ok: true, friend };
+    });
+    registerCommand("friends/chat", (payload, ctx) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id);
+        const text = String(payload?.text || "").trim();
+        if (!friend || !text) { return { ok: false, error: "A friend and message are required." } };
+        const now = new Date().toISOString();
+        const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text, at: now };
+        const replies = {
+            curious: "That is worth noticing. What part feels most interesting to you?",
+            playful: "I am filing that under ‘unexpected but excellent’. Tell me more.",
+            quiet: "I’m here with you. We can take this one sentence at a time.",
+        };
+        const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: replies[friend.style] || friend.line, at: new Date().toISOString() };
+        state.friendMessages.push(message, reply);
+        state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: reply.text } : entry);
+        ctx.emit("friend/messageSent", message);
+        ctx.emit("friend/messageReceived", reply);
+        return { ok: true, message, reply };
+    });
+    registerCommand("knowledge/create", (payload, ctx) => {
+        const res = createKnowledgeItem(payload);
+        if (!res.ok) { return res };
+        state.knowledgeBank.push(res.item);
+        ctx.emit("knowledge/created", res.item);
+        return { ok: true, item: res.item };
+    });
+    registerCommand("knowledge/recordApplication", (payload, ctx) => {
+        const idx = state.knowledgeBank.findIndex(item => item && item.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Knowledge item not found." } };
+        const res = recordApplication(state.knowledgeBank[idx], payload?.note);
+        state.knowledgeBank[idx] = res.item;
+        state.garden = recordGardenCare(state.garden, "nutrients", 1, `Applied idea: ${res.item.title}`);
+        ctx.emit("knowledge/applied", res.item);
+        return { ok: true, item: res.item };
+    });
+    registerCommand("knowledge/placeInPalace", (payload, ctx) => {
+        const item = state.knowledgeBank.find(entry => entry && entry.id === payload?.id);
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (!item) { return { ok: false, error: "Knowledge item not found." } };
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." } };
+        const res = addLocus(state.memoryPalaces[pIdx], payload.roomId, {
+            anchor: payload.anchor || item.title,
+            cue: payload.cue || item.summary,
+            fact: item.summary || item.notes || item.title,
+            today: payload.today,
+        });
+        if (!res.ok) { return res };
+        state.memoryPalaces[pIdx] = res.palace;
+        const nextItem = { ...item, palaceLink: { palaceId: payload.palaceId, roomId: payload.roomId, locusId: res.locus.id } };
+        state.knowledgeBank = state.knowledgeBank.map(entry => entry.id === item.id ? nextItem : entry);
+        ctx.emit("knowledge/placedInPalace", { item: nextItem, locus: res.locus });
+        return { ok: true, item: nextItem, locus: res.locus };
+    });
+    registerCommand("knowledge/update", (payload, ctx) => {
+        const idx = state.knowledgeBank.findIndex(item => item && item.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Knowledge item not found." } };
+        const current = state.knowledgeBank[idx];
+        const title = String(payload?.title ?? current.title).trim();
+        if (!title) { return { ok: false, error: "Knowledge item title is required." } };
+        state.knowledgeBank[idx] = { ...current, title, summary: String(payload?.summary ?? current.summary).trim(), notes: String(payload?.notes ?? current.notes).trim(), source: String(payload?.source ?? current.source).trim(), updatedAt: new Date().toISOString() };
+        ctx.emit("knowledge/updated", state.knowledgeBank[idx]);
+        return { ok: true, item: state.knowledgeBank[idx] };
+    });
+    registerCommand("knowledge/delete", (payload, ctx) => {
+        const idx = state.knowledgeBank.findIndex(item => item && item.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Knowledge item not found." } };
+        const [item] = state.knowledgeBank.splice(idx, 1);
+        ctx.emit("knowledge/deleted", item);
+        return { ok: true, item };
+    });
+    registerCommand("tasks/create", (payload, ctx) => {
+        const res = createTask(payload);
+        if (!res.ok) { return res };
+        state.tasks.push(res.task);
+        ctx.emit("task/created", res.task);
+        return { ok: true, task: res.task };
+    });
+    registerCommand("tasks/update", (payload, ctx) => {
+        const idx = state.tasks.findIndex(t => t && t.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Task not found." } };
+        const res = updateTask(state.tasks[idx], payload?.patch || payload);
+        if (!res.ok) { return res };
+        state.tasks[idx] = res.task;
+        ctx.emit("task/updated", res.task);
+        return { ok: true, task: res.task };
+    });
+    registerCommand("tasks/complete", (payload, ctx) => {
+        const idx = state.tasks.findIndex(t => t && t.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Task not found." } };
+        const res = updateTask(state.tasks[idx], { status: "completed" });
+        state.tasks[idx] = res.task;
+        state.garden = recordGardenCare(state.garden, "sunlight", 1, `Completed task: ${res.task.title}`);
+        ctx.emit("task/completed", res.task);
+        return { ok: true, task: res.task };
+    });
     registerCommand("scheduler/build", payload => ({
         ok: true,
         skipCommit: true,
@@ -154,6 +369,7 @@ export function registerLifeOsCommands() {
         });
         if (!updatedLocus) { return { ok: false, error: "Locus not found." }; }
         state.memoryPalaces[pIdx] = { ...palace, rooms };
+        state.garden = recordGardenCare(state.garden, "nutrients", 1, "Completed a Memory Palace recall");
         ctx.emit("palace/recalled", { palaceId: payload.palaceId, locus: updatedLocus });
         return { ok: true, locus: updatedLocus };
     });

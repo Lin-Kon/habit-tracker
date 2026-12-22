@@ -26,6 +26,7 @@ The audited repository currently contains implementation for:
 - Offline asset caching and static hosting.
 - QR and LAN device sync, with encrypted sync options.
 - Reflections and private notes protected by the vault module.
+- Mood/energy check-ins and day-context controls in the Life OS view, plus domain-level personal-liking records; full cross-domain emotion analysis and mentor-guided preference learning are not established as implemented.
 - Mentor and coach-related UI, plus optional AI-assisted coaching and habit creation through provider adapters.
 
 These are implementation areas, not a guarantee that every workflow is complete or equally mature. Source code and tests define exact behavior.
@@ -52,9 +53,9 @@ Planned Life OS capabilities include:
 
 ### Understanding — What is happening to me?
 
-Journal entries, mood, reflections, behavioural patterns, mistakes, and achievements. The repository includes reflections, notes, and progress reporting foundations; comprehensive mood and life-pattern understanding remains future work.
+Journal entries, mood, reflections, behavioural patterns, mistakes, and achievements. Mood/energy check-ins and day context have implementation foundations; comprehensive emotion analysis, longitudinal interpretation, and Coach integration across the full life model remain future work.
 
-Planned Life OS capabilities include **mood and energy sharing** with the mentor/friend (to build self-awareness and emotional growth), a **personal home for likings and interests** (sports, movies, TV shows, hobbies, joys, and sorrows), and **research-backed contextual statistics** that evaluate progress relative to the user's real condition (e.g., recognizing that 7 days of exercise while depressed represents a far greater effort than under baseline conditions), alongside **meaningful achievements** rooted in satisfaction psychology (such as upgrading a personal "home" or base through consistent effort) rather than superficial badges alone.
+Planned Life OS capabilities include using mood/energy and user-stated day context to help the Coach choose feasible support, sharing those check-ins with a selected mentor where the user opts in, and building a user-controlled personal home for likings and interests (sports, films, TV, hobbies, joys, and sorrows). Any inferred emotion remains a tentative question, never a diagnosis. Contextual effort comparisons must use relevant self-reported conditions and avoid unsupported clinical conclusions.
 
 ### Intelligence — What can I learn?
 
@@ -62,11 +63,15 @@ Statistics, progress analysis, recommendations, personal insights, and optional 
 
 Planned Life OS capabilities include **Spotify-Wrapped-style weekly, monthly, and yearly reviews** that synthesize wins and blind spots into **concrete plan revisions**, a fundamental **interactive Memory Palace** and spaced-repetition workspace for mastering key knowledge, and **situational techniques and tips/tricks** surfaced contextually or through witty mentor conversations when a user reports a struggle.
 
+Reflection and planning should work at four user-chosen cadences: daily, weekly, monthly, and yearly. A reflection records what happened, what mattered, what was learned, and what should continue or change. A plan records intended direction, priorities, habits, tasks, learning, and recovery capacity for the same horizon. Each period may be skipped, shortened, or revisited; missing a period does not invalidate the user's history. Coach-generated summaries remain drafts until the user accepts a change.
+
 ### Adaptation — What should change?
 
 Adjust goals, redesign routines, respond to setbacks, and evolve the system as life changes. This is a product direction; the full closed-loop adaptation system is not established as implemented.
 
 The cycle connecting the systems is **Direction → Planning → Action → Evidence → Reflection → Adaptation → Direction**. The design goal is for evidence and reflection to inform changes to direction and execution over time.
+
+Every major feature should have a human meaning as well as a technical purpose. Direction can express identity and values; execution can express agency; understanding can express self-compassion and honest observation; intelligence can express curiosity; adaptation can express resilience; continuity can express belonging to one's own history. Visual metaphors such as roots, rooms, companions, seasons, and growth should connect these meanings to recorded evidence. A metaphor succeeds when it helps the user understand and choose, not when it pressures them to perform.
 
 Planned adaptive capabilities include local motivational lever scoring, 3-tier intensity calibration (`Supportive`, `Balanced`, `Challenging`), burnout vs. avoidance detection, self-echoes, data-backed `weekLetter` insights, **deepening mentor/friend relationships** (closeness, inner secrets, witty dark humor alongside strict/neutral/compassionate tones, adaptive honesty calibrated to user reactions, and unlockable companions earned via completed habits and kept promises), **personal space customization**, **pace-neutral life phase guidance** (pivotal vs. steady/mundane life), and **optional peer auto-discovery** to connect with similar people; see [Behavioral engagement](behavioral-engagement.md).
 
@@ -121,7 +126,58 @@ The **Core Engine** owns the user's records, rules, and essential workflows. It 
 
 The **Intelligence Layer** reads relevant Life OS data, assembles context, retrieves relevant memories when available, and can propose or carry out supported actions. These capabilities must remain behind explicit interfaces so that the core does not depend on a model. The full context builder, durable memory retrieval, and general tool execution are future capabilities; current coach context assembly is narrower.
 
+### Coach as coordinator; mentor as persona
+
+The **Coach** is the central intelligence and guidance role across Life OS. It selects relevant context, identifies a useful next step, routes supported work to the owning system, and explains what it used. A **mentor** is an individual character/persona through which the Coach communicates and builds a relationship. Mentor identity is not the action engine, a hidden personality classification, or a separate copy of the user's life data.
+
+The intended closed loop is:
+
+1. **Observe the moment:** use the local clock and relevant recorded schedules, habits, tasks (when supported), goals, promises, learning activity, preferences, and recent self-reports. Include situation details such as "it's 11 pm, I'm in bed, and it's cold" only when the user states them or an explicitly enabled data source provides them. Do not invent weather, location, energy, or intent.
+2. **Build a bounded context:** select only information needed for this request. Treat user-reported mood/energy as self-report, inferred emotional state as uncertain, and old context as potentially stale. Ask a short clarification when an assumption could change the recommendation.
+3. **Choose a useful response:** identify whether the user needs a next action, a schedule adjustment, a recovery option, a learning resource, reflection, or simply acknowledgement. Check time, capacity, stated environment, goals, commitments, and current mood before suggesting an action.
+4. **Recommend a mentor match:** use the user's selected intensity and observed communication preferences to recommend a suitable unlocked mentor. Keep the user's current mentor unless the user chooses to switch. Intensity adjusts directness/visual pressure; persona supplies the voice, philosophy, and relationship.
+5. **Offer and route an action:** make a concise, contextual suggestion. If the user accepts an action that changes a habit, task, schedule, promise, or goal, route it through that domain's normal command and explicit confirmation rules. A recommendation alone never mutates records.
+6. **Learn from outcomes:** use corrections and optional helpfulness feedback to improve future guidance. Keep user-specific learning local by default, show what is remembered, and let the user correct or reset it.
+
+The Coach should coordinate habits, schedules, goals, promises, tasks, Memory Palace learning, reviews, mood, and interests as their implementations become available. Do not imply that a general task system or full cross-domain context builder is already implemented; see the roadmap registry for current deliverables.
+
+The user model is a **preference model, not a personality test**. Build tentative, correctable hypotheses from stated preferences, choices, useful/ignored suggestions, and occasional optional questions. Avoid assigning fixed types such as "nerd" or "extrovert" and using those labels to prescribe support. Explicit user correction overrides an inference.
+
+### Tasks and coach-guided learning
+
+Tasks are first-class execution records for finite actions. They differ from habits (repeated behavior), goals (desired outcomes), and promises (a separately defined commitment concept). The planned task flow must support creating, editing, completing, deferring/rescheduling, and cancelling a task; optional due date/time; and links to a goal or life area where relevant. Coach-proposed tasks require user confirmation before creation, and a task remains manageable from its owning task view as well as the Today summary. A general task system is not implemented in the current repository.
+
+When users describe a problem or ask what to try, the Coach may recommend a technique, theory, or philosophical idea grounded in their stated context and preferences. If the user elects to keep it, the Knowledge Bank stores an editable, sourced learning note. The Memory Palace can then turn selected notes into spatial cues and active-recall reviews. Learning history can record whether the user recalled or applied an idea; XP may acknowledge meaningful practice under a bounded, anti-farming rule. It must not reward passive exposure as demonstrated knowledge. The basic Memory Palace and rule-based technique suggestions exist; integrated Coach guidance, Knowledge Bank, application tracking, and learning rewards remain planned.
+
+Today is the coordination surface for these systems: show the next feasible action, today's scheduled commitments and finite tasks, and only learning reviews relevant now. It summarizes domain records and links to their owners; it does not become the authoritative task database, Knowledge Bank, or a chat transcript.
+
+### Living garden and companion home (Planned)
+
+The product may express accumulated care through a personal digital garden. A user begins with a seed and gradually grows a tree or living space as they complete meaningful actions across the system. The tree is a visual continuity metaphor, not a replacement for the numeric XP ledger and not a judgment of the user's worth.
+
+Use plain, inspectable growth inputs:
+
+- **Water:** completed habits and small daily actions.
+- **Sunlight:** completed finite tasks and kept commitments.
+- **Nutrients:** active recall, Memory Palace reviews, and applied Knowledge Bank ideas.
+- **Pruning and seasons:** deliberate rescheduling, recovery, rest days, and plan revisions.
+- **Roots:** durable history, goals, reflections, returned-to intentions, sustained habit continuity, and foundational knowledge.
+
+The garden should grow from accumulated evidence over time, preserve growth during breaks, and show why a change occurred. Missed days may pause or cool a visual state, but must not kill the tree or remove history. Users can choose from a bounded set of visual species, vessels, rooms, and decorations; cosmetic choices must not alter core productivity or access. Exact growth formulas, cadence, and unlock thresholds require a separate product decision before implementation.
+
+Roots are the garden's foundation signal. They should deepen through repeated continuation of important habits, completion of foundational learning reviews, revisiting basic Knowledge Bank items, returning after interruptions, and making realistic plan adjustments. A deep-rooted tree communicates that the user's base is becoming more durable; it must not be calculated from a single streak or a high score.
+
+Pets and friends are optional inhabitants of this digital home. Pets can offer light care interactions such as feeding, watering, play, or rest, with user-selectable schedules and no irreversible loss when the user is absent. Friends are distinct companion characters with authored personalities, preferences, and suggestion styles. They can become available through user-controlled progression, but relationship progress must not require private disclosure, constant app openings, spending, or perfect streaks. The Coach remains the coordinator; mentors, friends, and pets are expressive companions and cannot silently change the user's records.
+
+The home also needs a **presence loop** for visits where the user has no capacity for productivity. A visit may consist of looking around the garden, talking with a companion, exploring a Memory Palace room, reading a saved idea, decorating, or simply resting in the space. Ambient tree, room, pet, and friend changes should be gradual and explainable. They may mark time or care history, but they must not threaten loss, induce guilt, or make essential progress depend on daily attendance. The intended outcome is belonging and continuity: the user can come home first, then decide whether any action fits.
+
+Optional monetization can support cosmetic expansion: pet species and outfits, friend appearance packs, tree species, room furniture, seasonal lighting, and decorative home objects. Purchases must not sell productivity, streak protection, emotional access, essential records, faster relationship trust, or relief from a punishment mechanic. Any paid item should have a usable free range, clear ownership, local fallback behavior where possible, and no pressure copy. This is a product constraint for future commerce work, not an implemented payment system.
+
+The Today screen is the planned **Coach-led daily home**: a useful summary of the user's current situation and commitments, one or a few relevant actions, and direct access to the underlying habits, schedule, goals, promises, tasks, and learning spaces. Coach presence should tie those systems together without replacing their detailed screens or turning Today into a chat transcript.
+
 The **AI Provider Layer** allows the intelligence layer to use the planned cloud default, an advanced user's custom API, or a local model. Provider choice must not change core data ownership or make core workflows depend on AI. The current provider code has proxy, Google BYOK, and local modes; its defaults and user experience still need alignment with the product direction described in [AI integration](ai.md).
+
+The Coach is the coordinator within the Intelligence Layer. It can use deterministic rules without a model and may call an AI provider for selected tasks. The mentor is a user-selected persona presented by the Coach. This separation means a provider outage cannot erase a mentor relationship or disable habits, schedules, mood check-ins, goals, promises, or other core workflows.
 
 ## Data-informed, permissioned help
 
@@ -135,6 +191,8 @@ The companion should reason from relevant user data rather than give generic adv
 
 Reading data should be limited to what is relevant to the request. A suggestion is not an action authorization. The user must approve changes before the system writes them, and the system should report what it changed. This example describes the target experience, not a verified current feature.
 
+For a time-and-context check, if the user says it is 11 pm, they are in bed, and it is cold outside, the Coach should not recommend a missed morning run as though it were still actionable. It should acknowledge the present moment, offer a feasible option (such as rest, a brief indoor alternative, or revising tomorrow's plan), and ask which fits if context is insufficient. This is target behavior. The current app has local time/date and self-reported mood/context inputs, but this example is not proof of a complete context-aware coach.
+
 ## Vision-led feature areas
 
 ### Smart life tracking
@@ -143,11 +201,11 @@ Build on habits, routines, schedules, calendars, life phases, and configurable d
 
 ### Persistent mentor identity
 
-Allow users to choose or shape a mentor identity—such as a big brother, parent, friend, philosopher, psychologist, scientist, or gamer—with a clear personality, communication style, and philosophical foundation.
+Start with a distinct cooperative mentor character who helps the user explore and follow through on their own direction. Let users build bonds with this mentor and other unlocked mentors through chosen progress. Mentor-specific suggestions can cover hobbies, films, sports, techniques, and books, grounded in the user's stated preferences and circumstances. Identity selection, bond mechanics, and maturity remain planned; see [Behavioral engagement](behavioral-engagement.md) and [Narrative engine](narrative/engine.md).
 
 ### Adaptive relationship
 
-Over time, the companion may learn user preferences, circumstances, humor, goals, and prior conversations. Any retained understanding must be visible, correctable, exportable, and removable by the user.
+Over time, a mentor's familiarity and visual presence may grow with the relationship, while the mentor keeps a recognizable identity. Any retained understanding must be visible, correctable, exportable, and removable by the user. The companion may offer a dependable, affirming presence but must not claim to be family, replace human support, or make bonding depend on intimate disclosure. Provisional switching cooldown examples are owned and tracked as open decisions in [Behavioral engagement](behavioral-engagement.md).
 
 ### Psychological intelligence
 
@@ -205,5 +263,5 @@ The vision-led areas above are primarily planned or exploratory beyond the curre
 
 ## Mentor Persona Integration (Planned)
 
-- Coach chat can apply a selected mentor persona (`Kael`, `Dr. Aris Vane`, `Lila`, or `Silas`) defined in [Narrative engine](narrative/engine.md) and scenario branches from [Mentor dialogue trees](narrative/mentor-dialogues.md).
+- New users start with the distinct Cooperative Companion. The Coach may recommend an unlocked mentor using the user's chosen intensity and observed support preferences, but the user chooses whether to switch. The narrative roster and recommendation rules belong to [Behavioral engagement](behavioral-engagement.md) and [Narrative engine](narrative/engine.md).
 - Persona prompts must still obey existing provider privacy notices and fall back cleanly when no AI endpoint is configured or reachable.

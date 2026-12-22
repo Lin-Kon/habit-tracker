@@ -12,6 +12,12 @@ source_of_truth: true
 
 # Product direction
 
+## Meaningful systems
+
+Life OS treats its features as connected psychological and philosophical metaphors, not isolated mechanics. A task can represent agency, a habit can represent continuity, a Memory Palace can represent understanding, roots can represent foundations, and a home can represent belonging. These meanings must be visible in the experience and explainable through the user's records. Metaphor must remain grounded: the product may invite reflection and meaning, but it must not claim certainty about a user's psyche, diagnose them, or turn symbolic states into moral judgments.
+
+Reflection and planning are recurring meaning-making rituals at daily, weekly, monthly, and yearly horizons. Shorter horizons help the user notice lived experience and make the next choice; longer horizons help them see identity, foundations, seasons, and direction. The app should support reflection without planning and planning without forced disclosure.
+
 **Status:** Current product direction. This document records intent; source code and tests determine what is implemented today.
 
 ## Purpose
@@ -32,6 +38,7 @@ Life OS helps a person track habits and related personal routines in a browser b
 9. **Progressive defaults, optional routine & effort-first:** New users start with sensible defaults and unlockable features so they can explore without friction or mandatory upfront data entry. Sharing a daily routine (work/school, sleep, available windows) is optional and improves schedule adaptation. Effort matters more than results—small logged efforts (e.g., 1–2 push-ups) are always valued.
 10. **Evidence-gated promises:** Unlike flexible goals or granular habits, a **promise** is a hard-binding commitment with consequences, and can only be set within what the user's past effort data supports.
 11. **Offline zero-server root with opt-in cloud accounts, public feed & free-will family/friend circles:** Life OS keeps the **local persona profile** (customizable identity and preferences for on-device guidance) separate from an **opt-in cloud account** in **Settings** (used strictly for encrypted backup/restore, multi-device sync, public habit feeds, and optional family/friend circles). Users may invite friends or family (such as a child or cousin) with customizable starter details for mutual check-ins and guidance suggestions, while preserving strict individual free will—no member can coerce, lock, or override another person's habits or profile. See [ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md).
+12. **A growing personal companion:** Coach is the central guidance role; mentors are individual voices and relationships. A distinct cooperative mentor character is the default identity. Users may build bonds with mentors, unlock and switch among them through progression, and receive mentor-shaped suggestions grounded in their own interests and circumstances. Bond progression, visual growth, and recommendation details are owned by [Behavioral Engagement](behavioral-engagement.md) and [Narrative Engine](narrative/engine.md), and accepted direction is recorded in [ADR 0006](adr/0006-cooperative-companion-and-mentor-bonding.md). Unconfirmed cooldown examples are not product rules.
 
 ## Product scope and implementation status
 

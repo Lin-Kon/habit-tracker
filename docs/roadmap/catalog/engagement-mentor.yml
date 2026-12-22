@@ -100,6 +100,20 @@ features:
         depends_on: [EXEC-002, BADGE-001]
         acceptance: [Trigger celebratory pop-ups confetti/party-flush animations and UI upgrades on completed habits promises and milestones, create immediate satisfaction loops even for small efforts]
         evidence: [js/domain/base.js, js/ui/kit/celebrate.js, js/ui/app.js, tests/life-os-engines.test.js]
+      - id: ENGAGE-013
+        title: Grow an evidence-linked living garden from user care
+        status: planned
+        tier: growth
+        system: adaptation
+        depends_on: [EXEC-004, ENGAGE-001]
+        acceptance: [Start a persistent seed and grow a user-selectable tree or garden from completed habits tasks commitments recall and recovery actions, show the evidence behind each visible change, preserve growth across breaks, provide reversible cosmetic choices, never destroy the garden or gate essential records on attendance]
+      - id: ENGAGE-014
+        title: Provide a low-pressure presence loop for personal-home visits
+        status: planned
+        tier: growth
+        system: understanding
+        depends_on: [ENGAGE-013, MENTOR-003]
+        acceptance: [Offer ambient garden and room changes, optional pet and friend interactions, Memory Palace exploration, saved-idea browsing, and decoration without requiring task completion, welcome returns after absence with rest talk explore and continue choices, preserve history across breaks, provide pause reduced-motion quiet-hours and notification controls, measure quality of chosen interaction rather than raw opens or session length]
 
   - id: MENTOR-IDENTITY
     title: Persistent mentor identity and relational bonding
@@ -113,13 +127,13 @@ features:
     evidence: [js/ui/mentor.js, js/mentor-commands.js, js/view-profile.js, js/vault.js]
     items:
       - id: MENTOR-001
-        title: Support customizable mentor personas and private reflection bonding
+        title: Customize the mentor name, avatar, colour, and private reflection experience
         status: implemented
         tier: foundation
         system: intelligence
         audiences: [direction_set, self_discovery]
-        acceptance: [Select and customize mentor persona styles, keep private reflections stored locally in vault]
-        evidence: [js/ui/mentor.js, js/mentor-commands.js, js/view-profile.js, tests/mentor-commands.test.js]
+        acceptance: [Customize mentor name, avatar, and colour, keep private reflections stored locally in vault]
+        evidence: [js/ui/mentor.js, js/application/mentor-commands.js, js/ui/views/view-profile.js, tests/mentor-commands.test.js]
       - id: MENTOR-002
         title: Adapt mentor familiarity and deliberate silence without changing core identity
         status: planned
@@ -137,7 +151,7 @@ features:
         spec: ../../narrative/engine.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, ENGAGE-002]
-        acceptance: [Select from four narrative mentor personas aligned to intensity tiers, route missed-log plateau burnout and relapse scenarios with offline fallback and opt-out toggle]
+        acceptance: [Start with a distinct cooperative companion character, let users select unlocked narrative mentor identities, let Coach recommend a mentor match from intensity without switching identities unless the user chooses, route missed-log plateau burnout and relapse scenarios with offline fallback and opt-out toggle]
       - id: MENTOR-004
         title: Browse habit-category vignettes and character journey arcs in a Story Library
         status: planned
@@ -161,10 +175,11 @@ features:
         status: planned
         tier: growth
         system: adaptation
-        spec: ../../product-vision.md
+        spec: ../../behavioral-engagement.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, PROMISE-001]
-        acceptance: [Unlock additional mentor and friend personas as users complete habits and keep promises, preserve access to unlocked companions]
+        acceptance: [Award progression points from user-chosen effort and commitments, unlock additional mentors using thresholds still to be designed, allow switching among unlocked mentors while preserving bond and access]
+        notes: "Candidate only: no switching cooldown in the first 48 hours, one hour during days 3-7, unresolved days 8-29, and one day from day 30. These values and the need for a cooldown are undecided; allow immediate return to the cooperative default if a match feels wrong. Do not implement this note as final behavior."
       - id: MENTOR-007
         title: Evolve mentor closeness, inner secrets, witty dark humor, and adaptive honesty without losing core identity
         status: implemented
@@ -175,6 +190,34 @@ features:
         depends_on: [MENTOR-001, MENTOR-002, UNDER-002]
         acceptance: [Build shared closeness and communication patterns over time while keeping philosophical foundation intact, support optional user-selectable witty dark humor alongside strict neutral and compassionate tones, adapt between candid truth and gentler framing based on user reaction]
         evidence: [js/domain/mentor-engine.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, js/ui/coach-chat.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+
+      - id: MENTOR-008
+        title: Grow mentor visual presence with the user's bond
+        status: planned
+        tier: growth
+        system: adaptation
+        spec: ../../standards/ui-ux.md
+        audiences: [direction_set, self_discovery]
+        depends_on: [MENTOR-001, MENTOR-006, MENTOR-007]
+        acceptance: [Evolve mentor-specific visual details gradually from an initial seed-like presence, preserve readability and accessibility across theme/surface modes, allow users to pause or reset expression without erasing bond data, avoid shame or loss framing]
+
+      - id: MENTOR-009
+        title: Offer mentor-shaped interest and learning recommendations
+        status: planned
+        tier: growth
+        system: intelligence
+        spec: ../../features.md
+        audiences: [direction_set, self_discovery]
+        depends_on: [MENTOR-003, UNDER-002, INTEL-004]
+        acceptance: [Suggest relevant hobbies films sports books and techniques using the mentor's perspective plus user-stated interests and circumstances, explain why a suggestion fits, accept dismissal/correction, never invent user knowledge or availability]
+      - id: MENTOR-010
+        title: Add optional pets and authored friend companions to the digital home
+        status: planned
+        tier: horizon
+        system: understanding
+        spec: ../../behavioral-engagement.md
+        depends_on: [MENTOR-003, ENGAGE-013]
+        acceptance: [Offer a bounded set of distinct pet and friend characters with visible personalities and cosmetic homes, support forgiving optional pet care rituals without irreversible loss or neglect punishment, keep friend recommendations grounded in user context, preserve Coach coordination and user control]
 
   - id: COMMUNITY-FEED
     title: Opt-in public habit sharing and community habit feed

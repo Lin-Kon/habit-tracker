@@ -14,6 +14,8 @@ source_of_truth: true
 
 This script plays out over seven days through UI copy, notifications, and optional mentor voice notes. It’s designed to feel like a story unfolding rather than a tutorial.
 
+**Persona and Coach contract:** The Coach coordinates onboarding and the distinct Cooperative Companion is the default voice. Named mentor samples below may appear only as an explicit preview or after the user chooses that unlocked mentor; intensity may recommend a match but cannot silently switch identity. The cooldown sketch belongs to [Behavioral Engagement](../behavioral-engagement.md) and remains unconfirmed. This script is draft content: high-pressure or shaming examples must be rewritten before shipping.
+
 ## Day 1: The Question That Matters Most `onboard:day1`
 
 **UI Copy (First Screen)**  
@@ -131,7 +133,7 @@ This script plays out over seven days through UI copy, notifications, and option
 
 1. **Tone Calibration**: All copy should feel direct but not judgmental—like a coach who cares enough to tell you the truth, not a parent trying to motivate you with guilt.
 2. **Personalization**: Use user data (streak length, skip patterns, burnout signals) to trigger relevant mentor voices and narrative beats instead of generic popups.
-3. **Opt-Out Option**: Always allow users to mute narrative mode or switch mentors without friction—this is a tool, not a sermon.
+3. **Opt-Out Option**: Let users immediately mute/reset narrative expression. Mentor switching cooldowns are unresolved; do not hard-code them from this draft. A user should have an immediate way back to the cooperative default if a selected mentor feels wrong.
 4. **Visual Design**: Pair these narratives with subtle animations—a flickering light when a slip happens, a growing chain that can be broken and reconnected, mentor portraits that appear in coach chat corners.
 
 ## Related Specifications

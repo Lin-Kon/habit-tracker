@@ -1224,4 +1224,51 @@
         display: flex;
         gap: 10px;
     }
+
+    /* Living garden, pet, and Knowledge Bank placement controls. */
+    .garden-card { border-left: 4px solid var(--moss); }
+    .garden-card h3 { animation: garden-breathe 5s ease-in-out infinite; }
+    .explore-home { max-width: 920px; margin-inline: auto; }
+    .explore-room { min-height: 150px; background: color-mix(in srgb, var(--moss) 5%, var(--card)); }
+    .friend-card { display: flex; gap: 10px; align-items: center; margin-top: 12px; padding: 10px; border-top: 1px solid var(--line); }
+    .friend-avatar { font-size: 1.8rem; }
+    .friend-card p { margin: 2px 0 0; }
+    .friend-card p { max-width: 54rem; }
+    .friend-roster { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .pet-card { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; padding: 10px; border-top: 1px solid var(--line); }
+    .pet-card .friend-avatar { display: inline-block; animation: pet-bob 3.5s ease-in-out infinite; }
+    .pet-card p { margin: 2px 0 0; }
+    .pet-roster { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .friend-chat { display: flex; gap: 8px; margin-top: 10px; }
+    .friend-chat input { flex: 1; min-width: 0; }
+    .reflection-form { display: grid; gap: 8px; }
+    .reflection-form textarea { resize: vertical; min-height: 72px; }
+    .reflection-form .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .reflection-form input { flex: 1; min-width: 12rem; }
+    .knowledge-item { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); }
+    .knowledge-item p { margin: 2px 0; }
+    .knowledge-recall { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--line); display: grid; gap: 3px; }
+    .knowledge-match { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; }
+    .knowledge-match .meta { display: block; }
+    .friend-transcript { padding: 12px; }
+    .friend-transcript summary { display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
+    .transcript-list { display: grid; gap: 8px; margin-top: 10px; }
+    .transcript-message { display: grid; gap: 2px; padding: 8px; border-left: 3px solid var(--moss); background: var(--bg); }
+    @media (max-width: 640px) { .friend-chat { flex-direction: column; } }
+    @keyframes garden-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+    @keyframes pet-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3px) rotate(-3deg); } }
+    @media (prefers-reduced-motion: reduce) {
+        .garden-card h3, .pet-card .friend-avatar { animation: none; }
+    }
+    .garden-card .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .garden-metrics { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0; color: var(--mute); font-size: .82rem; }
+    .garden-metrics span { padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); }
+    .garden-card .nb.on { border-color: var(--moss); background: var(--moss); color: var(--on); }
+    .garden-pet { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .kb-place-form { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+    .kb-place-form b { min-width: 10rem; }
+    @media (max-width: 640px) {
+        .kb-place-form { align-items: stretch; flex-direction: column; }
+        .kb-place-form b { min-width: 0; }
+    }
 }

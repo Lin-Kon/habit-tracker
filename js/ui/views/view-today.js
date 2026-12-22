@@ -9,6 +9,7 @@ import { TODAY, pct } from "#domain/time-math.js";
 import { TODAY_SORTS, pickNextHabit, planToday, todayCategories } from "#domain/today-logic.js";
 
 import { setTodayCategory, setTodaySort } from "#application/settings-commands.js";
+import { dispatch } from "#application/dispatcher.js";
 
 import { html } from "#ui/kit/template.js";
 import { onAction, onInput, ring } from "#ui/kit/ui-kit.js";
@@ -90,7 +91,9 @@ export function todayListBody(plan, t = TODAY()) {
     const next = pickNextHabit(t);
     const ctx = { index: 0, nextId: next ? next.id : "" };
 
-    return html`${todayControls(plan)}${section("Due soon", plan.due, t, plan.dueTotal, ctx)}${plan.goals.map(g => goalBlock(g, t, ctx))}${section("Standalone habits", plan.standalone, t, plan.standaloneTotal, ctx)}${nothingLeft
+    const tasks = (state.tasks || []).filter(task => task.status === "open");
+    const taskBlock = tasks.length ? html`<section class="today-tasks"><h2 class="tsec">Tasks</h2>${tasks.map(task => html`<div class="habit-row task-row"><button type="button" class="nb" data-task-complete="${task.id}" aria-label="Complete ${task.title}">○</button><div><b>${task.title}</b>${task.dueAt ? html`<div class="meta">Due ${new Date(task.dueAt).toLocaleString()}</div>` : ""}</div></div>`)}</section>` : "";
+    return html`${todayControls(plan)}${taskBlock}${section("Due soon", plan.due, t, plan.dueTotal, ctx)}${plan.goals.map(g => goalBlock(g, t, ctx))}${section("Standalone habits", plan.standalone, t, plan.standaloneTotal, ctx)}${nothingLeft
         ? html`<p class="empty">Nothing in this category today.</p>`
         : allDone ? html`<p class="empty">Everything shown here is done. Rest well.</p>` : ""}${plan.finished.length
             ? html`<details class="rs tdone" data-sec="tdone"${openSec.tdone ? " open" : ""}><summary>Done and skipped <span class="meta">(${plan.finished.length})</span></summary>${plan.finished.map(h => row(h, t, { today: 1, index: 99, nextId: "" }))}</details>`
@@ -100,7 +103,8 @@ export function todayListBody(plan, t = TODAY()) {
 export function todayList() {
     const t = TODAY(), p = todayPrefs(), plan = planToday({ sort: p.sort, cat: p.cat, t });
     if (!plan.all.length) {
-        return html`${todayHeader(plan.all)}`;
+        const tasks = (state.tasks || []).filter(task => task.status === "open");
+        return html`${todayHeader(plan.all)}${tasks.length ? html`<section class="today-tasks"><h2 class="tsec">Tasks</h2>${tasks.map(task => html`<div class="habit-row task-row"><button type="button" class="nb" data-task-complete="${task.id}" aria-label="Complete ${task.title}">○</button><div><b>${task.title}</b>${task.dueAt ? html`<div class="meta">Due ${new Date(task.dueAt).toLocaleString()}</div>` : ""}</div></div>`)}</section>` : ""}`;
     }
     return html`${todayHeader(plan.all)}${todayListBody(plan, t)}`;
 }
@@ -108,3 +112,4 @@ export function todayList() {
 onAction("data-tsort", el => setTodaySort(el.dataset.tsort));
 onInput("tsort-sel", el => setTodaySort(el.value));
 onAction("data-tcat", el => setTodayCategory(el.dataset.tcat));
+onAction("data-task-complete", el => dispatch("tasks/complete", { id: el.dataset.taskComplete }));

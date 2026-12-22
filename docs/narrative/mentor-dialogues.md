@@ -14,6 +14,10 @@ source_of_truth: true
 
 Each tree shows how different mentors respond to common user situations. The tone, philosophy, and advice style are distinct for each mentor persona.
 
+The Coach is the coordinating role that decides whether a response is useful in the current context; the mentor is the selected voice. Intensity can lead the Coach to **recommend** a mentor match, but it never changes the user's selected identity without their choice. New users start with the separate Cooperative Companion. The four trees below are planned narrative examples and do not establish that these identities or branches are currently selectable/implemented. Until a default-character dialogue is authored and implemented, use the current Coach fallback rather than silently speaking as one of these characters.
+
+These dialogue samples are draft material, not approved clinical or crisis scripts. Before implementation, revise any coercive, shaming, diagnosing, or relapse-related line to follow the [Behavioral Engagement guardrails](../behavioral-engagement.md). Optional dark humor is not used in vulnerable/high-distress contexts unless the user has explicitly enabled it for those contexts.
+
 ## Scenario A: User Misses a Habit Log (Day 3 of Streak) `scenario:miss-day3`
 
 ### 🔥 Kael’s Response

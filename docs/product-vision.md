@@ -42,13 +42,15 @@ Life OS asks: **“What kind of life are you building, where are you now, and wh
 
 **Start as a tracker. Grow into a companion. Become a catalyst for independence.**
 
+The **Coach** is the central coordinating intelligence and daily guidance role; a **mentor** is an individual character/persona through which the Coach speaks and builds a bond. The Coach connects relevant evidence and user goals across Life OS systems, while mentors shape voice, perspective, and relationship. Rule-based coaching remains useful without AI; optional AI is one tool the Coach may use for selected tasks. See [Product systems and features](features.md) for the target loop and implementation boundary.
+
 ## Core pillars
 
 1. **Smart life tracking:** Customizable habits, routines, schedules, life phases, calendars, and day boundaries that adapt to real lifestyles—adjusting plans around daily mood, energy, and available time, whether a user has a sudden rush, a completely free day, or major life shocks like a breakup or relative's death—starting with sensible defaults and optional routine setup so new users can explore before sharing more data.
-2. **Persistent mentor identity:** User-selectable mentors with distinct identities, personalities, communication styles, and strong philosophical foundations, plus unlockable mentors and friends earned through completed habits and kept promises.
-3. **Adaptive relationship:** The mentor's understanding, familiarity, closeness, inner secrets, communication patterns, optional **witty dark humor** (available for users who prefer sharp, relatable wit over calm, robotic, or purely compassionate tones—while remaining user-selectable rather than forced), and guidance evolve through shared experiences without losing its core identity.
+2. **Persistent mentor identity:** A distinct cooperative companion is the default mentor: the user and mentor work on the user's chosen life together. Other mentors have distinct identities, personalities, communication styles, and philosophical foundations, and can be unlocked through progression points earned from user-chosen effort and commitments.
+3. **Adaptive relationship:** Users can build bonds with mentors through chosen actions, conversations, and shared progress. A mentor's familiarity, visual presence, communication, and suggestions can grow with that bond without losing its core identity. Users may switch among mentors they have unlocked; switching cooldowns and progression thresholds remain open product decisions.
 4. **Psychological intelligence:** Understand emotions through user-shared mood/energy updates (e.g., feeling down or celebrating wins) and carefully qualified AI observations; encourage reflection, self-awareness, emotional growth, and adaptive honesty calibrated to how each user responds.
-5. **Self-discovery & personal home:** Help users discover interests, hobbies, passions, strengths, values, and potential through personalized exploration—while letting them add their likings (sports, movies, TV shows, hobbies) and share vulnerabilities, joys, and sorrows in a space they can customize and call home.
+5. **Self-discovery & personal home:** Help users discover interests, hobbies, passions, strengths, values, and potential through personalized exploration. Mentor suggestions may include hobbies, films, sports, techniques, and books, grounded in the user's stated interests and circumstances and the mentor's perspective. Users can add their likings and share vulnerabilities, joys, and sorrows in a space they can customize and call home.
 6. **Intelligent life guidance:** Understand patterns, identify obstacles, challenge assumptions respectfully, recommend improvements, and help users discover meaningful goals—supporting both pivotal fast-changing phases and steady, mundane life equally without judgment.
 7. **Proactive companionship & focus:** Offer occasional, context-aware guidance without becoming intrusive, alongside a notification system with Focus Mode to silence distractions when needed.
 8. **Progressive unlock & satisfaction psychology:** Keep initial onboarding simple with defaults and unlockable (or purchasable) features over time, pairing game-like celebratory UX (confetti/party-flush pop-ups, dopamine micro-wins, and UI upgrades) and base-building progression with research-backed contextual statistics (e.g., weighting effort under depression vs. baseline).
@@ -109,6 +111,8 @@ The system should track life phases only when doing so helps the person's chosen
 ## Companion boundaries
 
 Life OS is not positioned as an AI therapist, motivational guru, or generic chatbot. Those roles create expectations the product should not claim to meet. Its companion role is grounded in the user's own history: help the person see continuity, understand change, consider options, and take actions they choose.
+
+The companion may offer a dependable, affirming presence that resonates with the kind of supportive older sibling or caregiver a person wishes they had. It must not claim to be a real family member, replace human relationships or professional care, manufacture emotional need, or punish a user for taking a break. Bond progression must remain available without requiring intimate disclosures; the user controls what is remembered and can pause, reset, or switch the experience.
 
 > Don't just help people track their lives. Help them understand and live them.
 

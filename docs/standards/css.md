@@ -1,140 +1,129 @@
 ---
 id: css-system
 title: CSS System and Engineering Standard
-purpose: Define the Life OS native CSS architecture, cascade layers, token rules, primitive ownership, and safe maintenance workflow.
+purpose: Define the CSS architecture, configuration contract, token ownership, and validation workflow for Life OS.
 type: standard
 status: active
 owner: engineering
-audience: [user, developer, agent, maintainer]
+audience: [developer, agent, maintainer]
 authoritative_for: [css-system]
 source_of_truth: true
 ---
 
 # CSS System and Engineering Standard
 
-This document defines how CSS is engineered and maintained in Life OS. For visual craft, typography, spacing, 2027 material depth, and screen UX rules, see [Life OS 2027 Visual & UX Design Standard](./ui-ux.md). [Source stylesheets](../../styles/) are the implementation, enforced by [CSS audit](../../tools/check-css-audit.mjs) and [CSS conventions](../../tools/check-css.mjs). The archived [CSS optimization plan](../plans/css-architecture-optimization-plan.md) records the completed migration ledger.
+This document owns CSS implementation rules. User-facing visual meaning and UX contracts belong to the [UI/UX standard](ui-ux.md). Source code, registered stylesheets, tests, and package scripts remain authoritative for implementation. The inspected application uses native CSS without Sass, CSS-in-JS, Tailwind, or a component CSS framework.
 
-## Architecture
+## 1. Architecture and stylesheet ownership
 
-Life OS uses native CSS. It does not use Sass, CSS-in-JS, Tailwind, or a component CSS framework.
+The cascade order is `@layer tokens, base, layout, components, screens, accessibility;`. Every source stylesheet must be registered and placed in its named layer. Unlayered rules, unregistered stylesheets, and forbidden inline styles are audit failures. Local development loads registered sources; production uses `styles/app.css` built from those sources.
 
-The cascade has one explicit order:
-
-```css
-@layer tokens, base, layout, components, screens, accessibility;
-```
-
-| Layer | Responsibility | Canonical file |
+| Layer | Canonical owner | Responsibility |
 |---|---|---|
-| Tokens | Semantic values, themes, accent presets, radius, shadow, motion-scale values | `styles/tokens.css` |
-| Base | Native element defaults, form primitives, focus, hidden content | `styles/base.css` |
-| Layout | App frame, header, navigation, run bar, structural overlays | `styles/layout.css` |
-| Components | Reusable UI primitives and domain-neutral variants | `styles/components.css` plus registered component feature files |
-| Screens | Screen composition and screen-specific responsive positioning | `styles/screens.css` |
-| Accessibility | Text size, contrast, pattern cues, reduced motion, print output | `styles/accessibility.css` |
+| `tokens` | `styles/tokens.css` | Semantic values, themes, accents, radius, shadow, and surface configuration variables. |
+| `base` | `styles/base.css` | Element defaults, native forms, focus, hidden content, and global behavior. |
+| `layout` | `styles/layout.css` | App frame, header, navigation, run bar, shell tools, and persistent structural overlays. |
+| `components` | `styles/components.css` plus registered component files | Reusable primitives and domain components. |
+| `screens` | `styles/screens.css` | Screen composition, placement, sizing, and screen-specific responsive layout. |
+| `accessibility` | `styles/accessibility.css` | Text scale, contrast, patterns, dyslexia font, reduced motion, and print overrides. |
 
-Every stylesheet must be registered and wrapped in its own named layer. Rules outside a layer, unregistered stylesheets, and inline forbidden styles are build failures.
+Inspected registered stylesheet inventory: `tokens.css`, `base.css`, `layout.css`, `components.css`, `habits.css`, `management.css`, `overlays.css`, `coach.css`, `screens.css`, and `accessibility.css` (10 files). Per-file and total budgets currently enforced by `tools/check-css.mjs` are 50 KB and 180 KB. Confirm the live audit output before relying on current sizes.
 
-## Current implementation inventory
+Canonical component ownership:
 
-| Owner file | Implemented responsibility | Boundary |
+| Owner | Examples |
+|---|---|
+| `components.css` | `.btn`, `.add`, `.nb`, `.chip`, `.qchip`, shared cards, badges, lists, bars, forms, and shared Life OS templates. |
+| `habits.css` | `.habit`, `.chk`, `.gbadge`, `.numin`, streak/sub-habit and timer controls. |
+| `management.css` | Profile, avatar, category, management forms, reorder controls. |
+| `overlays.css` | Sync sheet, media, adjustment controls, snackbars. |
+| `coach.css` | Mentor chat, AI controls, chat bubbles, model controls. |
+| `layout.css` | Persistent app shell and navigation positioning. |
+| `screens.css` | Today, Plan, Calendar, Habits, Reports, Life OS, Memory Palace, Settings composition. |
+
+One primitive has one canonical owner. Add variants beside that primitive. Screen CSS may place, size, or compose existing components but must not redefine their shared base appearance. Search templates and dynamic class strings before removing a selector.
+
+## 2. Configuration contract
+
+Settings currently stores appearance under `state.settings.a11y`. `view-settings.js` exposes these exact values; `applyA11y()` applies root attributes/classes and defaults:
+
+| Setting | Accepted UI values / default | Root behavior |
 |---|---|---|
-| `styles/tokens.css` | Light/dark and accent theme variables, semantic colors, radii, shadows, warning colors | Values only |
-| `styles/base.css` | Root sizing, native typography, forms, focus, details, hidden content | HTML-element defaults |
-| `styles/layout.css` | Header, app frame, bottom navigation, run bar, tools, segmented shell, toast | Page and persistent shell |
-| `styles/components.css` | Shared cards, buttons, text, badges, forms, lists, rings, notifications, Life OS templates | Reusable UI primitives |
-| `styles/habits.css` | Habit cards, check controls, numeric/time controls, streaks, sub-habits, timer controls | Habit component behavior |
-| `styles/management.css` | Profile, avatar, forms, category and reorder controls | Management components |
-| `styles/overlays.css` | Sync sheet, media, adjustment controls, snackbars | Transient overlays |
-| `styles/coach.css` | Mentor chat, AI controls, chat bubbles, model controls | Coach and AI surfaces |
-| `styles/screens.css` | Today, Plan, Calendar, Habits, Reports, Life OS, Memory Palace, settings and screen composition | Feature screen layout |
-| `styles/accessibility.css` | Text scale, high contrast, pattern cues, dyslexia font, reduced motion, print | Accessibility overrides |
+| Theme | `auto` / default, `light`, `dark`, `hud` | `auto` removes `data-theme`; the others set it. |
+| Surface | `bento` / default, `glass`, `hardware` | `bento` removes `data-surface`; others set it. |
+| Accent | `moss` / default, `ocean`, `plum`, `terracotta`, `slate` | `moss` removes `data-accent`; others set it. |
+| Contrast | boolean | Sets `data-contrast="high"` or `normal`; toggles body `.hc`. |
+| Motion | `auto` / default, `reduce`, `full` | Sets `data-motion`; body `.reduce` is on for explicit reduce or system reduce unless explicit full. |
+| Patterns | boolean | Toggles body `.pat`. |
+| Dyslexia font | boolean | Toggles body `.dys`. |
+| Text size | 90, 100, 115, 130 / default 100 | Sets `data-text` and root inline font-size percentage. |
 
-The current implementation spans 10 registered source stylesheets (compiled into `styles/app.css` for production), enforced within the `50 KB` per-file and `180 KB` total budgets in `tools/check-css.mjs`. To inspect live sizes or rule counts at any time, run `npm run css:audit -- --summary`.
+The root-attribute application shown above does not validate arbitrary stored strings before assigning surface/accent. CSS must use safe base declarations so unknown values degrade to defaults. Defaults in `tokens.css` are the fallback contract. Do not change stored values, labels, or application behavior as part of CSS work without an approved implementation change.
 
-## Ownership
+Theme/surface/accent compose independently at the configuration boundary, but their CSS effects can overlap. In particular, HUD sets palette and also overrides `--bg-fx`, `--bg-size`, `--card-rim`, and glow variables, while Glass sets `--bg-fx`, card variables, and button variables. Because both selectors target the root, whichever rule wins by cascade order for a shared variable owns the result. This is a real overlap, not an inferred product rule. Do not silently refactor it: document it, test all combinations, and propose any behavior change separately.
 
-One primitive has one canonical owner:
+## 3. Token hierarchy and ownership
 
-- `.btn`, `.add`, `.nb`, `.chip`, `.qchip`, cards, badges, lists, bars, and form templates belong in `styles/components.css`.
-- `.habit`, `.chk`, `.gbadge`, `.numin`, and habit-session controls belong in `styles/habits.css`.
-- App shell positioning belongs in `styles/layout.css`.
-- Today, Calendar, Reports, Life OS, and Memory Palace composition belongs in `styles/screens.css`.
-- Theme and accessibility overrides belong in `styles/tokens.css` or `styles/accessibility.css`.
+`styles/tokens.css` is the only ordinary owner of shared theme values. Component and screen CSS consume semantic tokens rather than copying literal colours, radii, or shadows. `styles/accessibility.css` may use literal values for accessibility-specific overrides. A new shared token needs a stable meaning, a fallback, and evidence for every supported theme state before adoption.
 
-Do not create a second base rule for a shared primitive. Add variants adjacent to the canonical primitive. Use screen styles only for screen composition, sizing, placement, or context.
+| Token family | Inspected examples | Contract |
+|---|---|---|
+| Core surfaces and text | `--bg`, `--card`, `--ink`, `--mute`, `--line`, `--miss`, `--on` | Resolve to readable palette values in light and dark modes. |
+| Semantic meaning | `--moss`, `--emerald`, `--indigo`, `--amber`, `--pink`, `--danger`, `--warn-*` | Preserve their documented user-facing meaning; accent presets currently replace `--moss`, not all semantics. |
+| Shape and depth | `--r-sm` through `--r-3xl`, `--shadow-soft`, `--shadow-lift` | Shared shape/elevation values originate in tokens. |
+| Surface/component variables | `--bg-fx`, `--bg-size`, `--card-bg`, `--card-border`, `--card-rim`, `--card-blur`, `--card-tint`, `--card-fx*`, `--r-card`, `--r-cta`, `--r-btn`, `--btn-*` | Defaults are safe and usable; theme/surface selectors may override intentionally. |
+| Theme helpers | `--is-light`, `--is-dark`, `--accent-glow` | Internal composition values; consumers should prefer semantic tokens. |
 
-## Semantic tokens
+Do not create duplicate aliases for an existing semantic value without a concrete component contract. Avoid using an appearance token as a semantic status token.
 
-Use meaningful tokens rather than copying raw values:
+Mentor-linked appearance is not part of the current CSS configuration contract. If approved for implementation, define its stored setting and root/component scope first. Persona styling must consume existing semantic state tokens and must not override contrast, focus, forced-colour, or reduced-motion behavior. Add persona-specific tokens only for stable, reusable identity details; keep them separate from status colours and surface-material variables.
 
-- Surfaces: `--bg`, `--card`, `--miss`
-- Text: `--ink`, `--mute`
-- Lines and focus: `--line`, `--moss`
-- Meaning: `--emerald`, `--indigo`, `--amber`, `--pink`, `--danger`
-- Warnings: `--warn-bg`, `--warn-ink`, `--warn-line`
-- Shape: `--r-sm` through `--r-3xl`
-- Elevation: `--shadow-soft`, `--shadow-lift`
-- Surface & material presets: `--bg-fx`, `--bg-size`, `--card-bg`, `--card-border`, `--card-rim`, `--card-blur`, `--card-tint`, `--card-fx`, `--r-card`, `--r-cta`, `--accent-glow`
-- Tactile button states: `--btn-bg`, `--btn-bg-hover`, `--btn-border`, `--btn-shadow`, `--btn-shadow-hover`, `--btn-pressed-bg`, `--btn-pressed-shadow`, `--btn-press-y`, `--r-btn`
+## 4. Defaults and fallbacks
 
-Every shared color, radius, and shadow should originate from [tokens.css](../../styles/tokens.css). Screen and component files use variables. Literal colors are allowed only in `styles/tokens.css` and `styles/accessibility.css`.
+The root declarations establish the default Bento surface and Moss accent. `auto` follows `prefers-color-scheme`; explicit light/dark set color scheme. HUD explicitly sets a dark palette. Existing `@supports (color: light-dark(...))` declarations provide a modern path alongside the `--is-light`/`--is-dark` fallback path. Preserve both until browser verification supports removing the fallback.
 
-Theme values must preserve light, dark, accent, high-contrast, forced-color, and reduced-motion behavior. Adding a new token requires a documented meaning and both light and dark values.
+Surface effects must not make content unusable when unsupported. Keep ordinary card/button fills, borders, and focus behavior available if `backdrop-filter`, `color-mix()`, or other enhancements are unavailable. Avoid depending on transparent fill alone to separate text from a background. New selector values must not leave essential tokens undefined.
 
-## Primitive patterns
+## 5. Component variants and interaction states
 
-### Buttons
-- `.add` for a primary creation action
-- `.btn.primary` for a primary semantic action
-- `.btn` for a secondary action
-- `.nb` for compact toolbar and navigation controls
-- `.btn-danger` for destructive actions
+Shared component variants live beside their base selector in the canonical owner file. Keep `:hover`, `:active`, `:disabled`, `[aria-pressed="true"]`, `[aria-selected="true"]`, and focus rules adjacent to the owning primitive. Use native state attributes where available; do not infer selected state from color alone. Ensure disabled state is both visually clear and non-interactive where semantics require it.
 
-### Cards & Badges
-- Use `.card` or `.los-card` for a flat card (`var(--card)`, `1px solid var(--line)`, `var(--r-2xl)`, `var(--shadow-soft)`).
-- Use `.los-badge` for neutral status and `.los-badge-active` or `.los-badge-warn` for semantic state.
+`:focus-visible` must remain conspicuous across themes and surfaces. Press feedback may use transform, inset shadow, or fill, but must retain a static state cue and honor reduced motion. Do not remove outlines without an equally visible replacement.
 
-### Text
-Use semantic text primitives rather than setting font size and color ad hoc: `.name`, `.meta`, `.note`, `.hint`, `.err`, `.desc`.
+## 6. Material and effect implementation
 
-### Habit and timer controls
-- `.chk` represents yes/no completion
-- `.gbadge` represents numeric completion
-- `.skipbox` represents skipped or resting behavior
-- `.numin` represents numeric or time input
-- `.tbtn` represents timer state
+Material effects are configuration variables owned in tokens and consumed by components. Glass currently applies to broad component selectors and overlays; HUD also supplies background effects and rim/glow variables; Hardware changes card/button borders, geometry, gradients, inset depth, and decorative card dots. Keep those effects in the surface configuration and canonical component consumers. Do not add blur to a full content area by default. Provide opaque fallback and avoid effects that impair text contrast or create large repaints.
 
-## Cascade & Specificity Rules
+## 7. Cascade and selector rules
 
-- **Layering:** Prefer layers over specificity escalation. A rule must live in the earliest layer that fully describes its responsibility.
-- **Specificity:** Prefer a stable class selector over an ID, deep descendant selector (4+ combinators), or complex `:has()` chain. `!important` is allowed only in `styles/base.css` and `styles/accessibility.css`.
-- **Adjacent States:** Keep `:hover`, `:active`, `:disabled`, `[aria-pressed="true"]`, and `[aria-selected="true"]` immediately adjacent to their base primitive.
-- **No-Append Rule:** Never solve a cascade problem by adding a rule at the bottom of a file. Fix ownership, specificity, and state placement at the source.
+- Put a rule in the earliest layer that fully owns its responsibility.
+- Prefer stable class selectors over IDs, deep descendant selectors (four or more combinators), and complex `:has()` chains.
+- `!important` is allowed only in `base.css` and `accessibility.css`.
+- Resolve a cascade issue at the owning rule. Do not append a late override to the bottom of a file.
+- Keep screen composition selectors in `screens.css`; shared appearance stays in the component owner.
+- Do not add unregistered files, unlayered rules, or forbidden inline style declarations.
 
-## Responsive & Modern Native CSS
+## 8. Responsive and accessibility overrides
 
-- Use Flex for 1D rows/toolbars, Grid for 2D layouts, `clamp()` for fluid geometry, `minmax(0, ...)` to prevent grid overflow, `100dvh` for mobile viewports, and `env(safe-area-inset-*)` for device-safe clearance.
-- Preferred responsive order: (1) Base mobile behavior, (2) Shared component behavior, (3) Layout breakpoints, (4) Screen-specific breakpoints.
-- Native modern features (`color-mix()`, `light-dark()`, `:has()`, container queries, `:focus-visible`, `prefers-reduced-motion`, `forced-colors`) are encouraged when browser-tested with safe fallbacks.
+Use Flex for one-dimensional groups, Grid for two-dimensional layouts, `minmax(0, ...)` to constrain grid children, `clamp()` for fluid geometry, and `100dvh` plus safe-area environment variables when viewport/safe-area behavior requires them. Prefer mobile-capable base behavior, then shared component rules, shell breakpoints, and screen-specific breakpoints. Avoid fixed widths that cause page overflow.
 
-## Granular change workflow
+Accessibility overrides belong in `accessibility.css`; they may adjust text, contrast, patterns, font, motion, forced colours, and print. Preserve state/labels as well as appearance. Honor `prefers-reduced-motion` and the user preference in the applied `.reduce` class. Test high contrast and forced-colour behavior after surface effects are applied.
 
-1. Search for an existing primitive or variant and identify the canonical owner.
-2. Edit the smallest complete block, keeping state and pseudo-class rules adjacent.
-3. Verify the selector is absent from JS templates or dynamic class strings before removing any rule.
-4. Run `npm run css:audit -- --summary` and `npm run check`.
-5. Ask the user to run `npm run e2e` or `npm run e2e:css-baseline` for visual verification and report pass/fail summaries.
+## 9. Performance and browser compatibility
 
-## AI-assisted UI boundaries
+Prefer native CSS and existing tokens. Use modern features (`color-mix()`, `light-dark()`, `:has()`, container queries, `backdrop-filter`) only with a usable fallback where the feature materially affects rendering. Avoid repeated large-area blur, expensive animated gradients, layout-triggering animation, and duplicate override chains. Consider memory and paint costs on mobile. Browser support is not specified by this document; verify the project’s actual supported browser matrix before claiming compatibility.
 
-- **Ask before:** changing global visual primitives, navigation structure, destructive/irreversible actions, accountability intensity, accessibility defaults, reusable class names, CSS file ownership, or service-worker asset behavior.
-- **Bounded work allowed without asking:** formatting within an existing block, auditing selector usage, replacing a confirmed raw value with an existing token, removing a verified dead selector, or adding tests/CSS checks.
+## 10. Automated CSS and visual verification
 
-## Development and production loading
+`tools/check-css.mjs` enforces conventions, registration/layer rules, forbidden style patterns, and current size budgets. `tools/check-css-audit.mjs` reports inventory and rule metrics. `npm run css:audit -- --summary` is the requested concise audit command. `npm run check` includes CSS checks in the project workflow. Automated checks do not prove visual correctness.
 
-- Localhost loads the registered source stylesheets directly, so CSS edits do not require a rebuild.
-- Hosted static deployments load `styles/app.css`, generated from the registered stylesheets in cascade-layer order.
-- Run `npm run css:build` after source CSS changes before producing or reviewing a hosted artifact.
-- Run `npm run build` to rebuild the CSS bundle and service-worker asset shell.
-- `npm run stage` creates `_site/`; it is generated output and must not be linted or edited as source.
+For a CSS change, run the requested static checks, then browser-based `npm run e2e:css-baseline` and relevant `npm run e2e` coverage when available. Review screenshots across theme, surface, accent, viewport, focus, contrast, text size, and motion combinations affected by the change. Record browser checks as unverified if they were not run. For docs-only work, do not alter source or claim browser visual verification.
+
+## 11. Maintenance workflow
+
+1. Identify the canonical owner and inspect selector usage in templates and dynamic class construction.
+2. Edit the smallest complete block, keeping states adjacent to the base selector.
+3. Use existing semantic tokens; update token ownership only when the meaning is genuinely shared.
+4. Run `npm run css:audit -- --summary` and `npm run check` after implementation changes.
+5. Rebuild `styles/app.css` and the service-worker asset shell using project build scripts when producing a hosted artifact; do not treat generated output as source.
+6. Complete browser visual verification and report combinations not tested.

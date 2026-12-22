@@ -32,6 +32,19 @@ Tracked narrative entries: **41** across **4** files.
 
 The narrative layer pairs four distinct mentor personas with four behavioral response trees in [Mentor dialogue trees](mentor-dialogues.md), governed by the 3-tier intensity and local-privacy rules in [Behavioral engagement](../behavioral-engagement.md) and [AI integration](../ai.md).
 
+The product direction now adds a **separate cooperative companion character as the default identity**, before the four selectable narrative mentors below. This character's final name and detailed persona sheet are undecided. The direction is planned: current Settings lets users customize a mentor name, face, and colour, and separately configure mentor tone and relationship state, but does not offer this character roster as selectable identities. Bond and unlock mechanics are owned by [Behavioral Engagement](../behavioral-engagement.md); visual treatment is owned by the [UI/UX standard](../standards/ui-ux.md).
+
+### Default character direction: The Cooperative Companion (working title)
+
+- **Role:** A reliable teammate who helps the user make sense of life and choose the next step, not an authority who takes over.
+- **Voice:** Warm, curious, practical, and candid. Uses collaborative language, notices specific effort, asks before offering a plan, and can respectfully disagree without shaming.
+- **New-user hook:** Make the first exchange feel personally relevant through one small choice or question and a concrete offer of help. Do not withhold core features or manufacture a cliffhanger to force another visit.
+- **Relationship arc:** The character begins as a seed-like presence. Shared progress and optional interaction gradually reveal more of its personality and visual identity. Exact stages, points, and unlock thresholds remain open.
+- **Recommendation role:** Suggest things to explore—such as a hobby, film, sport, book, or technique—when relevant to the user's expressed interests and current circumstances. Explain the connection and accept correction or dismissal. Persona shapes the angle and framing; it must not invent personal knowledge.
+- **Emotional boundary:** It may be a dependable, affirming presence for someone who missed supportive care, but it must not claim to be the user's actual sibling, mother, father, or therapist; demand exclusivity; or imply disappointment when the user leaves.
+
+This is a product direction, not an implemented character or script. Concrete dialogue examples belong in [Mentor Dialogue Trees](mentor-dialogues.md); do not duplicate them here.
+
 ---
 
 ## 1. Mentor Personas — Voices That Bite Back

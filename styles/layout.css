@@ -142,8 +142,8 @@
         color: var(--ink);
     }
 
-    :root[data-surface="hardware"] .bnav button:hover:not(:disabled),
-    :root[data-surface="glass"] .bnav button:hover:not(:disabled) {
+    [data-surface="hardware"] .bnav button:hover:not(:disabled),
+    [data-surface="glass"] .bnav button:hover:not(:disabled) {
         background: var(--btn-bg-hover);
         box-shadow: var(--btn-shadow-hover);
     }

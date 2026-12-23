@@ -19,7 +19,10 @@ function walkFiles(dir, ext) {
 
 export function shellList() {
     const rootAssets = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png"];
-    const styles = walkFiles(path.join(ROOT_DIR, "styles"), ".css");
+    const appCss = path.join(ROOT_DIR, "styles", "app.css");
+    const styles = fs.existsSync(appCss)
+        ? ["./styles/app.css"]
+        : walkFiles(path.join(ROOT_DIR, "styles"), ".css");
     const js = walkFiles(path.join(ROOT_DIR, "js"), ".js");
     const vendor = walkFiles(path.join(ROOT_DIR, "vendor"), ".js");
     const pets = walkFiles(path.join(ROOT_DIR, "assets", "pets"), ".svg");

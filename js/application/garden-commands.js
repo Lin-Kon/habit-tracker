@@ -1,0 +1,104 @@
+import { state } from "#domain/state.js";
+import { recordGardenCare } from "#domain/garden.js";
+import { careForPet, selectPet, proactivePetMessage } from "#domain/pets.js";
+import { greetAsFriend, recommendAsFriend, replyAsFriend } from "#domain/friends.js";
+import { COSMETIC_CATALOG, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
+import { registerCommand } from "./dispatcher.js";
+
+/* garden-commands.js: application-layer commands for the garden, pets, friends, and cosmetics.
+   Pure Node-importable; no DOM, no storage, no infrastructure imports. */
+
+export function registerGardenCommands() {
+    registerCommand("garden/recordCare", (payload, ctx) => {
+        state.garden = recordGardenCare(state.garden, payload?.kind, payload?.amount, payload?.reason);
+        ctx.emit("garden/grown", state.garden.history[0]);
+        return { ok: true, garden: state.garden };
+    });
+    registerCommand("garden/setSpecies", (payload, ctx) => {
+        const allowed = ["oak", "cherry", "willow", "pine"];
+        if (!allowed.includes(payload?.species)) { return { ok: false, error: "Unknown tree species." }; }
+        state.garden = { ...state.garden, species: payload.species };
+        ctx.emit("garden/speciesChanged", state.garden);
+        return { ok: true, garden: state.garden };
+    });
+    registerCommand("garden/petProactive", (_payload, ctx) => {
+        const res = proactivePetMessage(state.garden);
+        if (!res.ok) { return res; }
+        state.garden = res.garden;
+        ctx.emit("garden/petProactive", res.pet);
+        return { ok: true, pet: res.pet, entry: res.entry };
+    });
+    registerCommand("garden/petCare", (payload, ctx) => {
+        const res = careForPet(state.garden, payload?.action, undefined, payload?.userLine);
+        if (!res.ok) { return res; }
+        state.garden = res.garden;
+        ctx.emit("garden/petCared", res.pet);
+        return { ok: true, pet: res.pet, petBondPoints: res.garden.petBondPoints };
+    });
+    registerCommand("garden/setPet", (payload, ctx) => {
+        const res = selectPet(state.garden, payload?.type);
+        if (!res.ok) { return res; }
+        state.garden = res.garden;
+        ctx.emit("garden/petChanged", res.pet);
+        return { ok: true, pet: res.pet, petBondPoints: res.garden.petBondPoints };
+    });
+    registerCommand("friends/greet", (payload, ctx) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id) || state.friends[0];
+        if (!friend) { return { ok: false, error: "Friend not found." }; }
+        const visits = Number(friend.visits || 0) + 1;
+        const line = greetAsFriend(friend, visits);
+        const next = { ...friend, line, lastSeenAt: new Date().toISOString(), visits };
+        state.friends = state.friends.map(entry => entry.id === next.id ? next : entry);
+        ctx.emit("friend/greeted", next);
+        return { ok: true, friend: next };
+    });
+    registerCommand("friends/select", (payload, ctx) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id);
+        if (!friend) { return { ok: false, error: "Friend not found." }; }
+        state.settings.selectedFriendId = friend.id;
+        ctx.emit("friend/selected", friend);
+        return { ok: true, friend };
+    });
+    registerCommand("friends/chat", (payload, ctx) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id);
+        const text = String(payload?.text || "").trim();
+        if (!friend || !text) { return { ok: false, error: "A friend and message are required." }; }
+
+        const friendHistory = (state.friendMessages || []).filter(m => m.friendId === friend.id);
+        const recentReplies = friendHistory.filter(m => m.from === "friend").slice(-2).map(m => m.text);
+        const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies, { garden: state.garden });
+
+        const now = new Date().toISOString();
+        const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text, at: now };
+        const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: replyText, intent, at: new Date().toISOString() };
+        state.friendMessages.push(message, reply);
+        state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: reply.text } : entry);
+        ctx.emit("friend/messageSent", message);
+        ctx.emit("friend/messageReceived", reply);
+        return { ok: true, message, reply };
+    });
+    registerCommand("friends/recommend", (payload) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id);
+        if (!friend) { return { ok: false, error: "Friend not found." }; }
+        const { style, ideas, note } = recommendAsFriend(friend);
+        return { ok: true, friend, style, ideas, note };
+    });
+    registerCommand("cosmetics/list", () => {
+        const inventory = normalizeInventory(state.cosmetics);
+        return { ok: true, catalog: COSMETIC_CATALOG, inventory };
+    });
+    registerCommand("cosmetics/grant", (payload, ctx) => {
+        const res = grantCosmetic(state.cosmetics, payload?.id);
+        if (!res.ok) { return res; }
+        state.cosmetics = res.inventory;
+        ctx.emit("cosmetics/granted", res.item);
+        return { ok: true, item: res.item, inventory: res.inventory };
+    });
+    registerCommand("cosmetics/equip", (payload, ctx) => {
+        const res = equipCosmetic(state.cosmetics, payload?.id);
+        if (!res.ok) { return res; }
+        state.cosmetics = res.inventory;
+        ctx.emit("cosmetics/equipped", res.item);
+        return { ok: true, item: res.item, inventory: res.inventory };
+    });
+}

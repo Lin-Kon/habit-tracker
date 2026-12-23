@@ -8,7 +8,7 @@ import { isFocusActive } from "./focus.js";
 import { composeMentorLine, MENTOR_TONES, normalizeMentorState } from "./mentor-engine.js";
 import { BASE_UPGRADES, FEATURE_UNLOCKS, getUnlockedFeatures, levelFromXp } from "./base.js";
 
-/* lifeos-logic.js: pure view-model selector for view-lifeos.js.
+/* hub-logic.js: pure view-model selector for hub card modules.
    Transforms state slices into screen-ready props without any DOM or core.js imports. */
 
 export function buildLifeOsViewModel(today = new Date().toISOString().slice(0, 10)) {

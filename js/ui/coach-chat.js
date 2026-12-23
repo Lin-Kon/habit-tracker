@@ -123,17 +123,6 @@ function getPrivacyNote() {
     return "Grounded in your habits, streaks, and today’s plan. Prompts and habit context are sent to your configured AI provider.";
 }
 
-function getOfflineMessage() {
-    const mode = String(getAI().getAIMode() || "").toLowerCase();
-    if (isLocalMode()) {
-        return "Local AI is offline. Start your local AI server and try again.";
-    }
-    if (mode === "proxy" && !getAI().hasProxyUrl()) {
-        return "No cloud proxy URL is configured yet. Add one in AI settings or switch to Google or Local mode.";
-    }
-    return "Configured AI provider is unreachable. Check your AI settings and try again.";
-}
-
 function renderModelControl() {
     if (!getAI().getShowModelInChat() || !chat.online || !chat.models.length) { return ""; }
     if (chat.models.length === 1) {

@@ -241,7 +241,6 @@ so the order no longer depends on which stylesheet is linked first. */
 
     /* 6. Futuristic Bioluminescent HUD theme */
     :root[data-theme="hud"] {
-        --accent-glow: 0 0 14px color-mix(in srgb, #34d399 28%, transparent);
         color-scheme: dark;
         --is-light: initial;
         --is-dark: ;

@@ -21,6 +21,13 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
     if (event.request.method !== "GET") {return;}
     if (new URL(event.request.url).origin !== self.location.origin) {return;} // fonts and other sites go to the network
+    if (event.request.mode === "navigate") {
+        event.respondWith(fetch(event.request).then(res => {
+            if (res.ok) {caches.open(VERSION).then(cache => cache.put(event.request, res.clone()));}
+            return res;
+        }).catch(() => caches.match(event.request, { ignoreSearch: true }).then(hit => hit || caches.match("./index.html"))));
+        return;
+    }
     event.respondWith(caches.match(event.request, { ignoreSearch: true }).then(hit => {
         const network = fetch(event.request).then(res => {
             if (res.ok) {caches.open(VERSION).then(cache => cache.put(event.request, res.clone()));}

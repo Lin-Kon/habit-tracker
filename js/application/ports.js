@@ -3,12 +3,15 @@
  * Wired once at startup in js/ui/main.js via registerInfra(). */
 
 let _store = {
-    KEY: "habit_tracker",
+    KEY: "habit-tracker-v1",
     kvGet: async () => null,
     kvPut: async () => {},
     askPersistent: () => {},
     loadStored: async () => null,
     persistState: () => {},
+    getStoreMode: () => "idb",
+    getStoreErr: () => "",
+    getStoreStatus: () => ({ storeMode: "idb", storeErr: "" }),
     storeErr: "",
     storeMode: "idb",
 };

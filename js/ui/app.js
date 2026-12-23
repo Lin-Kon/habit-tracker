@@ -144,10 +144,13 @@ registerAllCommands();
 onEvent("celebration/triggered", ev => triggerCelebration(ev.data));
 
 export async function boot() {
-    const { askPersistent, loadStored, persistState, storeErr, storeMode } = getStore();
+    const { askPersistent, loadStored, getStoreStatus, persistState } = getStore();
     setPersistence(persistState);   /* the rules save through this; storage is plugged in here, at the start */
     const { storeMode: mode, storeErr: err } = await start({
-        load: async () => ({ data: await loadStored(), storeMode, storeErr }),
+        load: async () => {
+            const data = await loadStored();
+            return { data, ...getStoreStatus() };
+        },
         persist: askPersistent
     });
     ui.storeReady = true;

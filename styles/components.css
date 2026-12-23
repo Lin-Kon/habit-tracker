@@ -320,11 +320,11 @@
         background: var(--btn-bg);
     }
 
-    :root[data-surface="hardware"] .qchip:hover:not(:disabled) {
+    [data-surface="hardware"] .qchip:hover:not(:disabled) {
         background: var(--btn-bg-hover);
     }
 
-    :root[data-surface="hardware"] .qchip:active:not(:disabled) {
+    [data-surface="hardware"] .qchip:active:not(:disabled) {
         background: var(--btn-pressed-bg);
     }
 

@@ -7,7 +7,7 @@ import { html, markup } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 
 import { badgesView } from "./view-badges.js";
-import { promisesCard, wrappedReviewsCard } from "./view-lifeos.js";
+import { promisesCard, wrappedReviewsCard } from "./plan-cards.js";
 import { calView } from "./view-calendar.js";
 import { goalsView } from "./view-goals.js";
 import { habitsScreen } from "./view-habits.js";

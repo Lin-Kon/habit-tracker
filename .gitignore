@@ -10,3 +10,6 @@ debug.log
 models/*.gguf
 
 _site/
+
+.tmp.driveupload/
+.tmp.drivedownload/

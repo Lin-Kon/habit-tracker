@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
         }
     }, seed);
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#view")).not.toBeEmpty();
     await expect(page.locator(".bnav")).toBeVisible();
 });
 

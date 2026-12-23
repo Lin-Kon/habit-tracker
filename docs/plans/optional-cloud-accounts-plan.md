@@ -15,7 +15,7 @@ replacement: [docs/architecture.md, docs/adr/0005-optional-cloud-accounts-and-so
 
 # Optional cloud accounts, encrypted backup, public feed & guidance circles plan
 
-* **Status:** Draft implementation blueprint (planned)
+* **Status:** Superseded — Phases 1–4 implemented on `main`. See [Architecture](../architecture.md) and [ADR 0005](../adr/0005-optional-cloud-accounts-and-social-feed.md).
 * **Governing decision:** [ADR 0005](../adr/0005-optional-cloud-accounts-and-social-feed.md)
 * **Architecture reference:** [Architecture](../architecture.md)
 

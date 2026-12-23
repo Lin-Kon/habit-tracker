@@ -1,4 +1,4 @@
-import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
+import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
@@ -323,4 +323,46 @@ onAction("data-mp-recall-q", async el => {
     uiState.revealedLoci.delete(locusId);
     reportResult(res, "Recall logged & next interval scheduled.");
     if (res && res.ok) { render(); }
+});
+
+onAction("data-los-quick-palace", () => {
+    const res = dispatch("palace/create", { name: "Home Palace", theme: "home" });
+    reportResult(res, "Starter Memory Palace created");
+});
+
+onSubmit("los-room-form", form => {
+    const vm = buildLifeOsViewModel();
+    const palace = vm.palaces[0];
+    if (!palace) { return; }
+    const fd = new FormData(form);
+    const res = dispatch("palace/addRoom", { palaceId: palace.id, name: String(fd.get("name") || "") });
+    reportResult(res, "Room added");
+    if (res && res.ok) { form.reset(); }
+});
+
+onSubmit("los-locus-form", form => {
+    const vm = buildLifeOsViewModel();
+    const palace = vm.palaces[0];
+    const room = palace && palace.rooms && palace.rooms[0];
+    if (!palace || !room) { return; }
+    const fd = new FormData(form);
+    const res = dispatch("palace/addLocus", {
+        palaceId: palace.id,
+        roomId: room.id,
+        anchor: String(fd.get("anchor") || ""),
+        cue: String(fd.get("cue") || ""),
+        fact: String(fd.get("fact") || ""),
+    });
+    reportResult(res, "Locus added");
+    if (res && res.ok) { form.reset(); }
+});
+
+onAction("data-los-recall-l", el => {
+    const res = dispatch("palace/recall", {
+        palaceId: el.dataset.losRecallP,
+        roomId: el.dataset.losRecallR,
+        locusId: el.dataset.losRecallL,
+        quality: Number(el.dataset.losRecallQ) || 3,
+    });
+    reportResult(res, res.locus ? `Next review: ${res.locus.nextReview}` : "Recall recorded");
 });

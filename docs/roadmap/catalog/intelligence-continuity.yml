@@ -27,7 +27,7 @@ features:
         tier: growth
         depends_on: [UNDER-001]
         acceptance: [Record mood and energy check-ins with day-context tags, maintain supported personal-liking records, keep full longitudinal emotion analysis and mentor-linked recommendation flow planned]
-        evidence: [js/domain/mood.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js]
+        evidence: [js/domain/mood.js, js/application/review-commands.js, js/ui/views/home-cards.js, tests/engines.test.js]
       - id: UNDER-003
         title: Support daily weekly monthly and yearly user-authored reflections
         system: understanding
@@ -81,7 +81,7 @@ features:
         tier: growth
         depends_on: [INTEL-001, ROUTINE-002]
         acceptance: [Generate engaging narrative weekly monthly and yearly review summaries, translate review findings into concrete schedule and goal adjustments rather than passive stats]
-        evidence: [js/domain/reviews.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+        evidence: [js/domain/reviews.js, js/application/review-commands.js, js/ui/views/home-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
       - id: INTEL-004
         title: Suggest situational execution and learning techniques via app and mentor
         system: intelligence
@@ -89,7 +89,7 @@ features:
         tier: growth
         depends_on: [MENTOR-001]
         acceptance: [Recommend techniques such as spaced repetition and focus methods based on user struggles, let mentors deliver tips and tricks with witty dark humor during problem-solving chats]
-        evidence: [js/domain/techniques.js, js/domain/mentor-engine.js, js/ui/views/view-lifeos.js, js/ui/views/view-guide.js, js/ui/coach-chat.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+        evidence: [js/domain/techniques.js, js/domain/mentor-engine.js, js/ui/views/home-cards.js, js/ui/views/view-guide.js, js/ui/coach-chat.js, tests/engines.test.js, tests/e2e/hub.spec.js]
       - id: INTEL-005
         title: Retrieve relevant Knowledge Bank ideas for Coach guidance
         system: intelligence
@@ -97,7 +97,7 @@ features:
         tier: growth
         depends_on: [COACH-002]
         acceptance: [Search saved titles summaries notes sources and tags against the current user question or context, prefer previously applied items, return a small ranked set with an explainable reason, allow dismissal or correction, never write a task plan or learning record without user approval]
-        evidence: [js/domain/knowledge-retrieval.js, js/application/life-os-commands.js]
+        evidence: [js/domain/knowledge-retrieval.js, js/application/review-commands.js]
       - id: BADGE-001
         title: Award 22 badges across 5 groups with XP and level progression
         system: intelligence
@@ -122,7 +122,7 @@ features:
     tier: growth
     purpose: Give users an interactive Memory Palace and spaced-repetition workspace to master knowledge and skills they need to succeed.
     systems: [intelligence, understanding, execution]
-    evidence: [js/domain/memory-palace.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+    evidence: [js/domain/memory-palace.js, js/application/review-commands.js, js/ui/views/home-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
     items:
       - id: MEM-001
         title: Build and navigate interactive Memory Palaces with spaced-repetition recall
@@ -131,7 +131,7 @@ features:
         tier: growth
         depends_on: [EXEC-001]
         acceptance: [Create customizable spatial loci rooms and anchor vivid memory cues to items, practice active recall with spaced repetition intervals and effort-first tracking]
-        evidence: [js/domain/memory-palace.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+        evidence: [js/domain/memory-palace.js, js/application/review-commands.js, js/ui/views/home-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
 
   - id: COACH-GUIDANCE
     title: Rule-based coach voice and starter plan recommendations

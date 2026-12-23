@@ -1,7 +1,7 @@
 import { state } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { coachNote, coachOn, FOCUS, phaseInfo, TONES, buildPlan, weekLetter, wisdomToday } from "#domain/coach.js";
-import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
+import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { act, isDone, isDue, isWeekly, vis } from "#domain/habits.js";
 import { normName } from "#domain/schedule-rules.js";
 import { TODAY, fmt, weekStartOf } from "#domain/time-math.js";
@@ -15,7 +15,7 @@ import { toast } from "#ui/kit/toast.js";
 import { html } from "#ui/kit/template.js";
 import { ic } from "./view-day.js";
 import { finishOb, ob, obView } from "./view-guide-ob.js";
-import { suggestedTechniquesCard } from "./view-lifeos.js";
+import { suggestedTechniquesCard } from "./mentor-cards.js";
 
 /* view-guide.js: the Guide tab (Today, My plan, This week).
    Reads state and delegates all state mutations to guide-commands.js / settings-commands.js.

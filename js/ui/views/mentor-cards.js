@@ -1,0 +1,180 @@
+import { state } from "#domain/state.js";
+import { buildLifeOsViewModel } from "#domain/hub-logic.js";
+import { dispatch } from "#application/dispatcher.js";
+import { html } from "#ui/kit/template.js";
+import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { toast } from "#ui/kit/toast.js";
+
+/* mentor-cards.js: Focus Mode, Suggested Techniques, Mentor Tone, Base Progression & Friend Transcript cards. */
+
+const TONE_LABELS = {
+  compassionate: "Compassionate",
+  neutral: "Neutral",
+  strict: "Strict",
+  dark_humor: "Witty dark humor",
+};
+
+let knowledgeMatches = [];
+
+function reportResult(res, okMsg) {
+  if (res && res.ok) {
+    if (okMsg) { toast(okMsg); }
+  } else if (res && res.error) {
+    toast(res.error);
+  }
+}
+
+export function focusModeCard(vm = buildLifeOsViewModel()) {
+  return html`
+      <section class="los-card" aria-label="Focus Mode and Alerts">
+        <div class="los-card-head">
+          <div>
+            <h3>Focus Mode &amp; Alerts</h3>
+            <p class="muted">${vm.focusActive ? "Non-urgent alerts are paused while you focus." : "All reminders and alerts are active."}</p>
+          </div>
+          <span class="los-badge${vm.focusActive ? " los-badge-active" : ""}">${vm.focusActive ? "🔕 Active" : "🔔 Off"}</span>
+        </div>
+        <div class="los-stats-row">
+          <span class="los-badge">Deferred: <b>${vm.deferredCount}</b></span>
+          <span class="los-badge">Queued: <b>${vm.notificationsCount}</b></span>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn${vm.focusActive ? " primary" : ""}" data-los-focus="${vm.focusActive ? "0" : "1"}">
+            ${vm.focusActive ? "End Focus Mode" : "Start Focus Mode"}
+          </button>
+        </div>
+      </section>`;
+}
+
+export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
+  const appliedIdeas = (state.knowledgeBank || []).filter(item => item.appliedAt).slice(-3).reverse();
+  return html`
+      <section class="los-card" aria-label="Suggested Techniques">
+        <div class="los-card-head">
+          <div>
+            <h3>Suggested Techniques</h3>
+            <p class="muted">Matched to your current day context and energy.</p>
+          </div>
+          <span class="los-badge">${vm.techniques.length} tips</span>
+        </div>
+        <ul class="los-list">
+          ${vm.techniques.map(t => html`
+            <li class="los-list-item" style="align-items:flex-start;flex-direction:column;gap:2px">
+              <b>${t.name}</b>
+              <span class="muted" style="margin:0">${t.summary}</span>
+            </li>`)}
+        </ul>
+        <form id="knowledge-search-form" class="reflection-form"><input name="query" required placeholder="Ask about a saved idea or topic" aria-label="Search Knowledge Bank"><button type="submit" class="btn">Find saved ideas</button></form>
+        ${knowledgeMatches.length ? html`<div class="knowledge-recall">${knowledgeMatches.map(match => html`<div class="knowledge-match"><div><b>${match.item.title}</b><span class="meta">${match.reason}</span></div><button type="button" class="nb" data-knowledge-apply="${match.item.id}">Mark applied</button></div>`)}</div>` : ""}
+        ${appliedIdeas.length ? html`<div class="knowledge-recall"><b>Ideas you have used</b>${appliedIdeas.map(item => html`<div class="meta">${item.title}</div>`)}</div>` : ""}
+      </section>`;
+}
+
+export function mentorToneCard(vm = buildLifeOsViewModel(), { compact = false } = {}) {
+  return html`
+      <section class="los-card" aria-label="Mentor Tone and Honesty">
+        <div class="los-card-head">
+          <div>
+            <h3>Mentor Tone &amp; Honesty</h3>
+            <p class="muted">${compact ? `Tone: ${TONE_LABELS[vm.mentorState.tone] || vm.mentorState.tone} · Adjust in Settings` : "Shape how your mentor speaks to you."}</p>
+          </div>
+          <div class="los-stats-row">
+            <span class="los-badge">Closeness ${vm.mentorState.closeness}/10</span>
+            <span class="los-badge los-badge-active">${Math.round(vm.mentorState.honesty * 100)}% honest</span>
+          </div>
+        </div>
+        ${compact ? "" : html`
+          <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+            <label for="los-tone" class="meta">Tone:</label>
+            <select id="los-tone" data-los-tone="1">
+              ${vm.mentorTones.map(t => html`
+                <option value="${t}"${vm.mentorState.tone === t ? " selected" : ""}>${TONE_LABELS[t] || t}</option>`)}
+            </select>
+            <button type="button" class="btn" data-los-react="want_direct">More direct</button>
+            <button type="button" class="btn" data-los-react="too_harsh">Gentler</button>
+          </div>
+        `}
+        <blockquote>"${vm.mentorSample.text}"</blockquote>
+      </section>`;
+}
+
+export function baseProgressionCard(vm = buildLifeOsViewModel()) {
+  const unlocks = vm.unlocks || [];
+  const nextUnlock = unlocks.find(u => !u.unlocked);
+  const pct = nextUnlock
+    ? Math.min(100, Math.round((vm.base.xp / Math.max(1, nextUnlock.minXp)) * 100))
+    : 100;
+  return html`
+      <section class="los-card" aria-label="Base Progression and Unlocks">
+        <div class="los-card-head">
+          <div>
+            <h3>XP, Level &amp; Unlocks</h3>
+            <p class="muted">${nextUnlock ? `Next: ${nextUnlock.label} (${nextUnlock.minXp - vm.base.xp} XP to go)` : "All unlocks achieved!"}</p>
+          </div>
+          <span class="los-badge los-badge-active">Lv ${vm.base.level} · ${vm.base.xp} XP</span>
+        </div>
+        <p class="meta" style="margin:0">Earn XP by logging micro-wins, completing habits, and keeping promises. XP levels you up, unlocks app features, and buys upgrades below.</p>
+        <div class="los-bar" aria-label="XP progress to next unlock">
+          <div class="los-bar-fill" style="width:${pct}%"></div>
+        </div>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn primary" data-los-xp="15">✨ Log Micro-Win (+15 XP)</button>
+        </div>
+        <ul class="los-list">
+          ${unlocks.map(u => html`
+            <li class="los-list-item">
+              <span>${u.unlocked ? "✅" : "🔒"} ${u.label}</span>
+              <span class="los-badge${u.unlocked ? " los-badge-active" : ""}">${u.minXp} XP</span>
+            </li>`)}
+        </ul>
+        ${(vm.upgrades || []).length > 0 ? html`
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            ${vm.upgrades.map(u => html`
+              <button type="button" class="btn${u.owned ? "" : u.canAfford ? " primary" : ""}" data-los-upgrade="${u.id}"${u.owned || !u.canAfford ? " disabled" : ""}>
+                ${u.owned ? "Owned: " : ""}${u.label} (${u.cost} XP)
+              </button>`)}
+          </div>` : ""}
+      </section>`;
+}
+
+export function friendTranscriptCard() {
+  const id = state.settings.selectedFriendId || "mira";
+  const friend = (state.friends || []).find(item => item.id === id);
+  const messages = (state.friendMessages || []).filter(message => message.friendId === id).slice(-8);
+  if (!friend || !messages.length) { return ""; }
+  return html`<details class="los-card friend-transcript"><summary><b>Recent conversation with ${friend.name}</b><span class="meta">${messages.length} messages</span></summary><div class="transcript-list">${messages.map(message => html`<div class="transcript-message"><b>${message.from === "user" ? "You" : friend.name}</b><span>${message.text}</span><small class="meta">${new Date(message.at).toLocaleString()}</small></div>`)}</div></details>`;
+}
+
+onSubmit("knowledge-search-form", async form => {
+  const fd = new FormData(form);
+  const res = await dispatch("knowledge/findRelevant", { query: fd.get("query"), limit: 3 });
+  knowledgeMatches = res?.matches || [];
+  render();
+});
+
+onAction("data-los-focus", el => {
+  const active = el.dataset.losFocus === "1";
+  const res = dispatch("focus/set", { active, label: active ? "Deep focus" : "" });
+  reportResult(res, active ? "Focus Mode enabled" : `Focus Mode ended (${res.released || 0} released)`);
+});
+
+onAction("data-los-xp", el => {
+  const amount = Number(el.dataset.losXp) || 10;
+  const res = dispatch("base/awardXp", { amount });
+  reportResult(res, `+${res.gained || amount} effort XP`);
+});
+
+onChange("data-los-tone", el => {
+  const res = dispatch("mentor/configure", { tone: el.value });
+  reportResult(res, `Mentor tone: ${TONE_LABELS[el.value] || el.value}`);
+});
+
+onAction("data-los-react", el => {
+  const res = dispatch("mentor/react", { reaction: el.dataset.losReact });
+  reportResult(res, "Mentor honesty calibrated");
+});
+
+onAction("data-los-upgrade", el => {
+  const res = dispatch("base/purchaseUpgrade", { upgradeId: el.dataset.losUpgrade });
+  reportResult(res, res.upgrade ? `Added ${res.upgrade.label}` : "");
+});

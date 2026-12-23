@@ -6,30 +6,24 @@ const SHELL = [
       "./manifest.webmanifest",
       "./icon.svg",
       "./icon-180.png",
-      "./styles/accessibility.css",
       "./styles/app.css",
-      "./styles/base.css",
-      "./styles/coach.css",
-      "./styles/components.css",
-      "./styles/habits.css",
-      "./styles/layout.css",
-      "./styles/management.css",
-      "./styles/overlays.css",
-      "./styles/screens.css",
-      "./styles/tokens.css",
       "./js/application/account-commands.js",
       "./js/application/commit.js",
       "./js/application/data-commands.js",
       "./js/application/dispatcher.js",
+      "./js/application/focus-commands.js",
+      "./js/application/garden-commands.js",
       "./js/application/goals-commands.js",
       "./js/application/guide-commands.js",
       "./js/application/habit-commands.js",
       "./js/application/home-commands.js",
-      "./js/application/life-os-commands.js",
+      "./js/application/knowledge-commands.js",
       "./js/application/log-commands.js",
       "./js/application/mentor-commands.js",
       "./js/application/ports.js",
+      "./js/application/promises-commands.js",
       "./js/application/register-commands.js",
+      "./js/application/review-commands.js",
       "./js/application/settings-commands.js",
       "./js/application/start.js",
       "./js/application/timer-commands.js",
@@ -56,9 +50,9 @@ const SHELL = [
       "./js/domain/habits.js",
       "./js/domain/holidays.js",
       "./js/domain/home-logic.js",
+      "./js/domain/hub-logic.js",
       "./js/domain/knowledge-bank.js",
       "./js/domain/knowledge-retrieval.js",
-      "./js/domain/lifeos-logic.js",
       "./js/domain/log-logic.js",
       "./js/domain/memory-palace.js",
       "./js/domain/mentor-engine.js",
@@ -102,6 +96,10 @@ const SHELL = [
       "./js/ui/notifications.js",
       "./js/ui/timers.js",
       "./js/ui/ui.js",
+      "./js/ui/views/home-cards.js",
+      "./js/ui/views/mentor-cards.js",
+      "./js/ui/views/plan-cards.js",
+      "./js/ui/views/social-cards.js",
       "./js/ui/views/view-badges.js",
       "./js/ui/views/view-calendar.js",
       "./js/ui/views/view-day.js",
@@ -110,7 +108,6 @@ const SHELL = [
       "./js/ui/views/view-guide.js",
       "./js/ui/views/view-habits.js",
       "./js/ui/views/view-home.js",
-      "./js/ui/views/view-lifeos.js",
       "./js/ui/views/view-lock.js",
       "./js/ui/views/view-memory-palace.js",
       "./js/ui/views/view-plan.js",
@@ -166,6 +163,13 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
     if (event.request.method !== "GET") {return;}
     if (new URL(event.request.url).origin !== self.location.origin) {return;} // fonts and other sites go to the network
+    if (event.request.mode === "navigate") {
+        event.respondWith(fetch(event.request).then(res => {
+            if (res.ok) {caches.open(VERSION).then(cache => cache.put(event.request, res.clone()));}
+            return res;
+        }).catch(() => caches.match(event.request, { ignoreSearch: true }).then(hit => hit || caches.match("./index.html"))));
+        return;
+    }
     event.respondWith(caches.match(event.request, { ignoreSearch: true }).then(hit => {
         const network = fetch(event.request).then(res => {
             if (res.ok) {caches.open(VERSION).then(cache => cache.put(event.request, res.clone()));}

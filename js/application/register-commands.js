@@ -1,5 +1,9 @@
 import { registerCommand } from "./dispatcher.js";
-import { registerLifeOsCommands } from "./life-os-commands.js";
+import { registerGardenCommands } from "./garden-commands.js";
+import { registerPromisesCommands } from "./promises-commands.js";
+import { registerReviewCommands } from "./review-commands.js";
+import { registerKnowledgeCommands } from "./knowledge-commands.js";
+import { registerFocusCommands } from "./focus-commands.js";
 import * as dataCmd from "./data-commands.js";
 import * as goalsCmd from "./goals-commands.js";
 import * as guideCmd from "./guide-commands.js";
@@ -25,7 +29,11 @@ function wrapLegacy(type, fn, callArgs = payload => [payload]) {
 }
 
 export function registerAllCommands() {
-    registerLifeOsCommands();
+    registerReviewCommands();
+    registerGardenCommands();
+    registerKnowledgeCommands();
+    registerPromisesCommands();
+    registerFocusCommands();
 
     wrapLegacy("account/inviteCircleMember", accountCmd.inviteCircleMember, p => [p]);
     wrapLegacy("account/updateCircleMember", accountCmd.updateCircleMember, p => [p?.memberId, p?.patch ?? p]);

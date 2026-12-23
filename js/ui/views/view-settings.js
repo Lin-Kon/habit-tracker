@@ -1,4 +1,5 @@
-import { guidanceCirclesCard, communityFeedCard, mentorToneCard, peerDiscoveryCard } from "./view-lifeos.js";
+import { mentorToneCard } from "./mentor-cards.js";
+import { guidanceCirclesCard, communityFeedCard, peerDiscoveryCard } from "./social-cards.js";
 import { state } from "#domain/state.js";
 import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
 import { getAI, getVault } from "#application/ports.js";

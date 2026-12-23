@@ -82,7 +82,7 @@ features:
         system: understanding
         depends_on: [EXEC-002, BADGE-001]
         acceptance: [Let users customize and upgrade a personal space using earned effort rewards, award meaningful pride-worthy achievements rooted in effort over raw results]
-        evidence: [js/domain/base.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+        evidence: [js/domain/base.js, js/application/focus-commands.js, js/ui/views/mentor-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
       - id: ENGAGE-011
         title: Progressive feature unlocks and optional peer auto-discovery
         status: partial
@@ -90,7 +90,7 @@ features:
         system: adaptation
         depends_on: [ONBOARD-001]
         acceptance: [Keep initial experience simple with defaults and unlockable or purchasable features as users progress, allow opt-in auto-discovery to connect with similar people]
-        evidence: [js/domain/base.js, js/infrastructure/peer-discovery.js, js/ui/views/view-lifeos.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+        evidence: [js/domain/base.js, js/infrastructure/peer-discovery.js, js/ui/views/mentor-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
         notes: "Progressive unlocks and opt-in peer discovery adapter/UI are implemented; live multi-user relay backend is deferred."
       - id: ENGAGE-012
         title: Deliver game-like celebratory UX, party-flush animations, and dopamine micro-rewards
@@ -99,7 +99,7 @@ features:
         system: execution
         depends_on: [EXEC-002, BADGE-001]
         acceptance: [Trigger celebratory pop-ups confetti/party-flush animations and UI upgrades on completed habits promises and milestones, create immediate satisfaction loops even for small efforts]
-        evidence: [js/domain/base.js, js/ui/kit/celebrate.js, js/ui/app.js, tests/life-os-engines.test.js]
+        evidence: [js/domain/base.js, js/ui/kit/celebrate.js, js/ui/app.js, tests/engines.test.js]
       - id: ENGAGE-013
         title: Grow an evidence-linked living garden from user care
         status: planned
@@ -189,7 +189,7 @@ features:
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, MENTOR-002, UNDER-002]
         acceptance: [Build shared closeness and communication patterns over time while keeping philosophical foundation intact, support optional user-selectable witty dark humor alongside strict neutral and compassionate tones, adapt between candid truth and gentler framing based on user reaction]
-        evidence: [js/domain/mentor-engine.js, js/application/life-os-commands.js, js/ui/views/view-lifeos.js, js/ui/coach-chat.js, tests/life-os-engines.test.js, tests/e2e/lifeos.spec.js]
+        evidence: [js/domain/mentor-engine.js, js/application/focus-commands.js, js/ui/views/mentor-cards.js, js/ui/coach-chat.js, tests/engines.test.js, tests/e2e/hub.spec.js]
 
       - id: MENTOR-008
         title: Grow mentor visual presence with the user's bond
@@ -228,7 +228,7 @@ features:
     purpose: Allow opted-in account holders to share selected habits publicly or with accountability partners and adopt community habit templates.
     audiences: [direction_set, self_discovery, all_users]
     systems: [execution, intelligence, shared]
-    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-habits.js, js/ui/views/view-lifeos.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]
+    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-habits.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]
     items:
       - id: SOC-001
         title: Publish selected habits and templates with per-habit privacy controls
@@ -246,7 +246,7 @@ features:
         tier: growth
         depends_on: [SOC-001]
         acceptance: [Render a community habit feed for opted-in accounts with category filtering, let users clone a shared habit template into their local plan with one action]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-lifeos.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
 
       - id: SOC-003
         title: Non-coercive family and friend guidance circles with customizable invites
@@ -255,4 +255,4 @@ features:
         tier: growth
         depends_on: [ACCT-001, SOC-001]
         acceptance: [Allow users to invite or create starter entries for friends or family such as a child or cousin with customizable name relationship and optional details that the recipient can freely edit upon creating their persona profile, enable voluntary progress check-ins and habit suggestions while guaranteeing the user retains final approval with zero forced tasks or remote locks]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/register-commands.js, js/ui/views/view-lifeos.js, js/ui/views/view-settings.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/register-commands.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]

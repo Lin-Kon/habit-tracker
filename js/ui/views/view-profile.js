@@ -1,4 +1,4 @@
-import { baseProgressionCard, mentorToneCard } from "./view-lifeos.js";
+import { baseProgressionCard, mentorToneCard } from "./mentor-cards.js";
 import { getSync } from "#application/ports.js";
 import { PAL, avatarSize, fmt } from "#ui/kit/ui-kit.js";
 import { state } from "#domain/state.js";

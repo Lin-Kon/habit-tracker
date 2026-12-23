@@ -10,10 +10,14 @@ import { enqueueNotification, isFocusActive, releaseDeferredNotifications } from
 import { calibrateHonesty, composeMentorLine, deepenCloseness } from "#domain/mentor-engine.js";
 import { awardEffortXp, getUnlockedFeatures, purchaseUpgrade } from "#domain/base.js";
 import { snapshotState } from "#domain/core.js";
-import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
+import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { getModalState, getViewState, state } from "#domain/state.js";
 import { dispatch, resetDispatcher } from "#application/dispatcher.js";
-import { registerLifeOsCommands } from "#application/life-os-commands.js";
+import { registerGardenCommands } from "#application/garden-commands.js";
+import { registerPromisesCommands } from "#application/promises-commands.js";
+import { registerReviewCommands } from "#application/review-commands.js";
+import { registerKnowledgeCommands } from "#application/knowledge-commands.js";
+import { registerFocusCommands } from "#application/focus-commands.js";
 import { buildAnonymousToken, discoverPeers, isPeerOptedIn, setPeerOptIn, setPeerTransport } from "#infrastructure/peer-discovery.js";
 
 test("scheduler scales down for grief/low energy and respects time budget", () => {
@@ -168,9 +172,13 @@ test("base awards XP, unlocks features progressively, and purchases upgrades", (
     assert.ok(up.base.upgrades.includes("warm_desk"));
 });
 
-test("life-os-commands register with dispatcher and update snapshotState slices", () => {
+test("command modules register with dispatcher and update snapshotState slices", () => {
     resetDispatcher();
-    registerLifeOsCommands();
+    registerReviewCommands();
+    registerGardenCommands();
+    registerKnowledgeCommands();
+    registerPromisesCommands();
+    registerFocusCommands();
 
     const moodRes = dispatch("mood/log", { date: "2026-02-01", mood: 4, energy: 4, tags: ["focused"] });
     assert.equal(moodRes.ok, true);
@@ -242,7 +250,11 @@ test("peer-discovery enforces explicit opt-in and supports pluggable relay trans
 });
 
 test("wrapped review commands generate, dismiss, and apply 1-click plan revisions", async () => {
-    registerLifeOsCommands();
+    registerReviewCommands();
+    registerGardenCommands();
+    registerKnowledgeCommands();
+    registerPromisesCommands();
+    registerFocusCommands();
     state.habits = [{ id: "h_rev_1", name: "Deep Work", type: "count", target: 5, done: {} }];
     state.reviews = [];
 

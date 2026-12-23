@@ -11,7 +11,9 @@ import { awardEffortXp, purchaseUpgrade } from "#domain/base.js";
 import { registerCommand } from "./dispatcher.js";
 import { createTask, updateTask } from "#domain/tasks.js";
 import { createKnowledgeItem, recordApplication } from "#domain/knowledge-bank.js";
-import { recordGardenCare } from "#domain/garden.js";
+import { careForPet, recordGardenCare, selectPet } from "#domain/garden.js";
+import { greetAsFriend, replyAsFriend } from "#domain/friends.js";
+import { COSMETIC_CATALOG, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
 import { createPeriodReflection } from "#domain/period-reflections.js";
 import { createPeriodPlan } from "#domain/period-plans.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
@@ -110,24 +112,25 @@ export function registerLifeOsCommands() {
         return { ok: true, garden: state.garden };
     });
     registerCommand("garden/petCare", (payload, ctx) => {
-        const action = ["feed", "play", "rest"].includes(payload?.action) ? payload.action : "rest";
-        const pet = { ...(state.garden.pet || { type: "cat", name: "Tom", careCount: 0 }), mood: action === "feed" ? "content" : action === "play" ? "playful" : "resting", careCount: Number(state.garden.pet?.careCount || 0) + 1 };
-        state.garden = { ...state.garden, pet };
-        ctx.emit("garden/petCared", pet);
-        return { ok: true, pet };
+        const res = careForPet(state.garden, payload?.action);
+        if (!res.ok) { return res; }
+        state.garden = res.garden;
+        ctx.emit("garden/petCared", res.pet);
+        return { ok: true, pet: res.pet, petBondPoints: res.garden.petBondPoints };
     });
     registerCommand("garden/setPet", (payload, ctx) => {
-        const types = { cat: ["Tom", "😾", "Tom is plotting against the curtains."], dog: ["Biscuit", "🐶", "Biscuit demands a walk, or perhaps a biscuit."], snake: ["Noodle", "🐍", "Noodle is judging your posture silently."], bird: ["Peep", "🐦", "Peep has announced the important news: chirp."] };
-        if (!types[payload?.type]) { return { ok: false, error: "Unknown pet type." } };
-        const [name, emoji, line] = types[payload.type];
-        state.garden = { ...state.garden, pet: { ...(state.garden.pet || {}), type: payload.type, name, emoji, line, mood: "resting" } };
-        ctx.emit("garden/petChanged", state.garden.pet);
-        return { ok: true, pet: state.garden.pet };
+        const res = selectPet(state.garden, payload?.type);
+        if (!res.ok) { return res; }
+        state.garden = res.garden;
+        ctx.emit("garden/petChanged", res.pet);
+        return { ok: true, pet: res.pet, petBondPoints: res.garden.petBondPoints };
     });
     registerCommand("friends/greet", (payload, ctx) => {
         const friend = state.friends.find(entry => entry && entry.id === payload?.id) || state.friends[0];
         if (!friend) { return { ok: false, error: "Friend not found." } };
-        const next = { ...friend, lastSeenAt: new Date().toISOString(), visits: Number(friend.visits || 0) + 1 };
+        const visits = Number(friend.visits || 0) + 1;
+        const line = greetAsFriend(friend, visits);
+        const next = { ...friend, line, lastSeenAt: new Date().toISOString(), visits };
         state.friends = state.friends.map(entry => entry.id === next.id ? next : entry);
         ctx.emit("friend/greeted", next);
         return { ok: true, friend: next };
@@ -144,18 +147,46 @@ export function registerLifeOsCommands() {
         const text = String(payload?.text || "").trim();
         if (!friend || !text) { return { ok: false, error: "A friend and message are required." } };
         const now = new Date().toISOString();
+        const priorCount = (state.friendMessages || []).filter(m => m.friendId === friend.id).length;
         const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text, at: now };
-        const replies = {
-            curious: "That is worth noticing. What part feels most interesting to you?",
-            playful: "I am filing that under ‘unexpected but excellent’. Tell me more.",
-            quiet: "I’m here with you. We can take this one sentence at a time.",
-        };
-        const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: replies[friend.style] || friend.line, at: new Date().toISOString() };
+        const { intent, text: replyText } = replyAsFriend(friend, text, priorCount);
+        const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: replyText, intent, at: new Date().toISOString() };
         state.friendMessages.push(message, reply);
         state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: reply.text } : entry);
         ctx.emit("friend/messageSent", message);
         ctx.emit("friend/messageReceived", reply);
         return { ok: true, message, reply };
+    });
+    registerCommand("friends/recommend", (payload) => {
+        const friend = state.friends.find(entry => entry && entry.id === payload?.id);
+        if (!friend) { return { ok: false, error: "Friend not found." } };
+        const byStyle = {
+            curious: [
+                "Revisit one saved idea in your Knowledge Bank and notice what still feels true.",
+                "Pick one tiny question you want to explore without finishing it today.",
+            ],
+            playful: [
+                "Try a 5-minute experiment just to see what happens—no scoreboard.",
+                "Give your pet a quick play break and rename your next task something lighter.",
+            ],
+            quiet: [
+                "Stay in the garden for a minute. Returning without doing anything still counts.",
+                "If something feels heavy, write one honest sentence in Reflection and stop there.",
+            ],
+        };
+        const ideas = byStyle[friend.style] || byStyle.quiet;
+        return { ok: true, friend, style: friend.style, ideas, note: "Optional draft — you choose whether to use any of these." };
+    });
+    registerCommand("mentor/recommend", () => {
+        const tone = state.mentorState?.tone || "compassionate";
+        const byTone = {
+            compassionate: "Start with one gentle step that respects your energy today. Returning counts.",
+            neutral: "Choose the single highest-value task or habit and review it after 10 minutes.",
+            strict: "Pick one concrete commitment now, set a timer, and finish it without negotiation.",
+            dark_humor: "Your to-do list isn’t going to defeat itself—pick one small dragon to poke first.",
+        };
+        const suggestion = byTone[tone] || byTone.compassionate;
+        return { ok: true, tone, suggestion, note: "Draft suggestion only — no records changed." };
     });
     registerCommand("knowledge/create", (payload, ctx) => {
         const res = createKnowledgeItem(payload);
@@ -197,7 +228,16 @@ export function registerLifeOsCommands() {
         const current = state.knowledgeBank[idx];
         const title = String(payload?.title ?? current.title).trim();
         if (!title) { return { ok: false, error: "Knowledge item title is required." } };
-        state.knowledgeBank[idx] = { ...current, title, summary: String(payload?.summary ?? current.summary).trim(), notes: String(payload?.notes ?? current.notes).trim(), source: String(payload?.source ?? current.source).trim(), updatedAt: new Date().toISOString() };
+        const tags = Array.isArray(payload?.tags)
+            ? payload.tags.map(t => String(t).trim()).filter(Boolean)
+            : current.tags;
+        const goalId = payload && Object.prototype.hasOwnProperty.call(payload, "goalId")
+            ? (payload.goalId || null)
+            : (current.goalId || null);
+        const taskId = payload && Object.prototype.hasOwnProperty.call(payload, "taskId")
+            ? (payload.taskId || null)
+            : (current.taskId || null);
+        state.knowledgeBank[idx] = { ...current, title, summary: String(payload?.summary ?? current.summary).trim(), notes: String(payload?.notes ?? current.notes).trim(), source: String(payload?.source ?? current.source).trim(), tags, goalId, taskId, updatedAt: new Date().toISOString() };
         ctx.emit("knowledge/updated", state.knowledgeBank[idx]);
         return { ok: true, item: state.knowledgeBank[idx] };
     });
@@ -207,6 +247,24 @@ export function registerLifeOsCommands() {
         const [item] = state.knowledgeBank.splice(idx, 1);
         ctx.emit("knowledge/deleted", item);
         return { ok: true, item };
+    });
+    registerCommand("cosmetics/list", () => {
+        const inventory = normalizeInventory(state.cosmetics);
+        return { ok: true, catalog: COSMETIC_CATALOG, inventory };
+    });
+    registerCommand("cosmetics/grant", (payload, ctx) => {
+        const res = grantCosmetic(state.cosmetics, payload?.id);
+        if (!res.ok) { return res; }
+        state.cosmetics = res.inventory;
+        ctx.emit("cosmetics/granted", res.item);
+        return { ok: true, item: res.item, inventory: res.inventory };
+    });
+    registerCommand("cosmetics/equip", (payload, ctx) => {
+        const res = equipCosmetic(state.cosmetics, payload?.id);
+        if (!res.ok) { return res; }
+        state.cosmetics = res.inventory;
+        ctx.emit("cosmetics/equipped", res.item);
+        return { ok: true, item: res.item, inventory: res.inventory };
     });
     registerCommand("tasks/create", (payload, ctx) => {
         const res = createTask(payload);

@@ -2,8 +2,12 @@ import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
 import { homeTimers } from "#domain/home-logic.js";
+import { COSMETIC_CATALOG, normalizeInventory } from "#domain/cosmetics.js";
+import { FRIEND_STYLE_TIPS } from "#domain/friends.js";
+import { getPetState } from "#domain/garden.js";
+import { openFriendChat, openPetChat } from "#ui/coach-chat.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
-import { adaptiveDayCard, gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard, friendTranscriptCard } from "./view-lifeos.js";
+import { adaptiveDayCard, gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard } from "./view-lifeos.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
 import { planToday } from "#domain/today-logic.js";
 import { mmss, stillTimingDue, orphDue } from "#domain/timer-logic.js";
@@ -87,7 +91,6 @@ export function homeView() {
             ${periodPlanCard()}
             ${knowledgeBankCard()}
             ${knowledgeEditCard()}
-            ${friendTranscriptCard()}
             ${todayListBody(plan, t)}
         </div>
     </div>`;
@@ -95,12 +98,27 @@ export function homeView() {
 
 export function exploreHomeView() {
     const g = state.garden || {};
-    const pet = g.pet || { type: "cat", name: "Tom", emoji: "😾", mood: "resting", line: "Tom is resting." };
+    const pet = getPetState(g);
+    const petBondPoints = Math.max(0, Number(g.petBondPoints || 0));
     const selectedFriendId = state.settings.selectedFriendId || "mira";
     const baseFriend = (state.friends || []).find(entry => entry.id === selectedFriendId) || (state.friends || [])[0];
-    const recentChat = (state.friendMessages || []).filter(message => message.friendId === baseFriend?.id).slice(-4);
-    const friend = baseFriend ? { ...baseFriend, line: recentChat.length ? recentChat.map(message => `${message.from === "user" ? "You" : baseFriend.name}: ${message.text}`).join(" · ") : baseFriend.line } : null;
-    return html`<div class="today-page explore-home"><div class="home-hero"><div class="home-hero-body"><div class="home-hero-top"><b>Welcome home</b><button type="button" class="link" data-explore-close>Return to Today</button></div><p class="meta">You can stay here without completing anything.</p></div></div>${gardenCard()}<section class="los-card explore-room" aria-label="Explore your home"><h3>Your spaces</h3><div class="row wrap"><button type="button" class="btn" data-view="palace">🧠 Visit Memory Palace</button><button type="button" class="btn" data-view="guide">💬 Talk with Coach</button></div><div class="pet-card"><span class="friend-avatar">${pet.emoji || "🐾"}</span><div><b>${pet.name} the ${pet.type}</b><p class="muted">${pet.line || `${pet.name} is ${pet.mood}.`}</p></div><button type="button" class="nb" data-pet-care="feed">Feed</button><button type="button" class="nb" data-pet-care="play">Play</button><button type="button" class="nb" data-pet-care="rest">Rest</button></div><div class="pet-roster">${["cat", "dog", "snake", "bird"].map(type => html`<button type="button" class="nb" data-pet-type="${type}">Choose ${type}</button>`)}</div>${friend ? html`<div class="friend-card"><span class="friend-avatar">${friend.emoji}</span><div><b>${friend.name}</b><p class="muted">${friend.line}</p></div><button type="button" class="btn" data-friend-greet="${friend.id}">Say hello</button></div><div class="friend-roster" aria-label="Choose a friend">${(state.friends || []).map(entry => html`<button type="button" class="nb${entry.id === friend.id ? " on" : ""}" data-friend-select="${entry.id}">${entry.emoji} ${entry.name}</button>`)}</div><form id="friend-chat-form" class="friend-chat" data-friend-chat="${friend.id}"><input name="text" required placeholder="Say something to ${friend.name}…" aria-label="Message ${friend.name}"><button type="submit" class="btn primary">Send</button></form>` : ""}<p class="muted">Look around, talk, remember, or rest. Your progress stays safe while you are away.</p></section></div>`;
+    const friend = baseFriend || null;
+    const styleTips = {
+        curious: "Curious style: gentle questions & exploration",
+        playful: "Playful style: light experiments & humor",
+        quiet: "Quiet style: calm presence & low pressure",
+    };
+    const inv = normalizeInventory(state.cosmetics);
+    const lightingItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.lighting);
+    const decorItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.decor);
+    const outfitItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.pet_outfit);
+    const equippedLabels = [lightingItem, decorItem, outfitItem]
+        .filter(Boolean)
+        .map(item => `${item.emoji} ${item.label}`)
+        .join(" · ");
+    const petBond = pet.bond;
+    const outfitBadge = outfitItem && outfitItem.id !== "outfit_none" ? ` ${outfitItem.emoji}` : "";
+    return html`<div class="today-page explore-home"><div class="home-hero"><div class="home-hero-body"><div class="home-hero-top"><b>Welcome home</b><button type="button" class="link" data-explore-close>Return to Today</button></div><p class="meta">You can stay here without completing anything.${lightingItem ? ` · ${lightingItem.emoji} ${lightingItem.label}` : ""}${decorItem && decorItem.id !== "decor_none" ? ` · ${decorItem.emoji} ${decorItem.label}` : ""}</p></div></div>${gardenCard()}<section class="los-card explore-room" aria-label="Explore your home"><h3>Your spaces</h3><div class="row wrap"><button type="button" class="btn" data-view="palace">🧠 Visit Memory Palace</button><button type="button" class="btn" data-view="guide">💬 Talk with Coach</button><button type="button" class="nb" data-mentor-suggest>Coach suggestion</button></div><div class="pet-card"><span class="friend-avatar">${pet.emoji || "🐾"}${outfitBadge}</span><div><b>${pet.name} the ${pet.type}</b> <span class="los-badge">${petBond}</span> <span class="los-badge">All pets: ${petBondPoints}</span><p class="muted">${pet.line || `${pet.name} is ${pet.mood}.`}</p></div><button type="button" class="nb" data-pet-open-chat>Chat</button><button type="button" class="nb" data-pet-care="feed">Feed</button><button type="button" class="nb" data-pet-care="play">Play</button><button type="button" class="nb" data-pet-care="rest">Rest</button></div><div class="pet-roster">${["cat", "dog", "snake", "bird"].map(type => html`<button type="button" class="nb${pet.type === type ? " on" : ""}" data-pet-type="${type}">Choose ${type}</button>`)}</div>${friend ? html`<div class="friend-card"><span class="friend-avatar">${friend.emoji}</span><div><b>${friend.name}</b> <span class="los-badge">${friend.style}</span>${friend.visits ? html` <span class="meta">· ${friend.visits} visit${friend.visits === 1 ? "" : "s"}</span>` : ""}<p class="muted">${friend.line}</p><small class="meta">${FRIEND_STYLE_TIPS[friend.style] || styleTips[friend.style] || "Companion style: your choice"}</small></div><div class="row wrap"><button type="button" class="btn primary" data-friend-open-chat="${friend.id}">Chat with ${friend.name}</button><button type="button" class="btn" data-friend-greet="${friend.id}">Say hello</button><button type="button" class="nb" data-friend-suggest="${friend.id}">Suggest idea</button></div></div><div class="friend-roster" aria-label="Choose a friend">${(state.friends || []).map(entry => html`<button type="button" class="nb${entry.id === friend.id ? " on" : ""}" data-friend-select="${entry.id}">${entry.emoji} ${entry.name}</button>`)}</div>` : ""}<details><summary class="meta">Home style (cosmetic only): ${equippedLabels}</summary><p class="meta">Free starter styles are active right away. Locked items are optional future cosmetics that only change how your home looks (Lighting, Decor, Pet outfit)—never habits, progress, or features.</p><div class="row wrap" aria-label="Cosmetic decor">${COSMETIC_CATALOG.map(item => { const owned = inv.ownedIds.includes(item.id); const active = inv.equipped[item.category] === item.id; return owned ? html`<button type="button" class="nb${active ? " on" : ""}" data-cosmetic-equip="${item.id}">${item.emoji} ${item.label}</button>` : html`<span class="meta">🔒 ${item.emoji} ${item.label}</span>`; })}</div></details><p class="muted">Look around, talk, remember, or rest. Your progress stays safe while you are away.</p></section></div>`;
 }
 
 /* a habit's timer is running: its clock, the focus round, and Stop */
@@ -164,20 +182,13 @@ onAction("data-mood-toggle", () => { ui.moodOpen = !ui.moodOpen; render(); });
 onAction("data-explore-open", () => { ui.exploreHome = true; render(); });
 onAction("data-explore-close", () => { ui.exploreHome = false; render(); });
 onAction("data-friend-greet", async el => { const res = await dispatch("friends/greet", { id: el.dataset.friendGreet }); if (res?.ok) { render(); }});
+onAction("data-friend-open-chat", el => { openFriendChat(el.dataset.friendOpenChat); });
+onAction("data-pet-open-chat", () => { openPetChat(); });
+onAction("data-friend-suggest", async el => { const res = await dispatch("friends/recommend", { id: el.dataset.friendSuggest }); if (res?.ok && res.ideas?.length) { toast(`${res.friend.name} (${res.style}): ${res.ideas[0]}`); } });
+onAction("data-mentor-suggest", async () => { const res = await dispatch("mentor/recommend"); if (res?.ok && res.suggestion) { toast(`Coach (${res.tone}): ${res.suggestion}`); } });
 onAction("data-friend-select", async el => { const res = await dispatch("friends/select", { id: el.dataset.friendSelect }); if (res?.ok) { render(); }});
 onAction("data-pet-type", async el => { const res = await dispatch("garden/setPet", { type: el.dataset.petType }); if (res?.ok) { render(); }});
-onSubmit("friend-chat-form", async form => { const fd = new FormData(form); const res = await dispatch("friends/chat", { id: form.dataset.friendChat, text: fd.get("text") }); if (res?.ok) { form.reset(); render(); } });
-if (typeof document !== "undefined" && !document.documentElement.dataset.friendChatBound) {
-    document.documentElement.dataset.friendChatBound = "1";
-    document.addEventListener("submit", async e => {
-        const form = e.target;
-        if (!form || !form.dataset || !form.dataset.friendChat) { return };
-        e.preventDefault();
-        const fd = new FormData(form);
-        const res = await dispatch("friends/chat", { id: form.dataset.friendChat, text: fd.get("text") });
-        if (res?.ok) { render(); }
-    });
-}
+onAction("data-cosmetic-equip", async el => { const res = await dispatch("cosmetics/equip", { id: el.dataset.cosmeticEquip }); if (res?.ok) { toast(`Equipped ${res.item.label}.`); render(); } });
 onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });
 onAction("data-roughon", () => { ui.roughOpen = false; setRoughDay(); });
 onAction("data-roughoff", () => { clearRoughDay(); });

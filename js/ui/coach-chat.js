@@ -5,12 +5,16 @@ import { normalizeMentorState } from "#domain/mentor-engine.js";
 import { recommendTechniques } from "#domain/techniques.js";
 
 import { getAI } from "#application/ports.js";
+import { dispatch } from "#application/dispatcher.js";
+import { FRIEND_STYLE_TIPS } from "#domain/friends.js";
+import { getPetState } from "#domain/garden.js";
+import { offlineCoachReply } from "#domain/coach-offline.js";
 
 import { toast } from "#ui/kit/toast.js";
-import { onAction } from "#ui/kit/ui-kit.js";
+import { onAction, render } from "#ui/kit/ui-kit.js";
 import { mentor } from "./mentor.js";
 
-/* coach-chat.js: modern streaming AI coach dialog grounded in live habit data. */
+/* coach-chat.js: modern unified chat dialog for AI Coach (streaming) and authored Friends (local, offline-first). */
 
 const STARTERS = [
     "Plan my remaining day",
@@ -20,13 +24,28 @@ const STARTERS = [
     "Review my streaks"
 ];
 
+const FRIEND_STARTERS = [
+    "I want a quiet evening",
+    "I learned something interesting today",
+    "Tell me something light",
+    "How is the garden doing?"
+];
+
+const PET_ACTIONS = [
+    ["pet", "🤍 Pet"],
+    ["feed", "🍪 Feed"],
+    ["play", "🎾 Play"],
+    ["rest", "💤 Rest"],
+];
+
 const chat = {
     open: false,
     online: null,
     streaming: false,
     abort: null,
     models: [],
-    history: [] // { role: "user" | "assistant", content: string }
+    target: { kind: "coach", id: null }, // { kind: "coach" } | { kind: "friend", id } | { kind: "pet" }
+    history: [] // Coach session history: { role: "user" | "assistant", content: string }
 };
 
 let dlgEl = null;
@@ -127,18 +146,79 @@ function renderModelControl() {
     }).join("")}</select>`;
 }
 
+function activeFriend() {
+    if (chat.target.kind !== "friend") { return null; }
+    const list = state.friends || [];
+    return list.find(f => f && f.id === chat.target.id) || list[0] || null;
+}
+
+function renderTabs() {
+    const m = mentor();
+    const friends = state.friends || [];
+    const pet = getPetState(state.garden);
+    const coachActive = chat.target.kind === "coach";
+    const petActive = chat.target.kind === "pet";
+    const tabs = [
+        `<button type="button" class="cchat-tab${coachActive ? " on" : ""}" data-cc-tab="coach" aria-pressed="${coachActive ? "true" : "false"}">${esc(m.emoji)} Coach</button>`,
+        `<button type="button" class="cchat-tab${petActive ? " on" : ""}" data-cc-tab="pet" aria-pressed="${petActive ? "true" : "false"}">${esc(pet.emoji)} ${esc(pet.name)}</button>`,
+        ...friends.map(f => {
+            const on = chat.target.kind === "friend" && chat.target.id === f.id;
+            return `<button type="button" class="cchat-tab${on ? " on" : ""}" data-cc-tab="friend" data-cc-fid="${esc(f.id)}" aria-pressed="${on ? "true" : "false"}">${esc(f.emoji)} ${esc(f.name)}</button>`;
+        })
+    ];
+    return `<nav class="cchat-tabs" aria-label="Switch chat companion">${tabs.join("")}</nav>`;
+}
+
+function renderPetBody(pet) {
+    const petBondPoints = Math.max(0, Number(state.garden?.petBondPoints || 0));
+    const history = Array.isArray(pet.history) ? pet.history.slice().reverse() : [];
+    const stageHtml = `<div class="cchat-pet-stage mood-${esc(pet.mood || "resting")}" data-pet-type="${esc(pet.type)}" data-pet-mood="${esc(pet.mood || "resting")}" role="img" aria-label="${esc(pet.name)} the ${esc(pet.type)} is ${esc(pet.mood || "resting")}">
+        <span class="cchat-pet-figure" aria-hidden="true">${esc(pet.emoji || "🐾")}</span>
+        <div class="cchat-pet-meta">
+            <b>${esc(pet.name)} the ${esc(pet.type)}</b>
+            <span>${esc(pet.mood || "resting")} · ${esc(pet.bond)} · All pets: ${petBondPoints}</span>
+        </div>
+    </div>
+    <div class="cchat-chips">
+        ${PET_ACTIONS.map(([act, label]) => `<button type="button" class="cchat-chip" data-cc-pet-care="${act}">${label}</button>`).join("")}
+    </div>`;
+    const momentsHtml = history.length
+        ? history.map(entry => `<div class="cchat-msg ai"><span class="cchat-av" aria-hidden="true">${esc(pet.emoji || "🐾")}</span><div class="cchat-bubble"><p>${esc(entry.line)}</p></div></div>`).join("")
+        : `<div class="cchat-msg ai"><span class="cchat-av" aria-hidden="true">${esc(pet.emoji || "🐾")}</span><div class="cchat-bubble"><p>${esc(pet.line)}</p></div></div>`;
+    return `${stageHtml}${momentsHtml}`;
+}
+
 function renderDialog() {
     const dlg = ensureDialog();
     const m = mentor();
-    const statusLabel = chat.online === null ? "Checking..." : chat.online ? "Online" : "Offline";
-    const statusClass = chat.online === null ? "pending" : chat.online ? "on" : "off";
+    const friend = activeFriend();
+    const isFriend = Boolean(friend);
+    const isPet = chat.target.kind === "pet";
+    const pet = isPet ? getPetState(state.garden) : null;
+    const activeName = isPet ? pet.name : (isFriend ? friend.name : m.name);
+    const activeEmoji = isPet ? pet.emoji : (isFriend ? friend.emoji : m.emoji);
+    const statusLabel = isPet
+        ? `${pet.bond} · Offline-ready`
+        : isFriend
+            ? `${friend.style} · Offline-ready`
+            : (chat.online === null ? "Checking..." : chat.online ? "Online · AI" : "Offline · Local backup");
+    const statusClass = (isPet || isFriend) ? "on" : (chat.online === null ? "pending" : chat.online ? "on" : "pending");
 
-    const bodyHtml = chat.history.length
-        ? chat.history.map((msg, i) => {
+    const friendMessages = isFriend
+        ? (state.friendMessages || []).filter(msg => msg.friendId === friend.id)
+        : [];
+    const displayHistory = isFriend
+        ? friendMessages.map(msg => ({ role: msg.from === "user" ? "user" : "assistant", content: msg.text }))
+        : chat.history;
+
+    const bodyHtml = isPet
+        ? renderPetBody(pet)
+        : displayHistory.length
+        ? displayHistory.map((msg, i) => {
             const isUser = msg.role === "user";
-            const isLastStreaming = !isUser && chat.streaming && i === chat.history.length - 1;
+            const isLastStreaming = !isFriend && !isUser && chat.streaming && i === displayHistory.length - 1;
             return `<div class="cchat-msg ${isUser ? "user" : "ai"}${isLastStreaming ? " streaming" : ""}">
-                ${isUser ? "" : `<span class="cchat-av" aria-hidden="true">${esc(m.emoji)}</span>`}
+                ${isUser ? "" : `<span class="cchat-av" aria-hidden="true">${esc(activeEmoji)}</span>`}
                 <div class="cchat-bubble">
                     ${isUser ? `<p>${esc(msg.content)}</p>` : (msg.content ? formatReply(msg.content) : `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span>`)}
                     ${!isUser && !isLastStreaming && msg.content ? `<button type="button" class="cchat-copy" data-cc-copy="${i}" title="Copy reply">Copy</button>` : ""}
@@ -148,39 +228,42 @@ function renderDialog() {
         // Empty-state hero copy
         : `<div class="cchat-empty">
             <div class="cchat-hero" style="--m:${safeColor(m.color)}">
-                <span class="cchat-hero-av" aria-hidden="true">${esc(m.emoji)}</span>
+                <span class="cchat-hero-av" aria-hidden="true">${esc(activeEmoji)}</span>
                 <div>
-                    <b>Ask ${esc(m.name)}</b>
-                    <p>${esc(getPrivacyNote())}</p>
+                    <b>${isFriend ? `Chat with ${esc(friend.name)}` : `Ask ${esc(m.name)}`}</b>
+                    <p>${isFriend ? esc(FRIEND_STYLE_TIPS[friend.style] || friend.line || "No agenda. Say whatever feels natural.") : esc(getPrivacyNote())}</p>
                 </div>
             </div>
             <div class="cchat-chips">
-                ${STARTERS.map(q => `<button type="button" class="cchat-chip" data-cc-prompt="${esc(q)}">${esc(q)}</button>`).join("")}
+                ${(isFriend ? FRIEND_STARTERS : STARTERS).map(q => `<button type="button" class="cchat-chip" data-cc-prompt="${esc(q)}">${esc(q)}</button>`).join("")}
             </div>
         </div>`;
 
     dlg.innerHTML = `
         <div class="cchat-shell">
             <header class="cchat-hd" style="--m:${safeColor(m.color)}">
-                <div class="cchat-id">
-                    <span class="cchat-hd-av" aria-hidden="true">${esc(m.emoji)}</span>
-                    <div>
-                        <h2 id="cchatTitle">${esc(m.name)}</h2>
-                        <span class="cchat-pill ${statusClass}"><i></i>${statusLabel}</span>
+                <div class="cchat-hd-top">
+                    <div class="cchat-id">
+                        <span class="cchat-hd-av" aria-hidden="true">${esc(activeEmoji)}</span>
+                        <div class="cchat-id-text">
+                            <h2 id="cchatTitle">${esc(activeName)}</h2>
+                            <span class="cchat-pill ${statusClass}"><i></i>${esc(statusLabel)}</span>
+                        </div>
+                    </div>
+                    <div class="cchat-hd-acts">
+                        ${isPet ? "" : (isFriend ? `<button type="button" class="cchat-iconbtn" data-cc-suggest="${esc(friend.id)}">Idea</button>` : renderModelControl())}
+                        ${!isPet && !isFriend && chat.history.length ? `<button type="button" class="cchat-iconbtn" data-cc-clear="1" title="Clear chat"${chat.streaming ? " disabled" : ""}>Clear</button>` : ""}
+                        <button type="button" class="cchat-iconbtn cchat-close" data-cc-close="1" aria-label="Close chat">✕</button>
                     </div>
                 </div>
-                <div class="cchat-hd-acts">
-                    ${renderModelControl()}
-                    ${chat.history.length ? `<button type="button" class="cchat-iconbtn" data-cc-clear="1" title="Clear chat"${chat.streaming ? " disabled" : ""}>Clear</button>` : ""}
-                    <button type="button" class="cchat-iconbtn" data-cc-close="1" aria-label="Close chat">✕</button>
-                </div>
+                ${renderTabs()}
             </header>
             <div class="cchat-log" id="cchatLog">${bodyHtml}</div>
             <form class="cchat-foot" id="cchatForm">
-                <textarea id="cchatInput" rows="1" placeholder="${chat.online === false ? esc(getOfflineMessage()) : `Message ${esc(m.name)}...`}"${chat.streaming ? " disabled" : ""}></textarea>
-                ${chat.streaming
+                <textarea id="cchatInput" rows="1" placeholder="${isPet ? `Say something gentle to ${esc(pet.name)}...` : (!isFriend && chat.online === false ? `Ask ${esc(m.name)} (offline backup)...` : `Message ${esc(activeName)}...`)}"${!isPet && !isFriend && chat.streaming ? " disabled" : ""}></textarea>
+                ${!isPet && !isFriend && chat.streaming
                     ? `<button type="button" class="cchat-send stop" data-cc-stop="1">Stop</button>`
-                    : `<button type="submit" class="cchat-send">Send</button>`}
+                    : `<button type="submit" class="cchat-send">${isPet ? "Pet" : "Send"}</button>`}
             </form>
         </div>`;
 
@@ -204,13 +287,39 @@ function renderDialog() {
             e.preventDefault();
             sendPrompt(inp.value);
         });
-        if (!chat.streaming) {inp.focus();}
+        const isTouch = typeof window !== "undefined" && window.matchMedia?.("(max-width: 600px)").matches;
+        if (!chat.streaming && !isTouch) {inp.focus();}
     }
 
     const modelSel = dlg.querySelector("#cchatModel");
     if (modelSel) {
         modelSel.addEventListener("change", () => getAI().setSelectedModel(modelSel.value));
     }
+    dlg.querySelectorAll("[data-cc-tab]").forEach(b => b.addEventListener("click", () => {
+        if (chat.streaming) { return; }
+        if (b.dataset.ccTab === "friend" && b.dataset.ccFid) {
+            chat.target = { kind: "friend", id: b.dataset.ccFid };
+            dispatch("friends/select", { id: b.dataset.ccFid });
+        } else if (b.dataset.ccTab === "pet") {
+            chat.target = { kind: "pet", id: null };
+        } else {
+            chat.target = { kind: "coach", id: null };
+        }
+        renderDialog();
+    }));
+    dlg.querySelectorAll("[data-cc-pet-care]").forEach(b => b.addEventListener("click", () => {
+        const res = dispatch("garden/petCare", { action: b.dataset.ccPetCare });
+        if (res?.ok) {
+            renderDialog();
+            render();
+        }
+    }));
+    dlg.querySelectorAll("[data-cc-suggest]").forEach(b => b.addEventListener("click", () => {
+        const res = dispatch("friends/recommend", { id: b.dataset.ccSuggest });
+        if (res?.ok && res.ideas?.length) {
+            toast(`${res.friend.name} (${res.style}): ${res.ideas[0]}`);
+        }
+    }));
     dlg.querySelectorAll("[data-cc-close]").forEach(b => b.addEventListener("click", closeChat));
     dlg.querySelectorAll("[data-cc-clear]").forEach(b => b.addEventListener("click", () => {
         chat.history = [];
@@ -224,7 +333,7 @@ function renderDialog() {
     }));
     dlg.querySelectorAll("[data-cc-copy]").forEach(b => b.addEventListener("click", () => {
         const idx = Number(b.dataset.ccCopy);
-        const text = chat.history[idx]?.content || "";
+        const text = displayHistory[idx]?.content || "";
         navigator.clipboard?.writeText(text).then(() => toast("Copied reply."));
     }));
 }
@@ -239,15 +348,47 @@ function updateStreamingBubble(text) {
 
 async function sendPrompt(raw) {
     const prompt = String(raw || "").trim();
+    if (chat.target.kind === "pet") {
+        const action = /(feed|snack|treat|food|eat)/.test(prompt.toLowerCase()) ? "feed"
+            : /(play|ball|toy|run|fun)/.test(prompt.toLowerCase()) ? "play"
+                : /(sleep|nap|rest|quiet|tired)/.test(prompt.toLowerCase()) ? "rest" : "pet";
+        const res = dispatch("garden/petCare", { action });
+        if (res?.ok) {
+            renderDialog();
+            render();
+        }
+        return;
+    }
     if (!prompt || chat.streaming) {return;}
 
+    const friend = activeFriend();
+    if (friend) {
+        const res = dispatch("friends/chat", { id: friend.id, text: prompt });
+        if (res?.ok) {
+            renderDialog();
+            render();
+        }
+        return;
+    }
+
     chat.history.push({ role: "user", content: prompt });
+    const ms = normalizeMentorState(state.mentorState || {});
+    if (chat.online === false) {
+        const reply = offlineCoachReply(prompt, {
+            tone: ms.tone,
+            habits: state.habits,
+            tasks: state.tasks,
+            knowledgeBank: state.knowledgeBank,
+            garden: state.garden,
+        });
+        chat.history.push({ role: "assistant", content: reply });
+        renderDialog();
+        return;
+    }
     chat.history.push({ role: "assistant", content: "" });
     chat.streaming = true;
     chat.abort = new AbortController();
     renderDialog();
-
-    const ms = normalizeMentorState(state.mentorState || {});
     const toneGuide = ms.tone === "dark_humor"
         ? "Use witty, light-hearted dark humor while staying genuinely helpful and kind."
         : ms.tone === "strict"
@@ -301,7 +442,13 @@ async function sendPrompt(raw) {
         } else {
             chat.online = false;
             chat.models = [];
-            chat.history[chat.history.length - 1].content = getOfflineMessage();
+            chat.history[chat.history.length - 1].content = offlineCoachReply(prompt, {
+                tone: ms.tone,
+                habits: state.habits,
+                tasks: state.tasks,
+                knowledgeBank: state.knowledgeBank,
+                garden: state.garden,
+            });
         }
     } finally {
         chat.streaming = false;
@@ -311,6 +458,7 @@ async function sendPrompt(raw) {
 }
 
 export async function openCoachChat() {
+    chat.target = { kind: "coach", id: null };
     const dlg = ensureDialog();
     chat.open = true;
     chat.online = null;
@@ -326,6 +474,25 @@ export async function openCoachChat() {
         chat.models = [];
     }
     if (chat.open && !chat.streaming) {renderDialog();}
+}
+
+export function openFriendChat(friendId) {
+    const friend = (state.friends || []).find(f => f && f.id === friendId) || (state.friends || [])[0];
+    if (!friend) { return; }
+    chat.target = { kind: "friend", id: friend.id };
+    dispatch("friends/select", { id: friend.id });
+    const dlg = ensureDialog();
+    chat.open = true;
+    renderDialog();
+    if (!dlg.open) {dlg.showModal();}
+}
+
+export function openPetChat() {
+    chat.target = { kind: "pet", id: null };
+    const dlg = ensureDialog();
+    chat.open = true;
+    renderDialog();
+    if (!dlg.open) {dlg.showModal();}
 }
 
 export function closeChat() {

@@ -14,3 +14,208 @@ export function recordGardenCare(garden = DEFAULT_GARDEN, kind = "water", amount
 }
 
 export const gardenStageLabel = stage => stage < 1 ? "Seed" : stage < 3 ? "Sprout" : stage < 8 ? "Sapling" : stage < 15 ? "Young tree" : "Established tree";
+
+export const PET_PROFILES = {
+    cat: {
+        name: "Tom",
+        emoji: "😾",
+        intro: "Tom is plotting against the curtains.",
+        care: {
+            feed: ["Tom accepts the treat as a tribute.", "Tom purrs once, strictly on schedule.", "Tom inspects the bowl, approves, and pretends not to care."],
+            play: ["Tom leaps after a dust mote with fierce dignity.", "Tom bats the ribbon once and declares victory.", "Tom zooms across the room for six chaotic seconds."],
+            rest: ["Tom curls into a tight cinnamon roll.", "Tom claims the warmest patch of sunlight.", "Tom blinks slowly—translation: you are safe here."],
+            pet: ["Tom leans into your hand with a quiet rumble.", "Ears twitch, eyes half-closed—peak contentment.", "Tom grants you exactly three gentle chin scratches."],
+        },
+    },
+    dog: {
+        name: "Biscuit",
+        emoji: "🐶",
+        intro: "Biscuit demands a walk, or perhaps a biscuit.",
+        care: {
+            feed: ["Biscuit wags so hard the whole room hears it.", "Crunchy approval! Biscuit offers a polite paw.", "Biscuit checks the bowl twice, just in case."],
+            play: ["Biscuit brings you a slightly soggy favorite toy.", "Zoomies initiated! Biscuit grins at full speed.", "Biscuit does a happy spin and waits for the throw."],
+            rest: ["Biscuit flops beside you with a contented sigh.", "Biscuit tucks his nose under his paw to nap.", "Soft ears, quiet breathing—Biscuit is right here."],
+            pet: ["Biscuit melts into a happy belly-rub puddle.", "Tail thumping softly—best moment of the day.", "Biscuit leans his whole weight against your knee."],
+        },
+    },
+    snake: {
+        name: "Noodle",
+        emoji: "🐍",
+        intro: "Noodle is judging your posture silently.",
+        care: {
+            feed: ["Noodle approves with a dignified tongue-flick.", "Snack accepted. Noodle retires to digest in peace.", "Noodle seems marginally less skeptical of your posture."],
+            play: ["Noodle weaves a graceful figure-eight around your wrist.", "Noodle explores the warm mug like a tiny expedition.", "Noodle coils into a neat spiral and observes you back."],
+            rest: ["Noodle becomes a very calm bracelet.", "Noodle dozes in a warm cozy corner.", "Absolute stillness. A masterclass in unbothered rest."],
+            pet: ["A gentle stroke down smooth scales—surprisingly cozy.", "Noodle rests a tiny chin on your thumb.", "Calm, warm, and quietly approving."],
+        },
+    },
+    bird: {
+        name: "Peep",
+        emoji: "🐦",
+        intro: "Peep has announced the important news: chirp.",
+        care: {
+            feed: ["Peep does a triumphant seed dance.", "Tiny crunches, maximum enthusiasm!", "Peep whistles a grateful two-note tune."],
+            play: ["Peep hops in a rhythm you almost recognize.", "Peep announces a dramatic flutter from shelf to lamp.", "Peep tilts his head and chirps right back at you."],
+            rest: ["Peep fluffs into a tiny round cloud.", "One foot tucked, soft eyes closed—nap mode active.", "Peep hums a quiet bedtime peep."],
+            pet: ["Peep puffs up happily for a tiny head scritch.", "Soft feathers, happy little chirp.", "Peep tucks closer and closes one eye."],
+        },
+    },
+};
+
+export function petBondLabel(careCount = 0) {
+    const n = Math.max(0, Number(careCount) || 0);
+    if (n >= 15) { return "Old friend"; }
+    if (n >= 6) { return "Comfortable company"; }
+    if (n >= 2) { return "Warming up"; }
+    return "Just met";
+}
+
+export function describePetCare(type = "cat", action = "rest", careCount = 1) {
+    const profile = PET_PROFILES[type] || PET_PROFILES.cat;
+    const pool = profile.care[action] || profile.care.rest;
+    const line = pool[Math.abs(Math.floor(careCount - 1)) % pool.length];
+    const mood = action === "feed" ? "content" : action === "play" ? "playful" : action === "pet" ? "petting" : "sleeping";
+    return { name: profile.name, emoji: profile.emoji, mood, line, bond: petBondLabel(careCount) };
+}
+
+export function getPetState(garden = DEFAULT_GARDEN, type) {
+    const targetType = PET_PROFILES[type] ? type : (PET_PROFILES[garden?.pet?.type] ? garden.pet.type : "cat");
+    const profile = PET_PROFILES[targetType];
+    const memories = garden?.petMemories && typeof garden.petMemories === "object" ? garden.petMemories : {};
+    const saved = memories[targetType];
+    if (saved) {
+        const careCount = Math.max(0, Number(saved.careCount || 0));
+        return {
+            type: targetType,
+            name: profile.name,
+            emoji: profile.emoji,
+            mood: saved.mood || "resting",
+            line: saved.line || profile.intro,
+            careCount,
+            bond: petBondLabel(careCount),
+            lastCareAt: saved.lastCareAt || null,
+            history: Array.isArray(saved.history) ? [...saved.history] : [],
+        };
+    }
+    if (garden?.pet?.type === targetType) {
+        const careCount = Math.max(0, Number(garden.pet.careCount || 0));
+        return {
+            type: targetType,
+            name: profile.name,
+            emoji: profile.emoji,
+            mood: garden.pet.mood || "resting",
+            line: garden.pet.line || profile.intro,
+            careCount,
+            bond: petBondLabel(careCount),
+            lastCareAt: garden.pet.lastCareAt || null,
+            history: Array.isArray(garden.pet.history) ? [...garden.pet.history] : [],
+        };
+    }
+    return {
+        type: targetType,
+        name: profile.name,
+        emoji: profile.emoji,
+        mood: "resting",
+        line: profile.intro,
+        careCount: 0,
+        bond: petBondLabel(0),
+        lastCareAt: null,
+        history: [],
+    };
+}
+
+export function selectPet(garden = DEFAULT_GARDEN, type) {
+    if (!PET_PROFILES[type]) { return { ok: false, error: "Unknown pet type." }; }
+    const base = { ...DEFAULT_GARDEN, ...garden };
+    const memories = base.petMemories && typeof base.petMemories === "object" ? { ...base.petMemories } : {};
+    const currentType = PET_PROFILES[base.pet?.type] ? base.pet.type : null;
+    if (currentType && !memories[currentType]) {
+        memories[currentType] = getPetState(base, currentType);
+    }
+    const nextPet = getPetState({ ...base, petMemories: memories }, type);
+    memories[type] = nextPet;
+    return {
+        ok: true,
+        pet: nextPet,
+        garden: {
+            ...base,
+            pet: nextPet,
+            petMemories: memories,
+            petBondPoints: Math.max(0, Number(base.petBondPoints || 0)),
+        },
+    };
+}
+
+export function careForPet(garden = DEFAULT_GARDEN, action = "rest", now = new Date().toISOString()) {
+    const cleanAction = ["feed", "play", "rest", "pet"].includes(action) ? action : "rest";
+    const base = { ...DEFAULT_GARDEN, ...garden };
+    const type = PET_PROFILES[base.pet?.type] ? base.pet.type : "cat";
+    const current = getPetState(base, type);
+    const careCount = current.careCount + 1;
+    const info = describePetCare(type, cleanAction, careCount);
+    const history = [{ action: cleanAction, line: info.line, at: now }, ...current.history].slice(0, 5);
+    const nextPet = {
+        ...current,
+        type,
+        name: info.name,
+        emoji: info.emoji,
+        mood: info.mood,
+        line: info.line,
+        bond: info.bond,
+        careCount,
+        lastCareAt: now,
+        history,
+    };
+    const memories = base.petMemories && typeof base.petMemories === "object" ? { ...base.petMemories } : {};
+    memories[type] = nextPet;
+    const prevPoints = Math.max(0, Number(base.petBondPoints || 0));
+    const petBondPoints = prevPoints + 1;
+    return {
+        ok: true,
+        pet: nextPet,
+        garden: {
+            ...base,
+            pet: nextPet,
+            petMemories: memories,
+            petBondPoints,
+        },
+    };
+}
+
+export function gardenProgress(garden = DEFAULT_GARDEN) {
+    const water = Math.max(0, Number(garden?.water || 0));
+    const sunlight = Math.max(0, Number(garden?.sunlight || 0));
+    const nutrients = Math.max(0, Number(garden?.nutrients || 0));
+    const roots = Math.max(0, Number(garden?.roots || 0));
+    const totalCare = water + sunlight + nutrients + roots;
+    const stage = Math.floor(totalCare / 5);
+    const progressIntoStage = totalCare % 5;
+    const pct = Math.min(100, Math.round((progressIntoStage / 5) * 100));
+    const rootsNote = roots >= 5
+        ? "Deep roots: sustained recovery, reflection, and returning."
+        : roots >= 1
+            ? "Roots are taking hold through rest and reflection."
+            : "Roots grow slowly from recovery, reflection, and returning.";
+    return {
+        water, sunlight, nutrients, roots,
+        totalCare,
+        stage,
+        progressIntoStage,
+        careToNext: 5 - progressIntoStage,
+        pct,
+        label: gardenStageLabel(stage),
+        rootsNote,
+    };
+}
+
+export function gardenSeason(garden = DEFAULT_GARDEN, nowMs = Date.now()) {
+    const last = garden?.lastCareAt ? Date.parse(garden.lastCareAt) : NaN;
+    if (!Number.isFinite(last)) {
+        return { key: "resting", label: "Resting season", description: "Waiting quietly whenever you are ready." };
+    }
+    const days = Math.max(0, (nowMs - last) / 86400000);
+    if (days >= 7) {
+        return { key: "resting", label: "Resting season", description: "Quietly holding everything you grew." };
+    }
+    return { key: "growing", label: "Growing season", description: "Recently tended with your care." };
+}

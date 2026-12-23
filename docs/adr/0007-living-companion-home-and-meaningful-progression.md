@@ -13,8 +13,9 @@ decision_status: accepted
 
 # ADR 0007: Living companion home and meaningful progression
 
-- **Status:** Accepted product direction; implementation is incremental
+- **Status:** Accepted product direction; core companion-home foundation implemented (garden season/pet state, Knowledge Bank edit/apply/delete confirmation, period-plan record linking, friend-specific recommendation styles)
 - **Date:** 2026-12-22
+- **Updated:** 2026-12-23
 - **Decision owner:** Product owner
 - **Builds on:** [ADR 0003](0003-life-os-expansion.md) and [ADR 0006](0006-cooperative-companion-and-mentor-bonding.md)
 

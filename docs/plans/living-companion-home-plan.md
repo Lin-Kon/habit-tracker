@@ -32,17 +32,25 @@ This plan turns [ADR 0007](../adr/0007-living-companion-home-and-meaningful-prog
 - Explore Home with selectable pet species, forgiving care actions, friend roster, local chat, and ambient motion.
 - Today friend transcript with sender labels and timestamps.
 - Direct Memory Palace navigation for linked Knowledge Bank items.
-- Visible Knowledge Bank editing, application tracking, and Coach search results.
+- Visible Knowledge Bank editing (title, summary, notes, source, tags), delete confirmation, application tracking, and Coach search results.
+- Garden season state (`growing` / `resting`), consistent pet display (emoji/name/type/mood), and dated recent growth history.
+- Optional period-plan record linking UI (`goalIds`, `taskIds`, `habitIds`, `knowledgeIds`) with draft approval/archive controls.
+- Non-mutating friend-specific recommendation styles (`friends/recommend`: `curious`, `playful`, `quiet`) with a `Suggest idea` action in Explore Home.
+- Full garden evidence history view (kind badge, amount, reason, timestamp) inside `gardenCard()`.
+- Goal and task link selectors (`goalId`, `taskId`) directly inside `knowledgeEditCard()`.
+- Non-mutating mentor-shaped Coach recommendations (`mentor/recommend`) respecting the active mentor tone alongside the bounded friend roster in Explore Home.
+- Purely cosmetic home inventory foundation (`js/domain/cosmetics.js`, `cosmetics/list|grant|equip` commands, and explained `Home style (cosmetic only)` selector in Explore Home) enforcing `cosmeticOnly: true` and ownership checks with free starter defaults.
+- Fixed `knowledge/update` command to persist `tags`, `goalId`, and `taskId`.
+- Per-pet memory (`garden.petMemories[type]`) and non-decaying central `garden.petBondPoints` counter, plus `pet` action (`mood: "petting"`) and `sleeping` rest state (`js/domain/garden.js`).
+- Authored friend personalities & intent-aware deterministic replies (`js/domain/friends.js`: `curious`, `playful`, `quiet`).
+- Unified Coach, Friends, and Pet chat dialog (`js/ui/coach-chat.js`, `styles/coach.css`) with scrollable companion tabs, mobile `100dvh` sheet layout, safe-area insets, `44px` touch targets, `16px` input font, and pet SVG/GIF media slots (`.cchat-pet-stage`). Inline friend messages removed from Explore Home and Today.
+- Deterministic offline Coach backup (`js/domain/coach-offline.js`) grounded in live local habits, tasks, Knowledge Bank, garden state, techniques, and mentor tone.
+- Content & media generation guideline for separate authoring chats: [companion-content-guidelines.md](../guides/companion-content-guidelines.md).
+- Unit tests (`tests/companion-home.test.js`, 5/5 passing) and Playwright E2E coverage (`tests/e2e/companion-home.spec.js`).
 
 ## Next implementation slices
 
-1. Render an expandable friend transcript with message timestamps and clear sender labels.
-2. Add explicit garden history and evidence detail views.
-3. Add rest/season visuals that mark elapsed time without reducing progress.
-4. Link period plans to goals, tasks, habits, learning, recovery, and accepted Coach revisions.
-5. Add edit forms and goal/task links for Knowledge Bank items.
-6. Add a bounded friend roster and mentor-shaped recommendations through the Coach.
-7. Add cosmetic inventory and commerce only after core free experience and ownership rules are tested.
+- Core free companion-home slices are implemented. Optional future commerce/checkout integration can be added on top of `js/domain/cosmetics.js` when desired, preserving the `cosmeticOnly: true` invariant.
 
 ## Invariants
 

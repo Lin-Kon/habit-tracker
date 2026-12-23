@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird fluttering joyfully">
+  <style>
+    .flutter { animation: hover 0.9s ease-in-out infinite; }
+    .wing { transform-origin: 74px 82px; animation: flap 0.45s ease-in-out infinite; }
+    @keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+    @keyframes flap { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
+    @media (prefers-reduced-motion: reduce) { .flutter, .wing { animation: none; } }
+  </style>
+  <g class="flutter">
+    <path d="M46 92 L28 98 L44 104 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="80" cy="86" rx="29" ry="30" fill="#60a5fa" fill-opacity="0.45" stroke="currentColor" stroke-width="3.5"/>
+    <path class="wing" d="M62 84 Q76 66 90 86 Q76 96 62 84 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="92" cy="72" r="4" fill="currentColor"/>
+    <polygon points="107,72 120,76 107,80" fill="#e0a030" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M72 114 L70 124 M88 114 L90 124" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

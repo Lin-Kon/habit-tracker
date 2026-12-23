@@ -11,7 +11,7 @@ import { awardEffortXp, purchaseUpgrade } from "#domain/base.js";
 import { registerCommand } from "./dispatcher.js";
 import { createTask, updateTask } from "#domain/tasks.js";
 import { createKnowledgeItem, recordApplication } from "#domain/knowledge-bank.js";
-import { careForPet, recordGardenCare, selectPet } from "#domain/garden.js";
+import { careForPet, recordGardenCare, selectPet, proactivePetMessage } from "#domain/garden.js";
 import { greetAsFriend, replyAsFriend } from "#domain/friends.js";
 import { COSMETIC_CATALOG, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
 import { createPeriodReflection } from "#domain/period-reflections.js";
@@ -111,8 +111,15 @@ export function registerLifeOsCommands() {
         ctx.emit("garden/speciesChanged", state.garden);
         return { ok: true, garden: state.garden };
     });
+    registerCommand("garden/petProactive", (_payload, ctx) => {
+        const res = proactivePetMessage(state.garden);
+        if (!res.ok) { return res; }
+        state.garden = res.garden;
+        ctx.emit("garden/petProactive", res.pet);
+        return { ok: true, pet: res.pet, entry: res.entry };
+    });
     registerCommand("garden/petCare", (payload, ctx) => {
-        const res = careForPet(state.garden, payload?.action);
+        const res = careForPet(state.garden, payload?.action, undefined, payload?.userLine);
         if (!res.ok) { return res; }
         state.garden = res.garden;
         ctx.emit("garden/petCared", res.pet);

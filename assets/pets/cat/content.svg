@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Tom the cat content after eating">
+  <style>
+    .head { transform-origin: 80px 76px; animation: nod 2.6s ease-in-out infinite; }
+    .steam { animation: rise 2.4s ease-in-out infinite; }
+    @keyframes nod { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(4deg); } }
+    @keyframes rise { 0%, 100% { opacity: 0.25; transform: translateY(0); } 50% { opacity: 0.85; transform: translateY(-5px); } }
+    @media (prefers-reduced-motion: reduce) { .head, .steam { animation: none; } }
+  </style>
+  <ellipse cx="80" cy="112" rx="34" ry="24" fill="#94a3b8" fill-opacity="0.35" stroke="currentColor" stroke-width="3.5"/>
+  <g class="head">
+    <circle cx="80" cy="74" r="25" fill="#94a3b8" fill-opacity="0.45" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M59 58 L57 36 L73 51 Z" fill="#94a3b8" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M101 58 L103 36 L87 51 Z" fill="#94a3b8" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M68 72 Q72 67 76 72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <path d="M84 72 Q88 67 92 72" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <path d="M75 81 Q80 86 85 81" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <path d="M62 132 L98 132 L93 144 L67 144 Z" fill="#e0a030" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  <path class="steam" d="M74 125 Q72 120 75 116 M86 125 Q88 120 85 116" fill="none" stroke="#e0a030" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

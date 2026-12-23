@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Noodle the snake enjoying gentle chin scratches">
+  <style>
+    .cozy { animation: floatUp 2.2s ease-in-out infinite; }
+    .heart { transform-origin: 116px 52px; animation: pulseHeart 1.8s ease-in-out infinite; }
+    @keyframes floatUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes pulseHeart { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.12); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) { .cozy, .heart { animation: none; } }
+  </style>
+  <g class="cozy">
+    <ellipse cx="80" cy="124" rx="44" ry="13" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="107" rx="34" ry="12" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="91" rx="24" ry="11" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="66" rx="19" ry="14" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M68 64 Q72 60 76 64" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M84 64 Q88 60 92 64" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <ellipse cx="66" cy="70" rx="3.5" ry="2" fill="#f472b6" fill-opacity="0.7"/>
+    <ellipse cx="94" cy="70" rx="3.5" ry="2" fill="#f472b6" fill-opacity="0.7"/>
+    <path d="M74 71 Q80 76 86 71" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+  <path class="heart" d="M116 60 C116 60, 106 52, 106 46 C106 42, 109 39, 113 39 C115 39, 116 41, 116 41 C116 41, 117 39, 119 39 C123 39, 126 42, 126 46 C126 52, 116 60, 116 60 Z" fill="#f472b6" stroke="currentColor" stroke-width="2"/>
+</svg>

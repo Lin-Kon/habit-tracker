@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Noodle the snake content and digesting peacefully">
+  <style>
+    .sway { transform-origin: 80px 125px; animation: gentleSway 3s ease-in-out infinite; }
+    @keyframes gentleSway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+    @media (prefers-reduced-motion: reduce) { .sway { animation: none; } }
+  </style>
+  <g class="sway">
+    <ellipse cx="80" cy="124" rx="44" ry="13" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="106" rx="35" ry="14" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="89" rx="23" ry="11" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="64" rx="18" ry="14" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M69 62 Q73 58 77 62" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M83 62 Q87 58 91 62" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M74 69 Q80 74 86 69" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

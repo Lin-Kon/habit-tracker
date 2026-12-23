@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird fluffed up and sleeping">
+  <style>
+    .fluff { transform-origin: 80px 124px; animation: fluffBreathe 4s ease-in-out infinite; }
+    .z1 { animation: floatZ 3.2s ease-in-out infinite; }
+    @keyframes fluffBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    @keyframes floatZ { 0%, 100% { opacity: 0.25; transform: translate(0, 0); } 50% { opacity: 0.9; transform: translate(4px, -7px); } }
+    @media (prefers-reduced-motion: reduce) { .fluff, .z1 { animation: none; } }
+  </style>
+  <line x1="34" y1="128" x2="126" y2="128" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+  <g class="fluff">
+    <path d="M80 118 L80 128" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="80" cy="90" r="32" fill="#60a5fa" fill-opacity="0.5" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M64 88 Q80 84 88 98 Q74 106 64 88 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M88 76 Q93 80 98 76" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <polygon points="110,78 119,81 110,84" fill="#e0a030" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+  <text class="z1" x="108" y="54" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="18">Zzz</text>
+</svg>

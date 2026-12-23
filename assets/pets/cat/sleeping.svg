@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Tom the cat sleeping soundly">
+  <style>
+    .curl { transform-origin: 80px 115px; animation: sleepBreathe 4s ease-in-out infinite; }
+    .z1 { animation: floatZ 3s ease-in-out infinite; }
+    .z2 { animation: floatZ 3s ease-in-out 1.2s infinite; }
+    @keyframes sleepBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, 1.05); } }
+    @keyframes floatZ { 0%, 100% { opacity: 0.2; transform: translate(0, 0); } 50% { opacity: 0.9; transform: translate(4px, -8px); } }
+    @media (prefers-reduced-motion: reduce) { .curl, .z1, .z2 { animation: none; } }
+  </style>
+  <g class="curl">
+    <ellipse cx="80" cy="114" rx="44" ry="25" fill="#94a3b8" fill-opacity="0.4" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M46 118 C64 134, 108 134, 118 112" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="66" cy="96" r="21" fill="#94a3b8" fill-opacity="0.5" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M48 84 L48 66 L61 77 Z" fill="#94a3b8" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M84 84 L84 66 L71 77 Z" fill="#94a3b8" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M56 97 Q60 101 64 97" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M69 97 Q73 101 77 97" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+  <text class="z1" x="104" y="66" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="16">z</text>
+  <text class="z2" x="118" y="50" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="21">Z</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird chirping happily after seeds">
+  <style>
+    .chirp { animation: happyBob 2.2s ease-in-out infinite; }
+    .note { animation: noteFloat 2.4s ease-in-out infinite; }
+    @keyframes happyBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+    @keyframes noteFloat { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-6px); } }
+    @media (prefers-reduced-motion: reduce) { .chirp, .note { animation: none; } }
+  </style>
+  <g class="chirp">
+    <ellipse cx="76" cy="88" rx="30" ry="31" fill="#60a5fa" fill-opacity="0.45" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M62 86 Q78 82 86 96 Q72 104 62 86 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M84 74 Q89 69 94 74" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <polygon points="104,72 117,75 105,78" fill="#e0a030" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+    <polygon points="104,80 116,83 105,85" fill="#e0a030" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  </g>
+  <ellipse cx="80" cy="134" rx="22" ry="7" fill="#e0a030" stroke="currentColor" stroke-width="2.8"/>
+  <text class="note" x="118" y="56" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="18">♪</text>
+</svg>

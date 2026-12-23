@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Biscuit the dog napping peacefully">
+  <style>
+    .nap { transform-origin: 80px 116px; animation: napBreathe 4s ease-in-out infinite; }
+    .z1 { animation: floatZ 3.2s ease-in-out infinite; }
+    @keyframes napBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, 1.05); } }
+    @keyframes floatZ { 0%, 100% { opacity: 0.25; transform: translate(0, 0); } 50% { opacity: 0.9; transform: translate(5px, -8px); } }
+    @media (prefers-reduced-motion: reduce) { .nap, .z1 { animation: none; } }
+  </style>
+  <g class="nap">
+    <ellipse cx="80" cy="116" rx="44" ry="24" fill="#e0a030" fill-opacity="0.35" stroke="currentColor" stroke-width="3.5"/>
+    <circle cx="68" cy="96" r="22" fill="#e0a030" fill-opacity="0.5" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="46" cy="100" rx="7" ry="14" transform="rotate(18 46 100)" fill="#e0a030" stroke="currentColor" stroke-width="3"/>
+    <ellipse cx="90" cy="100" rx="7" ry="14" transform="rotate(-18 90 100)" fill="#e0a030" stroke="currentColor" stroke-width="3"/>
+    <path d="M56 94 Q60 98 64 94" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M72 94 Q76 98 80 94" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+    <ellipse cx="68" cy="102" rx="4.5" ry="3" fill="currentColor"/>
+    <ellipse cx="56" cy="116" rx="11" ry="6" fill="#e0a030" stroke="currentColor" stroke-width="3"/>
+  </g>
+  <text class="z1" x="108" y="64" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="18">Zzz</text>
+</svg>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Noodle the snake coiled calmly">
+  <style>
+    .coil { transform-origin: 80px 115px; animation: coilBreathe 3.8s ease-in-out infinite; }
+    .tongue { transform-origin: 80px 76px; animation: flick 4.5s ease-in-out infinite; }
+    @keyframes coilBreathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.04); } }
+    @keyframes flick { 0%, 82%, 100% { opacity: 0; transform: scaleY(0.2); } 88%, 94% { opacity: 1; transform: scaleY(1); } }
+    @media (prefers-reduced-motion: reduce) { .coil, .tongue { animation: none; } }
+  </style>
+  <g class="coil">
+    <ellipse cx="80" cy="124" rx="44" ry="13" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="107" rx="34" ry="12" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="91" rx="24" ry="11" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="66" rx="18" ry="14" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <circle cx="72" cy="63" r="3" fill="currentColor"/>
+    <circle cx="88" cy="63" r="3" fill="currentColor"/>
+    <path d="M74 71 Q80 74 86 71" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    <path class="tongue" d="M80 74 L80 83 M80 83 L77 86 M80 83 L83 86" fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

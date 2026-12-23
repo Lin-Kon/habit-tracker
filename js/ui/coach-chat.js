@@ -7,7 +7,7 @@ import { recommendTechniques } from "#domain/techniques.js";
 import { getAI } from "#application/ports.js";
 import { dispatch } from "#application/dispatcher.js";
 import { FRIEND_STYLE_TIPS } from "#domain/friends.js";
-import { getPetState } from "#domain/garden.js";
+import { getPetState, PET_PROFILES } from "#domain/garden.js";
 import { offlineCoachReply } from "#domain/coach-offline.js";
 
 import { toast } from "#ui/kit/toast.js";
@@ -73,15 +73,16 @@ function formatReply(text) {
 }
 
 function ensureDialog() {
-    if (dlgEl) {return dlgEl;}
+    if (dlgEl) { return dlgEl; }
     dlgEl = document.createElement("dialog");
     dlgEl.className = "cchat-dlg";
     dlgEl.setAttribute("aria-labelledby", "cchatTitle");
     dlgEl.addEventListener("click", e => {
-        if (e.target === dlgEl) {closeChat();}
+        if (e.target === dlgEl) { closeChat(); }
     });
     dlgEl.addEventListener("close", () => {
         chat.open = false;
+        clearPetIdleTimer();
         if (chat.abort) {
             chat.abort.abort();
             chat.abort = null;
@@ -95,7 +96,7 @@ function ensureDialog() {
 const formatModelName = id => String(id || "").split(/[/\\]/).pop().replace(/\.gguf$/i, "");
 
 function isLocalEndpoint(url) {
-    if (!url) {return false;}
+    if (!url) { return false; }
     try {
         const { hostname } = new URL(url, window.location.href);
         return hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1" || hostname.endsWith(".local");
@@ -134,7 +135,7 @@ function getOfflineMessage() {
 }
 
 function renderModelControl() {
-    if (!getAI().getShowModelInChat() || !chat.online || !chat.models.length) {return "";}
+    if (!getAI().getShowModelInChat() || !chat.online || !chat.models.length) { return ""; }
     if (chat.models.length === 1) {
         const id = chat.models[0];
         return `<span class="cchat-model-name" title="${esc(getAI().describeModel(id))}">${esc(formatModelName(id))}</span>`;
@@ -169,23 +170,149 @@ function renderTabs() {
     return `<nav class="cchat-tabs" aria-label="Switch chat companion">${tabs.join("")}</nav>`;
 }
 
-function renderPetBody(pet) {
-    const petBondPoints = Math.max(0, Number(state.garden?.petBondPoints || 0));
+let petIdleTimer = null;
+
+function clearPetIdleTimer() {
+    if (petIdleTimer) {
+        clearTimeout(petIdleTimer);
+        petIdleTimer = null;
+    }
+}
+
+function triggerProactivePetPing(minCooldownMs = 60_000) {
+    if (!chat.open || chat.target.kind !== "pet") { return; }
+    if (state.focusMode?.active) { return; } // Respect Focus Mode quiet hours
+
+    const pet = getPetState(state.garden);
+    const latest = Array.isArray(pet.history) ? pet.history[0] : null;
+    const lastMs = latest?.at ? Date.parse(latest.at) : 0;
+    if (Number.isFinite(lastMs) && Date.now() - lastMs < minCooldownMs) { return; }
+
+    const res = dispatch("garden/petProactive");
+    if (res?.ok) {
+        updatePetChatInPlace();
+        render();
+    }
+}
+
+function schedulePetIdlePing() {
+    clearPetIdleTimer();
+    if (!chat.open || chat.target.kind !== "pet" || state.focusMode?.active) { return; }
+    petIdleTimer = setTimeout(() => {
+        triggerProactivePetPing(20_000);
+    }, 25_000);
+}
+
+function renderPetMomentsHtml(pet) {
+    const petMood = esc(pet.mood || "resting");
+    const petType = esc(pet.type || "cat");
+    const petEmoji = esc(pet.emoji || "🐾");
     const history = Array.isArray(pet.history) ? pet.history.slice().reverse() : [];
-    const stageHtml = `<div class="cchat-pet-stage mood-${esc(pet.mood || "resting")}" data-pet-type="${esc(pet.type)}" data-pet-mood="${esc(pet.mood || "resting")}" role="img" aria-label="${esc(pet.name)} the ${esc(pet.type)} is ${esc(pet.mood || "resting")}">
-        <span class="cchat-pet-figure" aria-hidden="true">${esc(pet.emoji || "🐾")}</span>
-        <div class="cchat-pet-meta">
-            <b>${esc(pet.name)} the ${esc(pet.type)}</b>
-            <span>${esc(pet.mood || "resting")} · ${esc(pet.bond)} · All pets: ${petBondPoints}</span>
+    const introText = PET_PROFILES[petType]?.intro || pet.line || `${pet.name} is ${petMood}.`;
+
+    const introHtml = `<div class="cchat-msg ai">
+        <span class="cchat-av" aria-hidden="true">${petEmoji}</span>
+        <div class="cchat-bubble cchat-pet-reply">
+            <div class="cchat-pet-reply-art">${petSvgImg(petType, "resting", petEmoji, 76)}</div>
+            <p class="note">${esc(introText)}</p>
         </div>
-    </div>
-    <div class="cchat-chips">
-        ${PET_ACTIONS.map(([act, label]) => `<button type="button" class="cchat-chip" data-cc-pet-care="${act}">${label}</button>`).join("")}
     </div>`;
-    const momentsHtml = history.length
-        ? history.map(entry => `<div class="cchat-msg ai"><span class="cchat-av" aria-hidden="true">${esc(pet.emoji || "🐾")}</span><div class="cchat-bubble"><p>${esc(entry.line)}</p></div></div>`).join("")
-        : `<div class="cchat-msg ai"><span class="cchat-av" aria-hidden="true">${esc(pet.emoji || "🐾")}</span><div class="cchat-bubble"><p>${esc(pet.line)}</p></div></div>`;
-    return `${stageHtml}${momentsHtml}`;
+
+    const momentsHtml = history.map(entry => {
+        const entryMood = esc(entry.mood || ACTION_MOOD[entry.action] || petMood);
+        const userBubble = entry.userLine
+            ? `<div class="cchat-msg user"><div class="cchat-bubble"><p>${esc(entry.userLine)}</p></div></div>`
+            : "";
+        const petBubble = `<div class="cchat-msg ai">
+            <span class="cchat-av" aria-hidden="true">${petEmoji}</span>
+            <div class="cchat-bubble cchat-pet-reply">
+                <div class="cchat-pet-reply-art">${petSvgImg(petType, entryMood, petEmoji, 76)}</div>
+                <p class="note">${esc(entry.line)}</p>
+            </div>
+        </div>`;
+        return `${userBubble}${petBubble}`;
+    }).join("");
+
+    return `${introHtml}${momentsHtml}`;
+}
+
+function updatePetChatInPlace() {
+    const log = dlgEl?.querySelector("#cchatLog");
+    if (!log) {
+        renderDialog();
+        return;
+    }
+    const pet = getPetState(state.garden);
+    const petMood = esc(pet.mood || "resting");
+    const petType = esc(pet.type || "cat");
+    const petEmoji = esc(pet.emoji || "🐾");
+    const petBondPoints = Math.max(0, Number(state.garden?.petBondPoints || 0));
+
+    // 1. Update header pill & top stage without destroying #cchatLog scroll position
+    const pill = dlgEl.querySelector(".cchat-pill");
+    if (pill) { pill.innerHTML = `<i></i>${esc(`${pet.bond} · Offline-ready`)}`; }
+
+    const stage = log.querySelector(".cchat-pet-stage");
+    if (stage) {
+        stage.className = `cchat-pet-stage mood-${petMood}`;
+        stage.dataset.petMood = petMood;
+        stage.setAttribute("aria-label", `${pet.name} the ${petType} is ${petMood}`);
+        const fig = stage.querySelector(".cchat-pet-figure");
+        if (fig) { fig.innerHTML = petSvgImg(petType, petMood, petEmoji, 56); }
+        const span = stage.querySelector(".cchat-pet-meta span");
+        if (span) { span.textContent = `${petMood} · ${pet.bond} · All pets: ${petBondPoints}`; }
+    }
+
+    // 2. Append only the newest user + pet bubbles so existing scroll & SVGs stay intact
+    const latest = Array.isArray(pet.history) ? pet.history[0] : null;
+    if (latest) {
+        const entryMood = esc(latest.mood || ACTION_MOOD[latest.action] || petMood);
+        const frag = document.createElement("template");
+        frag.innerHTML = `${latest.userLine ? `<div class="cchat-msg user"><div class="cchat-bubble"><p>${esc(latest.userLine)}</p></div></div>` : ""}<div class="cchat-msg ai">
+            <span class="cchat-av" aria-hidden="true">${petEmoji}</span>
+            <div class="cchat-bubble cchat-pet-reply">
+                <div class="cchat-pet-reply-art">${petSvgImg(petType, entryMood, petEmoji, 76)}</div>
+                <p class="note">${esc(latest.line)}</p>
+            </div>
+        </div>`;
+        log.appendChild(frag.content);
+    }
+
+    // 3. Clear input & smoothly scroll to the new reply
+    const inp = dlgEl.querySelector("#cchatInput");
+    if (inp) {
+        inp.value = "";
+        inp.style.height = "auto";
+    }
+    requestAnimationFrame(() => {
+        log.scrollTo({ top: log.scrollHeight, behavior: "smooth" });
+    });
+    schedulePetIdlePing();
+}
+
+const ACTION_MOOD = { feed: "content", play: "playful", pet: "petting", rest: "sleeping" };
+
+function petSvgImg(petType, mood, petEmoji, size = 72) {
+    const safeMood = esc(mood || "resting");
+    const src = `assets/pets/${petType}/${safeMood}.svg`;
+    return `<img class="cchat-pet-reply-svg" src="${src}" alt="" width="${size}" height="${size}" data-fallback="${petEmoji}" onerror="this.replaceWith(document.createTextNode(this.dataset.fallback))" />`;
+}
+
+function renderPetBody(pet) {
+    const petMood = esc(pet.mood || "resting");
+    const petType = esc(pet.type || "cat");
+    const petEmoji = esc(pet.emoji || "🐾");
+    const petBondPoints = Math.max(0, Number(state.garden?.petBondPoints || 0));
+
+    const stageHtml = `<div class="cchat-pet-stage mood-${petMood}" data-pet-type="${petType}" data-pet-mood="${petMood}" role="img" aria-label="${esc(pet.name)} the ${petType} is ${petMood}">
+        <span class="cchat-pet-figure" aria-hidden="true">${petSvgImg(petType, petMood, petEmoji, 56)}</span>
+        <div class="cchat-pet-meta">
+            <b>${esc(pet.name)} the ${petType}</b>
+            <span>${petMood} · ${esc(pet.bond)} · All pets: ${petBondPoints}</span>
+        </div>
+    </div>`;
+
+    return `${stageHtml}${renderPetMomentsHtml(pet)}`;
 }
 
 function renderDialog() {
@@ -214,19 +341,19 @@ function renderDialog() {
     const bodyHtml = isPet
         ? renderPetBody(pet)
         : displayHistory.length
-        ? displayHistory.map((msg, i) => {
-            const isUser = msg.role === "user";
-            const isLastStreaming = !isFriend && !isUser && chat.streaming && i === displayHistory.length - 1;
-            return `<div class="cchat-msg ${isUser ? "user" : "ai"}${isLastStreaming ? " streaming" : ""}">
+            ? displayHistory.map((msg, i) => {
+                const isUser = msg.role === "user";
+                const isLastStreaming = !isFriend && !isUser && chat.streaming && i === displayHistory.length - 1;
+                return `<div class="cchat-msg ${isUser ? "user" : "ai"}${isLastStreaming ? " streaming" : ""}">
                 ${isUser ? "" : `<span class="cchat-av" aria-hidden="true">${esc(activeEmoji)}</span>`}
                 <div class="cchat-bubble">
                     ${isUser ? `<p>${esc(msg.content)}</p>` : (msg.content ? formatReply(msg.content) : `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span>`)}
                     ${!isUser && !isLastStreaming && msg.content ? `<button type="button" class="cchat-copy" data-cc-copy="${i}" title="Copy reply">Copy</button>` : ""}
                 </div>
             </div>`;
-        }).join("")
-        // Empty-state hero copy
-        : `<div class="cchat-empty">
+            }).join("")
+            // Empty-state hero copy
+            : `<div class="cchat-empty">
             <div class="cchat-hero" style="--m:${safeColor(m.color)}">
                 <span class="cchat-hero-av" aria-hidden="true">${esc(activeEmoji)}</span>
                 <div>
@@ -259,16 +386,19 @@ function renderDialog() {
                 ${renderTabs()}
             </header>
             <div class="cchat-log" id="cchatLog">${bodyHtml}</div>
+                ${isPet ? `<div class="cchat-pet-bar" role="group" aria-label="Pet actions">
+                    ${PET_ACTIONS.map(([act, label]) => `<button type="button" class="cchat-chip" data-cc-pet-care="${act}">${label}</button>`).join("")}
+            </div>` : ""}
             <form class="cchat-foot" id="cchatForm">
                 <textarea id="cchatInput" rows="1" placeholder="${isPet ? `Say something gentle to ${esc(pet.name)}...` : (!isFriend && chat.online === false ? `Ask ${esc(m.name)} (offline backup)...` : `Message ${esc(activeName)}...`)}"${!isPet && !isFriend && chat.streaming ? " disabled" : ""}></textarea>
                 ${!isPet && !isFriend && chat.streaming
-                    ? `<button type="button" class="cchat-send stop" data-cc-stop="1">Stop</button>`
-                    : `<button type="submit" class="cchat-send">${isPet ? "Pet" : "Send"}</button>`}
+            ? `<button type="button" class="cchat-send stop" data-cc-stop="1">Stop</button>`
+            : `<button type="submit" class="cchat-send">${isPet ? "Pet" : "Send"}</button>`}
             </form>
         </div>`;
 
     const log = dlg.querySelector("#cchatLog");
-    if (log) {log.scrollTop = log.scrollHeight;}
+    if (log) { log.scrollTop = log.scrollHeight; }
 
     const form = dlg.querySelector("#cchatForm");
     const inp = dlg.querySelector("#cchatInput");
@@ -288,7 +418,7 @@ function renderDialog() {
             sendPrompt(inp.value);
         });
         const isTouch = typeof window !== "undefined" && window.matchMedia?.("(max-width: 600px)").matches;
-        if (!chat.streaming && !isTouch) {inp.focus();}
+        if (!chat.streaming && !isTouch) { inp.focus(); }
     }
 
     const modelSel = dlg.querySelector("#cchatModel");
@@ -302,6 +432,10 @@ function renderDialog() {
             dispatch("friends/select", { id: b.dataset.ccFid });
         } else if (b.dataset.ccTab === "pet") {
             chat.target = { kind: "pet", id: null };
+            renderDialog();
+            triggerProactivePetPing(60_000);
+            schedulePetIdlePing();
+            return;
         } else {
             chat.target = { kind: "coach", id: null };
         }
@@ -310,7 +444,7 @@ function renderDialog() {
     dlg.querySelectorAll("[data-cc-pet-care]").forEach(b => b.addEventListener("click", () => {
         const res = dispatch("garden/petCare", { action: b.dataset.ccPetCare });
         if (res?.ok) {
-            renderDialog();
+            updatePetChatInPlace();
             render();
         }
     }));
@@ -341,7 +475,7 @@ function renderDialog() {
 function updateStreamingBubble(text) {
     const log = dlgEl?.querySelector("#cchatLog");
     const last = log?.querySelector(".cchat-msg.ai.streaming .cchat-bubble");
-    if (!last) {return;}
+    if (!last) { return; }
     last.innerHTML = formatReply(text);
     log.scrollTop = log.scrollHeight;
 }
@@ -352,14 +486,14 @@ async function sendPrompt(raw) {
         const action = /(feed|snack|treat|food|eat)/.test(prompt.toLowerCase()) ? "feed"
             : /(play|ball|toy|run|fun)/.test(prompt.toLowerCase()) ? "play"
                 : /(sleep|nap|rest|quiet|tired)/.test(prompt.toLowerCase()) ? "rest" : "pet";
-        const res = dispatch("garden/petCare", { action });
+        const res = dispatch("garden/petCare", { action, userLine: prompt });
         if (res?.ok) {
-            renderDialog();
+            updatePetChatInPlace();
             render();
         }
         return;
     }
-    if (!prompt || chat.streaming) {return;}
+    if (!prompt || chat.streaming) { return; }
 
     const friend = activeFriend();
     if (friend) {
@@ -415,11 +549,11 @@ async function sendPrompt(raw) {
         const started = Date.now();
         let gotToken = false;
         const thinkTimer = setInterval(() => {
-            if (gotToken || !chat.streaming) {return;}
+            if (gotToken || !chat.streaming) { return; }
             const sec = Math.floor((Date.now() - started) / 1000);
             if (sec >= 2) {
                 const last = dlgEl?.querySelector(".cchat-msg.ai.streaming .cchat-bubble");
-                if (last) {last.innerHTML = `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span> <span class="note">Thinking (${sec}s)…</span>`;}
+                if (last) { last.innerHTML = `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span> <span class="note">Thinking (${sec}s)…</span>`; }
             }
         }, 1000);
 
@@ -438,7 +572,7 @@ async function sendPrompt(raw) {
     } catch (err) {
         if (err?.name === "AbortError") {
             const cur = chat.history[chat.history.length - 1].content;
-            if (!cur) {chat.history.pop();}
+            if (!cur) { chat.history.pop(); }
         } else {
             chat.online = false;
             chat.models = [];
@@ -463,17 +597,17 @@ export async function openCoachChat() {
     chat.open = true;
     chat.online = null;
     renderDialog();
-    if (!dlg.open) {dlg.showModal();}
+    if (!dlg.open) { dlg.showModal(); }
     chat.online = await getAI().checkLocalAI();
 
     // Model discovery inside openCoachChat()
     if (chat.online && String(getAI().getAIMode() || "").toLowerCase() === "local") {
         chat.models = await getAI().getAvailableModels();
-        if (chat.models.length && !chat.models.includes(getAI().getSelectedModel())) {getAI().setSelectedModel(chat.models[0]);}
+        if (chat.models.length && !chat.models.includes(getAI().getSelectedModel())) { getAI().setSelectedModel(chat.models[0]); }
     } else {
         chat.models = [];
     }
-    if (chat.open && !chat.streaming) {renderDialog();}
+    if (chat.open && !chat.streaming) { renderDialog(); }
 }
 
 export function openFriendChat(friendId) {
@@ -484,7 +618,7 @@ export function openFriendChat(friendId) {
     const dlg = ensureDialog();
     chat.open = true;
     renderDialog();
-    if (!dlg.open) {dlg.showModal();}
+    if (!dlg.open) { dlg.showModal(); }
 }
 
 export function openPetChat() {
@@ -492,11 +626,13 @@ export function openPetChat() {
     const dlg = ensureDialog();
     chat.open = true;
     renderDialog();
-    if (!dlg.open) {dlg.showModal();}
+    if (!dlg.open) { dlg.showModal(); }
+    triggerProactivePetPing(60_000);
+    schedulePetIdlePing();
 }
 
 export function closeChat() {
-    if (dlgEl?.open) {dlgEl.close();}
+    if (dlgEl?.open) { dlgEl.close(); }
 }
 
 onAction("data-coach-chat", () => {

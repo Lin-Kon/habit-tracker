@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Noodle the snake dozing in a neat spiral">
+  <style>
+    .spiral { transform-origin: 80px 115px; animation: slowBreathe 4.2s ease-in-out infinite; }
+    .z1 { animation: floatZ 3.2s ease-in-out infinite; }
+    @keyframes slowBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+    @keyframes floatZ { 0%, 100% { opacity: 0.25; transform: translate(0, 0); } 50% { opacity: 0.9; transform: translate(4px, -7px); } }
+    @media (prefers-reduced-motion: reduce) { .spiral, .z1 { animation: none; } }
+  </style>
+  <g class="spiral">
+    <ellipse cx="80" cy="122" rx="46" ry="14" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="105" rx="35" ry="12" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="80" cy="92" rx="19" ry="13" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M70 91 Q73 95 76 91" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M84 91 Q87 95 90 91" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+  <text class="z1" x="108" y="68" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="18">Zzz</text>
+</svg>

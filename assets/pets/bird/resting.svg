@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird perched calmly">
+  <style>
+    .bird { transform-origin: 80px 124px; animation: perchBreathe 3.4s ease-in-out infinite; }
+    @keyframes perchBreathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.04); } }
+    @media (prefers-reduced-motion: reduce) { .bird { animation: none; } }
+  </style>
+  <line x1="34" y1="128" x2="126" y2="128" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>
+  <g class="bird">
+    <path d="M72 116 L72 128 M88 116 L88 128" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+    <path d="M48 96 L32 104 L46 108 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <ellipse cx="80" cy="88" rx="30" ry="32" fill="#60a5fa" fill-opacity="0.45" stroke="currentColor" stroke-width="3.5"/>
+    <path d="M66 86 Q82 82 90 96 Q76 104 66 86 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="92" cy="74" r="3.5" fill="currentColor"/>
+    <polygon points="108,74 120,78 108,82" fill="#e0a030" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+  </g>
+</svg>

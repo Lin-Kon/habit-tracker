@@ -21,10 +21,34 @@ export const PET_PROFILES = {
         emoji: "😾",
         intro: "Tom is plotting against the curtains.",
         care: {
-            feed: ["Tom accepts the treat as a tribute.", "Tom purrs once, strictly on schedule.", "Tom inspects the bowl, approves, and pretends not to care."],
-            play: ["Tom leaps after a dust mote with fierce dignity.", "Tom bats the ribbon once and declares victory.", "Tom zooms across the room for six chaotic seconds."],
-            rest: ["Tom curls into a tight cinnamon roll.", "Tom claims the warmest patch of sunlight.", "Tom blinks slowly—translation: you are safe here."],
-            pet: ["Tom leans into your hand with a quiet rumble.", "Ears twitch, eyes half-closed—peak contentment.", "Tom grants you exactly three gentle chin scratches."],
+            feed: [
+                "Tom accepts the treat as a tribute.",
+                "Tom purrs once, strictly on schedule.",
+                "Tom inspects the bowl, approves, and pretends not to care.",
+                "Crunchy consensus reached—Tom offers a regal slow blink.",
+                "Tom finishes every crumb and immediately acts like he wasn't hungry.",
+            ],
+            play: [
+                "Tom leaps after a dust mote with fierce dignity.",
+                "Tom bats the ribbon once and declares victory.",
+                "Tom zooms across the room for six chaotic seconds.",
+                "Tom stalks an imaginary mouse behind the chair leg.",
+                "A mighty pounce, followed by a very dignified groom.",
+            ],
+            rest: [
+                "Tom curls into a tight cinnamon roll.",
+                "Tom claims the warmest patch of sunlight.",
+                "Tom blinks slowly—translation: you are safe here.",
+                "Tucked paws, steady purr—official nap hours are underway.",
+                "Tom melts onto the cushion like a sleepy loaf.",
+            ],
+            pet: [
+                "Tom leans into your hand with a quiet rumble.",
+                "Ears twitch, eyes half-closed—peak contentment.",
+                "Tom grants you exactly three gentle chin scratches.",
+                "A soft head-bonk against your wrist—high praise.",
+                "Tom's whiskers relax forward as the purr engine starts.",
+            ],
         },
     },
     dog: {
@@ -32,10 +56,34 @@ export const PET_PROFILES = {
         emoji: "🐶",
         intro: "Biscuit demands a walk, or perhaps a biscuit.",
         care: {
-            feed: ["Biscuit wags so hard the whole room hears it.", "Crunchy approval! Biscuit offers a polite paw.", "Biscuit checks the bowl twice, just in case."],
-            play: ["Biscuit brings you a slightly soggy favorite toy.", "Zoomies initiated! Biscuit grins at full speed.", "Biscuit does a happy spin and waits for the throw."],
-            rest: ["Biscuit flops beside you with a contented sigh.", "Biscuit tucks his nose under his paw to nap.", "Soft ears, quiet breathing—Biscuit is right here."],
-            pet: ["Biscuit melts into a happy belly-rub puddle.", "Tail thumping softly—best moment of the day.", "Biscuit leans his whole weight against your knee."],
+            feed: [
+                "Biscuit wags so hard the whole room hears it.",
+                "Crunchy approval! Biscuit offers a polite paw.",
+                "Biscuit checks the bowl twice, just in case.",
+                "Happy tippy-taps accompany every single bite.",
+                "Biscuit gives a grateful boop and licks his chops.",
+            ],
+            play: [
+                "Biscuit brings you a slightly soggy favorite toy.",
+                "Zoomies initiated! Biscuit grins at full speed.",
+                "Biscuit does a happy spin and waits for the throw.",
+                "Play-bow deployed! Biscuit's tail is a blur.",
+                "Biscuit bounces twice and drops the ball right at your feet.",
+            ],
+            rest: [
+                "Biscuit flops beside you with a contented sigh.",
+                "Biscuit tucks his nose under his paw to nap.",
+                "Soft ears, quiet breathing—Biscuit is right here.",
+                "Biscuit stretches all four paws out and settles in.",
+                "Warm, heavy head resting nearby—no rush at all.",
+            ],
+            pet: [
+                "Biscuit melts into a happy belly-rub puddle.",
+                "Tail thumping softly—best moment of the day.",
+                "Biscuit leans his whole weight against your knee.",
+                "One floppy ear leans right into your palm.",
+                "Biscuit thumps one back leg in pure appreciation.",
+            ],
         },
     },
     snake: {
@@ -43,10 +91,34 @@ export const PET_PROFILES = {
         emoji: "🐍",
         intro: "Noodle is judging your posture silently.",
         care: {
-            feed: ["Noodle approves with a dignified tongue-flick.", "Snack accepted. Noodle retires to digest in peace.", "Noodle seems marginally less skeptical of your posture."],
-            play: ["Noodle weaves a graceful figure-eight around your wrist.", "Noodle explores the warm mug like a tiny expedition.", "Noodle coils into a neat spiral and observes you back."],
-            rest: ["Noodle becomes a very calm bracelet.", "Noodle dozes in a warm cozy corner.", "Absolute stillness. A masterclass in unbothered rest."],
-            pet: ["A gentle stroke down smooth scales—surprisingly cozy.", "Noodle rests a tiny chin on your thumb.", "Calm, warm, and quietly approving."],
+            feed: [
+                "Noodle approves with a dignified tongue-flick.",
+                "Snack accepted. Noodle retires to digest in peace.",
+                "Noodle seems marginally less skeptical of your posture.",
+                "A polite blelele—the offering meets Noodle's standards.",
+                "Noodle coils contentedly after a well-timed meal.",
+            ],
+            play: [
+                "Noodle weaves a graceful figure-eight around your wrist.",
+                "Noodle explores the warm mug like a tiny expedition.",
+                "Noodle coils into a neat spiral and observes you back.",
+                "Noodle periscopes up to inspect your desk from a new angle.",
+                "A slow, curious slither through your fingers.",
+            ],
+            rest: [
+                "Noodle becomes a very calm bracelet.",
+                "Noodle dozes in a warm cozy corner.",
+                "Absolute stillness. A masterclass in unbothered rest.",
+                "Noodle tucks his snout neatly beneath a warm loop.",
+                "Quiet, steady breathing—Noodle is completely at ease.",
+            ],
+            pet: [
+                "A gentle stroke down smooth scales—surprisingly cozy.",
+                "Noodle rests a tiny chin on your thumb.",
+                "Calm, warm, and quietly approving.",
+                "Noodle relaxes every coil into your warm palm.",
+                "Soft, unhurried company—no words required.",
+            ],
         },
     },
     bird: {
@@ -54,13 +126,95 @@ export const PET_PROFILES = {
         emoji: "🐦",
         intro: "Peep has announced the important news: chirp.",
         care: {
-            feed: ["Peep does a triumphant seed dance.", "Tiny crunches, maximum enthusiasm!", "Peep whistles a grateful two-note tune."],
-            play: ["Peep hops in a rhythm you almost recognize.", "Peep announces a dramatic flutter from shelf to lamp.", "Peep tilts his head and chirps right back at you."],
-            rest: ["Peep fluffs into a tiny round cloud.", "One foot tucked, soft eyes closed—nap mode active.", "Peep hums a quiet bedtime peep."],
-            pet: ["Peep puffs up happily for a tiny head scritch.", "Soft feathers, happy little chirp.", "Peep tucks closer and closes one eye."],
+            feed: [
+                "Peep does a triumphant seed dance.",
+                "Tiny crunches, maximum enthusiasm!",
+                "Peep whistles a grateful two-note tune.",
+                "Peep picks out the best seed first with surgical precision.",
+                "Happy beak-clicks! Peep approves of the menu.",
+            ],
+            play: [
+                "Peep hops in a rhythm you almost recognize.",
+                "Peep announces a dramatic flutter from shelf to lamp.",
+                "Peep tilts his head and chirps right back at you.",
+                "Peep does a tiny hop-turn and fluffs his tail feathers.",
+                "A cheerful three-note concert just for you.",
+            ],
+            rest: [
+                "Peep fluffs into a tiny round cloud.",
+                "One foot tucked, soft eyes closed—nap mode active.",
+                "Peep hums a quiet bedtime peep.",
+                "Beak tucked into warm feathers—do not disturb.",
+                "Peep settles onto the perch like a cozy puffball.",
+            ],
+            pet: [
+                "Peep puffs up happily for a tiny head scritch.",
+                "Soft feathers, happy little chirp.",
+                "Peep tucks closer and closes one eye.",
+                "Peep leans his cheek right into your fingertip.",
+                "A gentle preen in return—you are part of the flock.",
+            ],
         },
     },
 };
+
+const PROACTIVE_PET_LINES = {
+    cat: [
+        { mood: "resting", line: "Tom spotted you from the windowsill and flicked his tail in greeting." },
+        { mood: "playful", line: "Tom just batted a stray paperclip under your desk—available for a quick break?" },
+        { mood: "content", line: "Tom is loafing nearby, keeping watch over your workspace." },
+    ],
+    dog: [
+        { mood: "playful", line: "Biscuit trotted over with his ears perked—ready whenever you want a breather!" },
+        { mood: "resting", line: "Biscuit rested his chin on his paws by your feet, just happy you're here." },
+        { mood: "content", line: "Biscuit gave a soft tail thump to check in on you." },
+    ],
+    snake: [
+        { mood: "resting", line: "Noodle uncoiled slightly from his warm spot to say hello." },
+        { mood: "playful", line: "Noodle periscoped up to see what you're working on today." },
+        { mood: "content", line: "Noodle is calmly supervising your posture—no rush, take your time." },
+    ],
+    bird: [
+        { mood: "playful", line: "Peep hopped to the front of his perch with a bright hello chirp!" },
+        { mood: "resting", line: "Peep fluffed his feathers and offered a soft, reassuring peep." },
+        { mood: "content", line: "Peep tilted his head and whistled a tiny check-in tune." },
+    ],
+};
+
+export function proactivePetMessage(garden = DEFAULT_GARDEN, now = new Date().toISOString()) {
+    const base = { ...DEFAULT_GARDEN, ...garden };
+    const type = PET_PROFILES[base.pet?.type] ? base.pet.type : "cat";
+    const current = getPetState(base, type);
+    const pool = PROACTIVE_PET_LINES[type] || PROACTIVE_PET_LINES.cat;
+    const idx = Math.abs(current.history.length + current.careCount) % pool.length;
+    const pick = pool[idx];
+    const entry = {
+        action: "proactive",
+        mood: pick.mood,
+        userLine: "", // Pet initiates—no user bubble above it
+        line: pick.line,
+        at: now,
+    };
+    const history = [entry, ...current.history].slice(0, 8);
+    const nextPet = {
+        ...current,
+        mood: pick.mood,
+        line: pick.line,
+        history,
+    };
+    const memories = base.petMemories && typeof base.petMemories === "object" ? { ...base.petMemories } : {};
+    memories[type] = nextPet;
+    return {
+        ok: true,
+        pet: nextPet,
+        entry,
+        garden: {
+            ...base,
+            pet: nextPet,
+            petMemories: memories,
+        },
+    };
+}
 
 export function petBondLabel(careCount = 0) {
     const n = Math.max(0, Number(careCount) || 0);
@@ -146,14 +300,39 @@ export function selectPet(garden = DEFAULT_GARDEN, type) {
     };
 }
 
-export function careForPet(garden = DEFAULT_GARDEN, action = "rest", now = new Date().toISOString()) {
+const USER_CARE_LINES = {
+    pet: [
+        "Initiated mandatory chin-scratch protocol 🤍",
+        "Deployed gentle head pats 🤍",
+        "Offered premium behind-the-ear scritches 🤍",
+    ],
+    feed: [
+        "Slid a crunchy bribe across the floor 🍪",
+        "Delivered emergency snack rations 🍪",
+        "Presented a gourmet treat offering 🍪",
+    ],
+    play: [
+        "Wiggled the feather wand at maximum speed 🎾",
+        "Launched the sacred squeaky toy 🎾",
+        "Started an impromptu zoomie session 🎾",
+    ],
+    rest: [
+        "Tucked in a warm blanket corner 💤",
+        "Activated official nap-time quiet hours 💤",
+        "Dimmed the lights for cozy loafing 💤",
+    ],
+};
+
+export function careForPet(garden = DEFAULT_GARDEN, action = "rest", now = new Date().toISOString(), customUserLine = "") {
     const cleanAction = ["feed", "play", "rest", "pet"].includes(action) ? action : "rest";
     const base = { ...DEFAULT_GARDEN, ...garden };
     const type = PET_PROFILES[base.pet?.type] ? base.pet.type : "cat";
     const current = getPetState(base, type);
     const careCount = current.careCount + 1;
     const info = describePetCare(type, cleanAction, careCount);
-    const history = [{ action: cleanAction, line: info.line, at: now }, ...current.history].slice(0, 5);
+    const userPool = USER_CARE_LINES[cleanAction] || USER_CARE_LINES.pet;
+    const userLine = String(customUserLine || "").trim() || userPool[Math.abs(Math.floor(careCount - 1)) % userPool.length];
+    const history = [{ action: cleanAction, mood: info.mood, userLine, line: info.line, at: now }, ...current.history].slice(0, 8);
     const nextPet = {
         ...current,
         type,

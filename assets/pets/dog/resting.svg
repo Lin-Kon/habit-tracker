@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Biscuit the dog resting calmly">
+  <style>
+    .body { transform-origin: 80px 115px; animation: breathe 3.4s ease-in-out infinite; }
+    .tail { transform-origin: 116px 116px; animation: gentleWag 2.8s ease-in-out infinite; }
+    @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.04); } }
+    @keyframes gentleWag { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(10deg); } }
+    @media (prefers-reduced-motion: reduce) { .body, .tail { animation: none; } }
+  </style>
+  <path class="tail" d="M114 116 Q134 106 136 92" fill="none" stroke="#e0a030" stroke-width="8" stroke-linecap="round"/>
+  <g class="body">
+    <ellipse cx="80" cy="112" rx="40" ry="26" fill="#e0a030" fill-opacity="0.35" stroke="currentColor" stroke-width="3.5"/>
+    <circle cx="68" cy="76" r="24" fill="#e0a030" fill-opacity="0.45" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="44" cy="78" rx="8" ry="16" transform="rotate(14 44 78)" fill="#e0a030" stroke="currentColor" stroke-width="3.5"/>
+    <ellipse cx="92" cy="78" rx="8" ry="16" transform="rotate(-14 92 78)" fill="#e0a030" stroke="currentColor" stroke-width="3.5"/>
+    <circle cx="60" cy="72" r="3.5" fill="currentColor"/>
+    <circle cx="76" cy="72" r="3.5" fill="currentColor"/>
+    <ellipse cx="68" cy="80" rx="5" ry="3.5" fill="currentColor"/>
+    <path d="M62 86 Q68 90 74 86" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+</svg>

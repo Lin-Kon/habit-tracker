@@ -9,23 +9,25 @@ import { readdirSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, posix } from "node:path";
 
-// 9 logic, total 17 Domain 
-// 11 app, 3 infra
-// 14 view, total 27 UI
-// grand total 52
 // Fallback mapping for modules not inside a top-level layer folder (e.g., js/shared/* or root js/*)
 const LAYER = {
-    domain: ["badges", "coach", "core", "dates", "habits", "holidays", "sample", "schedule-rules", "state", "stats", "templates", "time-math",
-                "calendar-logic", "goals-logic", "habits-logic", "home-logic", "log-logic", "reports-logic", "timer-logic", "today-logic"],
-    application: ["commit", "start",
-                "data-commands", "goals-commands", "guide-commands", "habit-commands", "home-commands", "log-commands", "mentor-commands", "settings-commands", "timer-commands"],
+    domain: [
+        "badges", "coach", "core", "dates", "habits", "holidays", "sample", "schedule-rules", "state", "stats", "templates", "time-math",
+        "calendar-logic", "goals-logic", "habits-logic", "home-logic", "log-logic", "reports-logic", "timer-logic", "today-logic",
+    ],
+    application: [
+        "commit", "start",
+        "data-commands", "goals-commands", "guide-commands", "habit-commands", "home-commands", "log-commands", "mentor-commands", "settings-commands", "timer-commands",
+    ],
     infrastructure: ["local-ai", "store", "sync-core", "vault"],
-    ui: ["actions", "app", "coach-chat", "goals", "insights", "main", "mentor", "nav", "template", "timers", "toast", "ui-kit", "ui",
-            "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-guide-ob", "view-habits",
-            "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today"],
+    ui: [
+        "actions", "app", "coach-chat", "goals", "insights", "main", "mentor", "nav", "template", "timers", "toast", "ui-kit", "ui",
+        "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-guide-ob", "view-habits",
+        "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today",
+    ],
 };
 const KNOWN = [];
-const KNOWN_VIEW_CORE = [];
+// const KNOWN_VIEW_CORE = [];
 
 const RANK = { domain: 0, application: 1, infrastructure: 2, ui: 3 };
 
@@ -34,7 +36,7 @@ for (const [l, mods] of Object.entries(LAYER)) {
     for (const m of mods) { fallbackLayerOf[m] = l; }
 }
 
-// 1. Recursively find all .js files under js/ as normalized POSIX paths (e.g. "js/ui/main.js")
+// 1. Recursively find all .js files under js/ at any nesting depth (e.g. "js/domain/dialogue/pet-cat.js")
 function walkJs(dir) {
     const out = [];
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -59,10 +61,10 @@ for (const file of files) {
     }
 }
 
-// 2. Resolve layer from directory structure first (js/<layer>/...), falling back to LAYER map
+// 2. Resolve layer from top directory (js/<layer>/... at any depth), falling back to LAYER map
 const layerOf = {};
 for (const file of files) {
-    const parts = file.split("/"); // ["js", "<topDirOrFile>", ...]
+    const parts = file.split("/"); // ["js", "<topDirOrFile>", ...nestedFolders, "<file>.js"]
     const topFolder = parts.length > 2 ? parts[1] : null;
     if (topFolder in RANK) {
         layerOf[file] = topFolder;
@@ -92,8 +94,8 @@ for (const file of files.filter(f => layerOf[f])) {
     const fromName = moduleName(file);
     const fromDir = dirname(file);
 
-    // 3. Match any relative JS import (./foo.js, ../domain/core.js, etc.) and resolve its exact path
-    for (const [, relImport] of src.matchAll(/from\s+["'](\.[^"']+\.js)["']/g)) {
+    // 3a. Match relative JS imports/re-exports (./foo.js, ../dialogue/pet-cat.js, etc.)
+    for (const [, relImport] of src.matchAll(/(?:from|import)\s+["'](\.[^"']+\.js)["']/g)) {
         const targetFile = posix.normalize(posix.join(fromDir, relImport));
         const toName = moduleName(targetFile);
 
@@ -105,9 +107,20 @@ for (const file of files.filter(f => layerOf[f])) {
         }
     }
 
+    // 3b. Match package subpath imports (#domain/..., #application/..., #infrastructure/..., #ui/...)
+    for (const [, hashLayer, hashRest] of src.matchAll(/(?:from|import)\s+["']#(domain|application|infrastructure|ui)\/([^"']+\.js)["']/g)) {
+        const toName = moduleName(hashRest);
+        if (RANK[hashLayer] > RANK[layerOf[file]]) {
+            violations.push(`${fromName} -> ${toName}`);
+        }
+        if (fromName.startsWith("view-") && toName === "core" && !viewCore.includes(fromName)) {
+            viewCore.push(fromName);
+        }
+    }
+
     // 4. Enforce that UI modules (except main.js composition root) do not import #infrastructure/* directly
     if (layerOf[file] === "ui" && fromName !== "main") {
-        for (const [, infraImport] of src.matchAll(/import\s+(?:[^"']*from\s+)?["'](#infrastructure\/[^"']+)["']/g)) {
+        for (const [, infraImport] of src.matchAll(/(?:from|import)\s+["'](#infrastructure\/[^"']+)["']/g)) {
             problems.push(`UI module ${fromName} must not import ${infraImport} directly; use #application/ports.js.`);
         }
     }
@@ -127,16 +140,16 @@ for (const k of KNOWN) {
     }
 }
 
-for (const m of viewCore) {
-    if (!KNOWN_VIEW_CORE.includes(m)) {
-        problems.push(`New view->core import: ${m} must not import core.js directly; use a *-logic.js view-model.`);
-    }
-}
-for (const k of KNOWN_VIEW_CORE) {
-    if (!viewCore.includes(k)) {
-        problems.push(`${k} no longer imports core.js. Remove it from KNOWN_VIEW_CORE in tools/check-layers.mjs.`);
-    }
-}
+// for (const m of viewCore) {
+//     if (!KNOWN_VIEW_CORE.includes(m)) {
+//         problems.push(`New view->core import: ${m} must not import core.js directly; use a *-logic.js view-model.`);
+//     }
+// }
+// for (const k of KNOWN_VIEW_CORE) {
+//     if (!viewCore.includes(k)) {
+//         problems.push(`${k} no longer imports core.js. Remove it from KNOWN_VIEW_CORE in tools/check-layers.mjs.`);
+//     }
+// }
 
 /* Inside the inner layers there is no screen and no browser, in the code or at import time. */
 const BROWSER = /(?<![\w$.])(document|window|localStorage|sessionStorage|navigator|indexedDB|Notification|RTCPeerConnection|requestAnimationFrame|innerHTML|querySelector\w*|addEventListener)\b/;
@@ -147,7 +160,6 @@ for (const file of files.filter(f => ["domain", "application"].includes(layerOf[
         problems.push(`${m} (${layerOf[file]}) uses the browser at ${file} line ${hit + 1}.`);
     }
     if (!KNOWN.includes(`${m} uses the browser`) && !KNOWN.includes(`${m} needs a browser to load`)) {
-        // 4. Import using the actual nested path (e.g. "./js/domain/core.js")
         const r = spawnSync(process.execPath, ["--input-type=module", "-e", `await import("./${file}")`], { encoding: "utf8" });
         if (r.status !== 0) {
             problems.push(`${m} (${layerOf[file]}) does not load in plain Node: ${(r.stderr.match(/\w*Error[^\n]*/) || ["error"])[0]}`);

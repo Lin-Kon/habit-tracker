@@ -6,8 +6,8 @@ import { recommendTechniques } from "#domain/techniques.js";
 
 import { getAI } from "#application/ports.js";
 import { dispatch } from "#application/dispatcher.js";
-import { FRIEND_STYLE_TIPS } from "#domain/friends.js";
-import { getPetState, PET_PROFILES } from "#domain/garden.js";
+import { FRIEND_STYLE_TIPS } from "#domain/dialogue/friend-dialogue.js";
+import { getPetState, PET_PROFILES } from "#domain/pets.js";
 import { offlineCoachReply } from "#domain/coach-offline.js";
 
 import { toast } from "#ui/kit/toast.js";

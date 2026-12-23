@@ -1,6 +1,13 @@
-// tools/check-imports.mjs
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+
+const SUBPATH_ROOTS = {
+    "#domain/": path.resolve("js/domain"),
+    "#application/": path.resolve("js/application"),
+    "#infrastructure/": path.resolve("js/infrastructure"),
+    "#ui/": path.resolve("js/ui"),
+    "#vendor/": path.resolve("vendor"),
+};
 
 function walk(dir) {
     const files = [];
@@ -15,10 +22,27 @@ function walk(dir) {
     return files;
 }
 
-function getExports(filePath, cache) {
+function resolveImportPath(fromFile, specifier) {
+    if (specifier.startsWith(".")) {
+        return path.resolve(path.dirname(fromFile), specifier);
+    }
+    for (const [prefix, rootDir] of Object.entries(SUBPATH_ROOTS)) {
+        if (specifier.startsWith(prefix)) {
+            return path.resolve(rootDir, specifier.slice(prefix.length));
+        }
+    }
+    return null;
+}
+
+function getExports(filePath, cache, visiting = new Set()) {
     if (cache.has(filePath)) {
         return cache.get(filePath);
     }
+    if (visiting.has(filePath)) {
+        return new Set();
+    }
+    visiting.add(filePath);
+
     const src = readFileSync(filePath, "utf8");
     const exports = new Set();
 
@@ -32,39 +56,45 @@ function getExports(filePath, cache) {
         let depth = 0;
         let current = "";
         for (const ch of m[1]) {
-            if (ch === "(" || ch === "[" || ch === "{") {
-                depth++;
-            } else if (ch === ")" || ch === "]" || ch === "}") {
-                depth--;
-            }
+            if (ch === "(" || ch === "[" || ch === "{") { depth++; }
+            else if (ch === ")" || ch === "]" || ch === "}") { depth--; }
             if (ch === "," && depth === 0) {
                 const nameMatch = current.trim().match(/^([A-Za-z_$][\w$]*)/);
-                if (nameMatch) {
-                    exports.add(nameMatch[1]);
-                }
+                if (nameMatch) { exports.add(nameMatch[1]); }
                 current = "";
             } else {
                 current += ch;
             }
         }
         const nameMatch = current.trim().match(/^([A-Za-z_$][\w$]*)/);
-        if (nameMatch) {
-            exports.add(nameMatch[1]);
-        }
+        if (nameMatch) { exports.add(nameMatch[1]); }
     }
 
     // export { a, b as c } [from "..."]
     for (const m of src.matchAll(/\bexport\s*\{([^}]+)\}/g)) {
         for (const part of m[1].split(",")) {
             const trimmed = part.trim();
-            if (!trimmed) {
-                continue;
-            }
+            if (!trimmed) { continue; }
             const asMatch = trimmed.match(/^[A-Za-z_$][\w$]*\s+as\s+([A-Za-z_$][\w$]*)$/);
             exports.add(asMatch ? asMatch[1] : trimmed);
         }
     }
 
+    // export * from "..."
+    for (const m of src.matchAll(/\bexport\s*\*\s*from\s*["']([^"']+)["']/g)) {
+        const starTarget = resolveImportPath(filePath, m[1]);
+        if (starTarget) {
+            try {
+                for (const name of getExports(starTarget, cache, visiting)) {
+                    exports.add(name);
+                }
+            } catch {
+                // Missing star target will be caught when imported or loaded
+            }
+        }
+    }
+
+    visiting.delete(filePath);
     cache.set(filePath, exports);
     return exports;
 }
@@ -75,21 +105,22 @@ const errors = [];
 
 for (const file of jsFiles) {
     const src = readFileSync(file, "utf8");
-    const importRe = /\bimport\s*\{([^}]+)\}\s*from\s*["'](\.[^"']+)["']/g;
+    const importRe = /\bimport\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
 
     for (const m of src.matchAll(importRe)) {
         const specifiers = m[1]
             .split(",")
             .map(s => s.trim())
             .filter(Boolean);
-        const relTarget = m[2];
-        const targetPath = path.resolve(path.dirname(file), relTarget);
+        const rawTarget = m[2];
+        const targetPath = resolveImportPath(file, rawTarget);
+        if (!targetPath) { continue; }
 
         let exported;
         try {
             exported = getExports(targetPath, exportCache);
         } catch {
-            errors.push(`${path.relative(process.cwd(), file)}: cannot resolve "${relTarget}"`);
+            errors.push(`${path.relative(process.cwd(), file)}: cannot resolve "${rawTarget}"`);
             continue;
         }
 
@@ -97,7 +128,7 @@ for (const file of jsFiles) {
             const name = spec.split(/\s+as\s+/)[0].trim();
             if (!exported.has(name)) {
                 errors.push(
-                    `${path.relative(process.cwd(), file)}: "${name}" is not exported by "${relTarget}"`
+                    `${path.relative(process.cwd(), file)}: "${name}" is not exported by "${rawTarget}"`
                 );
             }
         }

@@ -1,6 +1,7 @@
 import { state } from "#domain/state.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
-import { gardenProgress, gardenSeason, gardenStageLabel, getPetState } from "#domain/garden.js";
+import { gardenProgress, gardenSeason, gardenStageLabel } from "#domain/garden.js";
+import { getPetState } from "#domain/pets.js";
 import { dispatch } from "#application/dispatcher.js";
 import { getPeerDiscovery } from "#application/ports.js";
 import { html } from "#ui/kit/template.js";

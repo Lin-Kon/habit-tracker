@@ -22,5 +22,6 @@ export function shellList() {
     const styles = walkFiles(path.join(ROOT_DIR, "styles"), ".css");
     const js = walkFiles(path.join(ROOT_DIR, "js"), ".js");
     const vendor = walkFiles(path.join(ROOT_DIR, "vendor"), ".js");
-    return [...rootAssets, ...styles, ...js, ...vendor];
+    const pets = walkFiles(path.join(ROOT_DIR, "assets", "pets"), ".svg");
+    return [...rootAssets, ...styles, ...js, ...vendor, ...pets];
 }

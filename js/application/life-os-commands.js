@@ -8,16 +8,17 @@ import { recommendTechniques } from "#domain/techniques.js";
 import { clearNotifications, enqueueNotification, markAllNotificationsRead, markNotificationRead, pruneNotifications, releaseDeferredNotifications, removeNotification } from "#domain/focus.js";
 import { calibrateHonesty, composeMentorLine, deepenCloseness, normalizeMentorState } from "#domain/mentor-engine.js";
 import { awardEffortXp, purchaseUpgrade } from "#domain/base.js";
-import { registerCommand } from "./dispatcher.js";
 import { createTask, updateTask } from "#domain/tasks.js";
 import { createKnowledgeItem, recordApplication } from "#domain/knowledge-bank.js";
-import { careForPet, recordGardenCare, selectPet, proactivePetMessage } from "#domain/garden.js";
-import { greetAsFriend, replyAsFriend } from "#domain/friends.js";
+import { recordGardenCare } from "#domain/garden.js";
+import { careForPet, selectPet, proactivePetMessage } from "#domain/pets.js";
+import { greetAsFriend, recommendAsFriend, replyAsFriend } from "#domain/friends.js";
 import { COSMETIC_CATALOG, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
 import { createPeriodReflection } from "#domain/period-reflections.js";
 import { createPeriodPlan } from "#domain/period-plans.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 
+import { registerCommand } from "./dispatcher.js";
 /* life-os-commands.js: application-layer command handlers for Phase 3 & 4 Life OS engines.
    Call registerLifeOsCommands() once at startup to expose them through dispatcher.js.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
@@ -67,18 +68,18 @@ export function registerLifeOsCommands() {
     });
     registerCommand("plans/suggestRevision", payload => {
         const reflection = state.periodReflections.find(item => item && item.id === payload?.reflectionId);
-        if (!reflection) { return { ok: false, error: "Reflection not found." }};
+        if (!reflection) { return { ok: false, error: "Reflection not found." } };
         const suggestions = [];
-        if (reflection.learned) { suggestions.push({ kind: "learning", text: `Carry this learning into your next ${reflection.period} plan: ${reflection.learned}` })};
-        if (reflection.next) { suggestions.push({ kind: "direction", text: `Consider making this the next ${reflection.period} direction: ${reflection.next}` })};
-        if (reflection.whatMattered) { suggestions.push({ kind: "continuity", text: `Keep space for what mattered: ${reflection.whatMattered}` })};
-        if (!suggestions.length) { suggestions.push({ kind: "review", text: "Review the reflection and choose one small direction to carry forward." })};
+        if (reflection.learned) { suggestions.push({ kind: "learning", text: `Carry this learning into your next ${reflection.period} plan: ${reflection.learned}` }) };
+        if (reflection.next) { suggestions.push({ kind: "direction", text: `Consider making this the next ${reflection.period} direction: ${reflection.next}` }) };
+        if (reflection.whatMattered) { suggestions.push({ kind: "continuity", text: `Keep space for what mattered: ${reflection.whatMattered}` }) };
+        if (!suggestions.length) { suggestions.push({ kind: "review", text: "Review the reflection and choose one small direction to carry forward." }) };
         return { ok: true, skipCommit: true, reflection, suggestions };
     });
     registerCommand("plans/createFromSuggestion", (payload, ctx) => {
         const period = ["daily", "weekly", "monthly", "yearly"].includes(payload?.period) ? payload.period : "daily";
         const text = String(payload?.text || "").trim();
-        if (!text) { return { ok: false, error: "Suggestion text is required." }};
+        if (!text) { return { ok: false, error: "Suggestion text is required." } };
         const res = createPeriodPlan({ period, title: `Next ${period} direction`, notes: text });
         state.periodPlans.push(res.plan);
         ctx.emit("plan/periodCreatedFromSuggestion", res.plan);
@@ -152,11 +153,14 @@ export function registerLifeOsCommands() {
     registerCommand("friends/chat", (payload, ctx) => {
         const friend = state.friends.find(entry => entry && entry.id === payload?.id);
         const text = String(payload?.text || "").trim();
-        if (!friend || !text) { return { ok: false, error: "A friend and message are required." } };
+        if (!friend || !text) { return { ok: false, error: "A friend and message are required." }; }
+
+        const friendHistory = (state.friendMessages || []).filter(m => m.friendId === friend.id);
+        const recentReplies = friendHistory.filter(m => m.from === "friend").slice(-2).map(m => m.text);
+        const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies);
+
         const now = new Date().toISOString();
-        const priorCount = (state.friendMessages || []).filter(m => m.friendId === friend.id).length;
         const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text, at: now };
-        const { intent, text: replyText } = replyAsFriend(friend, text, priorCount);
         const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: replyText, intent, at: new Date().toISOString() };
         state.friendMessages.push(message, reply);
         state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: reply.text } : entry);
@@ -164,26 +168,14 @@ export function registerLifeOsCommands() {
         ctx.emit("friend/messageReceived", reply);
         return { ok: true, message, reply };
     });
+
     registerCommand("friends/recommend", (payload) => {
         const friend = state.friends.find(entry => entry && entry.id === payload?.id);
-        if (!friend) { return { ok: false, error: "Friend not found." } };
-        const byStyle = {
-            curious: [
-                "Revisit one saved idea in your Knowledge Bank and notice what still feels true.",
-                "Pick one tiny question you want to explore without finishing it today.",
-            ],
-            playful: [
-                "Try a 5-minute experiment just to see what happens—no scoreboard.",
-                "Give your pet a quick play break and rename your next task something lighter.",
-            ],
-            quiet: [
-                "Stay in the garden for a minute. Returning without doing anything still counts.",
-                "If something feels heavy, write one honest sentence in Reflection and stop there.",
-            ],
-        };
-        const ideas = byStyle[friend.style] || byStyle.quiet;
-        return { ok: true, friend, style: friend.style, ideas, note: "Optional draft — you choose whether to use any of these." };
+        if (!friend) { return { ok: false, error: "Friend not found." }; }
+        const { style, ideas, note } = recommendAsFriend(friend);
+        return { ok: true, friend, style, ideas, note };
     });
+
     registerCommand("mentor/recommend", () => {
         const tone = state.mentorState?.tone || "compassionate";
         const byTone = {
@@ -195,6 +187,7 @@ export function registerLifeOsCommands() {
         const suggestion = byTone[tone] || byTone.compassionate;
         return { ok: true, tone, suggestion, note: "Draft suggestion only — no records changed." };
     });
+
     registerCommand("knowledge/create", (payload, ctx) => {
         const res = createKnowledgeItem(payload);
         if (!res.ok) { return res };
@@ -202,6 +195,7 @@ export function registerLifeOsCommands() {
         ctx.emit("knowledge/created", res.item);
         return { ok: true, item: res.item };
     });
+
     registerCommand("knowledge/recordApplication", (payload, ctx) => {
         const idx = state.knowledgeBank.findIndex(item => item && item.id === payload?.id);
         if (idx < 0) { return { ok: false, error: "Knowledge item not found." } };
@@ -211,6 +205,7 @@ export function registerLifeOsCommands() {
         ctx.emit("knowledge/applied", res.item);
         return { ok: true, item: res.item };
     });
+
     registerCommand("knowledge/placeInPalace", (payload, ctx) => {
         const item = state.knowledgeBank.find(entry => entry && entry.id === payload?.id);
         const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
@@ -229,6 +224,7 @@ export function registerLifeOsCommands() {
         ctx.emit("knowledge/placedInPalace", { item: nextItem, locus: res.locus });
         return { ok: true, item: nextItem, locus: res.locus };
     });
+
     registerCommand("knowledge/update", (payload, ctx) => {
         const idx = state.knowledgeBank.findIndex(item => item && item.id === payload?.id);
         if (idx < 0) { return { ok: false, error: "Knowledge item not found." } };
@@ -248,6 +244,7 @@ export function registerLifeOsCommands() {
         ctx.emit("knowledge/updated", state.knowledgeBank[idx]);
         return { ok: true, item: state.knowledgeBank[idx] };
     });
+
     registerCommand("knowledge/delete", (payload, ctx) => {
         const idx = state.knowledgeBank.findIndex(item => item && item.id === payload?.id);
         if (idx < 0) { return { ok: false, error: "Knowledge item not found." } };
@@ -255,6 +252,7 @@ export function registerLifeOsCommands() {
         ctx.emit("knowledge/deleted", item);
         return { ok: true, item };
     });
+
     registerCommand("cosmetics/list", () => {
         const inventory = normalizeInventory(state.cosmetics);
         return { ok: true, catalog: COSMETIC_CATALOG, inventory };
@@ -273,6 +271,7 @@ export function registerLifeOsCommands() {
         ctx.emit("cosmetics/equipped", res.item);
         return { ok: true, item: res.item, inventory: res.inventory };
     });
+
     registerCommand("tasks/create", (payload, ctx) => {
         const res = createTask(payload);
         if (!res.ok) { return res };
@@ -298,6 +297,7 @@ export function registerLifeOsCommands() {
         ctx.emit("task/completed", res.task);
         return { ok: true, task: res.task };
     });
+    
     registerCommand("scheduler/build", payload => ({
         ok: true,
         skipCommit: true,

@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { shellList, ROOT_DIR } from "./shell-list.mjs";
 
-const VERSION = "lifeos-v1.0.2"; 
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, "package.json"), "utf8"));
+const VERSION = `lifeos-v${pkg.version}`;
 const template = fs.readFileSync(path.join(ROOT_DIR, "tools", "sw.template.js"), "utf8");
 const out = template
     .replace("__VERSION__", VERSION)

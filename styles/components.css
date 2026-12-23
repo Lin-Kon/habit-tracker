@@ -1298,17 +1298,6 @@
         margin-top: 8px;
     }
 
-    .friend-chat {
-        display: flex;
-        gap: 8px;
-        margin-top: 10px;
-    }
-
-    .friend-chat input {
-        flex: 1;
-        min-width: 0;
-    }
-
     .reflection-form {
         display: grid;
         gap: 8px;
@@ -1386,12 +1375,6 @@
         padding: 8px;
         border-left: 3px solid var(--moss);
         background: var(--bg);
-    }
-
-    @media (max-width: 640px) {
-        .friend-chat {
-            flex-direction: column;
-        }
     }
 
     @keyframes garden-breathe {

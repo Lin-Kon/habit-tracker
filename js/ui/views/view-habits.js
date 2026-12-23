@@ -2,22 +2,20 @@ import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { periodOf } from "#domain/schedule-rules.js";
 import { gl } from "#domain/goals-logic.js";
-import { ICONS, PAL, WINDOW, act, buildNewHabit, cycleEnd, dayNo, daysLeft, freq, freqLabel, habitFieldPlan, hasSlots, kids, nearEnd, newHabitFields, safeColor, setSlots, startWindow } from "#domain/habits.js";
+import { ICONS, PAL, WINDOW, act, buildNewHabit, cycleEnd, dayNo, daysLeft, freq, freqLabel, habitFieldPlan, hasSlots, kids, nearEnd, newHabitFields, safeColor, startWindow } from "#domain/habits.js";
 import { habitsGroups, habitsOrder } from "#domain/habits-logic.js";
 import { TEMPLATES } from "#domain/templates.js";
 import { TODAY, WD, fmt, wdOrder } from "#domain/time-math.js";
 
 import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, setHabitField, setHabitFlag, setHabitIcon, setHabitsSort, setHabitsViewMode, setSlotDeadline, toggleArchived, toggleCategoryCollapsed, toggleWeekday } from "#application/habit-commands.js";
 import { addCategory, canDeleteCategory, deleteCategory, setBudget, setCategoryField, setCategoryIcon, setPeriodField, setPrompts } from "#application/settings-commands.js";
-import { getAI } from "#application/ports.js";
 
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { catErr, formErr, onAction, onChange, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { applyTpl } from "../actions.js";
 import { ci, ic, typeLabel } from "./view-day.js";
-
-const aiBuilder = { busy: false, steps: [], parentId: null, fr: "", by: "", timer: false, bg: false, slots: [], tiny: 0 };
+import { aiBuilder, aiEditPreview, aiNewPreview, applyAiBuilderToHabit } from "./habit-ai-builder.js";
 
 /* view-habits.js: the Habits tab (compact grouped list, inline edit panel, new-habit form, reorder mode) plus shared pickers, drawn with html templates.
    habits-logic.js decide what is shown; this file draws it. The pickers take attr as attribute markup: a string, or a template result. */
@@ -55,12 +53,7 @@ export function cycUI(x) {
 /* ---- the new-habit form */
 export const newForm = () => {
     const w = startWindow();
-    const preview = !aiBuilder.parentId && aiBuilder.steps.length
-        ? html`<div class="ai-subbox"><p class="note">Suggested sub-habits:</p><ul>${aiBuilder.steps.map(s => html`<li>${s}</li>`)}</ul><button type="button" class="btn-ai" data-ai-add-group="1">Add as group + ${aiBuilder.steps.length} sub-habits</button></div>`
-        : "";
-    const status = aiBuilder.busy === "parse" || aiBuilder.busy === "subtasks"
-        ? html`<p class="note ai-status" role="status">⏳ Thinking with local AI…</p>`
-        : "";
+    const { preview, status } = aiNewPreview();
     return html`<form id="f" novalidate><input id="n" maxlength="60" placeholder="Habit name or e.g. 'Read 20 pages every weekday morning'" aria-label="Habit name" autocomplete="off"><div class="ai-row"><button type="button" class="btn-ai" data-ai-parse="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "parse" ? "⏳ Parsing…" : "✨ Parse (AI)"}</button><button type="button" class="btn-ai" data-ai-subtasks="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "subtasks" ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button></div>${status}${preview}<p class="err" id="ferr" role="alert" hidden></p>${catSel('id="cat"', state.cats[0].id)}<select id="t" aria-label="Habit type"><option value="yes">Yes or no</option><option value="num">A number (minutes, glasses, pages…)</option><option value="time">A time of day (wake up, meals…)</option><option value="group">Group (checklist of sub-habits)</option></select><div class="row" id="numopts" hidden><input id="u" maxlength="14" placeholder="Unit, e.g. minutes" aria-label="Unit"><input id="g" type="number" min="0" step="any" inputmode="decimal" placeholder="Daily goal (optional)" aria-label="Daily goal"></div><div id="timeopts" hidden><label class="note" for="tt">On or before (optional)</label><input id="tt" type="time"></div><div id="sdwrap"><label class="note" for="sd">Start date. Set once, up to 7 days back (to fill in the past) or 7 days ahead. It can’t be changed after the habit is added.</label><input id="sd" type="date" value="${TODAY()}" min="${w.min}" max="${w.max}"></div><p class="note">After adding, the edit panel opens so you can set how often, several sessions a day, a finish-by time, details and more.</p><button class="add">Add habit</button></form>`;
 };
 
@@ -82,17 +75,7 @@ const panelActions = x => html`<div class="bar"><span></span><span><button class
 
 export function editPanel(x) {
     const P = habitFieldPlan(x);
-    const editSub = aiBuilder.parentId === x.id && aiBuilder.steps.length
-        ? html`
-            <div class="ai-subbox">
-                <p class="note">Suggested sub-habits:</p>
-                <ul>${aiBuilder.steps.map(s => html`<li>${s}</li>`)}</ul>
-                <button type="button" class="btn-ai" data-ai-add-subhabits="${x.id}">Add ${aiBuilder.steps.length} sub-habits</button>
-            </div>`
-        : "";
-    const aiLabel = aiBuilder.busy === "edit-subtasks" && aiBuilder.parentId === x.id
-        ? "⏳ Generating…"
-        : "✨ Break into sub-habits (AI)";
+    const { editSub, aiLabel } = aiEditPreview(x.id);
 
     return html`
         <div class="edit" style="--c:${safeColor(x.color)}">
@@ -264,22 +247,7 @@ onSubmit("f", () => {
     if (made.error && made.onName) { formErr(made.error); return; }
     formErr("");
     if (made.error) { toast(made.error); return; }
-    if (aiBuilder.fr) {
-        made.habit.freq = aiBuilder.fr === "d" ? { t: "daily" } : aiBuilder.fr === "wd" ? { t: "weekdays" } : { t: "weekly", n: +aiBuilder.fr.slice(1) };
-    }
-    if (aiBuilder.by && made.habit.freq?.t !== "weekly") { made.habit.by = aiBuilder.by; }
-    if (aiBuilder.timer && made.habit.type !== "group") { made.habit.timer = true; }
-    if (aiBuilder.bg && made.habit.type !== "group") { made.habit.bg = true; }
-    if (aiBuilder.tiny && made.habit.type === "num") { made.habit.tiny = aiBuilder.tiny; }
-    if (aiBuilder.slots.length && made.habit.type !== "group") { setSlots(made.habit, aiBuilder.slots); }
-    aiBuilder.fr = "";
-    aiBuilder.by = "";
-    aiBuilder.timer = false;
-    aiBuilder.bg = false;
-    aiBuilder.slots = [];
-    aiBuilder.tiny = 0;
-    aiBuilder.steps = [];
-    aiBuilder.parentId = null;
+    applyAiBuilderToHabit(made.habit);
     ui.editing = made.habit.id;
     ui.showNew = false;
     addHabit(made.habit);
@@ -294,146 +262,6 @@ onAction("data-habmanage", () => { ui.habManage = ui.habManage ? "" : "cats"; ui
 onAction("data-hmgtab", el => { ui.habManage = el.dataset.hmgtab; ui.armed = null; render(); });
 onAction("data-reorder", () => { ui.reorder = !ui.reorder; ui.showNew = false; ui.habManage = ""; render(); });
 onAction("data-tpl", el => applyTpl(el.dataset.tpl));
-onAction("data-ai-parse", async () => {
-    const inp = document.getElementById("n");
-    const raw = inp?.value.trim();
-    if (!raw) { formErr("Type a habit description first, e.g. 'Read 20 pages every weekday morning'."); return; }
-    formErr("");
-    aiBuilder.busy = "parse";
-    render();
-    try {
-        const parsed = await getAI().parseHabitPrompt(raw, state.cats.map(c => c.name));
-        const nEl = document.getElementById("n"), tEl = document.getElementById("t"), catEl = document.getElementById("cat");
-        if (nEl) { nEl.value = parsed.name; }
-        if (catEl && parsed.cat) {
-            const match = state.cats.find(c => c.name.toLowerCase() === parsed.cat.toLowerCase());
-            if (match) { catEl.value = match.id; }
-        }
-        if (tEl) {
-            tEl.value = parsed.type;
-            tEl.dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        if (parsed.type === "num") {
-            const uEl = document.getElementById("u"), gEl = document.getElementById("g");
-            if (uEl) { uEl.value = parsed.unit; }
-            if (gEl && parsed.target) { gEl.value = String(parsed.target); }
-        } else if (parsed.type === "time" && parsed.target) {
-            const ttEl = document.getElementById("tt");
-            if (ttEl) { ttEl.value = parsed.target; }
-        }
-        aiBuilder.fr = parsed.fr;
-        aiBuilder.by = parsed.by;
-        aiBuilder.timer = parsed.timer;
-        aiBuilder.bg = parsed.bg;
-        aiBuilder.slots = parsed.slots;
-        aiBuilder.tiny = parsed.tiny;
-        toast("Pre-filled from AI! Review and click Add habit.");
-    } catch {
-        toast("Local AI is offline or couldn't parse that. Start your local AI server on port 8080.");
-    } finally {
-        aiBuilder.busy = false;
-        const nVal = document.getElementById("n")?.value;
-        const catVal = document.getElementById("cat")?.value;
-        const tVal = document.getElementById("t")?.value;
-        const uVal = document.getElementById("u")?.value;
-        const gVal = document.getElementById("g")?.value;
-        const ttVal = document.getElementById("tt")?.value;
-        render();
-        if (nVal !== undefined && document.getElementById("n")) { document.getElementById("n").value = nVal; }
-        if (catVal && document.getElementById("cat")) { document.getElementById("cat").value = catVal; }
-        if (tVal && document.getElementById("t")) {
-            document.getElementById("t").value = tVal;
-            document.getElementById("t").dispatchEvent(new Event("change", { bubbles: true }));
-        }
-        if (uVal !== undefined && document.getElementById("u")) { document.getElementById("u").value = uVal; }
-        if (gVal !== undefined && document.getElementById("g")) { document.getElementById("g").value = gVal; }
-        if (ttVal !== undefined && document.getElementById("tt")) { document.getElementById("tt").value = ttVal; }
-    }
-});
-onAction("data-ai-subtasks", async () => {
-    const raw = document.getElementById("n")?.value.trim();
-    if (!raw) { formErr("Enter a habit name first."); return; }
-    formErr("");
-    aiBuilder.busy = "subtasks";
-    aiBuilder.parentId = null;
-    render();
-    try {
-        aiBuilder.steps = await getAI().generateSubtasks(raw);
-        if (!aiBuilder.steps.length) { toast("Couldn't generate sub-habits."); }
-    } catch {
-        toast("Local AI is offline. Start your local AI server on port 8080.");
-    } finally {
-        aiBuilder.busy = false;
-        render();
-        const nEl = document.getElementById("n");
-        if (nEl && !nEl.value) { nEl.value = raw; }
-    }
-});
-onAction("data-ai-add-group", () => {
-    const name = document.getElementById("n")?.value.trim();
-    const cat = document.getElementById("cat")?.value || state.cats[0].id;
-    const start = document.getElementById("sd")?.value || TODAY();
-    const grp = buildNewHabit({ name, type: "group", cat, start });
-    if (grp.error) { formErr(grp.error); return; }
-    addHabit(grp.habit);
-    let added = 0;
-    for (const step of aiBuilder.steps) {
-        const sub = buildNewHabit({ name: step, type: "yes", cat, start });
-        if (!sub.error) {
-            sub.habit.parent = grp.habit.id;
-            addHabit(sub.habit);
-            added++;
-        }
-    }
-    aiBuilder.steps = [];
-    aiBuilder.parentId = null;
-    ui.showNew = false;
-    ui.editing = grp.habit.id;
-    render();
-    toast(`Added group "${grp.habit.name}" with ${added} sub-habits.`);
-});
-onAction("data-ai-edit-subtasks", async el => {
-    const id = el.dataset.aiEditSubtasks;
-    const h = state.habits.find(x => x.id === id);
-    if (!h) { return; }
-    aiBuilder.busy = "edit-subtasks";
-    aiBuilder.parentId = id;
-    render();
-    try {
-        aiBuilder.steps = await getAI().generateSubtasks(h.name);
-        if (!aiBuilder.steps.length) { toast("Couldn't generate sub-habits."); }
-    } catch {
-        toast("Local AI is offline. Start your local AI server on port 8080.");
-    } finally {
-        aiBuilder.busy = false;
-        render();
-    }
-});
-onAction("data-ai-add-subhabits", el => {
-    const id = el.dataset.aiAddSubhabits;
-    const h = state.habits.find(x => x.id === id);
-    if (!h) { return; }
-    let targetGroupId = h.type === "group" ? h.id : null;
-    if (!targetGroupId) {
-        const grp = buildNewHabit({ name: `${h.name} (Group)`, type: "group", cat: h.cat, start: TODAY() });
-        if (grp.error) { toast(grp.error); return; }
-        addHabit(grp.habit);
-        targetGroupId = grp.habit.id;
-    }
-    let added = 0;
-    for (const step of aiBuilder.steps) {
-        const sub = buildNewHabit({ name: step, type: "yes", cat: h.cat, start: TODAY() });
-        if (!sub.error) {
-            sub.habit.parent = targetGroupId;
-            addHabit(sub.habit);
-            added++;
-        }
-    }
-    aiBuilder.steps = [];
-    aiBuilder.parentId = null;
-    render();
-    toast(`Added ${added} sub-habits.`);
-});
 onAction("data-cip", el => { ui.iconEdit = ui.iconEdit === el.dataset.cip ? null : el.dataset.cip; render(); });
 onAction("data-cic", el => { ui.iconEdit = null; setCategoryIcon(el.dataset.cic, el.dataset.v); });
 onAction("data-cdel", el => {

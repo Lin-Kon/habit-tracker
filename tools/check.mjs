@@ -30,6 +30,7 @@ const sequentialSteps = docsOnly
         ["Stylesheet rules", "node", ["tools/check-css.mjs"]],
         ["CSS audit", "node", ["tools/check-css-audit.mjs", "--summary"]],
         ["JS conventions", "node", ["tools/check-js.mjs"]],
+        ["Sample coverage", "node", ["tools/check-sample.mjs"]],
         ["Docs & links", "node", ["tools/check-docs.mjs"]],
     ];
 

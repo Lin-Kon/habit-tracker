@@ -1,13 +1,15 @@
 import { mentorToneCard } from "./mentor-cards.js";
 import { guidanceCirclesCard, communityFeedCard, peerDiscoveryCard } from "./social-cards.js";
+import { cloudAccountSection } from "./settings-account.js";
+import { aiSection, aiStatus } from "./settings-ai.js";
 import { state } from "#domain/state.js";
 import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
-import { getAI, getVault } from "#application/ports.js";
+import { getVault } from "#application/ports.js";
 import { pomodoroSection } from "#ui/insights.js";
 
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, onChange, onInput, openSec, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onInput, openSec } from "#ui/kit/ui-kit.js";
 import { lockPanelHtml } from "./view-lock.js";
 
 /* view-settings.js: the Settings tab (app preferences, accessibility, notifications, privacy lock, backup, testing, rules) grouped into clear sections. */
@@ -100,56 +102,6 @@ const backupSection = () => html`<p class="note">Data is stored in this browser 
 
 const testingSection = () => html`<p class="note">Load sample data to explore the app, or clear everything to start fresh. Both keep a backup you can undo right after.</p><div class="row wrap"><button type="button" class="btn" data-sample>Load sample data</button><button type="button" class="btn btn-danger" data-clear>Clear all data</button></div>`;
 
-const aiState = { status: "Not checked", busy: false, result: [], error: "" };
-
-const aiSection = () => {
-    const { getAIApiKey, getAIBaseUrl, getAIMode, getAISettings, getShowModelInChat, hasProxyUrl } = getAI();
-    const mode = getAIMode();
-    const s = getAISettings();
-    const proxyReady = hasProxyUrl();
-    const proxyOptionLabel = proxyReady ? "Free Cloud (Ready)" : "Cloud Proxy (Needs URL)";
-    const proxyStatusNote = proxyReady
-        ? "Free Cloud (Ready) — requests go through your configured proxy."
-        : "No default cloud proxy URL is configured. Enter a proxy URL below, or switch to Google BYOK or Local server.";
-    return html`
-    <label class="note" for="aiMode">AI Provider</label>
-    <select id="aiMode" aria-label="AI Provider">
-        ${opts([
-        ["proxy", proxyOptionLabel],
-        ["byok", "Google API Key (BYOK)"],
-        ["local", "Local AI Server"]
-    ], mode)}
-    </select>
-    <div class="set-row" style="margin-top:8px;">
-        <button type="button" class="btn" data-ai-check="1">Check connection</button>
-        <span class="set-note" id="aiStatusText">${aiState.status}</span>
-    </div>
-    <label class="set-row" style="margin-top:8px;display:flex;align-items:center;gap:8px;cursor:pointer;">
-        <input type="checkbox" data-ai-show-model="1"${getShowModelInChat() ? " checked" : ""} />
-        <span class="set-note">Show model in coach chat</span>
-    </label>
-    ${mode === "byok" ? html`
-        <div class="set-row" style="margin-top:8px;display:grid;gap:6px;">
-            <input type="password" id="aiByokKey" class="inp" value="${s.byokApiKey}" placeholder="Google AI Studio API key" aria-label="Google API Key" />
-            <input type="text" id="aiByokModel" class="inp" value="${s.byokModel}" placeholder="gemma-4-31b-it" aria-label="Google Model" />
-            <button type="button" class="btn" data-ai-save="1">Save &amp; Check</button>
-        </div>
-    ` : mode === "local" ? html`
-        <div class="set-row" style="margin-top:8px;display:grid;gap:6px;">
-            <input type="url" id="aiUrl" class="inp" value="${getAIBaseUrl()}" placeholder="http://127.0.0.1:8080" aria-label="AI Endpoint URL" />
-            <input type="password" id="aiKey" class="inp" value="${getAIApiKey()}" placeholder="API key (optional, stored locally)" aria-label="API Key" />
-            <button type="button" class="btn" data-ai-save="1">Save &amp; Check</button>
-        </div>
-    ` : html`<p class="set-note" style="margin-top:6px;">${proxyStatusNote}</p>`}
-    <div class="set-row" style="margin-top:8px;display:flex;gap:8px;align-items:center;">
-        <input type="text" id="aiTestInput" class="inp" placeholder="e.g. Morning workout" value="Morning workout" style="flex:1;min-width:0;" />
-        <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>
-    </div>
-    ${aiState.error ? html`<p class="err">${aiState.error}</p>` : ""}
-    ${aiState.result.length ? html`<ul class="nl" style="margin-top:8px;">${aiState.result.map(item => html`<li>${item}</li>`)}</ul>` : ""}
-`;
-};
-
 const rulesSection = () => html`<ul class="nl"><li>A habit has a start date and appears for 66 days. You can add another 66 days at any time. Nothing is shown or counted before the start date or after the window ends.</li><li>The start date is chosen once when a habit is added, from 7 days before to 7 days after today, and can’t be changed afterwards.</li><li>The calendar and Log browse up to 3 months ahead and back to one month before your earliest record.</li><li>You cannot log future days.</li><li>Skipped days are not counted for or against you and do not break streaks.</li><li>Sub-habits belong to one group and one level only. A group never counts twice in totals.</li><li>Several sessions a day work for yes/no and number habits, not for time-of-day habits.</li><li>Reminders only fire while the app is open.</li><li>Guidance is general and rule-based. It is not medical, legal or financial advice.</li><li>Only one timer runs at a time; starting another pauses the first. A timer keeps counting while the app is closed, so pause or fix the entry if you forgot.</li><li>Timer entries keep their start times for 30 days by default (7 to 90 on Today). Older ones are merged into daily totals.</li><li>Data lives in this browser. Export to keep a copy.</li></ul>`;
 
 export function settingsView() {
@@ -165,7 +117,7 @@ export function settingsView() {
         ${pomodoroSection()}
         ${sec("a11y", "Accessibility & display", a11yBadge, a11ySection())}
         ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
-        ${sec("ai", "Local AI", aiState.status, aiSection())}
+        ${sec("ai", "Local AI", aiStatus(), aiSection())}
         <h2 class="set-group">Mentor &amp; Community</h2>
         ${mentorToneCard()}
         ${peerDiscoveryCard()}
@@ -181,159 +133,6 @@ export function settingsView() {
     </div>`;
 }
 
-function cloudAccountSection() {
-    const acct = state.account || {
-        enabled: false,
-        userId: null,
-        handle: null,
-        backupEnabled: false,
-        lastSyncAt: null,
-        shareSlices: { habits: true, goals: false, mood: false, reflections: false }
-    };
-    const signedIn = Boolean(acct.enabled && acct.userId);
-    const lastSync = acct.lastSyncAt ? new Date(acct.lastSyncAt).toLocaleString() : "Never";
-    const slices = [
-        ["habits", "Habits & streaks"],
-        ["goals", "Goals & milestones"],
-        ["mood", "Daily mood logs"],
-        ["reflections", "Reflections (excluded while Vault is locked)"]
-    ];
-
-    return html`
-    <p class="note">
-      Your local persona profile works 100% offline with zero server. Enable an optional account only if you want encrypted cloud backup, public habit feeds, or free-will family/friend circles.
-    </p>
-    <label class="chkrow">
-      <input type="checkbox" data-acct-optin="1"${acct.enabled ? " checked" : ""} />
-      <span>Enable optional cloud account features</span>
-    </label>
-
-    ${acct.enabled ? html`
-      <div class="gcard" style="margin-top:10px">
-        ${signedIn ? html`
-          <div class="row wrap" style="justify-content:space-between;align-items:center">
-            <span>Signed in as <strong>@${acct.handle || acct.userId}</strong></span>
-            <button type="button" class="btn" data-acct-signout="1">Sign out (keep local data)</button>
-          </div>
-          <label class="chkrow" style="margin-top:10px">
-            <input type="checkbox" data-acct-backup="1"${acct.backupEnabled ? " checked" : ""} />
-            <span>Enable end-to-end encrypted cloud backup</span>
-          </label>
-          ${acct.backupEnabled ? html`
-            <label class="note" for="acct-bak-pass">Backup encryption passphrase (min 8 chars, never sent to server)</label>
-            <input id="acct-bak-pass" type="password" autocomplete="new-password" placeholder="Enter encryption passphrase" />
-            <div class="row wrap" style="margin-top:8px">
-              <button type="button" class="add" data-acct-backup-now="1">Back up now</button>
-              <button type="button" class="btn" data-acct-restore-now="1">Restore latest snapshot</button>
-            </div>
-            <p class="hint">Last encrypted sync: ${lastSync}</p>
-          ` : ""}
-        ` : html`
-          <p class="note"><strong>Sign in or create an optional cloud account:</strong></p>
-          <div class="cols">
-            <div>
-              <label class="note" for="acct-handle">Handle or email</label>
-              <input id="acct-handle" maxlength="64" placeholder="e.g. monirul" autocomplete="username" />
-            </div>
-            <div>
-              <label class="note" for="acct-pass">Account password</label>
-              <input id="acct-pass" type="password" placeholder="Password" autocomplete="current-password" />
-            </div>
-          </div>
-          <div class="row wrap" style="margin-top:8px">
-            <button type="button" class="add" data-acct-signin="1">Sign in</button>
-            <button type="button" class="btn" data-acct-signup="1">Create account</button>
-          </div>
-        `}
-      </div>
-    ` : ""}
-
-    <div class="slrows" style="margin-top:10px">
-      <p class="note"><strong>Data slices allowed for cloud AI &amp; account sync:</strong></p>
-      ${slices.map(([key, label]) => html`
-        <label class="chkrow">
-          <input type="checkbox" data-acct-slice="${key}"${acct.shareSlices?.[key] ? " checked" : ""} />
-          <span>${label}</span>
-        </label>
-      `)}
-    </div>
-  `;
-}
-
-/* ---- Optional cloud account & slice sharing */
-onChange("data-acct-optin", async el => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const enabled = Boolean(el.checked);
-    dispatch("account/setOptIn", { enabled });
-    toast(enabled ? "Optional cloud account features enabled." : "Cloud account features turned off (local data kept).");
-    render();
-});
-
-onChange("data-acct-slice", async el => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const slice = el.dataset.acctSlice;
-    const allowed = Boolean(el.checked);
-    dispatch("account/setShareSlice", { slice, allowed });
-    toast(`Updated ${slice} sharing preference.`);
-    render();
-});
-
-onChange("data-acct-backup", async el => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const enabled = Boolean(el.checked);
-    const out = await dispatch("account/setBackupEnabled", { enabled });
-    const res = out?.result || out;
-    toast(res?.ok ? (enabled ? "Encrypted cloud backup enabled." : "Encrypted cloud backup paused.") : (res?.error || "Could not update backup setting."));
-    render();
-});
-
-onAction("data-acct-signin", async () => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const handle = document.getElementById("acct-handle")?.value?.trim() || "";
-    const password = document.getElementById("acct-pass")?.value || "";
-    if (!handle || !password) { toast("Enter both handle/email and password."); return; }
-    const out = await dispatch("account/signIn", { handle, password });
-    const res = out?.result || out;
-    toast(res?.ok ? `Signed in as @${res.account?.handle || handle}.` : (res?.error || "Sign-in unavailable offline."));
-    render();
-});
-
-onAction("data-acct-signup", async () => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const handle = document.getElementById("acct-handle")?.value?.trim() || "";
-    const password = document.getElementById("acct-pass")?.value || "";
-    if (!handle || password.length < 8) { toast("Enter a handle and a password of at least 8 characters."); return; }
-    const out = await dispatch("account/signUp", { handle, password });
-    const res = out?.result || out;
-    toast(res?.ok ? `Account created for @${res.account?.handle || handle}.` : (res?.error || "Sign-up unavailable offline."));
-    render();
-});
-
-onAction("data-acct-signout", async () => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    await dispatch("account/signOut");
-    toast("Signed out. All local data remains on this device.");
-    render();
-});
-
-onAction("data-acct-backup-now", async () => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const passphrase = document.getElementById("acct-bak-pass")?.value || "";
-    const out = await dispatch("account/uploadBackup", { passphrase });
-    const res = out?.result || out;
-    toast(res?.ok ? `Encrypted snapshot uploaded (${res.sliceCount} slices).` : (res?.error || "Backup failed."));
-    render();
-});
-
-onAction("data-acct-restore-now", async () => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const passphrase = document.getElementById("acct-bak-pass")?.value || "";
-    const out = await dispatch("account/restoreBackup", { passphrase });
-    const res = out?.result || out;
-    toast(res?.ok ? "Encrypted cloud snapshot restored." : (res?.error || "Restore failed."), Boolean(res?.ok));
-    render();
-});
-
 /* ---- notifications: ask for permission, or turn them off */
 onAction("data-notify", () => {
     if (typeof Notification === "undefined") {
@@ -345,66 +144,6 @@ onAction("data-notify", () => {
         .catch(() => toast("Notifications are not available here."));
 });
 onAction("data-notifyoff", () => setNotifications(false));
-
-/* ---- Local AI: connection check and subtask test */
-onAction("data-ai-check", async () => {
-    aiState.status = "Checking...";
-    aiState.error = "";
-    const ok = await getAI().checkLocalAI();
-    aiState.status = ok ? "Online" : "Offline";
-    toast(ok ? "Local AI is online." : "Local AI is offline. Start your local AI server on port 8080.");
-    document.getElementById("aiStatusText")?.replaceWith(Object.assign(document.createElement("span"), { id: "aiStatusText", className: "set-note", textContent: aiState.status }));
-});
-
-onInput("aiMode", el => {
-    getAI().setAIMode(el.value);
-    aiState.status = "Not checked";
-    render();
-});
-
-onChange("data-ai-show-model", el => getAI().setShowModelInChat(el.checked));
-
-onAction("data-ai-save", async () => {
-    const { getAIMode, setAIApiKey, setAIBaseUrl, updateAISettings } = getAI();
-    const mode = getAIMode();
-    if (mode === "byok") {
-        updateAISettings({
-            byokApiKey: document.getElementById("aiByokKey")?.value ?? "",
-            byokModel: document.getElementById("aiByokModel")?.value ?? "gemma-4-31b-it"
-        });
-    } else if (mode === "local") {
-        setAIBaseUrl(document.getElementById("aiUrl")?.value);
-        setAIApiKey(document.getElementById("aiKey")?.value);
-    }
-    const ok = await getAI().checkLocalAI();
-    aiState.status = ok ? "Online" : "Offline";
-    toast(ok ? "Saved! AI is online." : "Saved, but AI is offline.");
-    render();
-});
-onAction("data-ai-test", async () => {
-    if (aiState.busy) { return; }
-    const input = document.getElementById("aiTestInput");
-    const prompt = input?.value?.trim() || "Morning workout";
-    aiState.busy = true;
-    aiState.error = "";
-    aiState.result = [];
-    const btn = document.querySelector("[data-ai-test]");
-    if (btn) {
-        btn.disabled = true;
-        btn.textContent = "Generating...";
-    }
-    try {
-        aiState.result = await getAI().generateSubtasks(prompt);
-        aiState.status = "Online";
-    } catch (err) {
-        aiState.status = "Offline";
-        aiState.error = err?.message || "Failed to reach local AI.";
-    } finally {
-        aiState.busy = false;
-    }
-    const { render } = await import("#ui/kit/ui-kit.js");
-    render();
-});
 
 /* ---- Settings: preferences and accessibility */
 onInput("ws", el => setWeekStart(el.value));

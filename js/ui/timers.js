@@ -13,6 +13,9 @@ import { toast, showAdjToast } from "#ui/kit/toast.js";
 import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
 import { ic } from "#ui/views/view-day.js";
 
+import { adjustChips, adjustT, armTimerAdjust } from "./timer-adjust.js";
+export { adjustChips, adjustT, armTimerAdjust };
+
 /* timers.js: the timers on screen. The two bars, the one-second tick (clocks, pomodoro phases, the grace prompt), notifications, and the clicks that start and stop timers.
    The rules themselves are in timer-logic.js. Load after ui.js, before app.js. */
 export function ping(t, b) {
@@ -29,69 +32,6 @@ export function ping(t, b) {
             new Notification(t, { body: b });
         }
     } catch { /* Notification blocked or unsupported in this browser context. */ }
-}
-export let adjustT;
-// export function armTimerAdjust(which, id) {
-//     ui.timerAdjust = { which, id, until: Date.now() + 10000 };
-//     clearTimeout(adjustT);
-//     adjustT = setTimeout(() => {
-//         ui.timerAdjust = null;
-//         render();
-//     }, 10000);
-// }
-// export function adjustChips(which, id) {
-//     const a = ui.timerAdjust;
-//     if (!a || a.which !== which || a.id !== id || Date.now() >= a.until)
-//         return "";
-//     return html`<div class="tadj" role="group" aria-label="Adjust timer minutes"><span class="meta">Started earlier?</span>${[-5, 5, 10, 15].map(d => html`<button class="nb tadj-btn" data-xadj="${which}" data-delta="${d}">${d > 0 ? "+" + d : d}m</button>`)}</div>`;
-// }
-
-export function armTimerAdjust(which, id, dir = 1) {
-    ui.timerAdjust = { which, id, dir, until: Date.now() + 10000 };
-    clearTimeout(adjustT);
-    adjustT = setTimeout(() => {
-        ui.timerAdjust = null;
-        render();
-    }, 10000);
-}
-
-export function adjustChips(which, id, startedAt) {
-    const a = ui.timerAdjust;
-    const now = Date.now();
-    if (!a || a.which !== which || a.id !== id || now >= a.until) {return "";}
-
-    const rem = getRemainingAdjBudget(now);
-    if (rem <= 0) {
-        const wait = getNextAdjUnlockMin(now);
-        return html`<div class="tadj" role="group" aria-label="Adjustment limit reached">
-            <span class="meta">30m quick limit used (next in ${wait}m). Edit larger changes in the Log.</span>
-        </div>`;
-    }
-
-    const dir = a.dir || 1;
-    const elapsedMin = Math.floor((now - startedAt) / 60000);
-    const steps = [1, 5, 10, 15, 30];
-
-    return html`<div class="tadj" role="group" aria-label="Adjust timer minutes">
-        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-            <div class="row" role="group" aria-label="Adjustment direction">
-                <button class="nb tadj-dir ${dir === 1 ? "on" : ""}" data-xadjdir="1">+ Add</button>
-                <button class="nb tadj-dir ${dir === -1 ? "on" : ""}" data-xadjdir="-1">- Subtract</button>
-            </div>
-            <span class="meta">${rem}m / 30m left</span>
-        </div>
-        <div class="row wrap">
-            ${steps.map(m => {
-                const locked = m > rem || (dir === -1 && m > elapsedMin);
-                return html`<button 
-                    class="nb tadj-btn" 
-                    data-xadj="${which}" 
-                    data-delta="${dir * m}"
-                    data-locked="${locked ? "1" : ""}"
-                    aria-disabled="${locked}">${m}m</button>`;
-            })}
-        </div>
-    </div>`;
 }
 
 export function startPrimary(h) {
@@ -210,59 +150,6 @@ onAction("data-xswapbg", () => {
 onAction("data-xkeep", () => {
     if (T.keepTiming().ok)
         {toast("Timer kept running.");}
-});
-onAction("data-xadj", el => {
-    const which = el.dataset.xadj, delta = +el.dataset.delta;
-    const r = which === "bg" ? state.settings.bg : state.settings.run;
-    const dir = ui.timerAdjust ? ui.timerAdjust.dir : 1; // preserve active Add/Subtract mode
-    if (!r) {return;}
-    
-    if (el.dataset.locked) {
-        el.classList.remove("shake");
-        void el.offsetWidth; // restart CSS animation on repeated taps
-        el.classList.add("shake");
-        armTimerAdjust(which, r.id, dir);
-        
-        const rem = getRemainingAdjBudget();
-        const msg = rem === 0
-        ? `30m quick limit reached · Next unlocks in ${getNextAdjUnlockMin()}m`
-        : dir === -1
-        ? `Can't subtract more than elapsed time`
-        : `Only ${rem}m left in your 2-hour quick budget`;
-        showAdjToast(msg, { isWarn: true });
-        return;
-    }
-
-    armTimerAdjust(which, r.id, dir);
-    const res = T.adjust(which, delta);
-    if (res.ok) {
-        const entryId = res.entryId;
-        const abs = Math.abs(delta);
-        const msg = delta > 0 ? `Added ${abs} min` : `Removed ${abs} min`;
-
-        showAdjToast(msg, {
-            onUndo: () => {
-                if (T.undoAdjust(which, entryId, delta).ok) {
-                    const sign = delta > 0 ? `+${abs}` : `-${abs}`;
-                    showAdjToast(`Undid ${sign} min`, { duration: 2000 });
-                }
-            }
-        });
-    }
-});
-onAction("data-xadjdir", el => {
-    if (!ui.timerAdjust) {return;}
-    const { which, id } = ui.timerAdjust;
-    armTimerAdjust(which, id, +el.dataset.xadjdir);
-    render();
-});
-onAction("data-xadjopen", el => {
-    const which = el.dataset.xadjopen, id = el.dataset.xadjid;
-    if (ui.timerAdjust && ui.timerAdjust.which === which && ui.timerAdjust.id === id)
-        {ui.timerAdjust = null;}
-    else
-        {armTimerAdjust(which, id, 1);}
-    render();
 });
 
 onAction("data-xorphyes", () => {

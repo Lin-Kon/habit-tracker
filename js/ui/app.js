@@ -2,6 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { openSec, setPersistence } from "#domain/core.js";
 import { behindList } from "#domain/stats.js";
 import { TODAY, fmtClock, hm2m, nowMin } from "#domain/time-math.js";
+import { isQuietHoursActive } from "#domain/focus.js";
 
 import { reorder } from "#application/habit-commands.js";
 import { dispatch, onEvent } from "#application/dispatcher.js";
@@ -31,6 +32,7 @@ document.addEventListener("click", e => {
 export const notified = {};
 export function notifyBehind() {
     if (state.rough[TODAY()]) { return; }
+    if (isQuietHoursActive(state.settings.quietHours, nowMin())) { return; }
     const canOsNotify = state.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
     behindList().forEach(b => {
         const k = TODAY() + "|" + b.h.id + "|" + (b.slot ? b.slot.id : "");
@@ -60,6 +62,7 @@ export function notifyBehind() {
         }
     }
 }
+
 /* ---- drag to reorder */
 export let drag = null;
 export function commitSort(box) {

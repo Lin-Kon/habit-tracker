@@ -32,10 +32,10 @@ export function recordGardenCare(garden = DEFAULT_GARDEN, kind = "water", amount
 
 export const gardenStageLabel = stage =>
     stage < 1 ? "Seed"
-    : stage < 3 ? "Sprout"
-    : stage < 8 ? "Sapling"
-    : stage < 15 ? "Young tree"
-    : "Established tree";
+        : stage < 3 ? "Sprout"
+            : stage < 8 ? "Sapling"
+                : stage < 15 ? "Young tree"
+                    : "Established tree";
 
 export function gardenProgress(garden = DEFAULT_GARDEN) {
     const water = Math.max(0, Number(garden?.water || 0));
@@ -77,4 +77,64 @@ export function gardenSeason(garden = DEFAULT_GARDEN, nowMs = Date.now()) {
         return { key: "resting", label: "Resting season", description: "Quietly holding everything you grew." };
     }
     return { key: "growing", label: "Growing season", description: "Recently tended with your care." };
+}
+
+export function summarizeGardenEvidence(garden = DEFAULT_GARDEN) {
+    const history = Array.isArray(garden?.history) ? garden.history : [];
+    const counts = { water: 0, sunlight: 0, nutrients: 0, roots: 0 };
+    const recentReasons = { water: [], sunlight: [], nutrients: [], roots: [] };
+
+    for (const item of history) {
+        if (!item || !CARE_KEYS.has(item.kind)) { continue; }
+        counts[item.kind] += Math.max(1, Number(item.amount) || 1);
+        if (item.reason && recentReasons[item.kind].length < 2 && !recentReasons[item.kind].includes(item.reason)) {
+            recentReasons[item.kind].push(item.reason);
+        }
+    }
+
+    return {
+        counts,
+        recentReasons,
+        totalEntries: history.length,
+    };
+}
+
+export function detectHomeAbsence(garden = DEFAULT_GARDEN, options = {}) {
+    const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
+    const thresholdDays = Math.max(1, Number(options.thresholdDays) || 3);
+    const paused = Boolean(options.paused);
+    if (paused) {
+        return { absent: false, paused: true, daysAway: 0, choices: [] };
+    }
+
+    const timestamps = [
+        garden?.lastCareAt,
+        ...(Array.isArray(options.extraTimestamps) ? options.extraTimestamps : []),
+    ]
+        .map(ts => (ts ? Date.parse(ts) : NaN))
+        .filter(Number.isFinite);
+
+    if (!timestamps.length) {
+        return { absent: false, paused: false, daysAway: 0, choices: [] };
+    }
+
+    const latestMs = Math.max(...timestamps);
+    const daysAway = Math.floor(Math.max(0, nowMs - latestMs) / 86400000);
+    if (daysAway < thresholdDays) {
+        return { absent: false, paused: false, daysAway, choices: [] };
+    }
+
+    return {
+        absent: true,
+        paused: false,
+        daysAway,
+        headline: "Welcome back—your garden held everything safely while you were away.",
+        subtext: `It has been ${daysAway} day${daysAway === 1 ? "" : "s"} since your last visit. Nothing was lost; choose whatever feels right right now.`,
+        choices: [
+            { id: "rest", label: "Rest", description: "Take a quiet pause with zero pressure" },
+            { id: "talk", label: "Talk", description: "Chat with a friend, pet, or Coach" },
+            { id: "explore", label: "Explore", description: "Look around your garden, ideas, or Memory Palace" },
+            { id: "continue", label: "Continue", description: "Pick up gently where you left off" },
+        ],
+    };
 }

@@ -157,7 +157,7 @@ export function registerLifeOsCommands() {
 
         const friendHistory = (state.friendMessages || []).filter(m => m.friendId === friend.id);
         const recentReplies = friendHistory.filter(m => m.from === "friend").slice(-2).map(m => m.text);
-        const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies);
+        const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies, { garden: state.garden });
 
         const now = new Date().toISOString();
         const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text, at: now };

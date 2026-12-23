@@ -80,11 +80,18 @@ export function norm() {
         state.baseProgression = { xp: 0, level: 1, upgrades: [], unlocks: [] };
     }
     ["collapsed", "hcollapsed", "days", "budgets", "dismissed"].forEach(k => state.settings[k] = state.settings[k] || {});
-    state.settings.a11y = Object.assign( 
-        { theme: "auto", surface: "bento", accent: "moss", contrast: false, motion: "auto", text: 100 }, 
+    state.settings.a11y = Object.assign(
+        { theme: "auto", surface: "bento", accent: "moss", contrast: false, motion: "auto", text: 100 },
         state.settings.a11y
     );
     state.settings.sleep = Object.assign({ start: "01:00", end: "09:00", on: true, active: null }, state.settings.sleep);
+    state.settings.quietHours = Object.assign(
+        { enabled: false, start: "22:00", end: "07:00" },
+        state.settings.quietHours
+    );
+    if (typeof state.settings.presencePaused !== "boolean") {
+        state.settings.presencePaused = false;
+    }
     state.settings.place = state.settings.place || {};
     state.settings.holOff = state.settings.holOff || {};
     state.settings.holOverride = state.settings.holOverride || {};
@@ -145,7 +152,12 @@ export const snapshotState = () => ({
     baseProgression: state.baseProgression,
     account: state.account,
     circles: state.circles,
+    garden: state.garden,
+    friendMessages: state.friendMessages,
+    periodReflections: state.periodReflections,
+    periodPlans: state.periodPlans,
 });
+
 export const persist = () => persistence(snapshotState());
 
 /* Modules that react to a save (badges) register here, so core never imports them. */

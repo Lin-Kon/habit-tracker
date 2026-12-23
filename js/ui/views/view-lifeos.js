@@ -1,6 +1,7 @@
-import { state } from "#domain/state.js";
+import { state, ui } from "#domain/state.js";
+import { TODAY } from "#domain/time-math.js";
 import { buildLifeOsViewModel } from "#domain/lifeos-logic.js";
-import { gardenProgress, gardenSeason, gardenStageLabel } from "#domain/garden.js";
+import { detectHomeAbsence, gardenProgress, gardenSeason, gardenStageLabel, summarizeGardenEvidence } from "#domain/garden.js";
 import { getPetState } from "#domain/pets.js";
 import { dispatch } from "#application/dispatcher.js";
 import { getPeerDiscovery } from "#application/ports.js";
@@ -353,101 +354,111 @@ export function baseProgressionCard(vm = buildLifeOsViewModel()) {
 }
 
 export function gardenCard() {
-    const g = state.garden || {};
-    const trees = { oak: ["🌳", "Oak"], cherry: ["🌸", "Cherry"], willow: ["🌿", "Willow"], pine: ["🌲", "Pine"] };
-    const [tree, species] = trees[g.species] || trees.oak;
-    const season = gardenSeason(g);
-    const prog = gardenProgress(g);
-    const history = Array.isArray(g.history) ? g.history : [];
-    const kindLabels = { water: "💧 Water", sunlight: "☀️ Sunlight", nutrients: "🧠 Nutrients", roots: "🌱 Roots" };
-    const pet = getPetState(g);
-    const bond = pet.bond;
-    const petBondPoints = Math.max(0, Number(g.petBondPoints || 0));
-    return html`<section class="los-card garden-card" aria-label="Living garden"><div class="mp-head"><div><h3>${tree} Living garden</h3><p class="muted">${species} · ${gardenStageLabel(prog.stage)} · ${g.lastReason || "Your seed is waiting"}</p></div><div class="row wrap"><span class="los-badge">${season.label}</span><span class="los-badge">Care: ${prog.totalCare}</span></div></div><div class="los-bar" aria-label="Progress to next garden stage"><div class="los-bar-fill" style="width:${prog.pct}%"></div></div><div class="meta">${prog.progressIntoStage}/5 care to next stage · ${prog.rootsNote}</div><div class="meta">${season.description} This space grows from habits, tasks, learning, and recovery. You can visit without completing anything.</div><div class="row wrap" aria-label="Choose tree species">${Object.entries(trees).map(([key, val]) => html`<button type="button" class="nb${key === (g.species || "oak") ? " on" : ""}" data-garden-species="${key}">${val[0]} ${val[1]}</button>`)}</div><div class="garden-pet"><span>${pet.emoji || "🐾"} ${pet.name || "Pet"} the ${pet.type || "cat"} is ${pet.mood}.</span> <span class="los-badge">${bond}</span> <span class="los-badge">All pets: ${petBondPoints}</span> <button type="button" class="nb" data-pet-care="feed">Feed</button> <button type="button" class="nb" data-pet-care="play">Play</button> <button type="button" class="nb" data-pet-care="rest">Rest</button></div>${history.length ? html`<details><summary>Garden evidence history (${history.length})</summary><ul class="nl">${history.map(item => html`<li><span class="los-badge">${kindLabels[item.kind] || item.kind} +${item.amount || 1}</span> ${item.reason}${item.at ? html` <small class="meta">(${new Date(item.at).toLocaleString()})</small>` : ""}</li>`)}</ul></details>` : ""}</section>`;
+  const g = state.garden || {};
+  const trees = { oak: ["🌳", "Oak"], cherry: ["🌸", "Cherry"], willow: ["🌿", "Willow"], pine: ["🌲", "Pine"] };
+  const [tree, species] = trees[g.species] || trees.oak;
+  const season = gardenSeason(g);
+  const prog = gardenProgress(g);
+  const history = Array.isArray(g.history) ? g.history : [];
+  const evidence = summarizeGardenEvidence(g);
+  const kindLabels = { water: "💧 Water", sunlight: "☀️ Sunlight", nutrients: "🧠 Nutrients", roots: "🌱 Roots" };
+  const pet = getPetState(g);
+  const bond = pet.bond;
+  const petBondPoints = Math.max(0, Number(g.petBondPoints || 0));
+
+  const evidenceSummaryItems = Object.entries(kindLabels)
+    .filter(([key]) => evidence.counts[key] > 0)
+    .map(([key, label]) => {
+      const reasons = evidence.recentReasons[key];
+      const detail = reasons.length ? `: ${reasons.join(", ")}` : "";
+      return html`<span><b>${label} (${evidence.counts[key]})</b>${detail}</span>`;
+    });
+
+  return html`<section class="los-card garden-card" aria-label="Living garden"><div class="mp-head"><div><h3>${tree} Living garden</h3><p class="muted">${species} · ${gardenStageLabel(prog.stage)} · ${g.lastReason || "Your seed is waiting"}</p></div><div class="row wrap"><span class="los-badge">${season.label}</span><span class="los-badge">Care: ${prog.totalCare}</span></div></div><div class="los-bar" aria-label="Progress to next garden stage"><div class="los-bar-fill" style="width:${prog.pct}%"></div></div><div class="meta">${prog.progressIntoStage}/5 care to next stage · ${prog.rootsNote}</div><div class="meta">${season.description} This space grows from habits, tasks, learning, and recovery. You can visit without completing anything.</div><div class="row wrap" aria-label="Choose tree species">${Object.entries(trees).map(([key, val]) => html`<button type="button" class="nb${key === (g.species || "oak") ? " on" : ""}" data-garden-species="${key}">${val[0]} ${val[1]}</button>`)}</div><div class="garden-pet"><span>${pet.emoji || "🐾"} ${pet.name || "Pet"} the ${pet.type || "cat"} is ${pet.mood}.</span> <span class="los-badge">${bond}</span> <span class="los-badge">All pets: ${petBondPoints}</span> <button type="button" class="nb" data-pet-care="feed">Feed</button> <button type="button" class="nb" data-pet-care="play">Play</button> <button type="button" class="nb" data-pet-care="rest">Rest</button></div>${history.length ? html`<details><summary>Garden evidence history (${history.length})</summary>${evidenceSummaryItems.length ? html`<div class="garden-metrics" aria-label="Care evidence breakdown">${evidenceSummaryItems}</div>` : ""}<ul class="nl">${history.map(item => html`<li><span class="los-badge">${kindLabels[item.kind] || item.kind} +${item.amount || 1}</span> ${item.reason}${item.at ? html` <small class="meta">(${new Date(item.at).toLocaleString()})</small>` : ""}</li>`)}</ul></details>` : ""}</section>`;
 }
 
 export function gardenMetricsCard() {
-    const g = state.garden || {};
-    return html`<div class="garden-metrics" aria-label="Garden foundations"><span>💧 Water <b>${g.water || 0}</b></span><span>☀️ Sunlight <b>${g.sunlight || 0}</b></span><span>🧠 Nutrients <b>${g.nutrients || 0}</b></span><span>🌱 Roots <b>${g.roots || 0}</b></span></div>`;
+  const g = state.garden || {};
+  return html`<div class="garden-metrics" aria-label="Garden foundations"><span>💧 Water <b>${g.water || 0}</b></span><span>☀️ Sunlight <b>${g.sunlight || 0}</b></span><span>🧠 Nutrients <b>${g.nutrients || 0}</b></span><span>🌱 Roots <b>${g.roots || 0}</b></span></div>`;
 }
 
 export function periodReflectionCard() {
-    const latest = (state.periodReflections || [])[0];
-    return html`<section class="los-card period-reflection" aria-label="Reflection"><div class="los-card-head"><div><h3>Reflection</h3><p class="muted">Notice what mattered. No task completion required.</p></div></div><form id="period-reflection-form" class="reflection-form"><select name="period" aria-label="Reflection period"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><textarea name="text" rows="3" required placeholder="What is present for you right now?"></textarea><div class="row wrap"><input name="whatMattered" placeholder="What mattered?" aria-label="What mattered"><input name="learned" placeholder="What did you learn?" aria-label="What did you learn"><button type="submit" class="btn primary">Save reflection</button></div></form>${latest ? html`<p class="meta">Last ${latest.period} reflection: ${latest.text}</p><div class="row wrap"><button type="button" class="btn" data-reflection-plan="${latest.id}">Create draft plan</button><button type="button" class="btn" data-reflection-suggest="${latest.id}">Suggest next directions</button></div>${reflectionSuggestions.length ? html`<ul class="nl">${reflectionSuggestions.map(item => html`<li>${item.text}</li>`)}</ul>` : ""}` : ""}</section>`;
+  const latest = (state.periodReflections || [])[0];
+  return html`<section class="los-card period-reflection" aria-label="Reflection"><div class="los-card-head"><div><h3>Reflection</h3><p class="muted">Notice what mattered. No task completion required.</p></div></div><form id="period-reflection-form" class="reflection-form"><select name="period" aria-label="Reflection period"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><textarea name="text" rows="3" required placeholder="What is present for you right now?"></textarea><div class="row wrap"><input name="whatMattered" placeholder="What mattered?" aria-label="What mattered"><input name="learned" placeholder="What did you learn?" aria-label="What did you learn"><button type="submit" class="btn primary">Save reflection</button></div></form>${latest ? html`<p class="meta">Last ${latest.period} reflection: ${latest.text}</p><div class="row wrap"><button type="button" class="btn" data-reflection-plan="${latest.id}">Create draft plan</button><button type="button" class="btn" data-reflection-suggest="${latest.id}">Suggest next directions</button></div>${reflectionSuggestions.length ? html`<ul class="nl">${reflectionSuggestions.map(item => html`<li>${item.text}</li>`)}</ul>` : ""}` : ""}</section>`;
 }
 
 export function periodPlanCard() {
-    const latest = (state.periodPlans || [])[0];
-    const goals = (state.goals || []).filter(g => !g.archived).slice(0, 6);
-    const tasks = (state.tasks || []).filter(t => t.status !== "done").slice(0, 6);
-    const habits = (state.habits || []).filter(h => !h.archived && !h.arch).slice(0, 6);
-    const ideas = (state.knowledgeBank || []).slice(-6).reverse();
-    const hasLinks = goals.length || tasks.length || habits.length || ideas.length;
-    return html`<section class="los-card period-plan" aria-label="Period plan"><div class="los-card-head"><div><h3>Plan a horizon</h3><p class="muted">Draft direction before changing your routines.</p></div></div><form id="period-plan-form" class="reflection-form"><select name="period" aria-label="Plan period"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><input name="title" placeholder="What matters for this period?" aria-label="Plan title"><textarea name="notes" rows="2" placeholder="Priorities, learning, recovery, or a gentle next direction"></textarea>${hasLinks ? html`<details><summary class="meta">Link existing records (optional)</summary><div class="row wrap">${goals.map(g => html`<label class="meta"><input type="checkbox" name="goalIds" value="${g.id}"> Goal: ${g.title || g.name || g.id}</label>`)}${tasks.map(t => html`<label class="meta"><input type="checkbox" name="taskIds" value="${t.id}"> Task: ${t.title || t.id}</label>`)}${habits.map(h => html`<label class="meta"><input type="checkbox" name="habitIds" value="${h.id}"> Habit: ${h.name || h.id}</label>`)}${ideas.map(k => html`<label class="meta"><input type="checkbox" name="knowledgeIds" value="${k.id}"> Idea: ${k.title}</label>`)}</div></details>` : ""}<button type="submit" class="btn primary">Save draft plan</button></form>${latest ? html`<div class="meta">Latest ${latest.status}: ${latest.title} · ${((latest.goalIds || []).length + (latest.taskIds || []).length + (latest.habitIds || []).length + (latest.knowledgeIds || []).length)} linked records</div><div class="row wrap"><button type="button" class="nb" data-plan-status="approved" data-plan-id="${latest.id}">Approve draft</button><button type="button" class="nb" data-plan-status="archived" data-plan-id="${latest.id}">Archive</button></div>` : ""}</section>`;
+  const latest = (state.periodPlans || [])[0];
+  const goals = (state.goals || []).filter(g => !g.archived).slice(0, 6);
+  const tasks = (state.tasks || []).filter(t => t.status !== "done").slice(0, 6);
+  const habits = (state.habits || []).filter(h => !h.archived && !h.arch).slice(0, 6);
+  const ideas = (state.knowledgeBank || []).slice(-6).reverse();
+  const hasLinks = goals.length || tasks.length || habits.length || ideas.length;
+  return html`<section class="los-card period-plan" aria-label="Period plan"><div class="los-card-head"><div><h3>Plan a horizon</h3><p class="muted">Draft direction before changing your routines.</p></div></div><form id="period-plan-form" class="reflection-form"><select name="period" aria-label="Plan period"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select><input name="title" placeholder="What matters for this period?" aria-label="Plan title"><textarea name="notes" rows="2" placeholder="Priorities, learning, recovery, or a gentle next direction"></textarea>${hasLinks ? html`<details><summary class="meta">Link existing records (optional)</summary><div class="row wrap">${goals.map(g => html`<label class="meta"><input type="checkbox" name="goalIds" value="${g.id}"> Goal: ${g.title || g.name || g.id}</label>`)}${tasks.map(t => html`<label class="meta"><input type="checkbox" name="taskIds" value="${t.id}"> Task: ${t.title || t.id}</label>`)}${habits.map(h => html`<label class="meta"><input type="checkbox" name="habitIds" value="${h.id}"> Habit: ${h.name || h.id}</label>`)}${ideas.map(k => html`<label class="meta"><input type="checkbox" name="knowledgeIds" value="${k.id}"> Idea: ${k.title}</label>`)}</div></details>` : ""}<button type="submit" class="btn primary">Save draft plan</button></form>${latest ? html`<div class="meta">Latest ${latest.status}: ${latest.title} · ${((latest.goalIds || []).length + (latest.taskIds || []).length + (latest.habitIds || []).length + (latest.knowledgeIds || []).length)} linked records</div><div class="row wrap"><button type="button" class="nb" data-plan-status="approved" data-plan-id="${latest.id}">Approve draft</button><button type="button" class="nb" data-plan-status="archived" data-plan-id="${latest.id}">Archive</button></div>` : ""}</section>`;
 }
 
 export function knowledgeBankCard() {
-    const items = state.knowledgeBank || [];
-    return html`<section class="los-card knowledge-bank" aria-label="Knowledge Bank"><div class="los-card-head"><div><h3>Knowledge Bank</h3><p class="muted">Keep ideas you want to remember or apply.</p></div><span class="los-badge">${items.length} saved</span></div><form id="knowledge-create-form" class="reflection-form"><input name="title" required placeholder="Idea, technique, or principle" aria-label="Knowledge title"><textarea name="summary" rows="2" placeholder="What does it mean to you?" aria-label="Knowledge summary"></textarea><button type="submit" class="btn primary">Save idea</button></form>${items.slice(-5).reverse().map(item => html`<div class="knowledge-item"><div><b>${item.title}</b><p class="muted">${item.summary || item.notes || "No summary yet."}</p>${item.appliedAt ? html`<small class="meta">Applied ${new Date(item.appliedAt).toLocaleDateString()}</small>` : ""}${item.palaceLink ? html`<small class="meta"> · Placed in Memory Palace</small>` : ""}</div><div class="row wrap"><button type="button" class="nb" data-knowledge-apply="${item.id}">Mark applied</button><button type="button" class="nb" data-knowledge-delete="${item.id}">Delete</button></div></div>`)}</section>`;
+  const items = state.knowledgeBank || [];
+  return html`<section class="los-card knowledge-bank" aria-label="Knowledge Bank"><div class="los-card-head"><div><h3>Knowledge Bank</h3><p class="muted">Keep ideas you want to remember or apply.</p></div><span class="los-badge">${items.length} saved</span></div><form id="knowledge-create-form" class="reflection-form"><input name="title" required placeholder="Idea, technique, or principle" aria-label="Knowledge title"><textarea name="summary" rows="2" placeholder="What does it mean to you?" aria-label="Knowledge summary"></textarea><button type="submit" class="btn primary">Save idea</button></form>${items.slice(-5).reverse().map(item => html`<div class="knowledge-item"><div><b>${item.title}</b><p class="muted">${item.summary || item.notes || "No summary yet."}</p>${item.appliedAt ? html`<small class="meta">Applied ${new Date(item.appliedAt).toLocaleDateString()}</small>` : ""}${item.palaceLink ? html`<small class="meta"> · Placed in Memory Palace</small>` : ""}</div><div class="row wrap"><button type="button" class="nb" data-knowledge-apply="${item.id}">Mark applied</button><button type="button" class="nb" data-knowledge-delete="${item.id}">Delete</button></div></div>`)}</section>`;
 }
 
 export function knowledgeEditCard() {
-    const item = (state.knowledgeBank || []).at(-1);
-    if (!item) { return "" };
-    const tagsText = Array.isArray(item.tags) ? item.tags.join(", ") : "";
-    const goals = (state.goals || []).filter(g => !g.archived);
-    const tasks = (state.tasks || []).filter(t => t.status !== "done");
-    return html`<section class="los-card" aria-label="Edit latest knowledge item"><h3>Refine latest idea</h3><form id="knowledge-edit-form" class="reflection-form" data-knowledge-id="${item.id}"><input name="title" value="${item.title}" required aria-label="Edit knowledge title"><textarea name="summary" rows="2" aria-label="Edit knowledge summary">${item.summary || ""}</textarea><textarea name="notes" rows="2" placeholder="Notes (optional)" aria-label="Edit notes">${item.notes || ""}</textarea><input name="source" value="${item.source || ""}" placeholder="Source (optional)" aria-label="Edit source"><input name="tags" value="${tagsText}" placeholder="Tags, comma-separated" aria-label="Edit tags">${goals.length || tasks.length ? html`<div class="row wrap">${goals.length ? html`<select name="goalId" aria-label="Link goal"><option value="">No linked goal</option>${goals.map(g => html`<option value="${g.id}"${item.goalId === g.id ? " selected" : ""}>Goal: ${g.title || g.name || g.id}</option>`)}</select>` : ""}${tasks.length ? html`<select name="taskId" aria-label="Link task"><option value="">No linked task</option>${tasks.map(t => html`<option value="${t.id}"${item.taskId === t.id ? " selected" : ""}>Task: ${t.title || t.id}</option>`)}</select>` : ""}</div>` : ""}<button type="submit" class="btn">Save changes</button></form>${item.palaceLink ? html`<button type="button" class="btn" data-view="palace">Open Memory Palace</button>` : ""}</section>`;
+  const item = (state.knowledgeBank || []).at(-1);
+  if (!item) { return "" };
+  const tagsText = Array.isArray(item.tags) ? item.tags.join(", ") : "";
+  const goals = (state.goals || []).filter(g => !g.archived);
+  const tasks = (state.tasks || []).filter(t => t.status !== "done");
+  return html`<section class="los-card" aria-label="Edit latest knowledge item"><h3>Refine latest idea</h3><form id="knowledge-edit-form" class="reflection-form" data-knowledge-id="${item.id}"><input name="title" value="${item.title}" required aria-label="Edit knowledge title"><textarea name="summary" rows="2" aria-label="Edit knowledge summary">${item.summary || ""}</textarea><textarea name="notes" rows="2" placeholder="Notes (optional)" aria-label="Edit notes">${item.notes || ""}</textarea><input name="source" value="${item.source || ""}" placeholder="Source (optional)" aria-label="Edit source"><input name="tags" value="${tagsText}" placeholder="Tags, comma-separated" aria-label="Edit tags">${goals.length || tasks.length ? html`<div class="row wrap">${goals.length ? html`<select name="goalId" aria-label="Link goal"><option value="">No linked goal</option>${goals.map(g => html`<option value="${g.id}"${item.goalId === g.id ? " selected" : ""}>Goal: ${g.title || g.name || g.id}</option>`)}</select>` : ""}${tasks.length ? html`<select name="taskId" aria-label="Link task"><option value="">No linked task</option>${tasks.map(t => html`<option value="${t.id}"${item.taskId === t.id ? " selected" : ""}>Task: ${t.title || t.id}</option>`)}</select>` : ""}</div>` : ""}<button type="submit" class="btn">Save changes</button></form>${item.palaceLink ? html`<button type="button" class="btn" data-view="palace">Open Memory Palace</button>` : ""}</section>`;
 }
 
 export function friendTranscriptCard() {
-    const id = state.settings.selectedFriendId || "mira";
-    const friend = (state.friends || []).find(item => item.id === id);
-    const messages = (state.friendMessages || []).filter(message => message.friendId === id).slice(-8);
-    if (!friend || !messages.length) { return "" };
-    return html`<details class="los-card friend-transcript"><summary><b>Recent conversation with ${friend.name}</b><span class="meta">${messages.length} messages</span></summary><div class="transcript-list">${messages.map(message => html`<div class="transcript-message"><b>${message.from === "user" ? "You" : friend.name}</b><span>${message.text}</span><small class="meta">${new Date(message.at).toLocaleString()}</small></div>`)}</div></details>`;
+  const id = state.settings.selectedFriendId || "mira";
+  const friend = (state.friends || []).find(item => item.id === id);
+  const messages = (state.friendMessages || []).filter(message => message.friendId === id).slice(-8);
+  if (!friend || !messages.length) { return "" };
+  return html`<details class="los-card friend-transcript"><summary><b>Recent conversation with ${friend.name}</b><span class="meta">${messages.length} messages</span></summary><div class="transcript-list">${messages.map(message => html`<div class="transcript-message"><b>${message.from === "user" ? "You" : friend.name}</b><span>${message.text}</span><small class="meta">${new Date(message.at).toLocaleString()}</small></div>`)}</div></details>`;
 }
 
 export function reflectionSuggestionActions() {
-    if (!reflectionSuggestions.length) { return "" };
-    return html`<section class="los-card" aria-label="Coach suggestions"><h3>Possible next directions</h3><div class="knowledge-recall">${reflectionSuggestions.map(item => html`<div class="knowledge-match"><span>${item.text}</span><button type="button" class="nb" data-suggestion-plan="${item.text}">Use in draft plan</button></div>`)}</div></section>`;
+  if (!reflectionSuggestions.length) { return "" };
+  return html`<section class="los-card" aria-label="Coach suggestions"><h3>Possible next directions</h3><div class="knowledge-recall">${reflectionSuggestions.map(item => html`<div class="knowledge-match"><span>${item.text}</span><button type="button" class="nb" data-suggestion-plan="${item.text}">Use in draft plan</button></div>`)}</div></section>`;
 }
 
 onSubmit("period-reflection-form", async form => {
-    const fd = new FormData(form);
-    const res = await dispatch("reflections/createPeriod", { period: fd.get("period"), text: fd.get("text"), whatMattered: fd.get("whatMattered"), learned: fd.get("learned") });
-    if (res?.ok) { toast("Reflection saved."); form.reset(); render(); }
+  const fd = new FormData(form);
+  const res = await dispatch("reflections/createPeriod", { period: fd.get("period"), text: fd.get("text"), whatMattered: fd.get("whatMattered"), learned: fd.get("learned") });
+  if (res?.ok) { toast("Reflection saved."); form.reset(); render(); }
 });
 onAction("data-reflection-plan", async el => { const res = await dispatch("plans/createFromReflection", { reflectionId: el.dataset.reflectionPlan }); if (res?.ok) { toast("Draft plan created."); render(); } });
 onAction("data-reflection-suggest", async el => { const res = await dispatch("plans/suggestRevision", { reflectionId: el.dataset.reflectionSuggest }); reflectionSuggestions = res?.suggestions || []; render(); });
 onAction("data-suggestion-plan", async el => { const res = await dispatch("plans/createFromSuggestion", { text: el.dataset.suggestionPlan, period: "weekly" }); if (res?.ok) { toast("Draft plan created."); render(); } });
 onSubmit("knowledge-search-form", async form => { const fd = new FormData(form); const res = await dispatch("knowledge/findRelevant", { query: fd.get("query"), limit: 3 }); knowledgeMatches = res?.matches || []; render(); });
 onSubmit("period-plan-form", async form => {
-    const fd = new FormData(form);
-    const res = await dispatch("plans/createPeriod", {
-        period: fd.get("period"),
-        title: fd.get("title"),
-        notes: fd.get("notes"),
-        goalIds: fd.getAll("goalIds").map(String),
-        taskIds: fd.getAll("taskIds").map(String),
-        habitIds: fd.getAll("habitIds").map(String),
-        knowledgeIds: fd.getAll("knowledgeIds").map(String),
-    });
-    if (res?.ok) { toast("Draft plan saved."); form.reset(); render(); }
+  const fd = new FormData(form);
+  const res = await dispatch("plans/createPeriod", {
+    period: fd.get("period"),
+    title: fd.get("title"),
+    notes: fd.get("notes"),
+    goalIds: fd.getAll("goalIds").map(String),
+    taskIds: fd.getAll("taskIds").map(String),
+    habitIds: fd.getAll("habitIds").map(String),
+    knowledgeIds: fd.getAll("knowledgeIds").map(String),
+  });
+  if (res?.ok) { toast("Draft plan saved."); form.reset(); render(); }
 });
 onSubmit("knowledge-create-form", async form => { const fd = new FormData(form); const res = await dispatch("knowledge/create", { title: fd.get("title"), summary: fd.get("summary"), origin: "user" }); if (res?.ok) { toast("Idea saved."); form.reset(); render(); } });
 onSubmit("knowledge-edit-form", async form => {
-    const fd = new FormData(form);
-    const tags = String(fd.get("tags") || "").split(",").map(t => t.trim()).filter(Boolean);
-    const goalId = String(fd.get("goalId") || "") || null;
-    const taskId = String(fd.get("taskId") || "") || null;
-    const res = await dispatch("knowledge/update", { id: form.dataset.knowledgeId, title: fd.get("title"), summary: fd.get("summary"), notes: fd.get("notes"), source: fd.get("source"), tags, goalId, taskId });
-    if (res?.ok) { toast("Idea updated."); render(); }
+  const fd = new FormData(form);
+  const tags = String(fd.get("tags") || "").split(",").map(t => t.trim()).filter(Boolean);
+  const goalId = String(fd.get("goalId") || "") || null;
+  const taskId = String(fd.get("taskId") || "") || null;
+  const res = await dispatch("knowledge/update", { id: form.dataset.knowledgeId, title: fd.get("title"), summary: fd.get("summary"), notes: fd.get("notes"), source: fd.get("source"), tags, goalId, taskId });
+  if (res?.ok) { toast("Idea updated."); render(); }
 });
 onAction("data-knowledge-delete", async el => {
-    if (typeof confirm === "function" && !confirm("Delete this knowledge item?")) { return; }
-    const res = await dispatch("knowledge/delete", { id: el.dataset.knowledgeDelete });
-    if (res?.ok) { toast("Idea deleted."); render(); }
+  if (typeof confirm === "function" && !confirm("Delete this knowledge item?")) { return; }
+  const res = await dispatch("knowledge/delete", { id: el.dataset.knowledgeDelete });
+  if (res?.ok) { toast("Idea deleted."); render(); }
 });
 onAction("data-knowledge-apply", async el => { const res = await dispatch("knowledge/recordApplication", { id: el.dataset.knowledgeApply, note: "Applied from Today" }); if (res?.ok) { toast("Application recorded."); render(); } });
 onAction("data-plan-status", async el => { const res = await dispatch("plans/setStatus", { id: el.dataset.planId, status: el.dataset.planStatus }); if (res?.ok) { toast(`Plan ${res.plan.status}.`); render(); } });
@@ -675,6 +686,38 @@ export function communityFeedCard() {
         `}
     </section>
   `;
+}
+
+export function welcomeReturnCard() {
+  const today = TODAY();
+  if (ui.welcomeDismissedDate === today) { return ""; }
+  const g = state.garden || {};
+  const extraTimestamps = [
+    ...(Array.isArray(state.periodReflections) ? state.periodReflections.map(r => r?.at || r?.createdAt) : []),
+    ...(Array.isArray(state.friendMessages) ? state.friendMessages.map(m => m?.at) : []),
+    ...(Array.isArray(state.friends) ? state.friends.map(f => f?.lastSeenAt) : []),
+  ];
+  const absence = detectHomeAbsence(g, {
+    paused: Boolean(state.settings?.presencePaused),
+    extraTimestamps,
+  });
+  if (!absence.absent) { return ""; }
+
+  return html`<section class="los-card welcome-return-card" aria-label="Welcome back">
+    <div class="los-card-head">
+      <div>
+        <h3>🌿 ${absence.headline}</h3>
+        <p class="muted">${absence.subtext}</p>
+      </div>
+      <span class="los-badge">${absence.daysAway}d away</span>
+    </div>
+    <div class="row" style="gap:8px;flex-wrap:wrap">
+      ${absence.choices.map(c => html`
+        <button type="button" class="nb${c.id === "continue" ? " on" : ""}" data-return-choice="${c.id}" title="${c.description}">
+          ${c.label}
+        </button>`)}
+    </div>
+  </section>`;
 }
 
 export function guidanceCirclesCard() {

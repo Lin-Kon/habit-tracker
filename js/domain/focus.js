@@ -21,6 +21,30 @@ export function isFocusActive(focusMode = DEFAULT_FOCUS_STATE, nowIso = new Date
     return true;
 }
 
+function parseHmMinutes(hm) {
+    if (typeof hm !== "string") { return NaN; }
+    const m = /^(\d{1,2}):(\d{2})$/.exec(hm.trim());
+    if (!m) { return NaN; }
+    const h = Number(m[1]), min = Number(m[2]);
+    if (h < 0 || h > 23 || min < 0 || min > 59) { return NaN; }
+    return h * 60 + min;
+}
+
+export function isQuietHoursActive(quietHours = {}, nowMinutes = null) {
+    if (!quietHours || !quietHours.enabled) { return false; }
+    const start = parseHmMinutes(quietHours.start);
+    const end = parseHmMinutes(quietHours.end);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start === end) { return false; }
+
+    const mins = Number.isFinite(Number(nowMinutes))
+        ? ((Math.floor(Number(nowMinutes)) % 1440) + 1440) % 1440
+        : (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+
+    return start < end
+        ? mins >= start && mins < end
+        : mins >= start || mins < end;
+}
+
 /**
  * Prune notification history to the last `max` items within `maxAgeDays`.
  */

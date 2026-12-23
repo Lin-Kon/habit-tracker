@@ -10,7 +10,7 @@ import { FRIEND_RECOMMENDATIONS, FRIEND_STYLE_TIPS, INTENT_REPLIES, STYLE_GREETI
 import { dispatch, onEvent, resetDispatcher } from "#application/dispatcher.js";
 import { registerAllCommands } from "#application/register-commands.js";
 import { reset } from "./helpers.js";
-import { gardenProgress, gardenSeason, recordGardenCare } from "#domain/garden.js";
+import { gardenProgress, gardenSeason, recordGardenCare, detectHomeAbsence, summarizeGardenEvidence } from "#domain/garden.js";
 import { careForPet, describePetCare, petBondLabel, proactivePetMessage, selectPet } from "#domain/pets.js";
 import { PET_PROFILES, PROACTIVE_PET_LINES, USER_CARE_LINES } from "#domain/dialogue/pet-dialogue.js";
 import { CAT_PROFILE, CAT_PROACTIVE_LINES } from "#domain/dialogue/pet-cat.js";
@@ -24,6 +24,7 @@ import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 import { createPeriodReflection } from "#domain/period-reflections.js";
 import { createPeriodPlan } from "#domain/period-plans.js";
 import { COSMETIC_CATALOG, DEFAULT_COSMETIC_INVENTORY, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
+import { isQuietHoursActive } from "../js/domain/focus.js";
 
 test("companion home domains preserve evidence and period links", () => {
     const task = createTask({ title: "Read chapter", goalId: "goal-1" }, "2026-01-01T10:00:00Z");
@@ -229,7 +230,7 @@ test("garden/petProactive dispatches end-to-end, commits state, and emits garden
     } finally {
         unsubEvent();
         unsubCommit();
-        setPersistence(() => {});
+        setPersistence(() => { });
         resetDispatcher();
     }
 });
@@ -343,4 +344,96 @@ test("friends/chat and friends/recommend dispatch end-to-end with non-repeating 
         unsubReceived();
         resetDispatcher();
     }
+});
+
+test("friend-dialogue.js and recommendAsFriend expose complete non-mutating style packs", () => {
+    const styles = ["curious", "playful", "quiet"];
+    const intents = ["rest", "learn", "effort", "garden", "warm", "default"];
+    for (const style of styles) {
+        assert.ok(typeof FRIEND_STYLE_TIPS[style] === "string" && FRIEND_STYLE_TIPS[style].length > 0);
+        assert.ok(Array.isArray(STYLE_GREETINGS[style]) && STYLE_GREETINGS[style].length >= 4 && STYLE_GREETINGS[style].length <= 6);
+        assert.ok(Array.isArray(FRIEND_RECOMMENDATIONS[style]) && FRIEND_RECOMMENDATIONS[style].length >= 4 && FRIEND_RECOMMENDATIONS[style].length <= 6);
+        for (const intent of intents) {
+            const pool = INTENT_REPLIES[style]?.[intent];
+            assert.ok(Array.isArray(pool) && pool.length >= 4 && pool.length <= 6, `Expected 4-6 lines for INTENT_REPLIES.${style}.${intent}`);
+        }
+        const rec = recommendAsFriend({ id: "test", style });
+        assert.equal(rec.style, style);
+        assert.deepEqual(rec.ideas, FRIEND_RECOMMENDATIONS[style]);
+        assert.match(rec.note, /Optional draft/i);
+    }
+});
+
+test("replyAsFriend supports optional pet and garden context on garden and warm intents without breaking determinism", () => {
+    const mira = { id: "mira", style: "curious", line: "" };
+    const plain = replyAsFriend(mira, "How is the garden doing?", 0, []);
+    const enriched = replyAsFriend(mira, "How is the garden doing?", 0, [], {
+        garden: { stage: 2, pet: { type: "dog", name: "Biscuit" } },
+    });
+    assert.equal(plain.intent, "garden");
+    assert.equal(enriched.intent, "garden");
+    assert.ok(enriched.text.startsWith(plain.text));
+    assert.match(enriched.text, /Biscuit/);
+    assert.match(enriched.text, /sprout/i);
+
+    const enrichedRepeat = replyAsFriend(mira, "How is the garden doing?", 0, [enriched.text], {
+        garden: { stage: 2, pet: { type: "dog", name: "Biscuit" } },
+    });
+    assert.notEqual(enriched.text, enrichedRepeat.text);
+    assert.match(enrichedRepeat.text, /Biscuit/);
+
+    // Non-garden/warm intents remain unchanged even when context is passed
+    const restPlain = replyAsFriend(mira, "I need rest", 0, []);
+    const restWithCtx = replyAsFriend(mira, "I need rest", 0, [], {
+        garden: { stage: 2, pet: { type: "dog", name: "Biscuit" } },
+    });
+    assert.equal(restWithCtx.text, restPlain.text);
+});
+
+test("summarizeGardenEvidence aggregates care totals and distinct recent reasons per category", () => {
+    let g = recordGardenCare(undefined, "water", 1, "Completed Walk", "2026-12-20T08:00:00.000Z");
+    g = recordGardenCare(g, "water", 2, "Small step: Read", "2026-12-20T09:00:00.000Z");
+    g = recordGardenCare(g, "water", 1, "Completed Walk", "2026-12-20T10:00:00.000Z");
+    g = recordGardenCare(g, "roots", 1, "Gentle rest return", "2026-12-20T11:00:00.000Z");
+
+    const summary = summarizeGardenEvidence(g);
+    assert.equal(summary.totalEntries, 4);
+    assert.deepEqual(summary.counts, { water: 4, sunlight: 0, nutrients: 0, roots: 1 });
+    assert.deepEqual(summary.recentReasons.water, ["Completed Walk", "Small step: Read"]);
+    assert.deepEqual(summary.recentReasons.roots, ["Gentle rest return"]);
+});
+
+test("detectHomeAbsence welcomes returns after >= 3 days with Rest/Talk/Explore/Continue and respects pause", () => {
+    const nowMs = Date.parse("2026-12-24T10:00:00.000Z");
+    const twoDaysAgo = recordGardenCare(undefined, "water", 1, "Walk", "2026-12-22T12:00:00.000Z");
+    const fourDaysAgo = recordGardenCare(undefined, "water", 1, "Walk", "2026-12-20T09:00:00.000Z");
+
+    assert.equal(detectHomeAbsence(twoDaysAgo, { nowMs }).absent, false);
+
+    const away = detectHomeAbsence(fourDaysAgo, { nowMs });
+    assert.equal(away.absent, true);
+    assert.equal(away.daysAway, 4);
+    assert.deepEqual(away.choices.map(c => c.id), ["rest", "talk", "explore", "continue"]);
+
+    const paused = detectHomeAbsence(fourDaysAgo, { nowMs, paused: true });
+    assert.equal(paused.absent, false);
+    assert.equal(paused.paused, true);
+});
+
+test("isQuietHoursActive handles overnight, daytime, disabled, and boundary minutes", () => {
+    assert.equal(isQuietHoursActive({ enabled: false, start: "22:00", end: "07:00" }, 23 * 60), false);
+
+    // Overnight window: 22:00 (1320) -> 07:00 (420)
+    const overnight = { enabled: true, start: "22:00", end: "07:00" };
+    assert.equal(isQuietHoursActive(overnight, 21 * 60 + 59), false);
+    assert.equal(isQuietHoursActive(overnight, 22 * 60), true);
+    assert.equal(isQuietHoursActive(overnight, 2 * 60), true);
+    assert.equal(isQuietHoursActive(overnight, 6 * 60 + 59), true);
+    assert.equal(isQuietHoursActive(overnight, 7 * 60), false);
+
+    // Daytime window: 13:00 (780) -> 15:00 (900)
+    const daytime = { enabled: true, start: "13:00", end: "15:00" };
+    assert.equal(isQuietHoursActive(daytime, 12 * 60 + 59), false);
+    assert.equal(isQuietHoursActive(daytime, 13 * 60 + 30), true);
+    assert.equal(isQuietHoursActive(daytime, 15 * 60), false);
 });

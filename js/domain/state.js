@@ -53,6 +53,8 @@ export const state = {
     notify: false, hideDone: false, coachOn: true, promptSeen: false,
     weekStart: 6, weekend: [5, 6], rollover: 4, avatarSize: "medium",
     collapsed: {}, hcollapsed: {}, selectedFriendId: "mira",
+    quietHours: { enabled: false, start: "22:00", end: "07:00" },
+    presencePaused: false
   },
 };
 

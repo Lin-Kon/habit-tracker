@@ -1,6 +1,6 @@
-/* friends.js: Intent-aware deterministic friend replies and greetings (ADR 0007).
-   Pure, browser-free domain module. */
 import { FRIEND_RECOMMENDATIONS, INTENT_REPLIES, STYLE_GREETINGS } from "./dialogue/friend-dialogue.js";
+import { gardenStageLabel } from "./garden.js";
+import { PET_PROFILES } from "./dialogue/pet-dialogue.js";
 
 export function detectFriendIntent(text = "") {
     const s = String(text || "").toLowerCase();
@@ -25,15 +25,69 @@ function pickVariant(list, seed = 0, recentLines = []) {
     return list[start];
 }
 
-export function replyAsFriend(friend, text = "", seed = 0, recentLines = []) {
+function resolveContext(context = {}) {
+    if (!context || typeof context !== "object") { return { petName: "", stageLabel: "" }; }
+    const garden = context.garden && typeof context.garden === "object" ? context.garden : null;
+    const petType = garden?.pet?.type;
+    const rawPetName = context.petName || garden?.pet?.name || (petType && PET_PROFILES[petType]?.name) || "";
+    const petName = String(rawPetName || "").trim();
+    const hasStage = typeof context.gardenStage === "string"
+        ? context.gardenStage.trim().length > 0
+        : garden && Number.isFinite(Number(garden.stage));
+    const stageLabel = typeof context.gardenStage === "string" && context.gardenStage.trim()
+        ? context.gardenStage.trim()
+        : hasStage
+            ? gardenStageLabel(Number(garden.stage))
+            : "";
+    return { petName, stageLabel };
+}
+
+function buildContextTail(style, intent, context) {
+    if (intent !== "garden" && intent !== "warm") { return ""; }
+    const { petName, stageLabel } = resolveContext(context);
+    if (!petName && !stageLabel) { return ""; }
+    const stagePhrase = stageLabel ? `your ${stageLabel.toLowerCase()}` : "";
+
+    if (intent === "garden") {
+        if (style === "curious") {
+            if (petName && stagePhrase) { return ` Even ${petName} seems curious how ${stagePhrase} is settling in.`; }
+            if (petName) { return ` How is ${petName} liking the pace today?`; }
+            return ` Looking at ${stagePhrase}, what kind of care feels natural right now?`;
+        }
+        if (style === "playful") {
+            if (petName && stagePhrase) { return ` ${petName} is already supervising ${stagePhrase} like a tiny groundskeeper.`; }
+            if (petName) { return ` ${petName} definitely votes for extra snacks in the shade.`; }
+            return ` ${stageLabel} status is looking extra cozy today!`;
+        }
+        if (petName && stagePhrase) { return ` ${petName} and ${stagePhrase} are right here with you.`; }
+        if (petName) { return ` ${petName} is content just keeping you company.`; }
+        return ` ${stageLabel} grows at its own unhurried pace.`;
+    }
+
+    // intent === "warm"
+    if (style === "curious") {
+        if (petName) { return ` I bet ${petName} would appreciate that calm energy too.`; }
+        return ` It suits the steady care you have been giving ${stagePhrase}.`;
+    }
+    if (style === "playful") {
+        if (petName) { return ` ${petName} would definitely approve of this plot development!`; }
+        return ` Even ${stagePhrase} seems to be rooting for you!`;
+    }
+    if (petName) { return ` ${petName} is quietly glad to share the room with you.`; }
+    return ` That warmth sits gently alongside ${stagePhrase}.`;
+}
+
+export function replyAsFriend(friend, text = "", seed = 0, recentLines = [], context = undefined) {
     const style = friend?.style && INTENT_REPLIES[friend.style] ? friend.style : "quiet";
     const intent = detectFriendIntent(text);
     const pool = INTENT_REPLIES[style][intent] || INTENT_REPLIES[style].default;
     const avoid = recentLines.length ? recentLines : [friend?.line];
+    const tail = buildContextTail(style, intent, context);
+    const candidatePool = tail ? pool.map(line => `${line}${tail}`) : pool;
     return {
         intent,
         style,
-        text: pickVariant(pool, seed, avoid),
+        text: pickVariant(candidatePool, seed, avoid),
     };
 }
 

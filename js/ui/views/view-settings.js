@@ -1,6 +1,6 @@
 import { guidanceCirclesCard, communityFeedCard, mentorToneCard, peerDiscoveryCard } from "./view-lifeos.js";
 import { state } from "#domain/state.js";
-import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
+import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
 import { getAI, getVault } from "#application/ports.js";
 import { pomodoroSection } from "#ui/insights.js";
 
@@ -52,21 +52,48 @@ const a11ySection = () => {
     <select id="a11ym">${opts([
             ["auto", "Follow my device setting"],
             ["reduce", "Reduce motion"],
-            ["full", "Allow motion"]], A.motion || "auto")}
-    </select>
+            ["full", "Allow motion"]
+        ], A.motion || "auto")}</select>
+    <label class="chkrow">
+    <input type="checkbox" id="pres-pause"${state.settings.presencePaused ? " checked" : ""}>
+        Pause welcome-back prompts
+    </label>
+    <p class="hint">Hides return-after-absence banners on Home while keeping all garden, pet, and reflection history intact.</p>
     <label class="note" for="a11yt">Text size</label>
     <select id="a11yt">${opts([
-                [90, "Smaller"],
-                [100, "Standard"],
-                [115, "Larger"],
-                [130, "Largest"]],
-                A.text || 100)}
+            [90, "Smaller"],
+            [100, "Standard"],
+            [115, "Larger"],
+            [130, "Largest"]],
+            A.text || 100)}
     </select>
     <label class="note" for="a11yav">Avatar size</label>
     <select id="a11yav" aria-label="Avatar size">${opts([["small", "Small"], ["medium", "Medium"], ["large", "Large"]], state.settings.avatarSize || "medium")}</select><label class="chkrow"><input type="checkbox" id="a11yp"${A.patterns ? " checked" : ""}> Patterns on habit colours</label><p class="hint">Adds a pattern and border style to each habit, so done and not done are clear without relying on colour.</p><label class="chkrow"><input type="checkbox" id="a11yd"${A.dyslexic ? " checked" : ""}> Dyslexia-friendly font</label><p class="hint">Uses Atkinson Hyperlegible with wider spacing.</p>`;
 };
 
-const remindersSection = () => html`<p class="note">Behind-schedule alerts always show at the top of the Log tab. You can also turn on browser notifications. They only fire while this app is open in a tab or window, because a browser-only app cannot run in the background.</p>${state.settings.notify ? html`<button type="button" class="btn" data-notifyoff>Turn off notifications</button>` : html`<button type="button" class="btn" data-notify>Turn on notifications</button>`}`;
+const remindersSection = () => {
+    const qh = Object.assign({ enabled: false, start: "22:00", end: "07:00" }, state.settings.quietHours);
+    return html`
+    <p class="note">Behind-schedule alerts always show at the top of the Log tab. You can also turn on browser notifications. They only fire while this app is open in a tab or window, because a browser-only app cannot run in the background.</p>
+    ${state.settings.notify
+            ? html`<button type="button" class="btn" data-notifyoff>Turn off notifications</button>`
+            : html`<button type="button" class="btn" data-notify>Turn on notifications</button>`}
+    <label class="chkrow" style="margin-top:12px">
+      <input type="checkbox" id="qh-on"${qh.enabled ? " checked" : ""}>
+      Quiet hours (defer habit &amp; sleep reminders during rest hours)
+    </label>
+    <div class="cols">
+      <div>
+        <label class="note" for="qh-start">Quiet starts</label>
+        <input id="qh-start" type="time" value="${qh.start || "22:00"}"${qh.enabled ? "" : " disabled"}>
+      </div>
+      <div>
+        <label class="note" for="qh-end">Quiet ends</label>
+        <input id="qh-end" type="time" value="${qh.end || "07:00"}"${qh.enabled ? "" : " disabled"}>
+      </div>
+    </div>
+  `;
+};
 
 const backupSection = () => html`<p class="note">Data is stored in this browser only. Export regularly. To restore or move to another device, paste an export below and choose Import. Import, sample data and clear all act at once and can be undone right after.</p><textarea id="out" aria-label="Export or import data" placeholder="Export appears here. Paste an export here to import."></textarea><div class="row wrap"><button type="button" class="btn" data-exp="json">Export JSON</button><button type="button" class="btn" data-exp="csv">Export CSV</button><button type="button" class="btn" data-imp>Import JSON</button><button type="button" class="btn" data-dl>Download JSON file</button><button type="button" class="btn" data-restore>Restore last backup</button></div>`;
 
@@ -390,14 +417,19 @@ onInput("kd", el => {
     const r = setKeepDays(el.value);
     toast(r.shrunk ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.");
 });
-const A11Y = { 
-    a11yth: ["theme", false], 
+onChange("qh-on", el => setQuietHours("enabled", el.checked));
+onChange("qh-start", el => setQuietHours("start", el.value));
+onChange("qh-end", el => setQuietHours("end", el.value));
+onChange("pres-pause", el => setPresencePaused(el.checked));
+
+const A11Y = {
+    a11yth: ["theme", false],
     a11ysf: ["surface", false],
-    a11yac: ["accent", false], 
-    a11yc: ["contrast", true], 
-    a11ym: ["motion", false], 
-    a11yt: ["text", false], 
-    a11yp: ["patterns", true], 
-    a11yd: ["dyslexic", true] 
+    a11yac: ["accent", false],
+    a11yc: ["contrast", true],
+    a11ym: ["motion", false],
+    a11yt: ["text", false],
+    a11yp: ["patterns", true],
+    a11yd: ["dyslexic", true]
 };
 Object.entries(A11Y).forEach(([id, [field, isBox]]) => onInput(id, el => setAccessibility(field, isBox ? el.checked : el.value)));

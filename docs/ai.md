@@ -14,9 +14,9 @@ source_of_truth: true
 
 ## Product direction
 
-AI is an optional plugin that adds capabilities to Life OS. Core app use must continue to work with AI disconnected, unavailable, or unconfigured. The default AI direction is a cloud model with primarily free-tier use for the foreseeable future. Advanced users should be able to configure their own API key or a local model through Settings. The current local model plan is Qwen 7B. Qwen 35B is not the current plan.
+AI is an optional, model-agnostic plugin that adds capabilities to Life OS. Core app use must continue to work with AI disconnected, unavailable, or unconfigured. Life OS is not tied to any specific model vendor or size: free-tier cloud models (such as Google models during development) and small local models (such as Qwen 7B) are optional choices for development and testing, not the main or permanent model. Advanced users should be able to configure their own API key or an OpenAI-compatible local server through Settings.
 
-These are product decisions. See [ADR 0001](adr/0001-optional-ai-plugin.md). They supersede older documents that recommend Qwen 35B or describe local-only AI as the product plan.
+These are product decisions. See [ADR 0001](adr/0001-optional-ai-plugin.md). They supersede older documents that tie the product to a single specific model.
 
 ## Target intelligence architecture
 
@@ -45,16 +45,16 @@ Life OS is not an AI therapist, motivational guru, or generic chatbot. Its compa
 
 ## Current repository implementation
 
-The repository includes an app adapter in `js/local-ai.js` and a vendored provider package with three modes: proxy, Google BYOK, and a local OpenAI-compatible server. Settings renders provider configuration and connection/test controls. Coach chat builds context in `js/coach.js` and submits messages through the active provider.
+The repository includes an app adapter in `js/infrastructure/local-ai.js` and a vendored provider package with three modes: proxy, BYOK, and a local OpenAI-compatible server. Settings (`js/ui/views/settings-ai.js`) renders model-agnostic provider configuration, optional testing presets, and connection/test controls. Coach chat builds context in `js/domain/coach.js` and submits messages through the active provider.
 
-The checked-in implementation does not yet clearly complete the current direction:
+Current configuration alignment:
 
-- Provider client mode defaults to `proxy`, while its default proxy URL is empty unless supplied or saved.
-- Settings describes a default Google Gemini cloud model, but provider code describes proxy mode as the default. The effective cloud model and endpoint therefore need confirmation in implementation.
-- Local server configuration exists, but the code does not establish Qwen 7B as the default local model.
-- Settings contains provider selection and configuration, but the advanced-user boundary is not clearly enforced in the UI.
+- Provider client mode defaults to `proxy`, with an editable Cloud Proxy URL field in Settings (no default proxy URL is bundled).
+- Cloud and local model fields are optional and editable; free/development cloud models (e.g. `gemma-4-31b-it`, `gemini-2.5-flash`) and local 7B models (e.g. `qwen2.5-7b-instruct`) are offered only as optional `<datalist>` testing presets, not locked as the main model.
+- Leaving the local model blank lets the configured OpenAI-compatible server choose its loaded model.
+- Both BYOK and Local AI Server modes are clearly labeled as advanced configuration in Settings.
 
-Do not describe the default cloud service as ready for users until its endpoint/model configuration is verified in code and deployment settings. Do not describe Qwen 35B as current.
+Do not describe the default cloud proxy service as ready for users until a deployed proxy URL is configured.
 
 ## Data and user control
 

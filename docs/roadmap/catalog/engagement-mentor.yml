@@ -70,11 +70,12 @@ features:
         acceptance: [Unlock role-based badges and evolving profile titles after milestone check-ins, synthesize local Year in Review turning points]
       - id: ENGAGE-009
         title: Provide 1-tap PWA manifest shortcuts and deep-link quick check-in routes
-        status: planned
+        status: implemented
         tier: growth
         system: execution
         depends_on: [APP-002, PLAT-001]
         acceptance: [Configure shortcuts in manifest.webmanifest, open direct URL routes straight to Today focus or 1-tap logging]
+        evidence: [manifest.webmanifest, js/ui/app.js]
       - id: ENGAGE-010
         title: Provide personal space customization and base-building satisfaction progression
         status: implemented

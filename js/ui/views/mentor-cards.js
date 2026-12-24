@@ -1,6 +1,7 @@
 import { state } from "#domain/state.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { dispatch } from "#application/dispatcher.js";
+import { getAIProposals } from "#application/ai-proposal-commands.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
@@ -15,6 +16,8 @@ const TONE_LABELS = {
 };
 
 let knowledgeMatches = [];
+let lastKnowledgeQuery = "";
+let dismissedKnowledgeIds = [];
 
 function reportResult(res, okMsg) {
   if (res && res.ok) {
@@ -64,10 +67,32 @@ export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
               <span class="muted" style="margin:0">${t.summary}</span>
             </li>`)}
         </ul>
-        <form id="knowledge-search-form" class="reflection-form"><input name="query" required placeholder="Ask about a saved idea or topic" aria-label="Search Knowledge Bank"><button type="submit" class="btn">Find saved ideas</button></form>
-        ${knowledgeMatches.length ? html`<div class="knowledge-recall">${knowledgeMatches.map(match => html`<div class="knowledge-match"><div><b>${match.item.title}</b><span class="meta">${match.reason}</span></div><button type="button" class="nb" data-knowledge-apply="${match.item.id}">Mark applied</button></div>`)}</div>` : ""}
+        <form id="knowledge-search-form" class="reflection-form"><input name="query" value="${lastKnowledgeQuery}" required placeholder="Ask about a saved idea or topic" aria-label="Search Knowledge Bank"><button type="submit" class="btn">Find saved ideas</button></form>
+        ${knowledgeMatches.length ? html`<div class="knowledge-recall">${knowledgeMatches.map(match => html`<div class="knowledge-match"><div><b>${match.item.title}</b><span class="meta">${match.reason}</span></div><div class="row wrap" style="gap:6px"><button type="button" class="nb" data-knowledge-edit="${match.item.id}">Edit</button><button type="button" class="nb" data-knowledge-apply="${match.item.id}">Mark applied</button><button type="button" class="nb" data-knowledge-dismiss="${match.item.id}" aria-label="Dismiss ${match.item.title}">Dismiss</button></div></div>`)}</div>` : ""}
+        ${dismissedKnowledgeIds.length ? html`<div class="row wrap" style="gap:6px;align-items:center"><span class="meta">${dismissedKnowledgeIds.length} suggestion${dismissedKnowledgeIds.length === 1 ? "" : "s"} dismissed.</span><button type="button" class="nb" data-knowledge-reset-dismissed="1">Show dismissed</button></div>` : ""}
         ${appliedIdeas.length ? html`<div class="knowledge-recall"><b>Ideas you have used</b>${appliedIdeas.map(item => html`<div class="meta">${item.title}</div>`)}</div>` : ""}
+        ${aiProposalsSection()}
       </section>`;
+}
+
+export function aiProposalsSection() {
+  const pending = getAIProposals();
+  if (!pending.length) { return ""; }
+  return html`
+    <div class="knowledge-recall" aria-label="Pending AI proposals">
+      <b>Pending AI suggestions (approval required)</b>
+      ${pending.map(p => html`
+        <div class="knowledge-match">
+          <div>
+            <b>${p.summary}</b>
+            <span class="meta">${p.command}${p.reason ? ` · ${p.reason}` : ""}</span>
+          </div>
+          <div class="row wrap" style="gap:6px">
+            <button type="button" class="btn primary" data-ai-approve="${p.id}">Approve</button>
+            <button type="button" class="nb" data-ai-reject="${p.id}">Reject</button>
+          </div>
+        </div>`)}
+    </div>`;
 }
 
 export function mentorToneCard(vm = buildLifeOsViewModel(), { compact = false } = {}) {
@@ -145,11 +170,36 @@ export function friendTranscriptCard() {
   return html`<details class="los-card friend-transcript"><summary><b>Recent conversation with ${friend.name}</b><span class="meta">${messages.length} messages</span></summary><div class="transcript-list">${messages.map(message => html`<div class="transcript-message"><b>${message.from === "user" ? "You" : friend.name}</b><span>${message.text}</span><small class="meta">${new Date(message.at).toLocaleString()}</small></div>`)}</div></details>`;
 }
 
-onSubmit("knowledge-search-form", async form => {
-  const fd = new FormData(form);
-  const res = await dispatch("knowledge/findRelevant", { query: fd.get("query"), limit: 3 });
+async function refreshKnowledgeMatches(query) {
+  const res = await dispatch("knowledge/findRelevant", {
+    query,
+    limit: 3,
+    dismissedIds: dismissedKnowledgeIds,
+  });
   knowledgeMatches = res?.matches || [];
   render();
+}
+
+onSubmit("knowledge-search-form", async form => {
+  const fd = new FormData(form);
+  const query = String(fd.get("query") || "").trim();
+  if (query !== lastKnowledgeQuery) {
+    dismissedKnowledgeIds = [];
+    lastKnowledgeQuery = query;
+  }
+  await refreshKnowledgeMatches(query);
+});
+
+onAction("data-knowledge-dismiss", async el => {
+  const id = el.dataset.knowledgeDismiss;
+  if (!id || dismissedKnowledgeIds.includes(id)) { return; }
+  dismissedKnowledgeIds.push(id);
+  await refreshKnowledgeMatches(lastKnowledgeQuery);
+});
+
+onAction("data-knowledge-reset-dismissed", async () => {
+  dismissedKnowledgeIds = [];
+  await refreshKnowledgeMatches(lastKnowledgeQuery);
 });
 
 onAction("data-los-focus", el => {
@@ -177,4 +227,16 @@ onAction("data-los-react", el => {
 onAction("data-los-upgrade", el => {
   const res = dispatch("base/purchaseUpgrade", { upgradeId: el.dataset.losUpgrade });
   reportResult(res, res.upgrade ? `Added ${res.upgrade.label}` : "");
+});
+
+onAction("data-ai-approve", el => {
+  const res = dispatch("ai/approveProposal", { id: el.dataset.aiApprove });
+  reportResult(res, res?.ok ? `Applied: ${res.proposal?.summary || "change"}` : "");
+  render();
+});
+
+onAction("data-ai-reject", el => {
+  const res = dispatch("ai/rejectProposal", { id: el.dataset.aiReject });
+  reportResult(res, res?.ok ? "AI proposal rejected. No changes made." : "");
+  render();
 });

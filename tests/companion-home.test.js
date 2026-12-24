@@ -437,3 +437,58 @@ test("isQuietHoursActive handles overnight, daytime, disabled, and boundary minu
     assert.equal(isQuietHoursActive(daytime, 13 * 60 + 30), true);
     assert.equal(isQuietHoursActive(daytime, 15 * 60), false);
 });
+
+test("findRelevantKnowledge searches all fields, ranks applied matches higher, explains reasons, and honors dismissals", () => {
+    const items = [
+        createKnowledgeItem({ id: "k-title", title: "Pomodoro focus blocks", summary: "Work in sprints", notes: "", source: "", tags: ["focus"] }, "2026-01-01T10:00:00Z").item,
+        { ...createKnowledgeItem({ id: "k-applied", title: "Time blocking sprints", summary: "Deep focus intervals", notes: "", source: "", tags: ["focus"] }, "2026-01-01T10:00:00Z").item, appliedAt: "2026-01-02T10:00:00Z" },
+        createKnowledgeItem({ id: "k-notes", title: "Evening log", summary: "", notes: "Try spaced recall before bed", source: "", tags: [] }, "2026-01-01T10:00:00Z").item,
+        createKnowledgeItem({ id: "k-source", title: "Atomic habits cue", summary: "", notes: "", source: "James Clear book", tags: [] }, "2026-01-01T10:00:00Z").item,
+        { ...createKnowledgeItem({ id: "k-unrelated-applied", title: "Drink water", summary: "Hydrate early", notes: "", source: "", tags: ["health"] }, "2026-01-01T10:00:00Z").item, appliedAt: "2026-01-02T10:00:00Z" },
+    ];
+
+    // Prefers previously applied matching item, while keeping unapplied matching item ahead of unrelated applied item
+    const focusMatches = findRelevantKnowledge(items, "focus", 3);
+    assert.deepEqual(focusMatches.map(m => m.item.id), ["k-applied", "k-title"]);
+    assert.deepEqual(focusMatches[0].matchedFields, ["summary", "tags"]);
+    assert.equal(focusMatches[0].applied, true);
+    assert.match(focusMatches[0].reason, /Matches summary and tags; you have applied this before\./);
+    assert.match(focusMatches[1].reason, /Matches title and tags\./);
+
+    // Searches notes and source fields
+    const notesMatch = findRelevantKnowledge(items, "spaced", 3);
+    assert.equal(notesMatch[0].item.id, "k-notes");
+    assert.deepEqual(notesMatch[0].matchedFields, ["notes"]);
+
+    const sourceMatch = findRelevantKnowledge(items, "Clear", 3);
+    assert.equal(sourceMatch[0].item.id, "k-source");
+    assert.deepEqual(sourceMatch[0].matchedFields, ["source"]);
+
+    // Honors dismissedIds
+    const filtered = findRelevantKnowledge(items, "focus", 3, { dismissedIds: ["k-applied"] });
+    assert.deepEqual(filtered.map(m => m.item.id), ["k-title"]);
+
+    // Empty query surfaces previously applied items
+    const appliedOnly = findRelevantKnowledge(items, "", 3);
+    assert.equal(appliedOnly.length, 2);
+    assert.ok(appliedOnly.every(m => m.applied));
+
+    // Read-only command never mutates tasks, periodPlans, or knowledgeBank
+    reset({});
+    state.knowledgeBank = items;
+    state.tasks = [];
+    state.periodPlans = [];
+    resetDispatcher();
+    registerAllCommands();
+    try {
+        const res = dispatch("knowledge/findRelevant", { query: "focus", limit: 3, dismissedIds: ["k-applied"] });
+        assert.equal(res.ok, true);
+        assert.equal(res.skipCommit, true);
+        assert.deepEqual(res.matches.map(m => m.item.id), ["k-title"]);
+        assert.equal(state.tasks.length, 0);
+        assert.equal(state.periodPlans.length, 0);
+        assert.equal(state.knowledgeBank.length, items.length);
+    } finally {
+        resetDispatcher();
+    }
+});

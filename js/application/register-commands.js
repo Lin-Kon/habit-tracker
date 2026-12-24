@@ -4,6 +4,7 @@ import { registerPromisesCommands } from "./promises-commands.js";
 import { registerReviewCommands } from "./review-commands.js";
 import { registerKnowledgeCommands } from "./knowledge-commands.js";
 import { registerFocusCommands } from "./focus-commands.js";
+import { registerAIProposalCommands } from "./ai-proposal-commands.js";
 import * as dataCmd from "./data-commands.js";
 import * as goalsCmd from "./goals-commands.js";
 import * as guideCmd from "./guide-commands.js";
@@ -34,6 +35,7 @@ export function registerAllCommands() {
     registerKnowledgeCommands();
     registerPromisesCommands();
     registerFocusCommands();
+    registerAIProposalCommands();
 
     wrapLegacy("account/inviteCircleMember", accountCmd.inviteCircleMember, p => [p]);
     wrapLegacy("account/updateCircleMember", accountCmd.updateCircleMember, p => [p?.memberId, p?.patch ?? p]);

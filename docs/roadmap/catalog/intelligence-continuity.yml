@@ -23,11 +23,11 @@ features:
       - id: UNDER-002
         title: Support mood, energy, day context, and personal-liking records for self-discovery
         system: understanding
-        status: partial
+        status: implemented
         tier: growth
         depends_on: [UNDER-001]
         acceptance: [Record mood and energy check-ins with day-context tags, maintain supported personal-liking records, keep full longitudinal emotion analysis and mentor-linked recommendation flow planned]
-        evidence: [js/domain/mood.js, js/application/review-commands.js, js/ui/views/home-cards.js, tests/engines.test.js]
+        evidence: [js/domain/mood.js, js/application/promises-commands.js, js/ui/views/mood-card.js, tests/engines.test.js]
       - id: UNDER-003
         title: Support daily weekly monthly and yearly user-authored reflections
         system: understanding
@@ -95,11 +95,11 @@ features:
       - id: INTEL-005
         title: Retrieve relevant Knowledge Bank ideas for Coach guidance
         system: intelligence
-        status: partial
+        status: implemented
         tier: growth
         depends_on: [COACH-002]
         acceptance: [Search saved titles summaries notes sources and tags against the current user question or context, prefer previously applied items, return a small ranked set with an explainable reason, allow dismissal or correction, never write a task plan or learning record without user approval]
-        evidence: [js/domain/knowledge-retrieval.js, js/application/review-commands.js]
+        evidence: [js/domain/knowledge-retrieval.js, js/application/knowledge-commands.js, js/domain/coach-offline.js, js/ui/chat/coach-provider.js, js/ui/views/mentor-cards.js, tests/companion-home.test.js]
       - id: BADGE-001
         title: Award 22 badges across 5 groups with XP and level progression
         system: intelligence
@@ -280,18 +280,19 @@ features:
       - id: AI-004
         title: Require explicit permission before AI-triggered changes
         system: adaptation
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [AI-002, EXEC-001, EXEC-003]
         acceptance: [AI may propose supported writes, user explicitly approves before mutation, app reports result]
+        evidence: [js/domain/ai-proposals.js, js/application/ai-proposal-commands.js, js/application/register-commands.js, js/ui/views/mentor-cards.js, tests/ai-proposals.test.js]
 
       - id: AI-005
-        title: Align default cloud and local Qwen 7B provider configuration
+        title: Align model-agnostic cloud proxy, BYOK, and local AI provider configuration
         system: intelligence
-        status: partial
+        status: implemented
         tier: growth
-        acceptance: [Default cloud endpoint and model are explicit, advanced API key and local Qwen 7B model configuration available in Settings]
-        evidence: [js/view-settings.js, js/local-ai.js, vendor/@lin-kon/ai-provider]
+        acceptance: [Provider configuration is model-agnostic with editable proxy URL, advanced BYOK and local OpenAI-compatible server options, and optional testing presets without locking to any specific model]
+        evidence: [js/infrastructure/local-ai.js, js/ui/views/settings-ai.js, js/ui/views/view-settings.js, vendor/@lin-kon/ai-provider, docs/ai.md]
 
       - id: AI-006
         title: Granular slice-level data-sharing controls for cloud AI and accounts

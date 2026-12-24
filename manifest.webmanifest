@@ -17,7 +17,32 @@
     ],
     "shortcuts": [
         {
+            "name": "Quick check-in",
+            "short_name": "Check-in",
+            "url": "./index.html?view=day&action=checkin",
+            "icons": [
+                {
+                    "src": "icon.svg",
+                    "sizes": "any",
+                    "type": "image/svg+xml"
+                }
+            ]
+        },
+        {
+            "name": "Today focus",
+            "short_name": "Focus",
+            "url": "./index.html?view=day&focus=1",
+            "icons": [
+                {
+                    "src": "icon.svg",
+                    "sizes": "any",
+                    "type": "image/svg+xml"
+                }
+            ]
+        },
+        {
             "name": "Log today",
+            "short_name": "Log",
             "url": "./index.html?view=day",
             "icons": [
                 {
@@ -29,6 +54,7 @@
         },
         {
             "name": "Reports",
+            "short_name": "Reports",
             "url": "./index.html?view=rep",
             "icons": [
                 {

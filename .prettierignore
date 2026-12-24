@@ -1,0 +1,12 @@
+_site/
+vendor/
+node_modules/
+dist/
+coverage/
+.context-out/
+assets/
+docs/
+styles/
+test-results/
+tests/
+tools/

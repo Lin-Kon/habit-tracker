@@ -1,20 +1,24 @@
-/* local-ai.js: AI integration powered by vendor/ai-provider (Proxy default, Google BYOK, or Local OpenAI-compatible server). */
+/* local-ai.js: Model-agnostic AI integration powered by vendor/ai-provider (Proxy default, BYOK, or Local OpenAI-compatible server). */
 
 import { createAIClient, LocalProvider } from "#vendor/@lin-kon/ai-provider/index.js";
 
-const DEFAULT_PROXY_URL = "";
+export const DEFAULT_PROXY_URL = "";
+export const DEFAULT_LOCAL_BASE_URL = "http://127.0.0.1:8080";
+
+/* Optional testing/development presets — not hardcoded as the main product model. */
+export const OPTIONAL_CLOUD_TEST_MODELS = ["gemma-4-31b-it", "gemini-2.5-flash"];
+export const OPTIONAL_LOCAL_TEST_MODELS = ["qwen2.5-7b-instruct"];
+
 const LS = typeof localStorage !== "undefined" ? localStorage : null;
 
 const aiClient = createAIClient({
-    defaultMode: "byok",
-    defaultByokModel: "gemma-4-31b-it", // or "gemini-2.5-flash"
     defaultProxyUrl: DEFAULT_PROXY_URL,
     storagePrefix: "ai_plugin_"
 });
 
 export function getProxyUrl() {
     const s = aiClient.getSettings();
-    return String(s.proxyUrl || s.defaultProxyUrl || DEFAULT_PROXY_URL || "").trim();
+    return String(s.proxyUrl || DEFAULT_PROXY_URL || "").trim();
 }
 
 export function hasProxyUrl() {
@@ -25,12 +29,24 @@ let showModelInChat = LS?.getItem("ai_show_model") !== "0";
 
 export function getAIMode() { return aiClient.getMode(); }
 export function setAIMode(mode) { aiClient.setMode(mode); }
-export function getAISettings() { return aiClient.getSettings(); }
+export function getAISettings() {
+    const s = aiClient.getSettings();
+    return {
+        ...s,
+        proxyUrl: String(s.proxyUrl || DEFAULT_PROXY_URL || "").trim(),
+        byokModel: String(s.byokModel || "").trim(),
+        localBaseUrl: String(s.localBaseUrl || DEFAULT_LOCAL_BASE_URL).trim() || DEFAULT_LOCAL_BASE_URL,
+        localModel: String(s.localModel || "").trim(),
+        defaultLocalBaseUrl: DEFAULT_LOCAL_BASE_URL,
+        optionalCloudTestModels: [...OPTIONAL_CLOUD_TEST_MODELS],
+        optionalLocalTestModels: [...OPTIONAL_LOCAL_TEST_MODELS],
+    };
+}
 export function updateAISettings(patch) { aiClient.updateSettings(patch); }
 
-export function getAIBaseUrl() { return aiClient.getSettings().localBaseUrl; }
+export function getAIBaseUrl() { return getAISettings().localBaseUrl; }
 export function setAIBaseUrl(url) {
-    const normalized = String(url || "http://127.0.0.1:8080").trim().replace(/\/+$/, "") || "http://127.0.0.1:8080";
+    const normalized = String(url || DEFAULT_LOCAL_BASE_URL).trim().replace(/\/+$/, "") || DEFAULT_LOCAL_BASE_URL;
     aiClient.updateSettings({ localBaseUrl: normalized });
 }
 
@@ -39,7 +55,7 @@ export function setAIApiKey(key) {
     aiClient.updateSettings({ localApiKey: String(key || "").trim() });
 }
 
-export function getSelectedModel() { return aiClient.getSettings().localModel; }
+export function getSelectedModel() { return getAISettings().localModel; }
 export function setSelectedModel(modelId) {
     aiClient.updateSettings({ localModel: String(modelId || "").trim() });
 }
@@ -67,7 +83,7 @@ export function describeModel(modelId) {
  * Fetches available models from the configured local OpenAI-compatible server (/v1/models).
  */
 export async function getAvailableModels() {
-    const settings = aiClient.getSettings();
+    const settings = getAISettings();
     const local = new LocalProvider({
         baseUrl: settings.localBaseUrl,
         apiKey: settings.localApiKey,

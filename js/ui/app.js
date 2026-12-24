@@ -134,14 +134,53 @@ setInterval(() => {
     }
 }, 1000);
 
-export const qv = new URLSearchParams(location.search).get("view");
+const DEEP_LINK_VIEWS = new Set(["day", "cal", "rep", "guide", "hab", "set", "palace"]);
+const DEEP_LINK_ALIASES = { today: "day", home: "day", habits: "hab", reports: "rep", settings: "set" };
 
-if (["day", "cal", "rep", "guide", "hab", "set", "palace"].includes(qv)) {
-    ui.view = qv;
+export function resolveDeepLink(search = location.search) {
+    const params = new URLSearchParams(search || "");
+    const rawView = String(params.get("view") || "").toLowerCase();
+    const mapped = DEEP_LINK_ALIASES[rawView] || rawView;
+    const view = DEEP_LINK_VIEWS.has(mapped) ? mapped : null;
+    const action = String(params.get("action") || "").toLowerCase();
+    const focus = params.get("focus") === "1" || params.get("focus") === "true";
+    return { view, action: action === "checkin" ? "checkin" : "", focus };
+}
+
+const deepLink = resolveDeepLink(location.search);
+export const qv = deepLink.view;
+
+if (deepLink.view) {
+    ui.view = deepLink.view;
+} else if (deepLink.action === "checkin" || deepLink.focus) {
+    ui.view = "day";
 }
 registerAllCommands();
 
 onEvent("celebration/triggered", ev => triggerCelebration(ev.data));
+
+function applyDeepLinkAction() {
+    if (!deepLink.action && !deepLink.focus) { return; }
+    const target = deepLink.action === "checkin"
+        ? (document.getElementById("los-adaptive-day") || document.querySelector("[data-los-mood]"))
+        : (document.querySelector(".focus-bar, #behindbar, .day-list, #los-adaptive-day"));
+    if (target) {
+        target.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        const focusable = target.matches?.("button, input, select")
+            ? target
+            : target.querySelector?.("button[data-los-mood], button, input, select");
+        focusable?.focus?.({ preventScroll: true });
+    }
+    if (deepLink.action === "checkin") {
+        toast("Quick check-in ready.", false, { tone: "info", duration: 2200 });
+    }
+    const clean = new URL(location.href);
+    clean.searchParams.delete("action");
+    clean.searchParams.delete("focus");
+    history.replaceState?.(null, "", clean.pathname + clean.search + clean.hash);
+    deepLink.action = "";
+    deepLink.focus = false;
+}
 
 export async function boot() {
     const { askPersistent, loadStored, getStoreStatus, persistState } = getStore();
@@ -156,6 +195,7 @@ export async function boot() {
     ui.storeReady = true;
     notifyBehind();
     render();
+    applyDeepLinkAction();
     if (mode !== "idb") { toast("Using older browser storage. Your data is still saved. " + err); }
 }
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {

@@ -10,7 +10,13 @@ import { registerCommand } from "./dispatcher.js";
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
 
 export function registerKnowledgeCommands() {
-    registerCommand("knowledge/findRelevant", payload => ({ ok: true, skipCommit: true, matches: findRelevantKnowledge(state.knowledgeBank, payload?.query, payload?.limit) }));
+    registerCommand("knowledge/findRelevant", payload => ({
+        ok: true,
+        skipCommit: true,
+        matches: findRelevantKnowledge(state.knowledgeBank, payload?.query, payload?.limit, {
+            dismissedIds: payload?.dismissedIds,
+        }),
+    }));
     registerCommand("knowledge/create", (payload, ctx) => {
         const res = createKnowledgeItem(payload);
         if (!res.ok) { return res; }

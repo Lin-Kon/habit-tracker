@@ -2,6 +2,7 @@ import { state } from "#domain/state.js";
 import { coachContextSnapshot } from "#domain/coach.js";
 import { normalizeMentorState } from "#domain/mentor-engine.js";
 import { recommendTechniques } from "#domain/techniques.js";
+import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 import { offlineCoachReply } from "#domain/coach-offline.js";
 import { getAI } from "#application/ports.js";
 import { mentor } from "../mentor.js";
@@ -136,11 +137,16 @@ registerChatProvider({
         const techHint = recs.length
             ? `Relevant techniques you can suggest if helpful: ${recs.map(t => `${t.name} (${t.summary})`).join("; ")}.`
             : "";
+        const ideas = findRelevantKnowledge(state.knowledgeBank, prompt, 3);
+        const knowledgeHint = ideas.length
+            ? `Relevant ideas from the user's Knowledge Bank (cite only if helpful; never create tasks, plans, or learning records without explicit user approval): ${ideas.map(m => `${m.item.title} [${m.reason}]${m.item.summary ? ` — ${m.item.summary}` : ""}`).join("; ")}.`
+            : "";
         const systemPrompt = [
             `You are a concise personal habit coach inside a Life OS app. ${toneGuide}`,
             `Honesty calibration: ${Math.round(ms.honesty * 100)}% (higher = more candid, lower = gentler framing).`,
             coachContextSnapshot(),
             techHint,
+            knowledgeHint,
             "Keep replies practical, specific to the user's habits above, and under 120 words unless asked for detail."
         ].filter(Boolean).join(" ");
 

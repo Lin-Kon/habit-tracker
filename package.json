@@ -24,7 +24,7 @@
     "docs:check": "node tools/check-docs.mjs",
     "docs:sync": "node tools/check-docs.mjs --write-markdown",
     "docs:json": "node tools/check-docs.mjs --json",
-    "check": "node tools/check.mjs", 
+    "check": "node tools/check.mjs",
     "check:docs": "node tools/check.mjs --docs-only",
     "check:verbose": "node tools/check.mjs --verbose",
     "check:all": "npm run check && npm run e2e",

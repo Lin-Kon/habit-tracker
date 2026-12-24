@@ -2,7 +2,7 @@ import { state } from "#domain/state.js";
 import { buildAdaptiveSchedule } from "#domain/scheduler.js";
 import { getRoutinePreset, normalizeRoutineBlock, normalizeRoutineState, routineToBaseline } from "#domain/routine.js";
 import { createPromise, evaluatePromise, isCooldownActive } from "#domain/promises.js";
-import { addLiking, logMoodEntry } from "#domain/mood.js";
+import { addLiking, logMoodEntry, removeLiking } from "#domain/mood.js";
 import { enqueueNotification } from "#domain/focus.js";
 import { addSubtask, createTask, removeSubtask, toggleSubtask, updateTask } from "#domain/tasks.js";
 import { recordGardenCare } from "#domain/garden.js";
@@ -145,6 +145,13 @@ export function registerPromisesCommands() {
         if (!res.ok) { return res; }
         state.likings = res.likings;
         ctx.emit("liking/added", res.liking);
+        return { ok: true, liking: res.liking };
+    });
+    registerCommand("likings/remove", (payload, ctx) => {
+        const res = removeLiking(state.likings, payload?.id);
+        if (!res.ok) { return res; }
+        state.likings = res.likings;
+        ctx.emit("liking/removed", res.liking);
         return { ok: true, liking: res.liking };
     });
     registerCommand("promises/create", (payload, ctx) => {

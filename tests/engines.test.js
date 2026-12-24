@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildAdaptiveSchedule, computeEffortScale, computeFreeWindows, scaleHabitTarget } from "#domain/scheduler.js";
 import { createPromise, evaluatePromise, isCooldownActive, maxAllowedPromiseTarget } from "#domain/promises.js";
-import { addLiking, logMoodEntry, summarizeMood } from "#domain/mood.js";
+import { addLiking, logMoodEntry, removeLiking, summarizeMood } from "#domain/mood.js";
 import { addLocus, addRoom, createPalace, getDueLoci, recordRecall } from "#domain/memory-palace.js";
 import { decideProposal, generateWrappedReview } from "#domain/reviews.js";
 import { recommendTechniques } from "#domain/techniques.js";
@@ -91,6 +91,12 @@ test("mood logs and likings normalize and summarize entries", () => {
     const lk = addLiking([], { category: "music", label: "Lo-fi rain", weight: 5 });
     assert.equal(lk.ok, true);
     assert.equal(lk.likings.length, 1);
+
+    const rmMissing = removeLiking(lk.likings, "missing");
+    assert.equal(rmMissing.ok, false);
+    const rm = removeLiking(lk.likings, lk.liking.id);
+    assert.equal(rm.ok, true);
+    assert.equal(rm.likings.length, 0);
 });
 
 test("memory palace tracks loci spaced repetition and due reviews", () => {

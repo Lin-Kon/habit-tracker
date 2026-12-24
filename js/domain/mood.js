@@ -86,3 +86,14 @@ export function addLiking(likings = [], { id, category = "general", label, weigh
     const next = Array.isArray(likings) ? [...likings.filter(l => l && l.id !== clean.id), clean] : [clean];
     return { ok: true, liking: clean, likings: next };
 }
+
+/**
+ * Remove a personal liking by id.
+ */
+export function removeLiking(likings = [], id) {
+    if (!id) { return { ok: false, error: "Liking id is required.", likings }; }
+    const list = Array.isArray(likings) ? likings : [];
+    const target = list.find(l => l && l.id === id);
+    if (!target) { return { ok: false, error: "Liking not found.", likings: list }; }
+    return { ok: true, liking: target, likings: list.filter(l => l && l.id !== id) };
+}

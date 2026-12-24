@@ -1,13 +1,14 @@
+import { state } from "#domain/state.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { ds } from "#domain/dates.js";
-import { formatDate } from "#domain/time-math.js";
+import { formatDate, TODAY } from "#domain/time-math.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onChange } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onSubmit } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { pulseConfirm } from "#ui/kit/celebrate.js";
 
-/* mood-card.js: Adaptive Day context & mood check-in card for Home. */
+/* mood-card.js: Adaptive Day context, mood/energy check-in, and personal likings card. */
 const SHOCK_OPTIONS = [
   ["none", "Normal day"],
   ["rush", "Sudden rush"],
@@ -19,7 +20,16 @@ const SHOCK_OPTIONS = [
 
 const MOOD_EMOJIS = ["", "😞", "😕", "😐", "🙂", "😄"];
 const MOOD_LABELS = ["", "Low", "Down", "Okay", "Good", "Great"];
+const ENERGY_LABELS = ["", "Drained", "Low", "Steady", "Energized", "Peak"];
 const SHOCK_TAGS = ["rush", "free_day", "breakup", "grief", "illness"];
+const LIKING_CATEGORIES = [
+  ["general", "General"],
+  ["music", "Music"],
+  ["comfort", "Comfort"],
+  ["reward", "Reward"],
+  ["place", "Place"],
+  ["interest", "Interest"],
+];
 const ENV_EMOTION_TAGS = [
   ["hot", "Hot"],
   ["humid", "Humid"],
@@ -33,6 +43,37 @@ const ENV_EMOTION_TAGS = [
 function envTagRow(activeTags = []) {
   const set = new Set(activeTags);
   return html`<div class="row wrap" style="gap:6px;margin-top:8px" role="group" aria-label="Environment and feeling tags">${ENV_EMOTION_TAGS.map(([tag, lbl]) => html`<button type="button" class="nb chip" data-los-envtag="${tag}" aria-pressed="${String(set.has(tag))}">${lbl}</button>`)}</div>`;
+}
+
+function likingsSection() {
+  const likings = Array.isArray(state.likings) ? state.likings.filter(Boolean) : [];
+  return html`
+    <details class="los-disclosure">
+      <summary><b>Personal likings</b> (${likings.length})</summary>
+      <form id="los-liking-form" class="reflection-form">
+        <div class="row wrap" style="gap:6px">
+          <input name="label" required placeholder="Favorite song, comfort, reward, or place" aria-label="Personal liking label" style="flex:1;min-width:160px">
+          <select name="category" aria-label="Liking category">
+            ${LIKING_CATEGORIES.map(([val, lbl]) => html`<option value="${val}">${lbl}</option>`)}
+          </select>
+          <select name="weight" aria-label="Liking weight">
+            ${[1, 2, 3, 4, 5].map(n => html`<option value="${n}"${n === 3 ? " selected" : ""}>${n}/5</option>`)}
+          </select>
+          <button type="submit" class="btn">Add</button>
+        </div>
+      </form>
+      ${likings.length ? html`
+        <ul class="los-list">
+          ${likings.map(lk => html`
+            <li class="los-list-item">
+              <div class="row wrap" style="gap:6px;align-items:center">
+                <b>${lk.label}</b>
+                <span class="los-badge">${lk.category} · ${lk.weight}/5</span>
+              </div>
+              <button type="button" class="nb" data-los-liking-remove="${lk.id}" aria-label="Remove ${lk.label}">Remove</button>
+            </li>`)}
+        </ul>` : html`<p class="meta">Save small things that lift your mood or help you recover.</p>`}
+    </details>`;
 }
 
 function reportResult(res, okMsg) {
@@ -86,7 +127,7 @@ function renderRecentMoodItems(recent, shockLabels) {
     </ul>`;
 }
 
-export function adaptiveDayCard(vm = buildLifeOsViewModel(), { compact = false } = {}) {
+export function adaptiveDayCard(vm = buildLifeOsViewModel(TODAY()), { compact = false } = {}) {
   const recent = Array.isArray(vm.recentMoods) ? vm.recentMoods : [];
   const shockLabels = Object.fromEntries(SHOCK_OPTIONS);
   if (compact) {
@@ -136,16 +177,26 @@ export function adaptiveDayCard(vm = buildLifeOsViewModel(), { compact = false }
             </button>`)}
         </div>
         <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
-          <div class="row" style="gap:6px;align-items:center">
-            <label for="los-shock" class="meta">Context:</label>
-            <select id="los-shock" data-los-shock="1">
-              ${SHOCK_OPTIONS.map(([val, lbl]) => html`
-                <option value="${val}"${vm.activeShock === val ? " selected" : ""}>${lbl}</option>`)}
-            </select>
+          <div class="row wrap" style="gap:8px;align-items:center">
+            <div class="row" style="gap:6px;align-items:center">
+              <label for="los-energy" class="meta">Energy:</label>
+              <select id="los-energy" data-los-energy="1" aria-label="Energy level">
+                ${[1, 2, 3, 4, 5].map(n => html`
+                  <option value="${n}"${vm.latestMood.energy === n ? " selected" : ""}>${n} · ${ENERGY_LABELS[n]}</option>`)}
+              </select>
+            </div>
+            <div class="row" style="gap:6px;align-items:center">
+              <label for="los-shock" class="meta">Context:</label>
+              <select id="los-shock" data-los-shock="1">
+                ${SHOCK_OPTIONS.map(([val, lbl]) => html`
+                  <option value="${val}"${vm.activeShock === val ? " selected" : ""}>${lbl}</option>`)}
+              </select>
+            </div>
           </div>
           <span class="meta">${vm.schedule.slots.length} slot(s) · ${vm.moodSummary.count} check-in(s)</span>
         </div>
         ${envTagRow(vm.latestMood.tags || [])}
+        ${likingsSection()}
         ${recent.length > 0 ? html`
           <details class="los-disclosure">
             <summary><b>Mood history</b> (${recent.length} recent)</summary>
@@ -155,22 +206,39 @@ export function adaptiveDayCard(vm = buildLifeOsViewModel(), { compact = false }
 }
 
 onAction("data-los-mood", el => {
+  const today = TODAY();
   const mood = Number(el.dataset.losMood) || 3;
-  const vm = buildLifeOsViewModel();
+  const vm = buildLifeOsViewModel(today);
   const prevEnv = (vm.latestMood.tags || []).filter(t => !SHOCK_TAGS.includes(t));
   const tags = vm.activeShock !== "none" ? [vm.activeShock, ...prevEnv] : prevEnv;
-  const res = dispatch("mood/log", { mood, energy: mood, tags });
+  const res = dispatch("mood/log", { date: today, mood, energy: vm.latestMood.energy ?? mood, tags });
   if (res && res.ok) { pulseConfirm(el); }
   reportResult(res, `${MOOD_EMOJIS[mood]} Mood: ${MOOD_LABELS[mood]}`);
 });
 
+onChange("data-los-energy", el => {
+  const today = TODAY();
+  const energy = Number(el.value) || 3;
+  const vm = buildLifeOsViewModel(today);
+  const res = dispatch("mood/log", {
+    date: today,
+    mood: vm.latestMood.mood,
+    energy,
+    tags: vm.latestMood.tags || [],
+    recordCheckIn: false,
+  });
+  reportResult(res, `Energy: ${ENERGY_LABELS[energy] || energy}`);
+});
+
 onChange("data-los-shock", el => {
+  const today = TODAY();
   const shock = el.value || "none";
-  const vm = buildLifeOsViewModel();
+  const vm = buildLifeOsViewModel(today);
   const prevEnv = (vm.latestMood.tags || []).filter(t => !SHOCK_TAGS.includes(t));
   const tags = shock !== "none" ? [shock, ...prevEnv] : prevEnv;
   const shockLabel = (SHOCK_OPTIONS.find(([v]) => v === shock) || [shock, shock])[1];
   const res = dispatch("mood/log", {
+    date: today,
     mood: vm.latestMood.mood,
     energy: vm.latestMood.energy,
     tags,
@@ -182,14 +250,34 @@ onChange("data-los-shock", el => {
 onAction("data-los-envtag", el => {
   const tag = el.dataset.losEnvtag;
   if (!tag) { return; }
-  const vm = buildLifeOsViewModel();
+  const today = TODAY();
+  const vm = buildLifeOsViewModel(today);
   const cur = new Set(vm.latestMood.tags || []);
   if (cur.has(tag)) { cur.delete(tag); } else { cur.add(tag); }
   const res = dispatch("mood/log", {
+    date: today,
     mood: vm.latestMood.mood,
     energy: vm.latestMood.energy,
     tags: [...cur],
     recordCheckIn: false,
   });
   reportResult(res, cur.has(tag) ? `Tag added: ${tag}` : `Tag removed: ${tag}`);
+});
+
+onSubmit("los-liking-form", form => {
+  const fd = new FormData(form);
+  const res = dispatch("likings/add", {
+    label: String(fd.get("label") || "").trim(),
+    category: String(fd.get("category") || "general"),
+    weight: Number(fd.get("weight")) || 3,
+  });
+  if (res && res.ok) { form.reset(); }
+  reportResult(res, "Personal liking saved");
+});
+
+onAction("data-los-liking-remove", el => {
+  const id = el.dataset.losLikingRemove;
+  if (!id) { return; }
+  const res = dispatch("likings/remove", { id });
+  reportResult(res, "Personal liking removed");
 });

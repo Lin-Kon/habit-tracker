@@ -1,13 +1,12 @@
 import { TODAY, addDays } from "../time-math.js";
 
-/* palace-sample.js: starter Memory Palace sample fixtures. */
 export function makeSampleMemoryPalaces(today = TODAY()) {
     return [
         {
             id: "mp_sample_home",
             name: "Childhood Home",
             theme: "home",
-            createdAt: addDays(today, -14),
+            createdAt: addDays(today, -21),
             rooms: [
                 {
                     id: "rm_sample_door",
@@ -67,6 +66,18 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             lastReview: addDays(today, -4),
                             attempts: 3,
                         },
+                        {
+                            id: "loc_sample_5",
+                            anchor: "Fountain Pen Tray",
+                            cue: "🖋️ Ink bottles bubbling like miniature volcanoes and writing formulas in the air",
+                            fact: "Feynman Technique: explain a concept in plain language, spot gaps where you hesitate, then return to the source.",
+                            intervalDays: 6,
+                            ease: 2.5,
+                            reps: 2,
+                            nextReview: addDays(today, 2),
+                            lastReview: addDays(today, -4),
+                            attempts: 3,
+                        },
                     ],
                 },
                 {
@@ -74,7 +85,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                     name: "Kitchen Counter",
                     loci: [
                         {
-                            id: "loc_sample_5",
+                            id: "loc_sample_6",
                             anchor: "Whistling Kettle",
                             cue: "👃 Sharp smell of roasted coffee beans erupting from the spout in purple steam",
                             fact: "If-Then Implementation Intention: 'After [existing daily anchor], I will do [tiny 2-minute step].'",
@@ -85,6 +96,18 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             lastReview: addDays(today, -4),
                             attempts: 4,
                         },
+                        {
+                            id: "loc_sample_7",
+                            anchor: "Spice Rack",
+                            cue: "🌶️ Glass jars ringing like church bells every time a timer finishes",
+                            fact: "Pomodoro + Buffer Rule: leave 15–20% slack in daily time blocks so one overrun does not collapse the schedule.",
+                            intervalDays: 4,
+                            ease: 2.46,
+                            reps: 2,
+                            nextReview: today,
+                            lastReview: addDays(today, -4),
+                            attempts: 3,
+                        },
                     ],
                 },
             ],
@@ -93,14 +116,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
             id: "mp_sample_library",
             name: "Grand Reading Hall",
             theme: "library",
-            createdAt: addDays(today, -7),
+            createdAt: addDays(today, -12),
             rooms: [
                 {
                     id: "rm_sample_foyer",
                     name: "Marble Entrance",
                     loci: [
                         {
-                            id: "loc_sample_6",
+                            id: "loc_sample_8",
                             anchor: "Stone Lion Statue",
                             cue: "🦁 Roaring Shakespearean sonnets while juggling flaming fountain pens",
                             fact: "Subjunctive mood: use 'were' instead of 'was' for hypothetical or contrary-to-fact wishes (e.g., 'If I were you').",
@@ -112,7 +135,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             attempts: 0,
                         },
                         {
-                            id: "loc_sample_7",
+                            id: "loc_sample_9",
                             anchor: "Grandfather Clock",
                             cue: "⏰ Pendulum swinging a giant silver semicolon back and forth",
                             fact: "Semicolon usage: joins two closely related independent clauses without a coordinating conjunction.",
@@ -122,6 +145,80 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             nextReview: today,
                             lastReview: addDays(today, -3),
                             attempts: 2,
+                        },
+                    ],
+                },
+                {
+                    id: "rm_sample_archive",
+                    name: "Mezzanine Reading Gallery",
+                    loci: [
+                        {
+                            id: "loc_sample_10",
+                            anchor: "Stained-Glass Rose Window",
+                            cue: "🌈 Colored light beams projecting timelines of Romantic and Victorian poets onto the floor",
+                            fact: "Lyrical Ballads (1798) by Wordsworth and Coleridge marks the conventional start of English Romanticism.",
+                            intervalDays: 7,
+                            ease: 2.6,
+                            reps: 3,
+                            nextReview: addDays(today, 3),
+                            lastReview: addDays(today, -4),
+                            attempts: 3,
+                        },
+                        {
+                            id: "loc_sample_11",
+                            anchor: "Brass Ladder on Rails",
+                            cue: "🪜 Sliding across towering shelves at lightning speed whenever a modifier dangles",
+                            fact: "Dangling modifier: place the participial phrase immediately next to the noun performing the action.",
+                            intervalDays: 2,
+                            ease: 2.36,
+                            reps: 1,
+                            nextReview: addDays(today, -1),
+                            lastReview: addDays(today, -3),
+                            attempts: 2,
+                        },
+                    ],
+                },
+            ],
+        },
+        {
+            id: "mp_sample_garden",
+            name: "Botanical Conservatory",
+            theme: "nature",
+            createdAt: addDays(today, -8),
+            rooms: [
+                {
+                    id: "rm_sample_atrium",
+                    name: "Glass Fern Atrium",
+                    loci: [
+                        {
+                            id: "loc_sample_12",
+                            anchor: "Koi Pond Bridge",
+                            cue: "🐟 Koi fish leaping out of the water wearing tiny stopwatches",
+                            fact: "Ultradian rhythm: human focus naturally cycles in ~90-minute waves followed by a 15–20 minute recovery trough.",
+                            intervalDays: 5,
+                            ease: 2.55,
+                            reps: 2,
+                            nextReview: addDays(today, 1),
+                            lastReview: addDays(today, -4),
+                            attempts: 2,
+                        },
+                    ],
+                },
+                {
+                    id: "rm_sample_observatory",
+                    name: "Upper Spiral Observatory",
+                    loci: [
+                        {
+                            id: "loc_sample_13",
+                            anchor: "Brass Astrolabe",
+                            cue: "🔭 Spinning constellations that lock into place when a weekly promise is kept",
+                            fact: "Evidence-gated promises: cap weekly commitments at <= 1.2x recent baseline effort to avoid all-or-nothing burnout.",
+                            intervalDays: 11,
+                            ease: 2.75,
+                            reps: 3,
+                            nextReview: addDays(today, 7),
+                            lastReview: addDays(today, -4),
+                            attempts: 3,
                         },
                     ],
                 },

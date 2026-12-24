@@ -1,4 +1,4 @@
-import { state } from "#domain/state.js";
+import { state, getViewState } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { buildNewHabit } from "#domain/habits.js";
 import { TASK_PRIORITIES, normalizePriority, sortTasksByPriority, subtaskProgress } from "#domain/tasks.js";
@@ -14,7 +14,7 @@ import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 /* tasks-card.js: one-off tasks (create, edit, priority ordering, complete, delete),
    inline subtasks checklist, and one-tap convert-to-habit. Mounted by Today and Plan. */
 
-let showTaskForm = false;
+const taskUi = () => getViewState("tasks", { showForm: false });
 const editOpen = new Set();
 const PRIORITY_LABELS = { high: "High", normal: "Normal", low: "Low" };
 
@@ -81,9 +81,9 @@ export function tasksSection() {
     return html`<section class="today-tasks" aria-label="Tasks">
         <div class="row" style="justify-content:space-between;align-items:center">
             <h2 class="tsec">Tasks${tasks.length ? html` <span class="meta">(${tasks.length})</span>` : ""}</h2>
-            <button type="button" class="nb" data-task-new-toggle>${showTaskForm ? "Cancel" : "+ New task"}</button>
+            <button type="button" class="nb" data-task-new-toggle>${taskUi().showForm ? "Cancel" : "+ New task"}</button>
         </div>
-        ${showTaskForm ? html`<form id="today-task-add-form" class="los-form-panel">
+        ${taskUi().showForm ? html`<form id="today-task-add-form" class="los-form-panel">
             <input name="title" placeholder="Add a one-off task…" maxlength="120" required aria-label="Task title">
             <div class="cols">
                 ${prioritySelect("normal", "Task priority")}
@@ -99,7 +99,8 @@ export function tasksSection() {
 }
 
 onAction("data-task-new-toggle", () => {
-    showTaskForm = !showTaskForm;
+    const vs = taskUi();
+    vs.showForm = !vs.showForm;
     render();
 });
 
@@ -153,7 +154,7 @@ onSubmit("today-task-add-form", form => {
         estMinutes: Number.isFinite(estRaw) && estRaw > 0 ? estRaw : null,
         dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
     });
-    if (res?.ok) { showTaskForm = false; form.reset(); toast("Task added."); render(); }
+    if (res?.ok) { taskUi().showForm = false; form.reset(); toast("Task added."); render(); }
     else if (res?.error) { toast(res.error); }
 });
 

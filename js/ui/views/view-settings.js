@@ -1,6 +1,5 @@
 import { mentorToneCard } from "./mentor-cards.js";
 import { routineSettingsCard } from "./routine-card.js";
-import { guidanceCirclesCard, communityFeedCard, peerDiscoveryCard } from "./social-cards.js";
 import { cloudAccountSection } from "./settings-account.js";
 import { aiSection, aiStatus } from "./settings-ai.js";
 import { state } from "#domain/state.js";
@@ -11,8 +10,27 @@ import { pomodoroSection } from "#ui/insights.js";
 
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, onChange, onInput, openSec } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onInput, openSec, render } from "#ui/kit/ui-kit.js";
 import { lockPanelHtml } from "./view-lock.js";
+
+/* Lazy-load social/community cards so Settings opens fast without upfront community code. */
+let socialMod = null;
+let socialLoading = false;
+function loadSocialCards() {
+    if (socialMod) {
+        return html`${socialMod.peerDiscoveryCard()}${socialMod.communityFeedCard()}${socialMod.guidanceCirclesCard()}`;
+    }
+    if (!socialLoading) {
+        socialLoading = true;
+        import("./social-cards.js").then(m => {
+            socialMod = m;
+            render();
+        }).catch(() => {
+            socialLoading = false;
+        });
+    }
+    return html`<p class="meta">Loading community &amp; circles…</p>`;
+}
 
 /* view-settings.js: the Settings tab (app preferences, accessibility, notifications, privacy lock, backup, testing, rules) grouped into clear sections. */
 const sec = (id, title, badge, body) => html`<details data-sec="${id}"${openSec[id] ? " open" : ""}><summary><span class="set-sum"><span>${title}</span>${badge ? html`<span class="set-badge">${badge}</span>` : ""}</span></summary><div class="set-body">${body}</div></details>`;
@@ -164,9 +182,7 @@ export function settingsView() {
         ${sec("ai", "Local AI", aiStatus(), aiSection())}
         <h2 class="set-group">Mentor &amp; Community</h2>
         ${mentorToneCard()}
-        ${peerDiscoveryCard()}
-        ${communityFeedCard()}
-        ${guidanceCirclesCard()}
+        ${loadSocialCards()}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? "Opted In" : "Offline Root", cloudAccountSection())}

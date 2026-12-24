@@ -1,4 +1,4 @@
-import { state, ui } from "#domain/state.js";
+import { state, ui, getViewState } from "#domain/state.js";
 import { TODAY } from "#domain/time-math.js";
 import { detectHomeAbsence } from "#domain/garden.js";
 import { dispatch } from "#application/dispatcher.js";
@@ -12,10 +12,10 @@ export { knowledgeBankCard, knowledgeEditCard } from "./knowledge-cards.js";
 /* home-cards.js: Reflection, Plan-a-Horizon & Welcome Return cards (plus barrel re-exports for garden & knowledge cards). */
 
 let reflectionSuggestions = [];
-let showReflForm = false;
-let showPlanForm = false;
+const homeCardsUi = () => getViewState("homeCards", { showReflForm: false, showPlanForm: false });
 
 export function periodReflectionCard() {
+  const { showReflForm } = homeCardsUi();
   const reflections = state.periodReflections || [];
   const latest = reflections[0];
   const history = reflections.slice(1, 5);
@@ -23,6 +23,7 @@ export function periodReflectionCard() {
 }
 
 export function periodPlanCard() {
+  const { showPlanForm } = homeCardsUi();
   const plans = state.periodPlans || [];
   const latest = plans[0];
   const history = plans.slice(1, 5);
@@ -71,12 +72,12 @@ export function welcomeReturnCard() {
   </section>`;
 }
 
-onAction("data-refl-new-toggle", () => { showReflForm = !showReflForm; render(); });
-onAction("data-plan-new-toggle", () => { showPlanForm = !showPlanForm; render(); });
+onAction("data-refl-new-toggle", () => { const vs = homeCardsUi(); vs.showReflForm = !vs.showReflForm; render(); });
+onAction("data-plan-new-toggle", () => { const vs = homeCardsUi(); vs.showPlanForm = !vs.showPlanForm; render(); });
 onSubmit("period-reflection-form", async form => {
   const fd = new FormData(form);
   const res = await dispatch("reflections/createPeriod", { period: fd.get("period"), text: fd.get("text"), whatMattered: fd.get("whatMattered"), learned: fd.get("learned") });
-  if (res?.ok) { showReflForm = false; toast("Reflection saved."); form.reset(); render(); }
+  if (res?.ok) { homeCardsUi().showReflForm = false; toast("Reflection saved."); form.reset(); render(); }
 });
 onAction("data-reflection-plan", async el => { const res = await dispatch("plans/createFromReflection", { reflectionId: el.dataset.reflectionPlan }); if (res?.ok) { toast("Draft plan created."); render(); } });
 onAction("data-reflection-suggest", async el => { const res = await dispatch("plans/suggestRevision", { reflectionId: el.dataset.reflectionSuggest }); reflectionSuggestions = res?.suggestions || []; render(); });
@@ -92,6 +93,6 @@ onSubmit("period-plan-form", async form => {
     habitIds: fd.getAll("habitIds").map(String),
     knowledgeIds: fd.getAll("knowledgeIds").map(String),
   });
-  if (res?.ok) { showPlanForm = false; toast("Draft plan saved."); form.reset(); render(); }
+  if (res?.ok) { homeCardsUi().showPlanForm = false; toast("Draft plan saved."); form.reset(); render(); }
 });
 onAction("data-plan-status", async el => { const res = await dispatch("plans/setStatus", { id: el.dataset.planId, status: el.dataset.planStatus }); if (res?.ok) { toast(`Plan ${res.plan.status}.`); render(); } });

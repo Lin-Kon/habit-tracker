@@ -22,11 +22,28 @@ import { goalsView } from "#ui/views/view-goals.js";
 import { guideView } from "#ui/views/view-guide.js";
 import { habitsScreen } from "#ui/views/view-habits.js";
 import { homeView } from "#ui/views/view-home.js";
-import { bindMemoryPalace, memoryPalaceView } from "#ui/views/view-memory-palace.js";
-import { barOf, insightsView, planView } from "#ui/views/view-plan.js";
+import { barOf, insightsView, loadReportsView, planView } from "#ui/views/view-plan.js";
 import { avatarHtml, avatarSize, profileView } from "#ui/views/view-profile.js";
-import { repView } from "#ui/views/view-reports.js";
 import { settingsView } from "#ui/views/view-settings.js";
+
+/* Lazy-loaded secondary views keep initial startup lean. */
+let palaceMod = null;
+let palaceLoading = false;
+function loadPalaceView() {
+    if (palaceMod) {
+        return palaceMod.memoryPalaceView();
+    }
+    if (!palaceLoading) {
+        palaceLoading = true;
+        import("#ui/views/view-memory-palace.js").then(m => {
+            palaceMod = m;
+            if (ui.view === "palace") { renderScreen(); }
+        }).catch(() => {
+            palaceLoading = false;
+        });
+    }
+    return `<section class="gcard"><p class="meta">Loading Memory Palace…</p></section>`;
+}
 
 /* ui.js: render(), the More menu and in-app navigation history (Back and Forward buttons, kept in sync with the browser history when it is available). */
 function focusKey(root) {
@@ -116,10 +133,10 @@ export function renderScreen() {
     syncMoreMenu();
     syncNotifications();
     const screens = {
-        palace: memoryPalaceView,
+        palace: loadPalaceView,
         prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),
-        cal: calView, rep: () => repView() + overlapBlock(), guide: guideView, hab: habitsScreen,
+        cal: calView, rep: () => loadReportsView() + overlapBlock(), guide: guideView, hab: habitsScreen,
         set: settingsView, goals: goalsView,
     };
     const viewEl = document.getElementById("view");
@@ -129,9 +146,9 @@ export function renderScreen() {
         {morphHtml(viewEl, nextHtml);}
     else
         {viewEl.innerHTML = nextHtml;}
-    if (ui.view === "palace" && !viewEl.dataset.mpBound) {
+    if (ui.view === "palace" && palaceMod && !viewEl.dataset.mpBound) {
         viewEl.dataset.mpBound = "1";
-        bindMemoryPalace(viewEl);
+        palaceMod.bindMemoryPalace(viewEl);
     }
     lastView = ui.view;
     mountRings(viewEl);

@@ -39,5 +39,37 @@ export const TEMPLATES = [
             { name: "Skill practice", cat: "Work", type: "num", unit: "minutes", target: 60 },
             { name: "CV and portfolio work", cat: "Work", type: "num", unit: "minutes", target: 30 },
             { name: "Interview practice", cat: "Work", type: "num", unit: "minutes", target: 30 }
+        ] },
+    { id: "area_health", kind: "life_area", icon: "💚", name: "Health", desc: "Movement, hydration, sleep rhythm, and recovery", habits: [
+            { name: "Daily walk", cat: "Health", type: "num", unit: "minutes", target: 30 },
+            { name: "Drink water", cat: "Health", type: "num", unit: "glasses", target: 8 },
+            { name: "Stretch or mobility", cat: "Health", type: "num", unit: "minutes", target: 10 },
+            { name: "Wind down before bed", cat: "Self care", type: "yes" }
+        ] },
+    { id: "area_learning", kind: "life_area", icon: "📚", name: "Learning", desc: "Focused reading, active recall, and reflection notes", habits: [
+            { name: "Read nonfiction", cat: "Study", type: "num", unit: "pages", target: 15 },
+            { name: "Skill practice", cat: "Study", type: "num", unit: "minutes", target: 30 },
+            { name: "Review notes", cat: "Study", type: "yes", freq: { t: "weekly", n: 4 } }
+        ] },
+    { id: "area_work", kind: "life_area", icon: "💼", name: "Work", desc: "Deep focus blocks, top priorities, and shutdown", habits: [
+            { name: "Plan top 3 priorities", cat: "Work", type: "yes", freq: { t: "weekdays" } },
+            { name: "Deep work block", cat: "Work", type: "num", unit: "minutes", target: 60, freq: { t: "weekdays" } },
+            { name: "End-of-day shutdown", cat: "Work", type: "yes", freq: { t: "weekdays" } }
+        ] },
+    { id: "area_relationships", kind: "life_area", icon: "🤝", name: "Relationships", desc: "Stay present and connected with people who matter", habits: [
+            { name: "Check in with someone", cat: "Relationships", type: "yes", freq: { t: "weekly", n: 3 } },
+            { name: "Unplugged quality time", cat: "Relationships", type: "num", unit: "minutes", target: 30 }
+        ] },
+    { id: "area_home", kind: "life_area", icon: "🏡", name: "Home", desc: "Low-effort resets to keep living spaces calm", habits: [
+            { name: "10-minute tidy reset", cat: "Home", type: "num", unit: "minutes", target: 10 },
+            { name: "Weekly laundry or prep", cat: "Home", type: "yes", freq: { t: "weekly", n: 1 } }
+        ] },
+    { id: "area_finances", kind: "life_area", icon: "💰", name: "Finances", desc: "Light awareness of spending, bills, and savings", habits: [
+            { name: "Log daily spending", cat: "Finances", type: "yes" },
+            { name: "Weekly budget check-in", cat: "Finances", type: "yes", freq: { t: "weekly", n: 1 } }
+        ] },
+    { id: "area_creativity", kind: "life_area", icon: "🎨", name: "Creativity", desc: "Make room for writing, sketching, music, or play", habits: [
+            { name: "Creative session", cat: "Creativity", type: "num", unit: "minutes", target: 25, freq: { t: "weekly", n: 4 } },
+            { name: "Capture one idea", cat: "Creativity", type: "yes" }
         ] }
 ];

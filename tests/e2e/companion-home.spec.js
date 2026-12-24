@@ -50,6 +50,10 @@ test("Knowledge Bank supports create, edit, apply, delete confirmation, and plan
     await expect(page.getByText(/Latest draft: Gentle study week/)).toBeVisible();
     await page.getByRole("button", { name: "Approve draft" }).click();
     await expect(page.getByText(/Latest approved: Gentle study week/)).toBeVisible();
+    const focusBanner = page.locator('[aria-label="Active plan focus"]');
+    await expect(focusBanner).toBeVisible();
+    await expect(focusBanner).toContainText("Gentle study week");
+    await expect(focusBanner).toContainText("Approved");
 
     page.once("dialog", dialog => dialog.dismiss());
     await page.getByRole("button", { name: "Delete" }).first().click();
@@ -58,4 +62,58 @@ test("Knowledge Bank supports create, edit, apply, delete confirmation, and plan
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: "Delete" }).first().click();
     await expect(page.getByText("Idea deleted.")).toBeVisible();
+});
+
+test("Knowledge Bank search/filter and Show all toggle browse past 5 ideas", async ({ page }) => {
+    const base = seedState();
+    base.knowledgeBank = Array.from({ length: 7 }, (_, i) => ({
+        id: `kb_${i + 1}`,
+        title: i === 0 ? "Deep work ritual" : `Idea ${i + 1}`,
+        summary: i === 0 ? "Protect 90-minute focus blocks." : `Summary for idea ${i + 1}.`,
+        tags: i === 0 ? ["focus"] : ["general"],
+        createdAt: new Date(Date.now() - (7 - i) * 60_000).toISOString(),
+    }));
+    await page.addInitScript(s => localStorage.setItem("habit-tracker-v1", s), JSON.stringify(base));
+
+    await page.goto("/");
+    const kb = page.locator(".knowledge-bank");
+    await expect(kb.locator(".knowledge-item")).toHaveCount(5);
+    await expect(kb).not.toContainText("Deep work ritual");
+
+    await kb.locator("[data-kb-show-all]").click();
+    await expect(kb.locator(".knowledge-item")).toHaveCount(7);
+    await expect(kb).toContainText("Deep work ritual");
+
+    await kb.locator("[data-kb-show-all]").click();
+    await expect(kb.locator(".knowledge-item")).toHaveCount(5);
+
+    const search = kb.locator("#kb-search-input");
+    await search.fill("deep work");
+    await expect(kb.locator(".knowledge-item")).toHaveCount(1);
+    await expect(kb).toContainText("Deep work ritual");
+
+    await search.fill("no-such-idea-xyz");
+    await expect(kb.locator(".knowledge-item")).toHaveCount(0);
+    await expect(kb).toContainText("No matching ideas.");
+
+    await kb.locator("[data-kb-search-clear]").click();
+    await expect(kb.locator(".knowledge-item")).toHaveCount(5);
+});
+
+test("Today renders tasks on a habit-free day alongside the empty hero", async ({ page }) => {
+    const base = seedState();
+    base.habits = [];
+    base.tasks = [
+        { id: "t_free_1", title: "Organize desk drawer", status: "open", priority: "normal", estMinutes: 15, subtasks: [] },
+    ];
+    await page.addInitScript(s => localStorage.setItem("habit-tracker-v1", s), JSON.stringify(base));
+
+    await page.goto("/");
+    await expect(page.locator("#today-empty-title")).toContainText("Start with one small habit");
+    const tasks = page.locator(".today-tasks");
+    await expect(tasks).toBeVisible();
+    await expect(tasks).toContainText("Organize desk drawer");
+
+    await page.locator('[data-task-complete="t_free_1"]').click();
+    await expect(tasks).not.toContainText("Organize desk drawer");
 });

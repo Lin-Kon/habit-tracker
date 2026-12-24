@@ -34,7 +34,6 @@ import "#ui/views/view-today.js";
 import "#ui/views/view-home.js";
 import "#ui/views/view-profile.js";
 import "#ui/views/view-settings.js";
-import "#ui/views/view-reports.js";
 import "#ui/views/view-plan.js";
 
 // 4. Insights, shell, actions & boot

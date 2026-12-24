@@ -2,15 +2,19 @@ import { TODAY } from "./time-math.js";
 import { makeSample, makeSampleGoals, makeSampleNotifications } from "./sample/habits-sample.js";
 import { makeSampleMemoryPalaces } from "./sample/palace-sample.js";
 import {
+    makeSampleBaseProgression,
     makeSampleCooldowns,
+    makeSampleFocusMode,
     makeSampleKnowledgeBank,
     makeSampleLikings,
+    makeSampleMentorState,
     makeSampleMoodLogs,
     makeSamplePeriodPlans,
     makeSamplePeriodReflections,
     makeSampleProfile,
     makeSamplePromises,
     makeSampleReviews,
+    makeSampleRoutine,
     makeSampleTasks,
 } from "./sample/lifeos-sample.js";
 import {
@@ -19,12 +23,11 @@ import {
     makeSampleGarden,
 } from "./sample/social-sample.js";
 
-/* sample.js: barrel + slice registry for seeded sample-data fixtures in ./sample/.
- * Every key in DOMAIN_SLICES and LIFE_OS_SLICES must appear in either SAMPLE_BUILDERS
- * or SAMPLE_OMITTED_SLICES (enforced by tools/check-sample.mjs). */
 export {
     makeSample,
+    makeSampleBaseProgression,
     makeSampleCooldowns,
+    makeSampleFocusMode,
     makeSampleFriendMessages,
     makeSampleFriends,
     makeSampleGarden,
@@ -32,6 +35,7 @@ export {
     makeSampleKnowledgeBank,
     makeSampleLikings,
     makeSampleMemoryPalaces,
+    makeSampleMentorState,
     makeSampleMoodLogs,
     makeSampleNotifications,
     makeSamplePeriodPlans,
@@ -39,6 +43,7 @@ export {
     makeSampleProfile,
     makeSamplePromises,
     makeSampleReviews,
+    makeSampleRoutine,
     makeSampleTasks,
 };
 
@@ -59,9 +64,12 @@ export const SAMPLE_BUILDERS = {
     promises: makeSamplePromises,
     cooldowns: makeSampleCooldowns,
     profile: makeSampleProfile,
+    routine: () => makeSampleRoutine(),
+    mentorState: () => makeSampleMentorState(),
+    focusMode: () => makeSampleFocusMode(),
+    baseProgression: () => makeSampleBaseProgression(),
 };
 
-/** Slices intentionally left empty or at defaults when loading sample data. */
 export const SAMPLE_OMITTED_SLICES = new Set([
     "badges",
     "plan",
@@ -70,15 +78,10 @@ export const SAMPLE_OMITTED_SLICES = new Set([
     "rest",
     "adjLog",
     "periods",
-    "focusMode",
-    "mentorState",
-    "baseProgression",
     "account",
     "circles",
-    "routine",
 ]);
 
-/** Build a complete snapshot of seeded sample slices keyed by state property name. */
 export function buildSampleState(today = TODAY()) {
     const out = {};
     for (const [key, builder] of Object.entries(SAMPLE_BUILDERS)) {

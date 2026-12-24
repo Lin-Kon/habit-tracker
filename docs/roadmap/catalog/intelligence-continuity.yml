@@ -31,17 +31,19 @@ features:
       - id: UNDER-003
         title: Support daily weekly monthly and yearly user-authored reflections
         system: understanding
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [UNDER-001]
         acceptance: [Create edit revisit and privately store reflections at daily weekly monthly and yearly cadences, allow a user to skip or combine a period, preserve prior entries, keep reflection separate from required task completion]
+        evidence: [js/application/review-commands.js, js/ui/views/home-cards.js, tests/e2e/companion-home.spec.js]
       - id: UNDER-004
         title: Create period plans linked to reflection and Life OS records
         system: adaptation
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [UNDER-003, EXEC-004]
         acceptance: [Create daily weekly monthly and yearly plans with priorities habits tasks learning recovery and review sections, link plan entries to existing goals or life areas, show Coach suggestions as drafts, require user approval before changing records, preserve superseded plans]
+        evidence: [js/domain/period-plans.js, js/application/review-commands.js, js/ui/views/home-cards.js, js/ui/views/view-home.js, tests/e2e/companion-home.spec.js]
 
   - id: ANALYTICS
     title: Progress analytics, badges, and attention budgets
@@ -186,7 +188,7 @@ features:
     title: Continuity across pauses and changes
     group: understanding
     spec: ../../product-vision.md
-    status: planned
+    status: partial
     tier: growth
     purpose: Preserve the story of a person's efforts as goals and circumstances change.
     systems: [continuity, direction, execution, understanding, adaptation, shared]
@@ -194,10 +196,11 @@ features:
       - id: CONT-001
         title: Preserve effort history across pauses
         system: continuity
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [EXEC-001, EXEC-002, EXEC-003]
         acceptance: [A return after a pause retains prior activity, user can review timeline without a broken streak erasing context]
+        evidence: [js/domain/garden.js, js/ui/views/home-cards.js, js/domain/habits.js, tests/companion-home.test.js]
       - id: CONT-002
         title: Connect goal changes to prior plans and progress
         system: continuity

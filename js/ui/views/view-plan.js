@@ -11,8 +11,26 @@ import { promisesCard, wrappedReviewsCard } from "./plan-cards.js";
 import { calView } from "./view-calendar.js";
 import { goalsView } from "./view-goals.js";
 import { habitsScreen } from "./view-habits.js";
-import { repView } from "./view-reports.js";
 import { tasksSection } from "./tasks-card.js";
+
+/* Lazy-load view-reports.js so startup skips report charts until opened. */
+let reportsMod = null;
+let reportsLoading = false;
+export function loadReportsView() {
+    if (reportsMod) {
+        return reportsMod.repView();
+    }
+    if (!reportsLoading) {
+        reportsLoading = true;
+        import("./view-reports.js").then(m => {
+            reportsMod = m;
+            render();
+        }).catch(() => {
+            reportsLoading = false;
+        });
+    }
+    return html`<section class="gcard"><p class="meta">Loading reports…</p></section>`;
+}
 
 /* view-plan.js: the two combined tabs of the bottom bar.
    Plan = Calendar, Habits, Tasks, Goals and Promises. Insights = Reports and Badges.
@@ -30,7 +48,7 @@ export function planView() {
     return html`${summary}${subSwitch(PLAN_TABS, planTab, "data-ptab")}${body()}`;
 }
 export function insightsView() {
-    const body = { rep: () => html`${wrappedReviewsCard()}${repView()}${overlapBlock()}<div class="gcard row" style="justify-content:space-between;align-items:center;margin-top:12px"><div><b>🏅 Milestones & Badges</b><p class="meta" style="margin:2px 0 0">See your earned streaks and focus badges.</p></div><button class="nb" data-itab="badges">View all</button></div>`, badges: badgesView }[insTab] || repView;
+    const body = { rep: () => html`${wrappedReviewsCard()}${loadReportsView()}${overlapBlock()}<div class="gcard row" style="justify-content:space-between;align-items:center;margin-top:12px"><div><b>🏅 Milestones & Badges</b><p class="meta" style="margin:2px 0 0">See your earned streaks and focus badges.</p></div><button class="nb" data-itab="badges">View all</button></div>`, badges: badgesView }[insTab] || loadReportsView;
     return html`${subSwitch(INS_TABS, insTab, "data-itab")}${body()}`;
 }
 /* Which bottom-bar button a view belongs to. */

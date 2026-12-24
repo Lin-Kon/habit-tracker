@@ -5,9 +5,13 @@ import { keepDays } from "#domain/stats.js";
 import { formatTime, hm2m, hmFmt, pad2, pct, tstr } from "#domain/time-math.js";
 import { overlapData } from "#domain/timer-logic.js";
 
-import { html } from "#ui/kit/template.js";
+import { html, markup } from "#ui/kit/template.js";
 import { ic } from "#ui/views/view-day.js";
-import { rsec } from "#ui/views/view-reports.js";
+
+const rsec = (id, title, body, def, count) => {
+    const o = openSec[id] === undefined ? def : openSec[id];
+    return html`<details class="rs" data-sec="${id}"${o ? " open" : ""}><summary>${title}${count !== undefined ? html` <span class="meta">(${count})</span>` : ""}</summary>${markup(body)}</details>`;
+};
 
 /* insights.js: extras layered on existing views by wrapping them (view-day, view-reports, view-habits, view-settings are unchanged):
    overlap report, timers timeline on the Log tab, habit views and sorting, "Supports objective" and "Can run in background" in the edit panel, pomodoro settings. */

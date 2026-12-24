@@ -144,10 +144,11 @@ features:
       - id: FOCUS-001
         title: Provide a notification system with Focus Mode to silence distractions
         system: execution
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [APP-002]
         acceptance: [Provide a notification tab for app alerts, let users toggle Focus Mode to silence notifications during focus windows]
+        evidence: [js/domain/focus.js, js/application/focus-commands.js, js/ui/views/view-home.js, js/ui/notifications.js]
 
   - id: EXEC-GOALS
     title: Goals, measurable objectives, and milestones
@@ -177,25 +178,27 @@ features:
   - id: EXEC-TASKS
     title: Standalone tasks and responsibilities
     group: execution
-    status: planned
+    status: implemented
     tier: growth
     purpose: Organize finite actions that support goals and daily responsibilities.
     audiences: [direction_set, all_users]
     systems: [execution, shared]
+    evidence: [js/domain/tasks.js, js/ui/views/tasks-card.js, tests/e2e/tasks-and-tags.spec.js]
     items:
       - id: EXEC-004
         title: Manage standalone tasks and responsibilities
         system: execution
         audiences: [direction_set, all_users]
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [EXEC-003]
         acceptance: [Create tasks with due dates, connect tasks to goals or projects, complete and review tasks]
+        evidence: [js/domain/tasks.js, js/ui/views/tasks-card.js, tests/e2e/tasks-and-tags.spec.js, tests/e2e/companion-home.spec.js]
 
   - id: LIFE-AREAS
     title: Reusable life areas and categories
     group: domain
-    status: partial
+    status: implemented
     tier: foundation
     purpose: Organize user-created goals and routines in reusable areas without hardcoding a separate tracker for each domain.
     systems: [direction, execution, understanding, shared]
@@ -212,15 +215,16 @@ features:
       - id: LIFE-002
         title: Offer reusable life-area starter templates
         system: direction
-        status: planned
+        status: implemented
         tier: growth
         acceptance: [Offer optional starting templates for common areas such as health learning work relationships home finances and creativity, allow customizing or ignoring each template]
+        evidence: [js/domain/templates.js, js/application/data-commands.js, js/ui/views/habit-manage.js]
 
   - id: LIFE-PHASES
     title: Life phase context
     group: domain
     spec: ../../product-vision.md
-    status: planned
+    status: partial
     tier: horizon
     purpose: Let life circumstances inform planning without creating duplicated phase-specific app features.
     systems: [direction, understanding, adaptation, shared]
@@ -229,9 +233,10 @@ features:
       - id: PHASE-001
         title: Represent a life phase as optional user context
         system: direction
-        status: planned
+        status: implemented
         tier: horizon
         acceptance: [Let users optionally name or select a current life phase, do not require a phase to use core tracking]
+        evidence: [js/domain/coach-catalog.js, js/application/settings-commands.js, js/ui/views/view-profile.js, js/ui/views/view-guide.js]
       - id: PHASE-002
         title: Reuse generic capabilities across life phases
         system: shared
@@ -260,28 +265,31 @@ features:
   - id: ROUTINE-BASELINE
     title: Optional routine baseline and adaptive schedule planning
     group: execution
-    status: planned
+    status: implemented
     tier: growth
     purpose: Start new users with sensible defaults and optionally capture their daily schedule to adapt habit plans to mood, energy, and available time.
     audiences: [direction_set, self_discovery]
     systems: [direction, execution, adaptation]
+    evidence: [js/domain/routine.js, js/domain/scheduler.js, js/ui/views/routine-card.js, tests/routine.test.js]
     items:
       - id: ROUTINE-001
         title: Optionally store current daily routine and life schedule to improve planning
         system: direction
         audiences: [direction_set, self_discovery]
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [ONBOARD-001]
         acceptance: [Start with sensible defaults so routine entry is not mandatory for exploration, allow users to optionally add work/school hours sleep window and fixed commitments to refine scheduling]
+        evidence: [js/domain/routine.js, js/ui/views/routine-card.js, js/ui/views/view-settings.js, tests/routine.test.js]
       - id: ROUTINE-002
         title: Adapt habit plans based on mood, energy, and schedule changes
         system: adaptation
         audiences: [direction_set, self_discovery]
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [ROUTINE-001, EXEC-001]
         acceptance: [Suggest or shift habit time windows when mood energy or availability changes e.g. moving an afternoon habit to morning, preserve effort history when plans adapt]
+        evidence: [js/domain/routine.js, js/domain/scheduler.js, tests/routine.test.js]
 
   - id: PROMISE-CONCEPT
     title: Evidence-gated personal promises

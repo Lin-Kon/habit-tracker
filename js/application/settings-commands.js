@@ -46,6 +46,12 @@ export function setAvatarSize(size) {
     state.settings.avatarSize = ["small", "medium", "large"].includes(size) ? size : "medium";
     commit();
 }
+export function setLifePhase(label) {
+    const v = String(label || "").trim().slice(0, 60);
+    if (v) { state.settings.lifePhase = v; }
+    else { delete state.settings.lifePhase; }
+    commit();
+}
 /* field: theme (auto/light/dark), accent (moss/ocean/plum/terracotta/slate), contrast and patterns and dyslexic (on or off), motion (a word), text (a size in percent). */
 export function setAccessibility(field, value) {
     if (!["theme", "surface", "accent", "contrast", "motion", "text", "patterns", "dyslexic"].includes(field)) { return { ok: false }; }

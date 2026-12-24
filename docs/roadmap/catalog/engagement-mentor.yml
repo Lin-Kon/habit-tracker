@@ -102,18 +102,20 @@ features:
         evidence: [js/domain/base.js, js/ui/kit/celebrate.js, js/ui/app.js, tests/engines.test.js]
       - id: ENGAGE-013
         title: Grow an evidence-linked living garden from user care
-        status: planned
+        status: implemented
         tier: growth
         system: adaptation
         depends_on: [EXEC-004, ENGAGE-001]
         acceptance: [Start a persistent seed and grow a user-selectable tree or garden from completed habits tasks commitments recall and recovery actions, show the evidence behind each visible change, preserve growth across breaks, provide reversible cosmetic choices, never destroy the garden or gate essential records on attendance]
+        evidence: [js/domain/garden.js, js/ui/views/garden-card.js, js/ui/views/explore-home.js, tests/companion-home.test.js]
       - id: ENGAGE-014
         title: Provide a low-pressure presence loop for personal-home visits
-        status: planned
+        status: implemented
         tier: growth
         system: understanding
         depends_on: [ENGAGE-013, MENTOR-003]
         acceptance: [Offer ambient garden and room changes, optional pet and friend interactions, Memory Palace exploration, saved-idea browsing, and decoration without requiring task completion, welcome returns after absence with rest talk explore and continue choices, preserve history across breaks, provide pause reduced-motion quiet-hours and notification controls, measure quality of chosen interaction rather than raw opens or session length]
+        evidence: [js/ui/views/explore-home.js, js/ui/views/home-cards.js, js/ui/views/view-settings.js, tests/e2e/companion-home.spec.js]
 
   - id: MENTOR-IDENTITY
     title: Persistent mentor identity and relational bonding
@@ -212,12 +214,13 @@ features:
         acceptance: [Suggest relevant hobbies films sports books and techniques using the mentor's perspective plus user-stated interests and circumstances, explain why a suggestion fits, accept dismissal/correction, never invent user knowledge or availability]
       - id: MENTOR-010
         title: Add optional pets and authored friend companions to the digital home
-        status: planned
+        status: implemented
         tier: horizon
         system: understanding
         spec: ../../behavioral-engagement.md
         depends_on: [MENTOR-003, ENGAGE-013]
         acceptance: [Offer a bounded set of distinct pet and friend characters with visible personalities and cosmetic homes, support forgiving optional pet care rituals without irreversible loss or neglect punishment, keep friend recommendations grounded in user context, preserve Coach coordination and user control]
+        evidence: [js/domain/friends.js, js/domain/garden.js, js/domain/cosmetics.js, js/ui/coach-chat.js, js/ui/views/explore-home.js, tests/companion-home.test.js, tests/e2e/companion-home.spec.js]
 
   - id: COMMUNITY-FEED
     title: Opt-in public habit sharing and community habit feed

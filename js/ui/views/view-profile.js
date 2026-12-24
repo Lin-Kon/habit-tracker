@@ -8,7 +8,8 @@ import { swatches } from "./view-habits.js";
 import { mentor, mentorEditor } from "../mentor.js";
 import { badgesView } from "./view-badges.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, render, selectBox } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, render, selectBox } from "#ui/kit/ui-kit.js";
+import { setLifePhase } from "#application/settings-commands.js";
 
 /* view-profile.js: the Profile screen (hero header, on-demand profile/mentor editors, Badges, and Sync & devices).
    Uses progressive disclosure so edit forms and device/QR settings stay tucked away until requested.
@@ -59,7 +60,7 @@ const profileHero = (a, stats, m) => html`
             ${avatarHtml(avatarSize("profile"))}
             <div class="grow">
                 <h2 class="pf-name">${a.name || "Your profile"}</h2>
-                <p class="meta pf-hero-meta">Level ${stats.level} · ${stats.earned} of ${stats.total} badges</p>
+                <p class="meta pf-hero-meta">Level ${stats.level} · ${stats.earned} of ${stats.total} badges${state.settings.lifePhase ? ` · ${state.settings.lifePhase}` : ""}</p>
             </div>
             <button type="button" class="btn" data-pftoggle="profile" aria-expanded="${String(editingProfile)}">${editingProfile ? "Done" : "Edit profile"}</button>
         </div>
@@ -77,6 +78,8 @@ const profileEditCard = (a, v) => html`
         </div>
         <label class="note" for="pf-name">Your name</label>
         <input id="pf-name" maxlength="40" value="${a.name}" placeholder="Name or nickname" autocomplete="off">
+        <label class="note" for="pf-phase">Current life phase (optional)</label>
+        <input id="pf-phase" data-pfphase="1" maxlength="60" value="${state.settings.lifePhase || ""}" placeholder="e.g. Exam prep, New job, Slow season" autocomplete="off">
         <label class="note">Avatar</label>
         <div class="ip">
             <button type="button" data-pa="emoji" data-v="" aria-pressed="${String(!v.emoji && !v.photo)}" aria-label="Use my initials">Aa</button>
@@ -190,3 +193,4 @@ onAction("data-pftoggle", el => {
     }
     render();
 });
+onChange("data-pfphase", el => setLifePhase(el.value));

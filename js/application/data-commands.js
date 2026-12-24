@@ -1,5 +1,5 @@
 import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/state.js";
-import { migrateState } from "#domain/core.js";
+import { migrateState, norm } from "#domain/core.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from "#domain/habits.js";
 import { buildSampleState, makeSampleGoals } from "#domain/sample.js";
 import { TEMPLATES } from "#domain/templates.js";
@@ -215,6 +215,9 @@ function resetTransientSettings() {
     state.adjLog = [];
     state.settings.collapsed = {};
     state.settings.hcollapsed = {};
+    for (const k of ["badges", "plan", "reflections", "rough", "rest", "adjLog"]) {
+        delete state.settings[k];
+    }
 }
 
 /** Replace current data with starter sample habits, goals, and default categories. */
@@ -229,6 +232,7 @@ export function loadSampleData() {
         state[key] = val;
     }
     state.settings.selectedFriendId = "mira";
+    norm();
 }
 
 /** Clear all user habits, goals, profile, and transient settings. */

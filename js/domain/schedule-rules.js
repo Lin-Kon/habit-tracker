@@ -60,7 +60,7 @@ export function periodNameError(i, v) {
 export const periodOf = id => state.periods.find(p => p.id === id);
 
 export const guessPeriod = n => {
-    const p = state.periods.find(x => x.name.toLowerCase() === String(n).toLowerCase() || x.id === String(n).toLowerCase());
+    const p = (state.periods || []).find(x => x.name.toLowerCase() === String(n).toLowerCase() || x.id === String(n).toLowerCase());
     return p ? p.id : "";
 };
 

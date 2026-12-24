@@ -1,7 +1,7 @@
 import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
-import { homeTimers } from "#domain/home-logic.js";
+import { homeDomainSnapshot, homeTimers } from "#domain/home-logic.js";
 import { openFriendChat } from "#ui/coach-chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { adaptiveDayCard } from "./mood-card.js";
@@ -46,13 +46,7 @@ export function homeUtilities(T, los) {
         <button type="button" class="nb home-util-btn${ui.moodOpen ? " on" : ""}" data-mood-toggle aria-expanded="${String(!!ui.moodOpen)}" aria-label="Feeling and day context">${moodText}</button>
         <button type="button" class="nb home-util-btn" data-sleeptog aria-pressed="${String(!!active)}" aria-label="${sleepAria}">${sleepLabel}${sleepElapsed}</button>
         <section aria-label="Focus Mode and Alerts" class="home-util-slot">
-            <button type="button" class="nb home-util-btn
-                ${los.focusActive ? " on" : ""}" data-los-focus="
-                ${los.focusActive ? "0" : "1"}" aria-pressed="
-                ${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}
-                ${los.notificationsCount > 0 ? html` 
-                <span class="set-badge">${los.notificationsCount}</span>` : ""}
-            </button>
+            <button type="button" class="nb home-util-btn${los.focusActive ? " on" : ""}" data-los-focus="${los.focusActive ? "0" : "1"}" aria-pressed="${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${los.notificationsCount > 0 ? html` <span class="set-badge">${los.notificationsCount}</span>` : ""}</button>
         </section>
         <button type="button" class="nb home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomodoro ${P.on ? "on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>
         <button type="button" class="nb home-util-btn" data-explore-open aria-label="Explore home">🏡 Explore</button>
@@ -93,6 +87,11 @@ export function homeView() {
         </div>`
         : "";
 
+    const snap = homeDomainSnapshot(state, {
+        habitsDone: plan.all.filter(x => x.done).length,
+        habitsTotal: plan.all.length,
+    });
+    const overviewStrip = homeOverviewStrip(snap);
     return html`
     <div class="today-page">
         ${dateStrip(t)}
@@ -100,7 +99,7 @@ export function homeView() {
         ${welcomeReturnCard()}
         ${moodDrawer}
         <div class="today-bento${hasTools ? " has-tools" : ""}">
-            <div class="today-bento-hero">${todayHeader(plan.all)}${focusBanner}</div>
+            <div class="today-bento-hero">${todayHeader(plan.all)}${overviewStrip}${focusBanner}</div>
             ${hasTools ? html`<aside class="today-bento-timer" aria-label="Timers and tools">${sideCards}</aside>` : ""}
         </div>
         ${routineHomeCard(los)}
@@ -114,6 +113,16 @@ export function homeView() {
             ${knowledgeBankCard()}
             ${knowledgeEditCard()}
         </div>
+    </div>`;
+}
+
+/* Compact cross-domain overview strip linking to detail screens (TODAY-003). */
+function homeOverviewStrip(snap) {
+    return html`<div class="los-stats-row" aria-label="Today overview">
+        <button type="button" class="los-badge" data-view="plan">Tasks: ${snap.tasks.open}</button>
+        <button type="button" class="los-badge" data-view="plan">Promises: ${snap.promises.active}</button>
+        <button type="button" class="los-badge" data-view="goals">Goals: ${snap.goals.active}</button>
+        <button type="button" class="los-badge" data-view="insights">Learning: ${snap.learning.count}</button>
     </div>`;
 }
 

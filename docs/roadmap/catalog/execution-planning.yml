@@ -104,7 +104,7 @@ features:
   - id: TODAY-CALENDAR-VIEWS
     title: Smart Today dashboard and scope-filtered Calendar views
     group: experience
-    status: partial
+    status: implemented
     tier: foundation
     purpose: Prioritize urgent actions on Today and visualize weekly and monthly execution patterns on Calendar.
     systems: [execution, understanding, shared]
@@ -137,10 +137,11 @@ features:
       - id: TODAY-003
         title: Render a life-centered Home dashboard across schedules, tasks, habits, promises, goals, and stats
         system: execution
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [TODAY-002, EXEC-003, PROMISE-001, INTEL-003]
         acceptance: [Make Today a Coach-led daily home with current context and one or a few feasible actions, show compact schedule/habit/goal/promise/task/learning state as implemented, link to detail screens, avoid a long habit list and keep mentor switches user-controlled]
+        evidence: [js/domain/home-logic.js, js/ui/views/view-home.js, tests/home-summary.test.js]
       - id: FOCUS-001
         title: Provide a notification system with Focus Mode to silence distractions
         system: execution

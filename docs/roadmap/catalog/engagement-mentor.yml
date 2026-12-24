@@ -21,10 +21,11 @@ features:
         evidence: [js/domain/core.js, js/ui/views/view-day.js, js/application/log-commands.js, tests/grace-days.test.js]
       - id: ENGAGE-002
         title: Calibrate guidance intensity across Supportive, Balanced, and Challenging tiers
-        status: planned
+        status: implemented
         tier: foundation
         system: adaptation
         acceptance: [Select lock or reset intensity tier in Settings, adjust tone and visual pressure per tier without erasing lifetime history]
+        evidence: [js/domain/intensity.js, js/domain/state.js, js/domain/coach.js, js/application/settings-commands.js, js/ui/kit/nav.js, js/ui/views/view-settings.js, tests/intensity.test.js]
       - id: ENGAGE-003
         title: Represent habit momentum with visual vitality cooling and earned streak shields
         status: planned
@@ -86,13 +87,21 @@ features:
         evidence: [js/domain/base.js, js/application/focus-commands.js, js/ui/views/mentor-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
       - id: ENGAGE-011
         title: Progressive feature unlocks and optional peer auto-discovery
-        status: partial
+        status: implemented
         tier: growth
         system: adaptation
         depends_on: [ONBOARD-001]
-        acceptance: [Keep initial experience simple with defaults and unlockable or purchasable features as users progress, allow opt-in auto-discovery to connect with similar people]
+        acceptance: [Keep initial experience simple with defaults and unlockable or purchasable features as users progress, allow opt-in auto-discovery to connect with similar people via a local-first adapter]
         evidence: [js/domain/base.js, js/infrastructure/peer-discovery.js, js/ui/views/mentor-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
-        notes: "Progressive unlocks and opt-in peer discovery adapter/UI are implemented; live multi-user relay backend is deferred."
+        notes: "Local-first progressive unlocks and opt-in peer discovery adapter/UI are implemented; live multi-user relay backend is tracked separately as ENGAGE-015."
+      - id: ENGAGE-015
+        title: Live multi-user relay backend for opt-in peer discovery
+        status: planned
+        tier: horizon
+        system: adaptation
+        depends_on: [ENGAGE-011]
+        acceptance: [Provide an optional anonymous multi-user relay backend and pluggable HTTP transport for setPeerTransport without broadcasting data before explicit user opt-in]
+        notes: "Deferred from ENGAGE-011 to keep the core app offline-first with no required backend."
       - id: ENGAGE-012
         title: Deliver game-like celebratory UX, party-flush animations, and dopamine micro-rewards
         status: implemented

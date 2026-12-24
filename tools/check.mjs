@@ -22,6 +22,7 @@ const docsOnly = process.argv.includes("--docs-only");
 const sequentialSteps = docsOnly
     ? [["Docs & links", "node", ["tools/check-docs.mjs", "--docs-only"]]]
     : [
+        ["Line endings", "node", ["tools/check-eol.mjs"]],
         ["Vendor files", "node", ["tools/check-vendor.mjs"]],
         ["Service worker list", "node", ["tools/check-sw.mjs"]],
         ["Import cycles", "node", ["tools/check-cycles.mjs"]],

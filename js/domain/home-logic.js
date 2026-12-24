@@ -39,3 +39,25 @@ export function homeTimers() {
         ready: { recent: recentHabits(), all, any: all.length > 0 },
     };
 }
+
+/* Compact cross-domain snapshot for the life-centered Home dashboard (TODAY-003). */
+export function homeDomainSnapshot(srcState = state, { habitsDone = 0, habitsTotal = 0 } = {}) {
+    const tasks = Array.isArray(srcState?.tasks) ? srcState.tasks.filter(Boolean) : [];
+    const openTasks = tasks.filter(t => !t.done && t.status !== "done").length;
+
+    const promises = Array.isArray(srcState?.promises) ? srcState.promises.filter(Boolean) : [];
+    const activePromises = promises.filter(p => p.status !== "kept" && p.status !== "broken" && p.status !== "archived").length;
+
+    const goals = Array.isArray(srcState?.settings?.goals) ? srcState.settings.goals.filter(Boolean) : [];
+    const activeGoals = goals.filter(g => g.status !== "done" && g.status !== "paused").length;
+
+    const learning = Array.isArray(srcState?.knowledgeBank) ? srcState.knowledgeBank.filter(Boolean).length : 0;
+
+    return {
+        habits: { done: habitsDone, total: habitsTotal },
+        tasks: { open: openTasks, total: tasks.length },
+        promises: { active: activePromises, total: promises.length },
+        goals: { active: activeGoals, total: goals.length },
+        learning: { count: learning },
+    };
+}

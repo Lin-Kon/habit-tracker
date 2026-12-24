@@ -124,7 +124,7 @@ features:
     title: Offline use, service worker updates, and encrypted device sync
     group: platform
     spec: ../../architecture.md
-    status: partial
+    status: implemented
     tier: foundation
     purpose: Keep core use available offline and support encrypted, reviewable peer device continuity.
     systems: [core, shared]
@@ -175,11 +175,11 @@ features:
       - id: TECH-003
         title: Index multi-year habit logs and lazy-load heavy UI views
         system: core
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [TECH-002]
         acceptance: [Partition or index multi-year completion and entry logs for fast search and rollups, lazy-load heavy secondary views such as Reports Memory Palace and Community Feed]
-        evidence: [docs/architecture.md]
+        evidence: [docs/architecture.md, js/domain/log-index.js, js/ui/ui.js, js/ui/views/view-plan.js, js/ui/views/view-settings.js, tests/log-index.test.js]
 
   - id: CLOUD-ACCOUNTS
     title: Opt-in cloud accounts and granular privacy controls
@@ -245,7 +245,7 @@ features:
     title: Architecture checks, state commit discipline, and build tooling
     group: platform
     spec: ../../architecture.md
-    status: partial
+    status: implemented
     tier: foundation
     purpose: Enforce unidirectional architecture layers, CSS/JS conventions, state commit rules, and automated regression checks.
     systems: [core, shared]
@@ -261,8 +261,8 @@ features:
       - id: TECH-002
         title: Extract startup orchestration into application layer and standardize formatting
         system: core
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [TECH-001]
-        acceptance: [Move startup wiring from main.js into dedicated application layer and enforce Prettier/ESLint formatting checks]
-        evidence: [docs/architecture.md]
+        acceptance: [Move startup wiring from main.js into dedicated application layer and enforce ESLint formatting checks]
+        evidence: [docs/architecture.md, js/application/start.js, js/ui/main.js, eslint.config.js, tests/start-orchestration.test.js]

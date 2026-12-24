@@ -1,5 +1,5 @@
 import { ui } from "#domain/state.js";
-import { dueText, gl, goalColor, goalProg, goalsOrder, objLinked, objProg } from "#domain/goals-logic.js";
+import { dueText, gl, goalColor, goalHistorySummary, goalProg, goalsOrder, objLinked, objProg } from "#domain/goals-logic.js";
 import { html } from "#ui/kit/template.js";
 import { ring } from "#ui/kit/ui-kit.js";
 
@@ -67,6 +67,11 @@ export function objCard(o) {
                 </div>
             </div>`;
 }
+function goalHistoryDisclosure(g) {
+    const hist = goalHistorySummary(g);
+    if (!hist.count || !hist.latest) { return ""; }
+    return html`<details class="los-disclosure"><summary><b>Change history</b> (${hist.count})</summary><p class="meta">Last change (${hist.latest.at}): replaced ${hist.replacedFields.join(", ")} · carried forward ${hist.carriesForwardCount} objective${hist.carriesForwardCount === 1 ? "" : "s"} at ${hist.latest.carriesForward.progress}% progress. Previous title: “${hist.latest.previous.name}”.</p></details>`;
+}
 export function goalCard(g, i) {
     const p = goalProg(g), open = ui.gOpen === g.id, col = goalColor(i), st = g.status;
     const meta = [st === "done" ? "Done" : st === "paused" ? "Paused" : "", dueText(g.due), g.obj.length + (g.obj.length === 1 ? " objective" : " objectives")].filter(Boolean).join(" · ");
@@ -78,6 +83,7 @@ export function goalCard(g, i) {
             <p class="meta">No objectives yet. Add one you can measure.</p>`}
             ${ui.gObjNew === g.id ? objForm(g) : html`
             <button class="btn" data-xonew="${g.id}">+ Add objective</button>`}
+            ${goalHistoryDisclosure(g)}
             <div class="row wrap">
                 <button class="link" data-xgedit="${g.id}">${ui.gEdit === g.id ? "Cancel edit" : "Edit goal"}</button>
                 <button class="link" data-xg="${g.id}" data-xgstat="${st === "paused" ? "active" : "paused"}">${st === "paused" ? "Resume" : "Pause"}</button>

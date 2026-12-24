@@ -1,5 +1,5 @@
 import { state } from "#domain/state.js";
-import { findObj, gid, gl } from "#domain/goals-logic.js";
+import { findObj, gid, gl, snapshotGoalChange } from "#domain/goals-logic.js";
 import { TODAY } from "#domain/time-math.js";
 import { commit } from "./commit.js";
 
@@ -32,11 +32,17 @@ export function editGoal(id, { name, desc = "", due = "" }) {
     const trimmed = String(name || "").trim();
     if (!trimmed)
         {return { ok: false, error: "Enter a name for the goal." };}
+    const trimmedDesc = String(desc || "").trim();
+    const cleanDue = due || "";
+    const change = snapshotGoalChange(goal, { name: trimmed, desc: trimmedDesc, due: cleanDue, status: goal.status });
+    if (change) {
+        goal.history = [...(Array.isArray(goal.history) ? goal.history : []), change].slice(-20);
+    }
     goal.name = trimmed;
-    goal.desc = String(desc || "").trim();
-    goal.due = due || "";
+    goal.desc = trimmedDesc;
+    goal.due = cleanDue;
     commit();
-    return { ok: true, goal };
+    return { ok: true, goal, change };
 }
 
 export function setGoalStatus(id, status) {
@@ -45,9 +51,13 @@ export function setGoalStatus(id, status) {
     const goal = gl().find(x => x.id === id);
     if (!goal)
         {return { ok: false };}
+    const change = snapshotGoalChange(goal, { name: goal.name, desc: goal.desc, due: goal.due, status });
+    if (change) {
+        goal.history = [...(Array.isArray(goal.history) ? goal.history : []), change].slice(-20);
+    }
     goal.status = status;
     commit();
-    return { ok: true, goal };
+    return { ok: true, goal, change };
 }
 
 export function deleteGoal(id) {

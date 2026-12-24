@@ -1,4 +1,5 @@
 import { state, ui } from "#domain/state.js";
+import { getIntensityAttributes } from "#domain/intensity.js";
 import { TODAY, addDays } from "#domain/time-math.js";
 
 import { onAction, render } from "#ui/kit/ui-kit.js";
@@ -202,6 +203,10 @@ export function applyA11y() {
     root.dataset.motion = motion;
     root.dataset.text = String(A.text || 100);
     root.style.fontSize = (A.text || 100) + "%";
+    const gi = getIntensityAttributes(state.settings);
+    root.dataset.intensity = gi.intensity;
+    root.dataset.visualPressure = gi.visualPressure;
+    root.dataset.suppressCooling = gi.suppressCooling ? "1" : "0";
 }
 /* ---- navigation: the bottom bar, the header's Back and Forward, and opening a day */
 onAction("data-history", el => {

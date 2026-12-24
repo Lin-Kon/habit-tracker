@@ -17,7 +17,7 @@ test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", 
     page.on("pageerror", e => errors.push(String(e)));
 
     await page.goto("/");
-    await page.locator('[data-view="plan"]').click();
+    await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="tasks"]').click();
 
     // Create task
@@ -71,7 +71,7 @@ test("Habit tier selector saves priority tier", async ({ page }) => {
     page.on("pageerror", e => errors.push(String(e)));
 
     await page.goto("/");
-    await page.locator('[data-view="plan"]').click();
+    await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="hab"]').click();
     await page.locator("[data-newtoggle]").click();
 
@@ -109,7 +109,7 @@ test("Task priority sorting and routine Task badge work together", async ({ page
     page.on("pageerror", e => errors.push(String(e)));
 
     await page.goto("/");
-    await page.locator('[data-view="plan"]').click();
+    await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="tasks"]').click();
 
     const addForm = page.locator("#today-task-add-form");

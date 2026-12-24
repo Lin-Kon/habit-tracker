@@ -4,6 +4,7 @@ import { catNameTaken, safeColor, PAL } from "#domain/habits.js";
 import { manualOff } from "#domain/holidays.js";
 import { setOffDay, periodNameError, periodStartError, fixTo } from "#domain/schedule-rules.js";
 import { compactEntries } from "#domain/stats.js";
+import { DEFAULT_INTENSITY, INTENSITY_TIERS, normalizeIntensity } from "#domain/intensity.js";
 import { TODAY, addDays, dayDiff, span } from "#domain/time-math.js";
 import { commit } from "./commit.js";
 
@@ -193,4 +194,43 @@ export function setPresencePaused(paused) {
     state.settings.presencePaused = Boolean(paused);
     commit();
     return { ok: true, paused: state.settings.presencePaused };
+}
+
+/* ---- guidance intensity calibration (ENGAGE-002). Does not erase lifetime history. */
+export function setGuidanceIntensity(tier, { force = false } = {}) {
+    if (!INTENSITY_TIERS.includes(tier)) {
+        return { ok: false, error: `Unknown intensity tier: ${tier}` };
+    }
+    const cur = normalizeIntensity(state.settings);
+    if (cur.locked && !force) {
+        return { ok: false, error: "Guidance intensity is locked. Unlock it in Settings to change tiers.", state: cur };
+    }
+    state.settings.guidanceIntensity = {
+        tier,
+        locked: cur.locked,
+        updatedAt: new Date().toISOString(),
+    };
+    commit();
+    return { ok: true, state: { ...state.settings.guidanceIntensity } };
+}
+
+export function setGuidanceIntensityLocked(locked) {
+    const cur = normalizeIntensity(state.settings);
+    state.settings.guidanceIntensity = {
+        ...cur,
+        locked: Boolean(locked),
+        updatedAt: new Date().toISOString(),
+    };
+    commit();
+    return { ok: true, locked: state.settings.guidanceIntensity.locked, state: { ...state.settings.guidanceIntensity } };
+}
+
+export function resetGuidanceIntensity() {
+    state.settings.guidanceIntensity = {
+        tier: DEFAULT_INTENSITY,
+        locked: false,
+        updatedAt: new Date().toISOString(),
+    };
+    commit();
+    return { ok: true, state: { ...state.settings.guidanceIntensity } };
 }

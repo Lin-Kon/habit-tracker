@@ -48,7 +48,7 @@ features:
   - id: ANALYTICS
     title: Progress analytics, badges, and attention budgets
     group: intelligence
-    status: partial
+    status: implemented
     tier: foundation
     purpose: Summarize tracked activity, reward milestones with XP and badges, and surface non-blocking attention prompts.
     systems: [intelligence, understanding, adaptation, shared]
@@ -72,10 +72,11 @@ features:
       - id: INTEL-003
         title: Show research-backed contextual statistics weighted by user condition
         system: intelligence
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [INTEL-001, UNDER-001]
         acceptance: [Interpret user effort in light of self-reported mood and context without diagnosing, qualify comparisons and show their evidence, highlight effort-over-results progress]
+        evidence: [js/domain/reports-logic.js, js/ui/views/view-reports.js, tests/reports-logic.test.js]
       - id: REVIEW-001
         title: Deliver Spotify-Wrapped-style weekly, monthly, and yearly reviews that drive plan revisions
         system: adaptation
@@ -188,7 +189,7 @@ features:
     title: Continuity across pauses and changes
     group: understanding
     spec: ../../product-vision.md
-    status: partial
+    status: implemented
     tier: growth
     purpose: Preserve the story of a person's efforts as goals and circumstances change.
     systems: [continuity, direction, execution, understanding, adaptation, shared]
@@ -205,9 +206,10 @@ features:
         title: Connect goal changes to prior plans and progress
         system: continuity
         spec: ../../features.md
-        status: planned
+        status: implemented
         tier: growth
         acceptance: [Retain prior goal and plan context when a goal changes, show what carries forward and what is replaced]
+        evidence: [js/domain/goals-logic.js, js/application/goals-commands.js, js/ui/views/view-goals.js, tests/goals-continuity.test.js]
 
   - id: DISCOVERY
     title: Self-discovery experiments and observations
@@ -246,7 +248,7 @@ features:
     title: Optional data-informed intelligence
     group: intelligence
     spec: ../../ai.md
-    status: partial
+    status: implemented
     tier: foundation
     purpose: Use relevant user context to produce grounded responses and permissioned actions through replaceable providers.
     systems: [intelligence, adaptation, shared]
@@ -272,10 +274,11 @@ features:
       - id: AI-003
         title: Retrieve relevant history for user questions
         system: intelligence
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [AI-002]
         acceptance: [Retrieve relevant user-approved history, show or summarize which evidence informed the response]
+        evidence: [js/domain/history-retrieval.js, tests/history-retrieval.test.js]
 
       - id: AI-004
         title: Require explicit permission before AI-triggered changes

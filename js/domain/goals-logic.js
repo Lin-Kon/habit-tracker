@@ -46,3 +46,45 @@ export function goalsOrder() {
     return gl().map((g, i) => ({ g, i })).sort((a, c) => rank[a.g.status] - rank[c.g.status]);
 }
 export const goalColor = i => PAL[i % PAL.length];
+
+/* ---- goal change continuity (CONT-002) */
+/* Capture prior goal and progress context before a goal changes so users can see
+   what carried forward (objectives and prior progress) and what was replaced. */
+export function snapshotGoalChange(goal, next = {}, today = TODAY()) {
+    if (!goal || typeof goal !== "object") { return null; }
+    const fields = ["name", "desc", "due", "status"];
+    const replaced = fields.filter(f => Object.hasOwn(next, f) && String(next[f] ?? "") !== String(goal[f] ?? ""));
+    if (!replaced.length) { return null; }
+    const objectives = Array.isArray(goal.obj) ? goal.obj : [];
+    const progress = goalProg(goal);
+    return {
+        at: today,
+        previous: {
+            name: goal.name || "",
+            desc: goal.desc || "",
+            due: goal.due || "",
+            status: goal.status || "active",
+            progress,
+            objectiveCount: objectives.length,
+        },
+        replaced,
+        carriesForward: {
+            objectiveIds: objectives.map(o => o.id),
+            progress,
+        },
+    };
+}
+
+export function goalHistorySummary(goal) {
+    const history = Array.isArray(goal?.history) ? goal.history : [];
+    if (!history.length) {
+        return { count: 0, latest: null, carriesForwardCount: 0, replacedFields: [] };
+    }
+    const latest = history[history.length - 1];
+    return {
+        count: history.length,
+        latest,
+        carriesForwardCount: Array.isArray(latest?.carriesForward?.objectiveIds) ? latest.carriesForward.objectiveIds.length : 0,
+        replacedFields: Array.isArray(latest?.replaced) ? [...latest.replaced] : [],
+    };
+}

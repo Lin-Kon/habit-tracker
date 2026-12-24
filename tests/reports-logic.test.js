@@ -132,3 +132,35 @@ test("the roll-ups: a line for each category that has habits, the groups a scope
     assert.equal("time" in line("t0"), false);
     assert.deepEqual(ev(`recentNoteDates(state.habits[0], 2)`), ["2026-11-15", "2026-11-14"]);
 });
+
+test("condition-weighted contextual stats qualify comparisons, weight low days, and stay non-diagnostic", () => {
+    reset({
+        habits: [H({
+            id: "r",
+            done: { "2026-11-10": 1, "2026-11-12": 1, "2026-11-13": 1, "2026-11-14": 1 },
+        })],
+    });
+    const empty = ev(`conditionWeightedStats(rangeStats(act(), "2026-11-10", "2026-11-14").per, [])`);
+    assert.equal(empty.evidence.loggedDays, 0);
+    assert.equal(empty.confidence, "insufficient");
+    assert.equal(empty.comparison, null);
+    assert.equal(empty.nonDiagnostic, true);
+
+    const moods = [
+        { date: "2026-11-10", mood: 2, energy: 2 },
+        { date: "2026-11-11", mood: 2, energy: 3 },
+        { date: "2026-11-12", mood: 4, energy: 4 },
+        { date: "2026-11-13", mood: 5, energy: 4 },
+        { date: "2026-11-14", mood: 4, energy: 3 },
+    ];
+    const ctx = ev(`conditionWeightedStats(rangeStats(act(), "2026-11-10", "2026-11-14").per, ${JSON.stringify(moods)})`);
+    assert.equal(ctx.evidence.loggedDays, 5);
+    assert.equal(ctx.evidence.lowDays, 2);
+    assert.equal(ctx.evidence.normalDays, 3);
+    assert.equal(ctx.confidence, "tentative");
+    assert.equal(ctx.comparison.lowPct, 50);
+    assert.equal(ctx.comparison.normalPct, 100);
+    assert.equal(ctx.rawPct, 80);
+    assert.equal(ctx.weightedPct, 75);
+    assert.match(ctx.summary, /not a diagnosis/i);
+});

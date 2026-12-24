@@ -61,37 +61,39 @@ import * as store from "#infrastructure/store.js";
 import * as vault from "#infrastructure/vault.js";
 import * as localAI from "#infrastructure/local-ai.js";
 import * as peerDiscovery from "#infrastructure/peer-discovery.js";
-import { registerInfra } from "#application/ports.js";
+import { orchestrateStartup } from "#application/start.js";
 import { commit } from "#application/commit.js";
 import { boot } from "./app.js";
-
-registerInfra({ store, vault, sync: syncCore, ai: localAI, peerDiscovery });
-boot();
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
 import { TODAY } from "#domain/time-math.js";
 import { state } from "#domain/state.js";
 
 function initPlugins() {
-initSyncUI({
-    core: syncCore,
-    commit,
-    toast,
-    destroy,
-    today: TODAY,
-    setAvatarImg: (img) => { state.settings.avatarImg = img; },
-    clearAvatarImg: () => { delete state.settings.avatarImg; },
-    onAction,
-    onInput,
-    render,
-    runOverlayClosers,
-    selectBox,
-});
-initLanSync({
-    core: syncCore,
-    toast,
-    onAction,
-    onOverlayClose,
-});
+    initSyncUI({
+        core: syncCore,
+        commit,
+        toast,
+        destroy,
+        today: TODAY,
+        setAvatarImg: (img) => { state.settings.avatarImg = img; },
+        clearAvatarImg: () => { delete state.settings.avatarImg; },
+        onAction,
+        onInput,
+        render,
+        runOverlayClosers,
+        selectBox,
+    });
+    initLanSync({
+        core: syncCore,
+        toast,
+        onAction,
+        onOverlayClose,
+    });
 }
-initPlugins();
+
+orchestrateStartup({
+    infra: { store, vault, sync: syncCore, ai: localAI, peerDiscovery },
+    boot,
+    initPlugins,
+});

@@ -4,6 +4,7 @@ import { normName } from "./schedule-rules.js";
 import { minsOf, stats } from "./stats.js";
 import { TODAY, addDays, dayDiff, hmFmt, parse, pct, span, weekStartOf } from "./time-math.js";
 import { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS, TONES, WISDOM } from "./coach-catalog.js";
+import { adjustToneForIntensity } from "./intensity.js";
 
 export { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS, TONES, WISDOM };
 
@@ -47,7 +48,7 @@ export function addStep(s) { if (habitNameTaken(s.name))
 
 export const nm = () => (state.profile && state.profile.name) || "";
 export const coachOn = () => !!state.profile && state.settings.coachOn !== false;
-export function say(kind, v) { const tone = (state.profile && state.profile.tone) || "warm"; let s = (MSG[tone] || MSG.warm)[kind] || ""; const N = nm(); s = s.replace(", {n}", N ? ", " + N : "").replace("{n}", N); return s.replace("{k}", (v && v.k) || ""); }
+export function say(kind, v) { const tone = (state.profile && state.profile.tone) || "warm"; let s = (MSG[tone] || MSG.warm)[kind] || ""; s = adjustToneForIntensity(kind, s, state.settings); const N = nm(); s = s.replace(", {n}", N ? ", " + N : "").replace("{n}", N); return s.replace("{k}", (v && v.k) || ""); }
 export function lastActive() { const t = TODAY(); for (let i = 1; i <= 30; i++) {
     const d = addDays(t, -i);
     if (act().some(h => h.type !== "group" && inWin(h, d) && logged(h, d)))

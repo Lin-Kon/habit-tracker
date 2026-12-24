@@ -81,12 +81,15 @@ function renderDialogBody({ provider, target, ctx, displayHistory, caps, accentC
             const bubbleContent = isUser
                 ? `<p>${esc(msg.content)}</p>`
                 : (msg.content ? formatReply(msg.content) : `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span>`);
+            const evidenceHtml = !isUser && !isLastStreaming && msg.content && msg.evidenceSummary
+                ? `<div class="cchat-evidence">${esc(msg.evidenceSummary)}</div>`
+                : "";
             const copyBtn = caps.copy && !isUser && !isLastStreaming && msg.content
                 ? `<button type="button" class="cchat-copy" data-cc-copy="${i}" title="Copy reply">Copy</button>`
                 : "";
             return `<div class="cchat-msg ${isUser ? "user" : "ai"}${isLastStreaming ? " streaming" : ""}">
                 ${isUser ? "" : `<span class="cchat-av" aria-hidden="true">${esc(target.emoji)}</span>`}
-                <div class="cchat-bubble">${bubbleContent}${copyBtn}</div>
+                <div class="cchat-bubble">${bubbleContent}${evidenceHtml}${copyBtn}</div>
             </div>`;
         }).join("");
     }

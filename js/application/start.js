@@ -2,8 +2,26 @@ import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/sta
 import { migrateState, norm } from "#domain/core.js";
 import { checkBadges } from "#domain/badges.js";
 import { restoreCloudSession } from "./account-auth-commands.js";
+import { registerInfra } from "./ports.js";
 
 /* start.js: application-layer startup sequence (no DOM, no storage imports). */
+export function orchestrateStartup({ infra, boot, initPlugins } = {}) {
+    if (infra && typeof infra === "object") {
+        registerInfra(infra);
+    }
+    if (typeof boot === "function") {
+        boot();
+    }
+    if (typeof initPlugins === "function") {
+        initPlugins();
+    }
+    return {
+        infraRegistered: Boolean(infra && typeof infra === "object"),
+        booted: typeof boot === "function",
+        pluginsInitialized: typeof initPlugins === "function",
+    };
+}
+
 export async function start({ load, persist } = {}) {
     const res = load ? await load() : {};
     const raw = res && "data" in res ? res.data : res;

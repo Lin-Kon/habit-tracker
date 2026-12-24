@@ -2,7 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { PAL, act, safeColor } from "#domain/habits.js";
 import { keepDays } from "#domain/stats.js";
-import { categoryRollup, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "#domain/reports-logic.js";
+import { categoryRollup, conditionWeightedStats, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "#domain/reports-logic.js";
 import { TODAY, WD, fmt, formatTime, formatTimeRange, hmFmt, parse, pct, r1, tstr } from "#domain/time-math.js";
 
 import { getVault } from "#application/ports.js";
@@ -87,9 +87,25 @@ export function timeSection(per, one, S) {
 }
 
 /* ---- the two collapsible sections of the screen */
+function contextSection(per) {
+    const ctx = conditionWeightedStats(per, state.moodLogs);
+    if (!ctx.evidence.loggedDays) { return ""; }
+    const cards = [
+        [ctx.weightedPct + "%", "Effort-weighted"],
+        [ctx.rawPct + "%", "Raw on checked-in days"],
+        [ctx.evidence.loggedDays, "Check-in days"],
+    ];
+    if (ctx.evidence.smallStepsOnLowDays) {
+        cards.push([ctx.evidence.smallStepsOnLowDays, "Small steps on low days"]);
+    }
+    const comp = ctx.comparison
+        ? html`<p class="meta">Evidence: ${ctx.comparison.lowDn}/${ctx.comparison.lowEl} done on low-energy/mood days (${ctx.comparison.lowPct}%) · ${ctx.comparison.normalDn}/${ctx.comparison.normalEl} done on steady days (${ctx.comparison.normalPct}%).</p>`
+        : "";
+    return rsec("rctx", "Effort in context", html`<div class="cards">${cards.map(statCard)}</div><p class="note">${ctx.summary}</p>${comp}`, true);
+}
 function summarySection(S, L, one, per, from, t, dn, el) {
     const cards = reportCards(S, L, one, per, dn, el);
-    return html`<div class="cards">${cards.map(statCard)}</div>${timeSection(per, one, S)}${whenSection(per)}<h2>Weekly completion, last 12 weeks</h2>${weekBars(L, one && one.color)}<p class="legend">Share of due habit-days completed in each week. Labels are the first day of each week.</p><h2>By day of the week</h2>${dowBars(L, from, t)}<p class="legend">Share of due days completed on each weekday over the selected range.</p>`;
+    return html`<div class="cards">${cards.map(statCard)}</div>${contextSection(per)}${timeSection(per, one, S)}${whenSection(per)}<h2>Weekly completion, last 12 weeks</h2>${weekBars(L, one && one.color)}<p class="legend">Share of due habit-days completed in each week. Labels are the first day of each week.</p><h2>By day of the week</h2>${dowBars(L, from, t)}<p class="legend">Share of due days completed on each weekday over the selected range.</p>`;
 }
 const noteItem = (one, d) => html`<li><b>${fmt(d, { day: "numeric", month: "short" })}</b> ${getVault().noteLocked(one, d) ? "🔒 Locked note" : getVault().noteGet(one, d)}</li>`;
 function detailsSection(S, L, one, per, groups, from, t) {

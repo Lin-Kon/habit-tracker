@@ -55,7 +55,8 @@ export const state = {
     weekStart: 6, weekend: [5, 6], rollover: 4, timeFormat: "12h", dateFormat: "short", avatarSize: "medium",
     collapsed: {}, hcollapsed: {}, selectedFriendId: "mira",
     quietHours: { enabled: false, start: "22:00", end: "07:00" },
-    presencePaused: false
+    presencePaused: false,
+    guidanceIntensity: { tier: "balanced", locked: false, updatedAt: null }
   },
 };
 

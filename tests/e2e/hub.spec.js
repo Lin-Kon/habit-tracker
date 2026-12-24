@@ -29,7 +29,7 @@ test("Life OS features work across Home, Profile, and Settings", async ({ page }
     // Home: Adaptive Day & Mood (progressive disclosure pill) + Focus Mode
     await page.locator("[data-mood-toggle]").click();
     await page.locator('[data-los-mood="2"]').click();
-    await expect(page.locator("#toast")).toContainText("Mood: Down");
+    await expect(page.locator('[data-los-mood="2"]')).toHaveAttribute("aria-pressed", "true");
 
     await page.locator("#los-shock").selectOption("grief");
     await expect(page.locator("#los-adaptive-day")).toContainText("care");

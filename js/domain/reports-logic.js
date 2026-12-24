@@ -147,3 +147,110 @@ export function reportCards(S, L, one, per, dn, el) {
     if (smallSteps) {cards.push([smallSteps, "Small steps counted"]);}
     return cards;
 }
+
+/* ---- condition-weighted contextual statistics (INTEL-003) */
+/* Pure, non-diagnostic interpretation of user effort relative to self-reported mood and energy.
+   Low-condition days (mood <= 2 or energy <= 2) carry a 1.5x effort weight so small wins count fairly
+   without erasing raw completion stats. Comparisons are only surfaced when both buckets have enough days. */
+export function conditionWeightedStats(per, moodLogs = state.moodLogs, { minDays = 3, lowWeight = 1.5 } = {}) {
+    const moodByDate = new Map();
+    if (Array.isArray(moodLogs)) {
+        for (const entry of moodLogs) {
+            if (entry && typeof entry.date === "string" && entry.date) {
+                moodByDate.set(entry.date, entry);
+            }
+        }
+    }
+
+    const seenDates = new Set();
+    let lowDays = 0;
+    let normalDays = 0;
+    let rawDn = 0;
+    let rawEl = 0;
+    let weightedDn = 0;
+    let weightedEl = 0;
+    let lowDn = 0;
+    let lowEl = 0;
+    let normalDn = 0;
+    let normalEl = 0;
+    let smallStepsOnLowDays = 0;
+
+    for (const p of per || []) {
+        if (!p || !p.h) { continue; }
+        const days = Array.isArray(p.due) ? p.due : [];
+        for (const d of days) {
+            const m = moodByDate.get(d);
+            if (!m) { continue; }
+            const mood = Number(m.mood);
+            const energy = Number(m.energy);
+            const isLow = (Number.isFinite(mood) && mood <= 2) || (Number.isFinite(energy) && energy <= 2);
+            const w = isLow ? lowWeight : 1;
+            const done = isDone(p.h, d);
+
+            if (!seenDates.has(d)) {
+                seenDates.add(d);
+                if (isLow) { lowDays += 1; } else { normalDays += 1; }
+            }
+            rawEl += 1;
+            weightedEl += w;
+            if (done) {
+                rawDn += 1;
+                weightedDn += w;
+                if (isLow && isSmall(p.h, d)) { smallStepsOnLowDays += 1; }
+            }
+            if (isLow) {
+                lowEl += 1;
+                if (done) { lowDn += 1; }
+            } else {
+                normalEl += 1;
+                if (done) { normalDn += 1; }
+            }
+        }
+    }
+
+    const loggedDays = seenDates.size;
+    const rawPct = pct(rawDn, rawEl);
+    const weightedPct = weightedEl > 0 ? Math.min(100, Math.round((weightedDn / weightedEl) * 100)) : 0;
+    const confidence = loggedDays < minDays ? "insufficient" : loggedDays < 7 ? "tentative" : "moderate";
+    const sortedDates = [...seenDates].sort();
+    const comparison = (lowDays >= 2 && normalDays >= 2 && lowEl > 0 && normalEl > 0)
+        ? {
+            lowPct: pct(lowDn, lowEl),
+            normalPct: pct(normalDn, normalEl),
+            lowDn,
+            lowEl,
+            normalDn,
+            normalEl,
+        }
+        : null;
+
+    let summary;
+    if (!loggedDays) {
+        summary = "Log mood and energy check-ins to see your effort interpreted in context (non-diagnostic).";
+    } else if (confidence === "insufficient") {
+        summary = `Based on ${loggedDays} mood check-in${loggedDays === 1 ? "" : "s"} (early sample, not a diagnosis): keep logging to unlock contextual comparisons.`;
+    } else if (comparison) {
+        summary = `Based on ${loggedDays} check-in days (${lowDays} low-energy/mood, ${normalDays} steady; ${confidence} sample, not a diagnosis): ${comparison.lowPct}% on harder days vs. ${comparison.normalPct}% on steady days. Effort-weighted completion is ${weightedPct}% (raw ${rawPct}%).`;
+    } else {
+        summary = `Based on ${loggedDays} check-in days (${confidence} sample, not a diagnosis): effort-weighted completion is ${weightedPct}% (raw ${rawPct}%). More mixed check-in days are needed before comparing harder vs. steady days.`;
+    }
+
+    return {
+        rawPct,
+        weightedPct,
+        rawDn,
+        rawEl,
+        confidence,
+        comparison,
+        summary,
+        nonDiagnostic: true,
+        evidence: {
+            loggedDays,
+            lowDays,
+            normalDays,
+            smallStepsOnLowDays,
+            from: sortedDates[0] || null,
+            to: sortedDates[sortedDates.length - 1] || null,
+        },
+    };
+}

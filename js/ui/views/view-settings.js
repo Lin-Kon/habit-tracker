@@ -3,8 +3,9 @@ import { routineSettingsCard } from "./routine-card.js";
 import { cloudAccountSection } from "./settings-account.js";
 import { aiSection, aiStatus } from "./settings-ai.js";
 import { state } from "#domain/state.js";
+import { INTENSITY_META, INTENSITY_TIERS, getIntensityMeta, normalizeIntensity } from "#domain/intensity.js";
 import { formatTime } from "#domain/time-math.js";
-import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
+import { resetGuidanceIntensity, setAccessibility, setAvatarSize, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
 import { getVault } from "#application/ports.js";
 import { pomodoroSection } from "#ui/insights.js";
 
@@ -180,6 +181,25 @@ const backupSection = () => html`
         <button type="button" class="btn" data-restore>Restore last backup</button>
     </div>`;
 
+const guidanceIntensitySection = () => {
+    const gi = normalizeIntensity(state.settings);
+    const meta = getIntensityMeta(gi.tier);
+    return html`
+    <p class="note">Calibrate coaching tone and visual pressure without changing your selected mentor or erasing lifetime history.</p>
+    <label class="note" for="gi-tier">Intensity tier</label>
+    <select id="gi-tier"${gi.locked ? " disabled" : ""}>${opts(
+        INTENSITY_TIERS.map(t => [t, INTENSITY_META[t].label]),
+        gi.tier
+    )}</select>
+    <p class="hint">${meta.summary} Example: “${meta.exampleCopy}” Recommended match: ${meta.recommendedMentor}.</p>
+    <label class="chkrow">
+        <input type="checkbox" id="gi-lock"${gi.locked ? " checked" : ""}> Lock intensity tier
+    </label>
+    <div class="row wrap">
+        <button type="button" class="btn" data-gi-reset>Reset to Balanced</button>
+    </div>`;
+};
+
 const testingSection = () => html`
     <p class="note">Load sample data to explore the app, or clear everything to start fresh. Both keep a backup you can undo right after.</p>
     <div class="row wrap">
@@ -220,6 +240,8 @@ export function settingsView() {
     const prefBadge = (WEEK_NAMES[state.settings.weekStart] || "Sat") + " · " + formatTime(String(state.settings.rollover).padStart(2, "0") + ":00");
     const routineCount = Array.isArray(state.routine?.blocks) ? state.routine.blocks.length : 0;
     const routineBadge = routineCount ? `${routineCount} block${routineCount === 1 ? "" : "s"}` : "Not set";
+    const gi = normalizeIntensity(state.settings);
+    const giBadge = getIntensityMeta(gi.tier).label + (gi.locked ? " · Locked" : "");
     return html`<div class="set-page">
         <h2 class="set-group">App &amp; Display</h2>
         ${sec("pref", "Week & day rollover", prefBadge, prefsSection())}
@@ -229,6 +251,7 @@ export function settingsView() {
         ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
         ${sec("ai", "Local AI", aiStatus(), aiSection())}
         <h2 class="set-group">Mentor &amp; Community</h2>
+        ${sec("intensity", "Guidance intensity", giBadge, guidanceIntensitySection())}
         ${mentorToneCard()}
         ${loadSocialCards()}
         <h2 class="set-group">Privacy &amp; Data</h2>
@@ -277,6 +300,19 @@ onChange("qh-on", el => { setQuietHours("enabled", el.checked); savedPref(el.che
 onChange("qh-start", el => { setQuietHours("start", el.value); savedPref("Quiet hours saved."); });
 onChange("qh-end", el => { setQuietHours("end", el.value); savedPref("Quiet hours saved."); });
 onChange("pres-pause", el => { setPresencePaused(el.checked); savedPref(el.checked ? "Presence paused." : "Presence resumed."); });
+onChange("gi-tier", el => {
+    const r = setGuidanceIntensity(el.value);
+    if (r.ok) { savedPref(`Guidance intensity set to ${getIntensityMeta(r.state.tier).label}.`); }
+    else { toast(r.error, false, { tone: "warn" }); }
+});
+onChange("gi-lock", el => {
+    setGuidanceIntensityLocked(el.checked);
+    savedPref(el.checked ? "Guidance intensity locked." : "Guidance intensity unlocked.");
+});
+onAction("data-gi-reset", () => {
+    resetGuidanceIntensity();
+    savedPref("Guidance intensity reset to Balanced. History preserved.");
+});
 
 const A11Y = {
     a11yth: ["theme", false, "Theme"],

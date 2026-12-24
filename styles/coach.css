@@ -330,6 +330,15 @@
         background: color-mix(in srgb, var(--ink) 10%, transparent);
     }
 
+    .cchat-evidence {
+        margin-top: 8px;
+        padding-top: 6px;
+        border-top: 1px solid var(--line);
+        color: var(--mute);
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
     .cchat-copy {
         margin-top: 6px;
         border: 0;

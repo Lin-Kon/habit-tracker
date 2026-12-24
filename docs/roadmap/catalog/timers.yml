@@ -5,7 +5,7 @@ features:
   - id: TIMERS
     title: Main, background, and Pomodoro timers
     group: execution
-    status: partial
+    status: implemented
     tier: foundation
     purpose: Track active focus, parallel background tasks, Pomodoro intervals, and daily timelines without losing elapsed time.
     systems: [core, execution, understanding, shared]

@@ -1,7 +1,7 @@
 import { state, ui } from "#domain/state.js";
 import { openSec, setPersistence } from "#domain/core.js";
 import { behindList } from "#domain/stats.js";
-import { TODAY, fmtClock, hm2m, nowMin } from "#domain/time-math.js";
+import { TODAY, fmtClock, formatTime, hm2m, nowMin } from "#domain/time-math.js";
 import { isQuietHoursActive } from "#domain/focus.js";
 
 import { reorder } from "#application/habit-commands.js";
@@ -39,7 +39,7 @@ export function notifyBehind() {
         if (notified[k]) { return; }
         notified[k] = 1;
         const title = "Behind schedule: " + b.h.name + (b.slot ? " (" + b.slot.name + ")" : "");
-        const body = "Due by the end of the " + b.p.name.toLowerCase() + " (" + b.p.to + ").";
+        const body = "Due by the end of the " + b.p.name.toLowerCase() + " (" + formatTime(b.p.to) + ").";
         dispatch("notifications/enqueue", { title, body, priority: "normal", kind: "reminder", actionView: "day" });
         if (canOsNotify) {
             try { new Notification(title, { body }); }

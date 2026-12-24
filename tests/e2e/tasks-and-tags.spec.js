@@ -1,0 +1,103 @@
+import { test, expect } from "@playwright/test";
+import { seedState } from "./seed.js";
+
+test.beforeEach(async ({ page }) => {
+    const base = seedState();
+    await page.addInitScript(s => {
+        if (!sessionStorage.getItem("seeded")) {
+            localStorage.setItem("habit-tracker-v1", s);
+            sessionStorage.setItem("seeded", "1");
+        }
+    }, JSON.stringify(base));
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
+});
+
+test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+
+    await page.goto("/");
+    await page.locator('[data-view="plan"]').click();
+    await page.locator('[data-ptab="tasks"]').click();
+
+    // Create task
+    const addForm = page.locator("#today-task-add-form");
+    await addForm.locator('input[name="title"]').fill("Write lab notes");
+    await addForm.locator('input[name="estMinutes"]').fill("25");
+    await addForm.locator('button[type="submit"]').click();
+    await expect(page.locator(".today-tasks")).toContainText("Write lab notes");
+    await expect(page.locator(".today-tasks")).toContainText("25 min");
+
+    // Add, toggle, and remove a subtask
+    const row = page.locator(".task-row").first();
+    await row.locator("summary").click();
+    const subForm = row.locator('form[data-sub-add]');
+    await subForm.locator('input[name="title"]').fill("Draft outline");
+    await subForm.locator('button[type="submit"]').click();
+    await expect(row).toContainText("Draft outline");
+    await expect(row).toContainText("0/1");
+
+    await row.locator('input[data-sub-toggle]').check();
+    await expect(row).toContainText("1/1");
+
+    await row.locator('button[data-sub-del]').click();
+    await expect(row).toContainText("No subtasks yet.");
+
+    // Inline edit
+    await row.locator('button[data-task-edit-toggle]').click();
+    const editForm = row.locator('form[data-task-edit-form]');
+    await editForm.locator('input[name="title"]').fill("Submit lab notes");
+    await editForm.locator('button[type="submit"]').click();
+    await expect(page.locator(".today-tasks")).toContainText("Submit lab notes");
+
+    // Delete task
+    await page.locator('.task-row button[data-task-del]').first().click();
+    await expect(page.locator(".today-tasks")).not.toContainText("Submit lab notes");
+
+    // Create second task and convert to habit
+    await addForm.locator('input[name="title"]').fill("Evening stretch");
+    await addForm.locator('button[type="submit"]').click();
+    await page.locator('.task-row button[data-task-to-habit]').first().click();
+    await page.locator('[data-ptab="hab"]').click();
+    await expect(page.locator("#view")).toContainText("Evening stretch");
+
+    expect(errors).toEqual([]);
+});
+
+test("Habit tier selector saves priority tier", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+
+    await page.goto("/");
+    await page.locator('[data-view="plan"]').click();
+    await page.locator('[data-ptab="hab"]').click();
+    await page.locator("[data-newtoggle]").click();
+
+    await page.locator("#n").fill("Morning hydration");
+    await page.locator("#tier").selectOption("anchor");
+    await page.locator("#f .add").click();
+
+    const tierSel = page.locator('.edit select[data-f="tier"]');
+    await expect(tierSel).toHaveValue("anchor");
+    await tierSel.selectOption("optional");
+    await expect(tierSel).toHaveValue("optional");
+
+    expect(errors).toEqual([]);
+});
+
+test("Mood card toggles offline environment and emotion tags", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+
+    await page.goto("/");
+    await page.locator("[data-mood-toggle]").click();
+    const hotBtn = page.locator('button[data-los-envtag="hot"]');
+    await expect(hotBtn).toHaveAttribute("aria-pressed", "false");
+    await hotBtn.click();
+    await expect(hotBtn).toHaveAttribute("aria-pressed", "true");
+
+    await hotBtn.click();
+    await expect(hotBtn).toHaveAttribute("aria-pressed", "false");
+
+    expect(errors).toEqual([]);
+});

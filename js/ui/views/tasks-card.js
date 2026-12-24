@@ -1,0 +1,174 @@
+import { state } from "#domain/state.js";
+import { openSec } from "#domain/core.js";
+import { buildNewHabit } from "#domain/habits.js";
+import { subtaskProgress } from "#domain/tasks.js";
+import { formatDate } from "#domain/time-math.js";
+
+import { addHabit } from "#application/habit-commands.js";
+import { dispatch } from "#application/dispatcher.js";
+
+import { html } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
+import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
+
+/* tasks-card.js: one-off tasks (create, edit, complete, delete), inline subtasks checklist,
+   and one-tap convert-to-habit. Mounted by Today and Plan. */
+
+const editOpen = new Set();
+
+export function taskRow(task) {
+    const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
+    const prog = subtaskProgress(task);
+    const secKey = `tsk_${task.id}`;
+    const isEditing = editOpen.has(task.id);
+    const dueIso = typeof task.dueAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(task.dueAt) ? task.dueAt.slice(0, 10) : "";
+    const meta = [
+        task.estMinutes ? `${task.estMinutes} min` : "",
+        dueIso ? `Due ${formatDate(dueIso)}` : "",
+        prog.total ? `${prog.done}/${prog.total} steps` : "",
+    ].filter(Boolean).join(" · ");
+    return html`<div class="gcard task-row">
+        <div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px">
+            <div class="row" style="align-items:center;gap:8px;min-width:0;flex:1">
+                <button type="button" class="nb" data-task-complete="${task.id}" aria-label="Complete ${task.title}">○</button>
+                <div>
+                    <b>${task.title}</b>
+                    ${meta ? html`<div class="meta">${meta}</div>` : ""}
+                </div>
+            </div>
+            <div class="row wrap" style="gap:6px">
+                <button type="button" class="link" data-task-edit-toggle="${task.id}">${isEditing ? "Close" : "Edit"}</button>
+                <button type="button" class="link" data-task-to-habit="${task.id}">Make habit</button>
+                <button type="button" class="link" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>
+            </div>
+        </div>
+        ${isEditing ? html`<form class="row wrap" data-task-edit-form="${task.id}" style="gap:6px;margin-top:8px">
+            <input name="title" value="${task.title}" maxlength="120" required aria-label="Edit task title" style="flex:1;min-width:150px">
+            <input name="estMinutes" type="number" min="1" max="480" value="${task.estMinutes || ""}" placeholder="min" aria-label="Edit estimated minutes" style="width:72px">
+            <input name="dueAt" type="date" value="${dueIso}" aria-label="Edit due date">
+            <button type="submit" class="nb">Save</button>
+        </form>` : ""}
+        <details class="los-disclosure" data-sec="${secKey}"${openSec[secKey] ? " open" : ""}>
+            <summary>${prog.total ? `Subtasks (${prog.done}/${prog.total})` : "Subtasks"}</summary>
+            ${subs.length
+                ? html`<ul class="nl">${subs.map(s => html`<li class="row" style="align-items:center;justify-content:space-between;gap:6px">
+                    <label class="chkrow" style="margin:0"><input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}> ${s.done ? html`<s>${s.title}</s>` : s.title}</label>
+                    <button type="button" class="link" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
+                </li>`)}</ul>`
+                : html`<p class="hint">No subtasks yet.</p>`}
+            <form class="row wrap" data-sub-add="${task.id}" style="gap:6px;margin-top:6px">
+                <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}" style="flex:1;min-width:140px">
+                <button type="submit" class="nb">Add step</button>
+            </form>
+        </details>
+    </div>`;
+}
+
+export function tasksSection() {
+    const tasks = (state.tasks || []).filter(task => task && task.status === "open");
+    return html`<section class="today-tasks" aria-label="Tasks">
+        <h2 class="tsec">Tasks${tasks.length ? html` <span class="meta">(${tasks.length})</span>` : ""}</h2>
+        ${tasks.map(taskRow)}
+        <form id="today-task-add-form" class="row wrap" style="gap:6px;margin-top:8px">
+            <input name="title" placeholder="Add a one-off task…" maxlength="120" required aria-label="Task title" style="flex:1;min-width:160px">
+            <input name="estMinutes" type="number" min="1" max="480" placeholder="min" aria-label="Estimated minutes" style="width:72px">
+            <input name="dueAt" type="date" aria-label="Due date">
+            <button type="submit" class="nb">+ Add task</button>
+        </form>
+    </section>`;
+}
+
+onAction("data-task-edit-toggle", el => {
+    const id = el.dataset.taskEditToggle;
+    if (editOpen.has(id)) { editOpen.delete(id); } else { editOpen.add(id); }
+    render();
+});
+
+onAction("data-task-complete", el => {
+    const res = dispatch("tasks/complete", { id: el.dataset.taskComplete });
+    if (res?.ok) { editOpen.delete(el.dataset.taskComplete); toast("Task completed."); render(); }
+});
+
+onAction("data-task-del", el => {
+    const res = dispatch("tasks/delete", { id: el.dataset.taskDel });
+    if (res?.ok) { editOpen.delete(el.dataset.taskDel); toast("Task deleted."); render(); }
+});
+
+onAction("data-task-to-habit", el => {
+    const task = (state.tasks || []).find(t => t && t.id === el.dataset.taskToHabit);
+    if (!task) { return; }
+    const cat = state.cats[0]?.id || "health";
+    const made = buildNewHabit({
+        name: task.title,
+        type: task.estMinutes ? "num" : "yes",
+        cat,
+        unit: task.estMinutes ? "minutes" : "",
+        goal: task.estMinutes || undefined,
+    });
+    if (made.error) { toast(made.error); return; }
+    addHabit(made.habit);
+    dispatch("tasks/complete", { id: task.id });
+    editOpen.delete(task.id);
+    toast(`Converted “${task.title}” into a habit.`);
+    render();
+});
+
+onAction("data-sub-del", el => {
+    const res = dispatch("tasks/subtask/remove", { taskId: el.dataset.subDel, subtaskId: el.dataset.subId });
+    if (res?.ok) { render(); }
+});
+
+onSubmit("today-task-add-form", form => {
+    const fd = new FormData(form);
+    const estRaw = Number(fd.get("estMinutes"));
+    const dueRaw = String(fd.get("dueAt") || "").trim();
+    const res = dispatch("tasks/create", {
+        title: String(fd.get("title") || "").trim(),
+        estMinutes: Number.isFinite(estRaw) && estRaw > 0 ? estRaw : null,
+        dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
+    });
+    if (res?.ok) { form.reset(); toast("Task added."); render(); }
+    else if (res?.error) { toast(res.error); }
+});
+
+if (typeof document !== "undefined" && !document.documentElement.dataset.taskSubBound) {
+    document.documentElement.dataset.taskSubBound = "1";
+    document.addEventListener("change", e => {
+        const el = e.target;
+        if (el && el.dataset && el.dataset.subToggle) {
+            dispatch("tasks/subtask/toggle", { taskId: el.dataset.subToggle, subtaskId: el.dataset.subId });
+            render();
+        }
+    });
+    document.addEventListener("submit", e => {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement)) { return; }
+        if (form.dataset.taskEditForm) {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const estRaw = Number(fd.get("estMinutes"));
+            const dueRaw = String(fd.get("dueAt") || "").trim();
+            const res = dispatch("tasks/update", {
+                id: form.dataset.taskEditForm,
+                patch: {
+                    title: String(fd.get("title") || "").trim(),
+                    estMinutes: Number.isFinite(estRaw) && estRaw > 0 ? estRaw : null,
+                    dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
+                },
+            });
+            if (res?.ok) { editOpen.delete(form.dataset.taskEditForm); toast("Task updated."); render(); }
+            else if (res?.error) { toast(res.error); }
+            return;
+        }
+        if (form.dataset.subAdd) {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const res = dispatch("tasks/subtask/add", {
+                taskId: form.dataset.subAdd,
+                title: String(fd.get("title") || "").trim(),
+            });
+            if (res?.ok) { openSec[`tsk_${form.dataset.subAdd}`] = true; form.reset(); render(); }
+            else if (res?.error) { toast(res.error); }
+        }
+    });
+}

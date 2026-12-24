@@ -81,7 +81,7 @@ test("times of day: a name must be there and unused, a start must leave each per
         assert.deepEqual([r.ok, r.restore], [false, "13:00"], bad);
         assert.match(r.error, /must start between/);
     }
-    assert.match(S.setPeriodField(0, "from", "01:00").error, /always starts at 00:00/);
+    assert.match(S.setPeriodField(0, "from", "01:00").error, /always starts at 12:00 AM/);
     assert.deepEqual([S.setPeriodField(9, "name", "x"), S.setPeriodField(1, "colour", "x")], [{ ok: false }, { ok: false }]);
 });
 

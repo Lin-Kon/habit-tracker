@@ -36,9 +36,9 @@ test("a single numeric habit shows its total, average and best day", () => {
 test("a single timed habit shows its average, earliest and latest times", () => {
     reset({ habits: [H({ id: "t", name: "Wake", type: "time", target: "06:30", done: { "2026-11-15": "06:00", [DAY]: "07:00" } })] });
     const c = cards("t");
-    assert.equal(value(c, "Earliest"), "06:00");
-    assert.equal(value(c, "Latest"), "07:00");
-    assert.equal(value(c, "Average time"), "06:30");
+    assert.equal(value(c, "Earliest"), "6:00 AM");
+    assert.equal(value(c, "Latest"), "7:00 AM");
+    assert.equal(value(c, "Average time"), "6:30 AM");
 });
 
 const TODAY_ = "2026-11-16";

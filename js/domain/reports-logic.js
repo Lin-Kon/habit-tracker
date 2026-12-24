@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { act, dayVal, freqLabel, isDone, isSmall, isWeekly, kids, longest, streak } from "./habits.js";
 import { isTimed, minsOf, stats, timeStats } from "./stats.js";
-import { addDays, hm2m, parse, pct, r1, tstr, wdOrder } from "./time-math.js";
+import { addDays, formatTime, hm2m, parse, pct, r1, tstr, wdOrder } from "./time-math.js";
 
 /* reports-logic.js: everything the Reports screen shows, as plain data. Which habits a scope holds, the range, the summary cards (each a [value, label] pair),
    the weekly and weekday bars, the time split, the timed minutes by time of day, the roll-ups and the line of numbers under each habit.
@@ -136,7 +136,7 @@ export function reportCards(S, L, one, per, dn, el) {
         }
         if (one.type === "time") {
             const ts = timeStats(one, per[0].days);
-            cards.push([ts ? tstr(ts.avg) : "–", "Average time"], [ts ? tstr(ts.min) : "–", "Earliest"], [ts ? tstr(ts.max) : "–", "Latest"], [ts ? ts.n : 0, "Days logged"]);
+            cards.push([ts ? formatTime(tstr(ts.avg)) : "–", "Average time"], [ts ? formatTime(tstr(ts.min)) : "–", "Earliest"], [ts ? formatTime(tstr(ts.max)) : "–", "Latest"], [ts ? ts.n : 0, "Days logged"]);
         }
     } else {
         const Dd = L.filter(x => !isWeekly(x));

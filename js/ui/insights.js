@@ -2,7 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { act, safeColor } from "#domain/habits.js";
 import { keepDays } from "#domain/stats.js";
-import { hm2m, hmFmt, pad2, pct } from "#domain/time-math.js";
+import { formatTime, hm2m, hmFmt, pad2, pct, tstr } from "#domain/time-math.js";
 import { overlapData } from "#domain/timer-logic.js";
 
 import { html } from "#ui/kit/template.js";
@@ -25,8 +25,8 @@ export function overlapSection() {
     return rsec("ov", "Combinations: main and background", body, false, pairs.length);
 }
 /* ---- Log: timeline of the day's timers, main above background */
-const fmtHourAmPm = h => { const hr = ((h % 24) + 24) % 24; return `${hr % 12 || 12} ${hr < 12 ? "AM" : "PM"}`; };
-const fmtMinAmPm = m => { const mm = ((m % 1440) + 1440) % 1440, h = Math.floor(mm / 60), min = mm % 60; return `${h % 12 || 12}:${pad2(min)} ${h < 12 ? "AM" : "PM"}`; };
+const fmtHourAmPm = h => { const hr = ((h % 24) + 24) % 24; return formatTime(`${pad2(hr)}:00`, undefined, { compact: true }); };
+const fmtMinAmPm = m => formatTime(tstr(m));
 
 export function timelineHtml(d) {
     const E = [];

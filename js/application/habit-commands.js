@@ -122,6 +122,11 @@ export function setHabitField(id, field, text) {
         else
             {delete h.by;}
     }
+    else if (field === "tier") {
+        h.tier = ["anchor", "growth", "optional"].includes(v) ? v : "growth";
+        commit();
+        return { ok: true };
+    }
     else if (field === "need") {
         const n = Math.min((h.slots || []).length || 1, Math.max(1, parseInt(v) || 1));
         h.need = n;

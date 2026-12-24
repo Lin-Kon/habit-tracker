@@ -41,11 +41,13 @@ export const exportObj = () => ({
     memoryPalaces: state.memoryPalaces,
     reviews: state.reviews,
     notifications: state.notifications,
+    tasks: state.tasks,
     focusMode: state.focusMode,
     mentorState: state.mentorState,
     baseProgression: state.baseProgression,
     account: state.account,
     circles: state.circles,
+    routine: state.routine,
 });
 
 /** Serialize the full app state as formatted JSON. */

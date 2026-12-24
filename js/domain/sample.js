@@ -75,6 +75,7 @@ export const SAMPLE_OMITTED_SLICES = new Set([
     "baseProgression",
     "account",
     "circles",
+    "routine",
 ]);
 
 /** Build a complete snapshot of seeded sample slices keyed by state property name. */

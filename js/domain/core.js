@@ -4,6 +4,7 @@ import { fixPeriods } from "./schedule-rules.js";
 import { compactEntries } from "./stats.js";
 import { TODAY, dayDiff } from "./time-math.js";
 import { normalizeAccountState, normalizeCirclesState, normalizeHabitVisibility } from "./account-rules.js";
+import { normalizeRoutineState } from "./routine.js";
 
 export const openSec = {};
 export const normHooks = [];
@@ -79,6 +80,7 @@ export function norm() {
     if (!state.baseProgression || typeof state.baseProgression !== "object") {
         state.baseProgression = { xp: 0, level: 1, upgrades: [], unlocks: [] };
     }
+    state.routine = normalizeRoutineState(state.routine);
     ["collapsed", "hcollapsed", "days", "budgets", "dismissed"].forEach(k => state.settings[k] = state.settings[k] || {});
     state.settings.a11y = Object.assign(
         { theme: "auto", surface: "bento", accent: "moss", contrast: false, motion: "auto", text: 100 },
@@ -99,6 +101,8 @@ export function norm() {
     if (!Array.isArray(state.settings.weekend)) { state.settings.weekend = new Array(5, 6); }
     fixPeriods();
     if (typeof state.settings.rollover !== "number") { state.settings.rollover = 4; }
+    if (!["12h", "24h"].includes(state.settings.timeFormat)) { state.settings.timeFormat = "12h"; }
+    if (!["short", "long"].includes(state.settings.dateFormat)) { state.settings.dateFormat = "short"; }
     if (!["small", "medium", "large"].includes(state.settings.avatarSize)) { state.settings.avatarSize = "medium"; }
     if (!state.cats.length) { state.cats = DEFAULT_CATS.map(c => ({ ...c })); }
     state.cats.forEach((c, i) => {
@@ -113,6 +117,7 @@ export function norm() {
             h.notes = h.notes || {};
             h.color = safeColor(h.color, PAL[i % PAL.length]);
             h.created = h.created || TODAY();
+            h.tier = ["anchor", "growth", "optional"].includes(h.tier) ? h.tier : "growth";
             h.visibility = normalizeHabitVisibility(h.visibility);
             if (!h.cycles) { h.cycles = Math.max(1, Math.ceil((dayDiff(h.created, TODAY()) + 1) / WINDOW)); }
             if (!state.cats.some(c => c.id === h.cat)) { h.cat = state.cats[state.cats.length - 1].id; }
@@ -147,12 +152,14 @@ export const snapshotState = () => ({
     memoryPalaces: state.memoryPalaces,
     reviews: state.reviews,
     notifications: state.notifications,
+    tasks: state.tasks,
     focusMode: state.focusMode,
     mentorState: state.mentorState,
     baseProgression: state.baseProgression,
     account: state.account,
     circles: state.circles,
     garden: state.garden,
+    routine: state.routine,
     friendMessages: state.friendMessages,
     periodReflections: state.periodReflections,
     periodPlans: state.periodPlans,

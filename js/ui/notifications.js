@@ -1,5 +1,7 @@
 import { state } from "#domain/state.js";
 import { getNotificationFeed } from "#domain/focus.js";
+import { ds } from "#domain/dates.js";
+import { formatDate } from "#domain/time-math.js";
 import { dispatch } from "#application/dispatcher.js";
 import { navigateTo } from "#ui/kit/nav.js";
 import { html } from "#ui/kit/template.js";
@@ -32,8 +34,7 @@ function fmtRelativeTime(iso) {
     if (diffMin < 60) { return `${diffMin}m ago`; }
     const diffHr = Math.floor(diffMin / 60);
     if (diffHr < 24) { return `${diffHr}h ago`; }
-    const dt = new Date(ms);
-    return dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    return formatDate(ds(new Date(ms)));
 }
 
 function renderGroup(groupName, items) {

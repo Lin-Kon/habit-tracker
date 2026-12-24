@@ -19,6 +19,8 @@ export function setWeekStart(n) { state.settings.weekStart = +n; commit(); }
 /* csv is the weekend days as numbers, e.g. "5,6". */
 export function setWeekend(csv) { state.settings.weekend = String(csv).split(",").map(Number); commit(); }
 export function setRollover(hour) { state.settings.rollover = +hour; commit(); }
+export function setTimeFormat(fmt) { state.settings.timeFormat = fmt === "24h" ? "24h" : "12h"; commit(); }
+export function setDateFormat(fmt) { state.settings.dateFormat = fmt === "long" ? "long" : "short"; commit(); }
 export function setGraceMax(n) { state.settings.grace.max = +n; commit(); }
 /* Minutes of inactivity before the reflections/notes vault locks automatically. */
 export function setIdleMinutes(n) { state.settings.lockMins = +n; commit(); }

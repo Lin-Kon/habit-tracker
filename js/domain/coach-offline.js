@@ -24,7 +24,7 @@ export function offlineCoachReply(prompt = "", snapshot = {}) {
     const q = String(prompt || "").trim().toLowerCase();
     const tone = snapshot.tone || "compassionate";
     const habits = Array.isArray(snapshot.habits) ? snapshot.habits.filter(h => h && !h.archived && !h.arch) : [];
-    const tasks = Array.isArray(snapshot.tasks) ? snapshot.tasks.filter(t => t && t.status !== "done") : [];
+    const tasks = Array.isArray(snapshot.tasks) ? snapshot.tasks.filter(t => t && t.status === "open") : [];
     const knowledge = Array.isArray(snapshot.knowledgeBank) ? snapshot.knowledgeBank : [];
     const garden = snapshot.garden || {};
 

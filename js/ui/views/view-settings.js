@@ -1,9 +1,11 @@
 import { mentorToneCard } from "./mentor-cards.js";
+import { routineSettingsCard } from "./routine-card.js";
 import { guidanceCirclesCard, communityFeedCard, peerDiscoveryCard } from "./social-cards.js";
 import { cloudAccountSection } from "./settings-account.js";
 import { aiSection, aiStatus } from "./settings-ai.js";
 import { state } from "#domain/state.js";
-import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setWeekStart, setWeekend } from "#application/settings-commands.js";
+import { formatTime } from "#domain/time-math.js";
+import { setAccessibility, setAvatarSize, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
 import { getVault } from "#application/ports.js";
 import { pomodoroSection } from "#ui/insights.js";
 
@@ -19,7 +21,46 @@ const opts = (list, cur) => list.map(([v, l]) => html`<option value="${v}"${Stri
 const WEEK_NAMES = { 6: "Sat", 0: "Sun", 1: "Mon" };
 const prefsSection = () => {
     const S = state.settings.sleep || { start: "01:00", end: "09:00", on: true };
-    return html`<label class="note" for="ws">First day of the week</label><select id="ws">${opts([[6, "Saturday"], [0, "Sunday"], [1, "Monday"]], state.settings.weekStart)}</select><label class="note" for="wk">Weekend days (used by Weekdays and Weekends habits)</label><select id="wk">${opts([["5,6", "Friday and Saturday"], ["6,0", "Saturday and Sunday"], ["5", "Friday only"]], state.settings.weekend.join(","))}</select><label class="note" for="ro">A new day starts at (times before this count as late night of the previous log day)</label><select id="ro">${opts([0, 1, 2, 3, 4, 5, 6].map(h => [h, String(h).padStart(2, "0") + ":00" + (h === 0 ? " (midnight)" : "")]), state.settings.rollover)}</select><div class="cols"><div><label class="note" for="slpStart">Default bedtime</label><input type="time" id="slpStart" value="${S.start || "01:00"}"></div><div><label class="note" for="slpEnd">Default wake time</label><input type="time" id="slpEnd" value="${S.end || "09:00"}"></div></div><label class="chkrow"><input type="checkbox" id="slpOn"${S.on !== false ? " checked" : ""}> Show sleep window on Log timeline</label>`;
+    const tf = state.settings.timeFormat === "24h" ? "24h" : "12h";
+    const df = state.settings.dateFormat === "long" ? "long" : "short";
+    return html`
+    <label class="note" for="tfmt">Time format</label>
+    <select id="tfmt">${opts([
+        ["12h", "12-hour (9:00 AM)"], 
+        ["24h", "24-hour (09:00)"]], tf)}
+    </select>
+    <label class="note" for="dfmt">Date format</label>
+    <select id="dfmt">${opts([
+        ["short", "Short (Dec 24)"], 
+        ["long", "Long (Thursday, December 24, 2026)"]], df)}
+    </select>
+    <label class="note" for="ws">First day of the week</label>
+    <select id="ws">
+        ${opts([[6, "Saturday"], [0, "Sunday"], [1, "Monday"]], state.settings.weekStart)}
+    </select>
+    <label class="note" for="wk">Weekend days (used by Weekdays and Weekends habits)</label>
+    <select id="wk">${opts([
+        ["5,6", "Friday and Saturday"], 
+        ["6,0", "Saturday and Sunday"], 
+        ["5", "Friday only"]], state.settings.weekend.join(","))}
+    </select>
+    <label class="note" for="ro">A new day starts at (times before this count as late night of the previous log day)</label>
+    <select id="ro">
+        ${opts([0, 1, 2, 3, 4, 5, 6].map(h => [h, formatTime(String(h).padStart(2, "0") + ":00") + (h === 0 ? " (midnight)" : "")]), state.settings.rollover)}
+    </select>
+    <div class="cols">
+        <div>
+            <label class="note" for="slpStart">Default bedtime</label>
+            <input type="time" id="slpStart" value="${S.start || "01:00"}">
+        </div>
+        <div>
+            <label class="note" for="slpEnd">Default wake time</label>
+            <input type="time" id="slpEnd" value="${S.end || "09:00"}">
+        </div>
+    </div>
+    <label class="chkrow">
+        <input type="checkbox" id="slpOn"${S.on !== false ? " checked" : ""}> Show sleep window on Log timeline
+    </label>`;
 };
 
 const a11ySection = () => {
@@ -110,10 +151,13 @@ export function settingsView() {
     const a11yBadge = [A.theme === "light" ? "Light" : A.theme === "dark" ? "Dark" : "", ACCENT_NAMES[A.accent], A.contrast && "High contrast", (A.text && +A.text !== 100) && (A.text + "%"), A.dyslexic && "Dyslexic font"].filter(Boolean).join(" · ") || "Standard";
     const { vaultLocked, vaultOn } = getVault();
     const lockBadge = !vaultOn() ? "Off" : vaultLocked() ? "Locked" : "Unlocked";
-    const prefBadge = (WEEK_NAMES[state.settings.weekStart] || "Sat") + " · " + String(state.settings.rollover).padStart(2, "0") + ":00";
+    const prefBadge = (WEEK_NAMES[state.settings.weekStart] || "Sat") + " · " + formatTime(String(state.settings.rollover).padStart(2, "0") + ":00");
+    const routineCount = Array.isArray(state.routine?.blocks) ? state.routine.blocks.length : 0;
+    const routineBadge = routineCount ? `${routineCount} block${routineCount === 1 ? "" : "s"}` : "Not set";
     return html`<div class="set-page">
         <h2 class="set-group">App &amp; Display</h2>
         ${sec("pref", "Week & day rollover", prefBadge, prefsSection())}
+        ${sec("routine", "Daily routine", routineBadge, routineSettingsCard())}
         ${pomodoroSection()}
         ${sec("a11y", "Accessibility & display", a11yBadge, a11ySection())}
         ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
@@ -149,6 +193,8 @@ onAction("data-notifyoff", () => setNotifications(false));
 onInput("ws", el => setWeekStart(el.value));
 onInput("wk", el => setWeekend(el.value));
 onInput("ro", el => setRollover(el.value));
+onInput("tfmt", el => setTimeFormat(el.value));
+onInput("dfmt", el => setDateFormat(el.value));
 onInput("slpStart", el => setSleep("start", el.value));
 onInput("slpEnd", el => setSleep("end", el.value));
 onInput("slpOn", el => setSleep("on", el.checked));

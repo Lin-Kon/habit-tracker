@@ -12,20 +12,21 @@ import { calView } from "./view-calendar.js";
 import { goalsView } from "./view-goals.js";
 import { habitsScreen } from "./view-habits.js";
 import { repView } from "./view-reports.js";
+import { tasksSection } from "./tasks-card.js";
 
 /* view-plan.js: the two combined tabs of the bottom bar.
-   Plan = Calendar, Habits and Goals. Insights = Reports and Badges.
+   Plan = Calendar, Habits, Tasks, Goals and Promises. Insights = Reports and Badges.
    Each keeps its own screens (calView, habitsView, goalsView, repView, badgesView); this file only adds the switch on top.
    The old view names (cal, hab, goals, rep) still work, so links and tests keep working. */
 export let planTab = "cal", insTab = "rep";
-export const PLAN_TABS = [["cal", "🗓️ Calendar"], ["hab", "✅ Habits"], ["goals", "🎯 Goals"], ["promises", "🤝 Promises"]];
+export const PLAN_TABS = [["cal", "🗓️ Calendar"], ["hab", "✅ Habits"], ["tasks", "📝 Tasks"], ["goals", "🎯 Goals"], ["promises", "🤝 Promises"]];
 export const INS_TABS = [["rep", "📊 Reports"], ["badges", "🏅 Badges"]];
 export const subSwitch = (list, cur, attr) => html`<div class="rng subsw" role="tablist">${list.map(([v, l]) => html`<button class="tab" ${markup(attr)}="${v}" aria-pressed="${String(cur === v)}">${l}</button>`)}</div>`;
 export function planView() {
     const hCount = planSummary().habitCount;
     const gCount = gl().filter(g => g.status === "active").length;
     const summary = html`<p class="meta" style="margin:0 0 10px">${hCount} active ${hCount === 1 ? "habit" : "habits"} · ${gCount} active ${gCount === 1 ? "goal" : "goals"}</p>`;
-    const body = { cal: calView, hab: habitsScreen, goals: goalsView, promises: promisesCard }[planTab] || calView;
+    const body = { cal: calView, hab: habitsScreen, tasks: tasksSection, goals: goalsView, promises: promisesCard }[planTab] || calView;
     return html`${summary}${subSwitch(PLAN_TABS, planTab, "data-ptab")}${body()}`;
 }
 export function insightsView() {
@@ -33,7 +34,7 @@ export function insightsView() {
     return html`${subSwitch(INS_TABS, insTab, "data-itab")}${body()}`;
 }
 /* Which bottom-bar button a view belongs to. */
-export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", goals: "plan", promises: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights", guide: "guide", palace: "palace" })[v] || "";
+export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", tasks: "plan", goals: "plan", promises: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights", guide: "guide", palace: "palace" })[v] || "";
 /* ---- the two combined tabs: Plan and Insights switch between their screens */
 onAction("data-first-habit", () => {
     planTab = "hab";

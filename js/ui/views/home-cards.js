@@ -21,7 +21,7 @@ export function periodReflectionCard() {
 export function periodPlanCard() {
   const latest = (state.periodPlans || [])[0];
   const goals = (state.goals || []).filter(g => !g.archived).slice(0, 6);
-  const tasks = (state.tasks || []).filter(t => t.status !== "done").slice(0, 6);
+  const tasks = (state.tasks || []).filter(t => t && t.status === "open").slice(0, 6);
   const habits = (state.habits || []).filter(h => !h.archived && !h.arch).slice(0, 6);
   const ideas = (state.knowledgeBank || []).slice(-6).reverse();
   const hasLinks = goals.length || tasks.length || habits.length || ideas.length;

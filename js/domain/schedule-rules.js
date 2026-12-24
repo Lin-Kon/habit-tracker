@@ -1,6 +1,6 @@
 // schedule-rules.js: Time-of-day periods, period validation, and manual off-days.
 import { state } from "./state.js";
-import { hm2m, tstr } from "./time-math.js";
+import { formatTime, hm2m, tstr } from "./time-math.js";
 
 export const DEFAULT_PERIODS = [
     { id: "latenight", name: "Late night", from: "00:00", to: "05:00" },
@@ -38,12 +38,12 @@ export function fixPeriods() {
 
 export function periodStartError(i, v) {
     const P = state.periods;
-    if (i === 0) { return "Late night always starts at 00:00."; }
+    if (i === 0) { return "Late night always starts at " + formatTime("00:00") + "."; }
     const lo = hm2m(P[i - 1].from) + PMIN;
     const hi = (i < P.length - 1 ? hm2m(P[i + 1].from) : hm2m("23:59")) - PMIN;
     const m = hm2m(v);
     if (m < lo || m > hi) {
-        return P[i].name + " must start between " + tstr(lo) + " and " + tstr(hi) +
+        return P[i].name + " must start between " + formatTime(tstr(lo)) + " and " + formatTime(tstr(hi)) +
             ": after " + P[i - 1].name + " has been running at least " + PMIN + " minutes, and " +
             (i < P.length - 1 ? "at least " + PMIN + " minutes before " + P[i + 1].name + " starts" : "before the day ends") +
             ". Periods can’t overlap or leave gaps.";

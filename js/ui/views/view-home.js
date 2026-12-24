@@ -5,6 +5,7 @@ import { homeTimers } from "#domain/home-logic.js";
 import { openFriendChat } from "#ui/coach-chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { adaptiveDayCard } from "./mood-card.js";
+import { routineHomeCard } from "./routine-card.js";
 import { exploreHomeView } from "./explore-home.js";
 import { gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard, welcomeReturnCard } from "./home-cards.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
@@ -79,6 +80,7 @@ export function homeView() {
         ${homeUtilities(T, los)}
         ${welcomeReturnCard()}
         ${moodDrawer}
+        ${routineHomeCard(los)}
         <div class="today-bento${hasTools ? " has-tools" : ""}">
         <div class="today-bento-hero">${todayHeader(plan.all)}</div>
             ${hasTools ? html`<aside class="today-bento-timer" aria-label="Timers and tools">${sideCards}</aside>` : ""}

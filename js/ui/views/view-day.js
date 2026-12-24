@@ -6,7 +6,7 @@ import { holidaysOn, manualOff } from "#domain/holidays.js";
 import { logPlan } from "#domain/log-logic.js";
 import { periodOf } from "#domain/schedule-rules.js";
 import { behindList, bounds, tmValue } from "#domain/stats.js";
-import { TODAY, addDays, fmt, hmFmt, nowMin, r1, tmin, tstr } from "#domain/time-math.js";
+import { TODAY, addDays, fmt, formatTime, hmFmt, nowMin, r1, tmin, tstr } from "#domain/time-math.js";
 import { deadlineOf, isPending, minutesLeft } from "#domain/today-logic.js";
 
 import { commit } from "#application/commit.js";
@@ -35,7 +35,7 @@ export const typeLabel = h => {
         return "Group of " + n + (n === 1 ? " habit" : " habits");
     }
     const S = hasSlots(h) ? " · " + h.slots.length + " times a day" : "";
-    return (h.type === "num" ? "Number" + (h.target ? ", goal " + h.target + " " + (h.unit || "") : h.unit ? " (" + h.unit + ")" : "") : h.type === "time" ? "Time of day" + (h.target ? ", by " + h.target : "") : "Yes or no") + S;
+    return (h.type === "num" ? "Number" + (h.target ? ", goal " + h.target + " " + (h.unit || "") : h.unit ? " (" + h.unit + ")" : "") : h.type === "time" ? "Time of day" + (h.target ? ", by " + formatTime(h.target) : "") : "Yes or no") + S;
 };
 /* The icon of a habit or a category, with a space after it; an empty string when there is none. */
 export const ic = h => h.icon ? html`<span class="ic">${h.icon}</span> ` : "";
@@ -113,7 +113,7 @@ export function row(h, d, o) {
     else if (S) { ctl = html`<div class="gbadge${done ? " ok" : ""}">${done ? "✓" : r1(dayVal(h, d)) + (h.target ? "/" + h.target : "")}</div>`; }
     else if (tm) { ctl = html`<div class="numin${done ? " ok" : ""}"><div class="tval">${r1(dayVal(h, d) || 0)}</div><span>${unit}${target}</span></div>`; }
     else if (h.type === "num") { ctl = html`<label class="numin${done ? " ok" : ""}"><input type="number" min="0" step="any" inputmode="decimal" ${idAttrs} value="${v || ""}" placeholder="0" ${dis} aria-label="${h.name} amount"><span>${unit}${target}</span></label>`; }
-    else if (h.type === "time") { ctl = html`<label class="numin wide${done ? " ok" : ""}"><input type="time" ${idAttrs} value="${v || ""}" ${dis} aria-label="${h.name} time"><span>${h.target ? "by " + h.target : "time"}</span></label>`; }
+    else if (h.type === "time") { ctl = html`<label class="numin wide${done ? " ok" : ""}"><input type="time" ${idAttrs} value="${v || ""}" ${dis} aria-label="${h.name} time"><span>${h.target ? "by " + formatTime(h.target) : "time"}</span></label>`; }
     else { ctl = html`<button class="chk" ${idAttrs} aria-pressed="${String(!!v)}" ${dis} aria-label="Mark ${h.name} done">${v ? "✓" : ""}</button>`; }
 
     const m = [streakText(h, d)];
@@ -149,7 +149,7 @@ export function row(h, d, o) {
     if (nlock && !open) { m.push("🔒 Locked note"); }
     else if (note && !open) { m.push(note); }
 
-    const pnl = open ? html`<div class="pnl">${h.desc ? html`<p class="desc">${h.desc}</p>` : ""}<input class="nt" data-note ${idAttrs} value="${nlock ? "" : note}" maxlength="200" ${nlock ? "disabled" : ""} placeholder="Note for this day" aria-label="Note for ${h.name}">${h.type === "time" && state.settings.rollover > 0 ? html`<p class="hint">Times before ${tstr(state.settings.rollover * 60)} count as late night of this day.</p>` : ""}${!isWeekly(h) && !fut ? html`<button class="link" data-skip="${h.id}" data-d="${d}">${sk ? "Undo skip" : "Skip this day (not counted for or against you)"}</button>` : ""}${h.timer && !S ? timeLog(h, d) : ""}</div>` : "";
+    const pnl = open ? html`<div class="pnl">${h.desc ? html`<p class="desc">${h.desc}</p>` : ""}<input class="nt" data-note ${idAttrs} value="${nlock ? "" : note}" maxlength="200" ${nlock ? "disabled" : ""} placeholder="Note for this day" aria-label="Note for ${h.name}">${h.type === "time" && state.settings.rollover > 0 ? html`<p class="hint">Times before ${formatTime(tstr(state.settings.rollover * 60))} count as late night of this day.</p>` : ""}${!isWeekly(h) && !fut ? html`<button class="link" data-skip="${h.id}" data-d="${d}">${sk ? "Undo skip" : "Skip this day (not counted for or against you)"}</button>` : ""}${h.timer && !S ? timeLog(h, d) : ""}</div>` : "";
     const cls = "habit sm" + (sk ? " skipd" : "") + (T ? " trow" + (done ? " done" : "") : "");
     const moreBtn = showDots
         ? html`<button type="button" class="link trow-more" data-nt="${h.id}" aria-expanded="${String(!!open)}" aria-label="${open ? "Close details" : "More options"} for ${h.name}">${open ? "✕" : "⋮"}</button>`
@@ -182,7 +182,7 @@ export function behindHtml() {
     if (ui.sel !== TODAY() || state.rough[TODAY()]) { return ""; }
     const b = behindList();
     if (!b.length) { return ""; }
-    const items = b.map(x => html`${ic(x.h)}${x.h.name}${x.slot ? " (" + x.slot.name + ")" : ""}, due by ${x.p.to}`);
+    const items = b.map(x => html`${ic(x.h)}${x.h.name}${x.slot ? " (" + x.slot.name + ")" : ""}, due by ${formatTime(x.p.to)}`);
     return html`<div class="behind">⏰ <b>Behind schedule:</b> ${items.map((it, i) => i ? html` · ${it}` : it)}</div>`;
 }
 export function cycleHtml() {
@@ -277,8 +277,8 @@ export function todayMeta(h, d) {
     if (f) { parts.push(html`<span class="objn">${f.o.name}</span>`); }
     const dl = d === TODAY() && isPending(h, d) ? deadlineOf(h, d) : "";
     if (dl) {
-        const left = minutesLeft(h, nowMin(), d), [dh, dm] = dl.split(":").map(Number), dl12 = `${dh % 12 || 12}:${String(dm).padStart(2, "0")} ${dh < 12 ? "AM" : "PM"}`;
-        parts.push(html`<span class="dl2${left < 0 ? " late" : ""}">by ${dl12} · ${spanText(left)}</span>`);
+        const left = minutesLeft(h, nowMin(), d);
+        parts.push(html`<span class="dl2${left < 0 ? " late" : ""}">by ${formatTime(dl)} · ${spanText(left)}</span>`);
     }
     const s = streak(h);
     return html`<span class="mline">${parts}</span>${s > 0 ? html`<span class="streak">🔥 ${s}${isWeekly(h) ? "w" : ""}</span>` : ""}`;

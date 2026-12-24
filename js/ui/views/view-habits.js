@@ -23,6 +23,8 @@ export const swatches = (attr, cur) => html`<div class="sw">${PAL.map(c => html`
 export const catSel = (attr, cur) => html`<select ${markup(attr)} aria-label="Category">${state.cats.map(c => html`<option value="${c.id}"${c.id === cur ? " selected" : ""}>${c.name}</option>`)}</select>`;
 export const iconPicker = (attr, cur, none) => html`<div class="ip">${none ? html`<button type="button" ${markup(attr)}="" aria-pressed="${String(!cur)}" aria-label="No icon">∅</button>` : ""}${ICONS.map(i => html`<button type="button" ${markup(attr)}="${i}" aria-pressed="${String(i === cur)}">${i}</button>`)}</div>`;
 export const periodSel = (attr, cur) => html`<select ${markup(attr)} aria-label="Finish by"><option value="">No deadline</option>${state.periods.map(p => html`<option value="${p.id}"${p.id === cur ? " selected" : ""}>${p.name} (by ${p.to})</option>`)}</select>`;
+export const TIERS = [["anchor", "Anchor (essential)"], ["growth", "Growth (default)"], ["optional", "Optional"]];
+export const tierSel = (attr, cur = "growth") => html`<select ${markup(attr)} aria-label="Priority tier">${TIERS.map(([v, l]) => html`<option value="${v}"${(cur || "growth") === v ? " selected" : ""}>${l}</option>`)}</select>`;
 
 /* ---- frequency and sessions */
 export const FREQS = [["daily", "Every day"], ["weekdays", "Weekdays"], ["weekends", "Weekends"], ["days", "Specific days"], ["weekly", "Days per week"]];
@@ -52,7 +54,7 @@ export function cycUI(x) {
 export const newForm = () => {
     const w = startWindow();
     const { preview, status } = aiNewPreview();
-    return html`<form id="f" novalidate><input id="n" maxlength="60" placeholder="Habit name or e.g. 'Read 20 pages every weekday morning'" aria-label="Habit name" autocomplete="off"><div class="ai-row"><button type="button" class="btn-ai" data-ai-parse="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "parse" ? "⏳ Parsing…" : "✨ Parse (AI)"}</button><button type="button" class="btn-ai" data-ai-subtasks="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "subtasks" ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button></div>${status}${preview}<p class="err" id="ferr" role="alert" hidden></p>${catSel('id="cat"', state.cats[0].id)}<select id="t" aria-label="Habit type"><option value="yes">Yes or no</option><option value="num">A number (minutes, glasses, pages…)</option><option value="time">A time of day (wake up, meals…)</option><option value="group">Group (checklist of sub-habits)</option></select><div class="row" id="numopts" hidden><input id="u" maxlength="14" placeholder="Unit, e.g. minutes" aria-label="Unit"><input id="g" type="number" min="0" step="any" inputmode="decimal" placeholder="Daily goal (optional)" aria-label="Daily goal"></div><div id="timeopts" hidden><label class="note" for="tt">On or before (optional)</label><input id="tt" type="time"></div><div id="sdwrap"><label class="note" for="sd">Start date. Set once, up to 7 days back (to fill in the past) or 7 days ahead. It can’t be changed after the habit is added.</label><input id="sd" type="date" value="${TODAY()}" min="${w.min}" max="${w.max}"></div><p class="note">After adding, the edit panel opens so you can set how often, several sessions a day, a finish-by time, details and more.</p><button class="add">Add habit</button></form>`;
+    return html`<form id="f" novalidate><input id="n" maxlength="60" placeholder="Habit name or e.g. 'Read 20 pages every weekday morning'" aria-label="Habit name" autocomplete="off"><div class="ai-row"><button type="button" class="btn-ai" data-ai-parse="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "parse" ? "⏳ Parsing…" : "✨ Parse (AI)"}</button><button type="button" class="btn-ai" data-ai-subtasks="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "subtasks" ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button></div>${status}${preview}<p class="err" id="ferr" role="alert" hidden></p>${catSel('id="cat"', state.cats[0].id)}<label class="note" for="tier">Priority tier</label>${tierSel('id="tier"', "growth")}<select id="t" aria-label="Habit type"><option value="yes">Yes or no</option><option value="num">A number (minutes, glasses, pages…)</option><option value="time">A time of day (wake up, meals…)</option><option value="group">Group (checklist of sub-habits)</option></select><div class="row" id="numopts" hidden><input id="u" maxlength="14" placeholder="Unit, e.g. minutes" aria-label="Unit"><input id="g" type="number" min="0" step="any" inputmode="decimal" placeholder="Daily goal (optional)" aria-label="Daily goal"></div><div id="timeopts" hidden><label class="note" for="tt">On or before (optional)</label><input id="tt" type="time"></div><div id="sdwrap"><label class="note" for="sd">Start date. Set once, up to 7 days back (to fill in the past) or 7 days ahead. It can’t be changed after the habit is added.</label><input id="sd" type="date" value="${TODAY()}" min="${w.min}" max="${w.max}"></div><p class="note">After adding, the edit panel opens so you can set how often, several sessions a day, a finish-by time, details and more.</p><button class="add">Add habit</button></form>`;
 };
 
 /* ---- the edit panel: one piece per group of fields, in the order they appear */
@@ -90,6 +92,7 @@ export function editPanel(x) {
                 </div>
                 <div>${groupPicker(x, P)}</div>
             </div>
+            ${!P.group ? html`<div><label class="note">Priority tier</label>${tierSel(html`data-f="tier" data-id="${x.id}"`, x.tier || "growth")}</div>` : ""}
             ${targetFields(x, P)}
             ${P.numeric ? tinyField(x) : ""}
             ${P.sessions ? slotsUI(x) : ""}
@@ -230,6 +233,8 @@ onSubmit("f", () => {
     if (made.error && made.onName) { formErr(made.error); return; }
     formErr("");
     if (made.error) { toast(made.error); return; }
+    const tierEl = document.getElementById("tier");
+    if (tierEl && ["anchor", "growth", "optional"].includes(tierEl.value)) { made.habit.tier = tierEl.value; }
     applyAiBuilderToHabit(made.habit);
     ui.editing = made.habit.id;
     ui.showNew = false;

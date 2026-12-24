@@ -152,6 +152,7 @@ export function computeFreeWindows(baseline = {}) {
  */
 export function buildAdaptiveSchedule({
     habits = [],
+    tasks = [],
     routineBaseline = null,
     mood = 3,
     energy = 3,
@@ -161,9 +162,13 @@ export function buildAdaptiveSchedule({
     const scale = computeEffortScale({ mood, energy, shock });
     const windows = routineBaseline ? computeFreeWindows(routineBaseline) : [];
     const totalWindowMinutes = windows.reduce((sum, w) => sum + w.minutes, 0);
+    const bufferPct = Number.isFinite(Number(routineBaseline?.bufferPct))
+        ? Math.min(40, Math.max(0, Number(routineBaseline.bufferPct)))
+        : 0;
+    const usableWindowMinutes = Math.round(totalWindowMinutes * (1 - bufferPct / 100));
     const budget = typeof availableMinutes === "number" && availableMinutes >= 0
         ? availableMinutes
-        : routineBaseline ? totalWindowMinutes : null;
+        : routineBaseline ? usableWindowMinutes : null;
 
     const slots = [];
     let usedMinutes = 0;
@@ -177,14 +182,38 @@ export function buildAdaptiveSchedule({
             : scale.gentle ? 2 : 10;
 
         if (budget !== null && usedMinutes + estMinutes > budget) {
-            deferred.push({ id: h.id, name: h.name, reason: "Over daily time budget" });
+            deferred.push({ id: h.id, name: h.name, kind: "habit", reason: "Over daily time budget" });
             continue;
         }
         usedMinutes += estMinutes;
         slots.push({
             ...scaled,
+            kind: "habit",
             estMinutes,
             period: h.by || null,
+        });
+    }
+
+    for (const t of (Array.isArray(tasks) ? tasks : [])) {
+        if (!t || t.status !== "open") { continue; }
+        const estMinutes = typeof t.estMinutes === "number" && t.estMinutes > 0
+            ? Math.round(t.estMinutes)
+            : scale.gentle ? 5 : 15;
+        if (budget !== null && usedMinutes + estMinutes > budget) {
+            deferred.push({ id: t.id, name: t.title, kind: "task", reason: "Over daily time budget" });
+            continue;
+        }
+        usedMinutes += estMinutes;
+        slots.push({
+            id: t.id,
+            name: t.title,
+            kind: "task",
+            baseTarget: 1,
+            scaledTarget: 1,
+            isMicro: false,
+            estMinutes,
+            period: null,
+            dueAt: t.dueAt || null,
         });
     }
 

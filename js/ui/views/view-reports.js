@@ -3,7 +3,7 @@ import { openSec } from "#domain/core.js";
 import { PAL, act, safeColor } from "#domain/habits.js";
 import { keepDays } from "#domain/stats.js";
 import { categoryRollup, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "#domain/reports-logic.js";
-import { TODAY, WD, fmt, hmFmt, parse, pct, r1, tstr } from "#domain/time-math.js";
+import { TODAY, WD, fmt, formatTime, formatTimeRange, hmFmt, parse, pct, r1, tstr } from "#domain/time-math.js";
 
 import { getVault } from "#application/ports.js";
 
@@ -60,7 +60,7 @@ export function habitExtra(x, p) {
     if (L.num)
         {return html`${base}<br>Total ${r1(L.num.total)} ${x.unit || ""} · average ${r1(L.num.average)} per logged day`;}
     if (L.time)
-        {return html`${base}<br>Average ${tstr(L.time.avg)} · earliest ${tstr(L.time.min)} · latest ${tstr(L.time.max)}`;}
+        {return html`${base}<br>Average ${formatTime(tstr(L.time.avg))} · earliest ${formatTime(tstr(L.time.min))} · latest ${formatTime(tstr(L.time.max))}`;}
     return base;
 }
 /* A collapsible section. body is a template result, an array of them, or (as insights.js passes it) a string of markup built elsewhere. */
@@ -104,8 +104,8 @@ function detailsSection(S, L, one, per, groups, from, t) {
     const slp = Object.entries((state.settings.sleep && state.settings.sleep.log) || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
     if (slp.length) {
         const avg = Math.round(slp.reduce((s, [, v]) => s + (v.mins || 0), 0) / slp.length);
-        const rows = slp.map(([d, v]) => html`<div class="dl tl"><span><b>${fmt(d, { day: "numeric", month: "short" })}</b> <span class="meta">${v.start} – ${v.end}</span></span><b>${hmFmt(v.mins)}</b></div>`);
-        det.push(rsec("rslp", "Sleep consistency", html`<p class="note">Default schedule: ${(state.settings.sleep && state.settings.sleep.start) || "01:00"} – ${(state.settings.sleep && state.settings.sleep.end) || "09:00"} · Avg: ${hmFmt(avg)}</p>${rows}`, false, slp.length));
+        const rows = slp.map(([d, v]) => html`<div class="dl tl"><span><b>${fmt(d, { day: "numeric", month: "short" })}</b> <span class="meta">${formatTimeRange(v.start, v.end)}</span></span><b>${hmFmt(v.mins)}</b></div>`);
+        det.push(rsec("rslp", "Sleep consistency", html`<p class="note">Default schedule: ${formatTimeRange((state.settings.sleep && state.settings.sleep.start) || "01:00", (state.settings.sleep && state.settings.sleep.end) || "09:00")} · Avg: ${hmFmt(avg)}</p>${rows}`, false, slp.length));
     }
     det.push(rsec("rh", "By habit", per.map(p => mrow(html`${ic(p.h)}${p.h.name}${grpTag(p.h)}`, p.h.color, p, habitExtra(p.h, p), p.h.id)), false, per.length));
     return det;
@@ -127,7 +127,7 @@ export function whenSection(per) {
     const W = timedByPeriod(per);
     if (!W)
         {return "";}
-    const rows = W.parts.map(x => ({ name: html`${x.period.name} <span class="meta">${x.period.from}–${x.period.to}</span>`, m: x.m, color: PAL[x.index % PAL.length] }));
+    const rows = W.parts.map(x => ({ name: html`${x.period.name} <span class="meta">${formatTimeRange(x.period.from, x.period.to)}</span>`, m: x.m, color: PAL[x.index % PAL.length] }));
     return html`<h2>When you spend timed minutes</h2>${W.placed ? splitBar(rows, W.placed) : ""}<p class="legend">From ${W.n} timer ${W.n === 1 ? "entry" : "entries"}: ${hmFmt(W.all)} in total${W.unplaced ? ", of which " + hmFmt(W.unplaced) + " has no start time (added without one, or older than the " + keepDays() + "-day detail window)" : ""}. Each entry is placed by the time it started. Detailed entries are kept for ${keepDays()} days; older ones are merged into daily totals.</p>`;
 }
 /* ---- reports: the range (7, 30, 90 days, all time) and the drill-down into a scope */

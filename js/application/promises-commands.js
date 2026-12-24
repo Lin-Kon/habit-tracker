@@ -1,9 +1,10 @@
 import { state } from "#domain/state.js";
 import { buildAdaptiveSchedule } from "#domain/scheduler.js";
+import { getRoutinePreset, normalizeRoutineBlock, normalizeRoutineState, routineToBaseline } from "#domain/routine.js";
 import { createPromise, evaluatePromise, isCooldownActive } from "#domain/promises.js";
 import { addLiking, logMoodEntry } from "#domain/mood.js";
 import { enqueueNotification } from "#domain/focus.js";
-import { createTask, updateTask } from "#domain/tasks.js";
+import { addSubtask, createTask, removeSubtask, toggleSubtask, updateTask } from "#domain/tasks.js";
 import { recordGardenCare } from "#domain/garden.js";
 import { registerCommand } from "./dispatcher.js";
 
@@ -36,18 +37,103 @@ export function registerPromisesCommands() {
         ctx.emit("task/completed", res.task);
         return { ok: true, task: res.task };
     });
-    registerCommand("scheduler/build", payload => ({
-        ok: true,
-        skipCommit: true,
-        schedule: buildAdaptiveSchedule({
-            habits: state.habits,
-            routineBaseline: payload?.routineBaseline ?? null,
-            mood: payload?.mood ?? 3,
-            energy: payload?.energy ?? 3,
-            availableMinutes: payload?.availableMinutes ?? null,
-            shock: payload?.shock ?? "none",
-        }),
-    }));
+    registerCommand("tasks/delete", (payload, ctx) => {
+        const idx = state.tasks.findIndex(t => t && t.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Task not found." }; }
+        const [removed] = state.tasks.splice(idx, 1);
+        ctx.emit("task/deleted", removed);
+        return { ok: true, task: removed };
+    });
+    registerCommand("tasks/subtask/add", (payload, ctx) => {
+        const idx = state.tasks.findIndex(t => t && t.id === payload?.taskId);
+        if (idx < 0) { return { ok: false, error: "Task not found." }; }
+        const res = addSubtask(state.tasks[idx], payload?.title);
+        if (!res.ok) { return res; }
+        state.tasks[idx] = res.task;
+        ctx.emit("task/updated", res.task);
+        return { ok: true, task: res.task };
+    });
+    registerCommand("tasks/subtask/toggle", (payload, ctx) => {
+        const idx = state.tasks.findIndex(t => t && t.id === payload?.taskId);
+        if (idx < 0) { return { ok: false, error: "Task not found." }; }
+        const res = toggleSubtask(state.tasks[idx], payload?.subtaskId);
+        if (!res.ok) { return res; }
+        state.tasks[idx] = res.task;
+        ctx.emit("task/updated", res.task);
+        return { ok: true, task: res.task };
+    });
+    registerCommand("tasks/subtask/remove", (payload, ctx) => {
+        const idx = state.tasks.findIndex(t => t && t.id === payload?.taskId);
+        if (idx < 0) { return { ok: false, error: "Task not found." }; }
+        const res = removeSubtask(state.tasks[idx], payload?.subtaskId);
+        if (!res.ok) { return res; }
+        state.tasks[idx] = res.task;
+        ctx.emit("task/updated", res.task);
+        return { ok: true, task: res.task };
+    });
+    registerCommand("routine/addBlock", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const block = normalizeRoutineBlock(payload);
+        if (!block) { return { ok: false, error: "Label, start, and end time are required." }; }
+        state.routine = { ...norm, blocks: [...norm.blocks, block] };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine, block };
+    });
+    registerCommand("routine/updateBlock", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const idx = norm.blocks.findIndex(b => b.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Routine block not found." }; }
+        const merged = normalizeRoutineBlock({ ...norm.blocks[idx], ...(payload?.patch || payload), id: norm.blocks[idx].id });
+        if (!merged) { return { ok: false, error: "Invalid routine block values." }; }
+        const blocks = norm.blocks.slice();
+        blocks[idx] = merged;
+        state.routine = { ...norm, blocks };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine, block: merged };
+    });
+    registerCommand("routine/removeBlock", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        state.routine = { ...norm, blocks: norm.blocks.filter(b => b.id !== payload?.id) };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine };
+    });
+    registerCommand("routine/applyPreset", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const preset = getRoutinePreset(payload?.role || "school").map(normalizeRoutineBlock).filter(Boolean);
+        state.routine = { ...norm, blocks: preset, setupDismissed: true };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine };
+    });
+    registerCommand("routine/setBuffer", (payload, ctx) => {
+        const next = normalizeRoutineState({ ...state.routine, bufferPct: payload?.bufferPct });
+        state.routine = next;
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine };
+    });
+    registerCommand("routine/dismissSetup", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        state.routine = { ...norm, setupDismissed: payload?.dismissed !== false };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine };
+    });
+    registerCommand("scheduler/build", payload => {
+        const baseline = payload?.routineBaseline !== undefined
+            ? payload.routineBaseline
+            : (state.routine?.blocks?.length ? routineToBaseline(state.routine, state.settings?.sleep) : null);
+        return {
+            ok: true,
+            skipCommit: true,
+            schedule: buildAdaptiveSchedule({
+                habits: state.habits,
+                tasks: state.tasks,
+                routineBaseline: baseline,
+                mood: payload?.mood ?? 3,
+                energy: payload?.energy ?? 3,
+                availableMinutes: payload?.availableMinutes ?? null,
+                shock: payload?.shock ?? "none",
+            }),
+        };
+    });
     registerCommand("mood/log", (payload, ctx) => {
         const res = logMoodEntry(state.moodLogs, payload);
         state.moodLogs = res.entries;

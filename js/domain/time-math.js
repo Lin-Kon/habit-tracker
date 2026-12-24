@@ -37,3 +37,31 @@ export function fmtClock(s) {
 
 /* Minutes as text: "2 h" or "45 min". Used by the reports and by the coach. */
 export const hmFmt = m => m >= 60 ? r1(m / 60) + " h" : Math.round(m) + " min";
+
+/* Format an "HH:MM" clock string according to the user's 12h/24h preference. */
+export function formatTime(hhmm, mode = state.settings?.timeFormat || "12h", { compact = false, lowercase = false } = {}) {
+    if (typeof hhmm !== "string") { return ""; }
+    const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) { return hhmm; }
+    const h = Number(m[1]), min = m[2];
+    if (h < 0 || h > 23) { return hhmm; }
+    if (mode === "24h") { return `${pad2(h)}:${min}`; }
+    let suffix = h >= 12 ? "PM" : "AM";
+    if (lowercase) { suffix = suffix.toLowerCase(); }
+    const h12 = h % 12 || 12;
+    return compact && min === "00" ? `${h12} ${suffix}` : `${h12}:${min} ${suffix}`;
+}
+
+/* Format a "from–to" time range using lowercase am/pm in 12h mode for readability. */
+export function formatTimeRange(start, end, mode = state.settings?.timeFormat || "12h", { compact = false } = {}) {
+    return `${formatTime(start, mode, { compact, lowercase: true })}–${formatTime(end, mode, { compact, lowercase: true })}`;
+}
+
+/* Format a "YYYY-MM-DD" date string using the user's short/long preference. */
+export function formatDate(iso, style = state.settings?.dateFormat || "short") {
+    if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) { return iso || ""; }
+    const opts = style === "long"
+        ? { weekday: "long", year: "numeric", month: "long", day: "numeric" }
+        : { month: "short", day: "numeric" };
+    return parse(iso).toLocaleDateString(undefined, opts);
+}

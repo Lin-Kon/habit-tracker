@@ -8,6 +8,7 @@ import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 import { gardenCard, welcomeReturnCard } from "./home-cards.js";
+import { cosmeticsCard } from "./cosmetics-card.js";
 
 /* explore-home.js: the "Welcome home" room reached from Home's Explore button
    (garden, pet care, friend companion, and optional cosmetic decor). */
@@ -78,14 +79,7 @@ export function exploreHomeView() {
     </div>
     <div class="friend-roster" aria-label="Choose a friend">
         ${(state.friends || []).map(entry => html`<button type="button" class="nb${entry.id === friend.id ? " on" : ""}" data-friend-select="${entry.id}">${entry.emoji} ${entry.name}</button>`)}</div>` : ""}
-    <details>
-        <summary class="meta">Home style (cosmetic only): ${equippedLabels}</summary>
-        <p class="meta">Free starter styles are active right away. Locked items are optional future cosmetics that only change how your home looks (Lighting, Decor, Pet outfit)—never habits, progress, or features.</p>
-        <div class="row wrap" aria-label="Cosmetic decor">${COSMETIC_CATALOG.map(item => {
-        const owned = inv.ownedIds.includes(item.id); const active = inv.equipped[item.category] === item.id; return owned ? html`
-            <button type="button" class="nb${active ? " on" : ""}" data-cosmetic-equip="${item.id}">${item.emoji} ${item.label}</button>` : html`<span class="meta">🔒 ${item.emoji} ${item.label}</span>`;
-    })}</div>
-            </details>
+        ${cosmeticsCard(equippedLabels)}
         <p class="muted">Look around, talk, remember, or rest. Your progress stays safe while you are away.</p>
         </section>
     </div>`;
@@ -99,4 +93,3 @@ onAction("data-friend-suggest", async el => { const res = await dispatch("friend
 onAction("data-mentor-suggest", async () => { const res = await dispatch("mentor/recommend"); if (res?.ok && res.suggestion) { toast(`Coach (${res.tone}): ${res.suggestion}`); } });
 onAction("data-friend-select", async el => { const res = await dispatch("friends/select", { id: el.dataset.friendSelect }); if (res?.ok) { render(); } });
 onAction("data-pet-type", async el => { const res = await dispatch("garden/setPet", { type: el.dataset.petType }); if (res?.ok) { render(); } });
-onAction("data-cosmetic-equip", async el => { const res = await dispatch("cosmetics/equip", { id: el.dataset.cosmeticEquip }); if (res?.ok) { toast(`Equipped ${res.item.label}.`); render(); } });

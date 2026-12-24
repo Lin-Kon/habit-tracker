@@ -50,7 +50,8 @@ This plan turns [ADR 0007](../adr/0007-living-companion-home-and-meaningful-prog
 
 ## Next implementation slices
 
-- Core free companion-home slices are implemented. Optional future commerce/checkout integration can be added on top of `js/domain/cosmetics.js` when desired, preserving the `cosmeticOnly: true` invariant.
+- **Cosmetic storefront groundwork (done):** `listCosmeticStore()` and provider-agnostic `createCosmeticCheckoutIntent()` added in `js/domain/cosmetics.js`, enforcing `cosmeticOnly: true` and blocking unknown/owned items with zero network calls.
+- Optional future commerce/checkout provider adapter can plug into `createCosmeticCheckoutIntent()` when desired, preserving the `cosmeticOnly: true` invariant.
 
 ## Invariants
 

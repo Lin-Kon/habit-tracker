@@ -1,7 +1,7 @@
 import { state } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { buildNewHabit } from "#domain/habits.js";
-import { subtaskProgress } from "#domain/tasks.js";
+import { TASK_PRIORITIES, normalizePriority, sortTasksByPriority, subtaskProgress } from "#domain/tasks.js";
 import { formatDate } from "#domain/time-math.js";
 
 import { addHabit } from "#application/habit-commands.js";
@@ -11,69 +11,85 @@ import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 
-/* tasks-card.js: one-off tasks (create, edit, complete, delete), inline subtasks checklist,
-   and one-tap convert-to-habit. Mounted by Today and Plan. */
+/* tasks-card.js: one-off tasks (create, edit, priority ordering, complete, delete),
+   inline subtasks checklist, and one-tap convert-to-habit. Mounted by Today and Plan. */
 
 const editOpen = new Set();
+const PRIORITY_LABELS = { high: "High", normal: "Normal", low: "Low" };
+
+function prioritySelect(cur = "normal", ariaLabel = "Task priority") {
+    const val = normalizePriority(cur);
+    return html`<select name="priority" aria-label="${ariaLabel}">${TASK_PRIORITIES.map(p => html`<option value="${p}"${val === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`)}</select>`;
+}
 
 export function taskRow(task) {
     const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
     const prog = subtaskProgress(task);
     const secKey = `tsk_${task.id}`;
     const isEditing = editOpen.has(task.id);
+    const prio = normalizePriority(task.priority);
     const dueIso = typeof task.dueAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(task.dueAt) ? task.dueAt.slice(0, 10) : "";
     const meta = [
         task.estMinutes ? `${task.estMinutes} min` : "",
         dueIso ? `Due ${formatDate(dueIso)}` : "",
         prog.total ? `${prog.done}/${prog.total} steps` : "",
     ].filter(Boolean).join(" · ");
-    return html`<div class="gcard task-row">
-        <div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px">
-            <div class="row" style="align-items:center;gap:8px;min-width:0;flex:1">
-                <button type="button" class="nb" data-task-complete="${task.id}" aria-label="Complete ${task.title}">○</button>
-                <div>
-                    <b>${task.title}</b>
-                    ${meta ? html`<div class="meta">${meta}</div>` : ""}
-                </div>
+
+    return html`<section class="habit sm task-row">
+        <div class="top">
+            <button type="button" class="chk" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}"></button>
+            <div class="grow">
+                <div class="name">${task.title}${prio !== "normal" ? html` <span class="los-badge${prio === "high" ? " los-badge-active" : ""}">${PRIORITY_LABELS[prio]}</span>` : ""}</div>
+                ${meta ? html`<div class="meta">${meta}</div>` : ""}
             </div>
-            <div class="row wrap" style="gap:6px">
+            <div class="row wrap">
                 <button type="button" class="link" data-task-edit-toggle="${task.id}">${isEditing ? "Close" : "Edit"}</button>
                 <button type="button" class="link" data-task-to-habit="${task.id}">Make habit</button>
                 <button type="button" class="link" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>
             </div>
         </div>
-        ${isEditing ? html`<form class="row wrap" data-task-edit-form="${task.id}" style="gap:6px;margin-top:8px">
-            <input name="title" value="${task.title}" maxlength="120" required aria-label="Edit task title" style="flex:1;min-width:150px">
-            <input name="estMinutes" type="number" min="1" max="480" value="${task.estMinutes || ""}" placeholder="min" aria-label="Edit estimated minutes" style="width:72px">
-            <input name="dueAt" type="date" value="${dueIso}" aria-label="Edit due date">
-            <button type="submit" class="nb">Save</button>
+        ${isEditing ? html`<form class="los-form-panel" data-task-edit-form="${task.id}">
+            <input name="title" value="${task.title}" maxlength="120" required aria-label="Edit task title">
+            <div class="cols">
+                ${prioritySelect(prio, "Edit task priority")}
+                <input name="estMinutes" type="number" min="1" max="480" value="${task.estMinutes || ""}" placeholder="Minutes" aria-label="Edit estimated minutes">
+            </div>
+            <div class="cols">
+                <input name="dueAt" type="date" value="${dueIso}" aria-label="Edit due date">
+                <button type="submit" class="btn">Save</button>
+            </div>
         </form>` : ""}
         <details class="los-disclosure" data-sec="${secKey}"${openSec[secKey] ? " open" : ""}>
             <summary>${prog.total ? `Subtasks (${prog.done}/${prog.total})` : "Subtasks"}</summary>
             ${subs.length
-                ? html`<ul class="nl">${subs.map(s => html`<li class="row" style="align-items:center;justify-content:space-between;gap:6px">
-                    <label class="chkrow" style="margin:0"><input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}> ${s.done ? html`<s>${s.title}</s>` : s.title}</label>
+                ? html`<ul class="los-list">${subs.map(s => html`<li class="los-list-item mh">
+                    <label class="chkrow"><input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}> ${s.done ? html`<s>${s.title}</s>` : s.title}</label>
                     <button type="button" class="link" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
                 </li>`)}</ul>`
                 : html`<p class="hint">No subtasks yet.</p>`}
-            <form class="row wrap" data-sub-add="${task.id}" style="gap:6px;margin-top:6px">
-                <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}" style="flex:1;min-width:140px">
+            <form class="row wrap" data-sub-add="${task.id}">
+                <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}">
                 <button type="submit" class="nb">Add step</button>
             </form>
         </details>
-    </div>`;
+    </section>`;
 }
 
 export function tasksSection() {
-    const tasks = (state.tasks || []).filter(task => task && task.status === "open");
+    const tasks = sortTasksByPriority((state.tasks || []).filter(task => task && task.status === "open"));
     return html`<section class="today-tasks" aria-label="Tasks">
         <h2 class="tsec">Tasks${tasks.length ? html` <span class="meta">(${tasks.length})</span>` : ""}</h2>
         ${tasks.map(taskRow)}
-        <form id="today-task-add-form" class="row wrap" style="gap:6px;margin-top:8px">
-            <input name="title" placeholder="Add a one-off task…" maxlength="120" required aria-label="Task title" style="flex:1;min-width:160px">
-            <input name="estMinutes" type="number" min="1" max="480" placeholder="min" aria-label="Estimated minutes" style="width:72px">
-            <input name="dueAt" type="date" aria-label="Due date">
-            <button type="submit" class="nb">+ Add task</button>
+        <form id="today-task-add-form" class="los-form-panel">
+            <input name="title" placeholder="Add a one-off task…" maxlength="120" required aria-label="Task title">
+            <div class="cols">
+                ${prioritySelect("normal", "Task priority")}
+                <input name="estMinutes" type="number" min="1" max="480" placeholder="Minutes" aria-label="Estimated minutes">
+            </div>
+            <div class="cols">
+                <input name="dueAt" type="date" aria-label="Due date">
+                <button type="submit" class="btn">+ Add task</button>
+            </div>
         </form>
     </section>`;
 }
@@ -124,6 +140,7 @@ onSubmit("today-task-add-form", form => {
     const dueRaw = String(fd.get("dueAt") || "").trim();
     const res = dispatch("tasks/create", {
         title: String(fd.get("title") || "").trim(),
+        priority: normalizePriority(String(fd.get("priority") || "normal")),
         estMinutes: Number.isFinite(estRaw) && estRaw > 0 ? estRaw : null,
         dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
     });
@@ -152,6 +169,7 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.taskSub
                 id: form.dataset.taskEditForm,
                 patch: {
                     title: String(fd.get("title") || "").trim(),
+                    priority: normalizePriority(String(fd.get("priority") || "normal")),
                     estMinutes: Number.isFinite(estRaw) && estRaw > 0 ? estRaw : null,
                     dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
                 },

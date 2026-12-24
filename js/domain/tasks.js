@@ -3,6 +3,12 @@
 const id = (prefix = "task") => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export const TASK_STATUSES = ["open", "completed", "deferred", "cancelled"];
+export const TASK_PRIORITIES = ["high", "normal", "low"];
+const PRIORITY_RANK = { high: 0, normal: 1, low: 2 };
+
+export function normalizePriority(val) {
+    return TASK_PRIORITIES.includes(val) ? val : "normal";
+}
 
 export function normalizeSubtasks(raw) {
     if (!Array.isArray(raw)) { return []; }
@@ -34,6 +40,7 @@ export function createTask(input = {}, now = new Date().toISOString()) {
             notes: String(input.notes || "").trim(),
             dueAt: input.dueAt || null,
             estMinutes,
+            priority: normalizePriority(input.priority),
             goalId: input.goalId || null,
             lifeArea: input.lifeArea || null,
             subtasks: normalizeSubtasks(input.subtasks),
@@ -48,6 +55,7 @@ export function createTask(input = {}, now = new Date().toISOString()) {
 export function updateTask(task, patch = {}, now = new Date().toISOString()) {
     if (!task) { return { ok: false, error: "Task not found." }; }
     const next = { ...task, ...patch, id: task.id, updatedAt: now };
+    next.priority = normalizePriority(next.priority);
     if (patch.subtasks !== undefined) {
         next.subtasks = normalizeSubtasks(patch.subtasks);
     } else if (!Array.isArray(next.subtasks)) {
@@ -90,5 +98,15 @@ export function subtaskProgress(task) {
 }
 
 export const isOpenTask = task => task && task.status === "open";
+export const sortTasksByPriority = (tasks = []) =>
+    [...tasks].sort((a, b) => {
+        const pa = PRIORITY_RANK[normalizePriority(a?.priority)] ?? 1;
+        const pb = PRIORITY_RANK[normalizePriority(b?.priority)] ?? 1;
+        if (pa !== pb) { return pa - pb; }
+        const da = a?.dueAt || "9999";
+        const db = b?.dueAt || "9999";
+        if (da !== db) { return da.localeCompare(db); }
+        return String(a?.createdAt || "").localeCompare(String(b?.createdAt || ""));
+    });
 export const dueTasks = (tasks = [], now = new Date()) =>
-    tasks.filter(isOpenTask).filter(t => !t.dueAt || new Date(t.dueAt) <= now).sort((a, b) => (a.dueAt || "9999").localeCompare(b.dueAt || "9999"));
+    sortTasksByPriority(tasks.filter(isOpenTask).filter(t => !t.dueAt || new Date(t.dueAt) <= now));

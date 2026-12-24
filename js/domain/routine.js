@@ -126,6 +126,7 @@ const periodForMinute = min => {
  */
 export function suggestHabitPlacements({
     habits = [],
+    tasks = [],
     freeWindows = [],
     bufferPct = 15,
     envTags = [],
@@ -133,10 +134,15 @@ export function suggestHabitPlacements({
     const tags = new Set((Array.isArray(envTags) ? envTags : []).map(t => String(t).toLowerCase()));
     const isHot = tags.has("hot") || tags.has("heat");
     const TIER_ORDER = { anchor: 0, growth: 1, optional: 2 };
+    const PRIORITY_ORDER = { high: 0, normal: 1, low: 2 };
 
     const active = (Array.isArray(habits) ? habits : [])
         .filter(h => h && h.type !== "group" && !h.archived && !h.arch)
         .sort((a, b) => (TIER_ORDER[a.tier] ?? 1) - (TIER_ORDER[b.tier] ?? 1));
+
+    const openTasks = (Array.isArray(tasks) ? tasks : [])
+        .filter(t => t && t.status === "open" && typeof t.estMinutes === "number" && t.estMinutes > 0)
+        .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1));
 
     const remaining = (Array.isArray(freeWindows) ? freeWindows : [])
         .filter(w => w && Number(w.minutes) > 0)
@@ -146,10 +152,7 @@ export function suggestHabitPlacements({
             usable: Math.max(5, Math.round(w.minutes * (1 - Math.min(40, Math.max(0, Number(bufferPct) || 0)) / 100))),
         }));
 
-    const suggestions = [];
-    for (const h of active) {
-        const est = typeof h.estMinutes === "number" && h.estMinutes > 0 ? h.estMinutes : 10;
-        const preferred = typeof h.by === "string" && h.by ? h.by.toLowerCase() : null;
+    const place = ({ id, name, kind, tier, est, preferred }) => {
         let pick = preferred
             ? remaining.find(w => w.usable >= est && periodForMinute(w.startMin) === preferred)
             : null;
@@ -161,14 +164,14 @@ export function suggestHabitPlacements({
             pick = remaining.find(w => w.usable >= est);
         }
         if (!pick) {
-            suggestions.push({ id: h.id, name: h.name, slot: null, estMinutes: est, reason: "No open slot fits today." });
-            continue;
+            return { id, name, kind, slot: null, estMinutes: est, reason: "No open slot fits today." };
         }
         pick.usable -= est;
-        suggestions.push({
-            id: h.id,
-            name: h.name,
-            tier: h.tier || "growth",
+        return {
+            id,
+            name,
+            kind,
+            tier,
             slot: { start: pick.start, end: pick.end },
             estMinutes: est,
             reason: preferred && periodForMinute(pick.startMin) === preferred
@@ -176,7 +179,17 @@ export function suggestHabitPlacements({
                 : isHot && ["morning", "evening"].includes(periodForMinute(pick.startMin))
                     ? "Placed in a cooler part of the day."
                     : `Fits open ${formatTimeRange(pick.start, pick.end)} block.`,
-        });
+        };
+    };
+
+    const suggestions = [];
+    for (const h of active) {
+        const est = typeof h.estMinutes === "number" && h.estMinutes > 0 ? h.estMinutes : 10;
+        const preferred = typeof h.by === "string" && h.by ? h.by.toLowerCase() : null;
+        suggestions.push(place({ id: h.id, name: h.name, kind: "habit", tier: h.tier || "growth", est, preferred }));
+    }
+    for (const t of openTasks) {
+        suggestions.push(place({ id: t.id, name: t.title, kind: "task", tier: t.priority || "normal", est: t.estMinutes, preferred: null }));
     }
     return suggestions;
 }

@@ -34,6 +34,7 @@ export function buildLifeOsViewModel(today = new Date().toISOString().slice(0, 1
     const routineSuggestions = routineBaseline
         ? suggestHabitPlacements({
             habits: state.habits,
+            tasks: state.tasks,
             freeWindows: schedule.windows,
             bufferPct: routineBaseline.bufferPct,
             envTags: latestMood.tags || [],

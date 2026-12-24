@@ -117,6 +117,7 @@ const SHELL = [
       "./js/ui/timers.js",
       "./js/ui/ui.js",
       "./js/ui/views/calendar-setup.js",
+      "./js/ui/views/cosmetics-card.js",
       "./js/ui/views/explore-home.js",
       "./js/ui/views/garden-card.js",
       "./js/ui/views/habit-ai-builder.js",

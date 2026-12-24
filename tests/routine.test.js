@@ -212,3 +212,40 @@ test("formatDate respects short and long preferences", async () => {
     assert.equal(formatDate("", "long"), "");
 });
 
+test("task priority sorting and routine suggestions include open tasks", async () => {
+    const { createTask, sortTasksByPriority } = await import("../js/domain/tasks.js");
+    const { suggestHabitPlacements } = await import("../js/domain/routine.js");
+    const tLow = createTask({ id: "t-low", title: "Clean desk", priority: "low", estMinutes: 15 }).task;
+    const tHigh = createTask({ id: "t-high", title: "Send report", priority: "high", estMinutes: 20 }).task;
+    const tNorm = createTask({ id: "t-norm", title: "Buy notebook", priority: "invalid", estMinutes: 10 }).task;
+    assert.equal(tNorm.priority, "normal");
+    const sorted = sortTasksByPriority([tLow, tNorm, tHigh]);
+    assert.deepEqual(sorted.map(t => t.id), ["t-high", "t-norm", "t-low"]);
+
+    const placed = suggestHabitPlacements({
+        habits: [{ id: "h1", name: "Read", tier: "anchor", estMinutes: 15 }],
+        tasks: [tLow, tHigh],
+        freeWindows: [{ start: "17:00", end: "19:00", minutes: 120 }],
+        bufferPct: 10,
+    });
+    assert.equal(placed[0].kind, "habit");
+    assert.equal(placed[1].kind, "task");
+    assert.equal(placed[1].id, "t-high");
+    assert.equal(placed[2].id, "t-low");
+});
+
+test("cosmetic storefront enforces cosmeticOnly and blocks owned or unknown items", async () => {
+    const { DEFAULT_COSMETIC_INVENTORY, listCosmeticStore, createCosmeticCheckoutIntent } = await import("../js/domain/cosmetics.js");
+    const store = listCosmeticStore(DEFAULT_COSMETIC_INVENTORY);
+    assert.ok(store.some(i => i.id === "light_default" && i.owned && i.equipped && !i.purchasable));
+    assert.ok(store.some(i => i.id === "light_lantern" && !i.owned && i.purchasable));
+
+    const okRes = createCosmeticCheckoutIntent(DEFAULT_COSMETIC_INVENTORY, "light_lantern");
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.intent.cosmeticOnly, true);
+    assert.equal(okRes.intent.status, "pending_provider");
+
+    assert.equal(createCosmeticCheckoutIntent(DEFAULT_COSMETIC_INVENTORY, "light_default").ok, false);
+    assert.equal(createCosmeticCheckoutIntent(DEFAULT_COSMETIC_INVENTORY, "missing_item").ok, false);
+});
+

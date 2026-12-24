@@ -1,17 +1,17 @@
-/* cosmetics.js: Purely cosmetic home inventory and ownership rules (ADR 0007).
+/* cosmetics.js: Purely cosmetic home inventory, ownership rules, and offline checkout groundwork (ADR 0007).
    No paid productivity, emotional access, essential records, faster trust, or punishment relief.
    Pure, browser-free domain module. */
 
 export const COSMETIC_CATEGORIES = ["lighting", "decor", "pet_outfit"];
 
 export const COSMETIC_CATALOG = [
-    { id: "light_default", category: "lighting", label: "Morning Light", emoji: "🌤️", starter: true, cosmeticOnly: true },
-    { id: "light_lantern", category: "lighting", label: "Warm Lanterns", emoji: "🏮", starter: false, cosmeticOnly: true },
-    { id: "decor_none", category: "decor", label: "Open Clearing", emoji: "🍃", starter: true, cosmeticOnly: true },
-    { id: "decor_bench", category: "decor", label: "Cedar Bench", emoji: "🪑", starter: false, cosmeticOnly: true },
-    { id: "decor_windchime", category: "decor", label: "Wind Chime", emoji: "🎐", starter: false, cosmeticOnly: true },
-    { id: "outfit_none", category: "pet_outfit", label: "Natural Coat", emoji: "🐾", starter: true, cosmeticOnly: true },
-    { id: "outfit_scarf", category: "pet_outfit", label: "Knitted Scarf", emoji: "🧣", starter: false, cosmeticOnly: true },
+    { id: "light_default", category: "lighting", label: "Morning Light", emoji: "🌤️", starter: true, cosmeticOnly: true, priceLabel: "Free starter" },
+    { id: "light_lantern", category: "lighting", label: "Warm Lanterns", emoji: "🏮", starter: false, cosmeticOnly: true, priceLabel: "Cosmetic pack" },
+    { id: "decor_none", category: "decor", label: "Open Clearing", emoji: "🍃", starter: true, cosmeticOnly: true, priceLabel: "Free starter" },
+    { id: "decor_bench", category: "decor", label: "Cedar Bench", emoji: "🪑", starter: false, cosmeticOnly: true, priceLabel: "Cosmetic pack" },
+    { id: "decor_windchime", category: "decor", label: "Wind Chime", emoji: "🎐", starter: false, cosmeticOnly: true, priceLabel: "Cosmetic pack" },
+    { id: "outfit_none", category: "pet_outfit", label: "Natural Coat", emoji: "🐾", starter: true, cosmeticOnly: true, priceLabel: "Free starter" },
+    { id: "outfit_scarf", category: "pet_outfit", label: "Knitted Scarf", emoji: "🧣", starter: false, cosmeticOnly: true, priceLabel: "Cosmetic pack" },
 ];
 
 export const DEFAULT_COSMETIC_INVENTORY = {
@@ -58,4 +58,42 @@ export function equipCosmetic(inventory, itemId) {
     }
     next.equipped[item.category] = item.id;
     return { ok: true, item, inventory: next };
+}
+
+/**
+ * Return the full cosmetic storefront view model annotated with ownership and equip status.
+ */
+export function listCosmeticStore(inventory) {
+    const norm = normalizeInventory(inventory);
+    return COSMETIC_CATALOG.map(item => ({
+        ...item,
+        owned: norm.ownedIds.includes(item.id),
+        equipped: norm.equipped[item.category] === item.id,
+        purchasable: item.cosmeticOnly === true && !norm.ownedIds.includes(item.id),
+    }));
+}
+
+/**
+ * Pure, provider-agnostic checkout intent builder for cosmetic-only items.
+ * Enforces `cosmeticOnly: true` and blocks unknown or already-owned items without making network calls.
+ */
+export function createCosmeticCheckoutIntent(inventory, itemId) {
+    const item = COSMETIC_CATALOG.find(c => c.id === itemId);
+    if (!item) { return { ok: false, error: `Unknown cosmetic item: ${itemId}` }; }
+    if (item.cosmeticOnly !== true) { return { ok: false, error: "Only cosmetic items may enter checkout." }; }
+    const norm = normalizeInventory(inventory);
+    if (norm.ownedIds.includes(item.id)) {
+        return { ok: false, error: "Item is already owned." };
+    }
+    return {
+        ok: true,
+        intent: {
+            itemId: item.id,
+            category: item.category,
+            label: item.label,
+            priceLabel: item.priceLabel || "Cosmetic pack",
+            cosmeticOnly: true,
+            status: "pending_provider",
+        },
+    };
 }

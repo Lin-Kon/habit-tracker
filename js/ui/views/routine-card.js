@@ -91,7 +91,12 @@ export function routineHomeCard(los) {
     }
     if (!r.blocks.length) { return ""; }
 
-    const items = Array.isArray(los?.routineSuggestions) ? los.routineSuggestions.slice(0, 4) : [];
+    const all = Array.isArray(los?.routineSuggestions) ? los.routineSuggestions : [];
+    const habits = all.filter(i => i.kind !== "task");
+    const tasks = all.filter(i => i.kind === "task");
+    const items = tasks.length
+        ? [...tasks.slice(0, 2), ...habits.slice(0, Math.max(0, 4 - Math.min(2, tasks.length)))]
+        : habits.slice(0, 4);
     return html`<section class="los-card" aria-label="Your daily routine">
         <div class="los-card-head">
             <div>
@@ -104,7 +109,8 @@ export function routineHomeCard(los) {
             ? html`<ul class="nl">${items.map(item => {
                 const slotText = item.slot ? fmtRange(item.slot.start, item.slot.end) : "No open slot";
                 const reason = item.slot && item.reason === `Fits open ${slotText} block.` ? "Fits an open block." : item.reason;
-                return html`<li><b>${item.name}</b> · ${slotText} <span class="meta">— ${reason}</span></li>`;
+                const kindTag = item.kind === "task" ? html` <span class="los-badge">Task</span>` : "";
+                return html`<li><b>${item.name}</b>${kindTag} · ${slotText} <span class="meta">— ${reason}</span></li>`;
             })}</ul>`
             : r.blocks.map(b => html`<form class="routine-edit-form" data-routine-edit="${b.id}" style="margin-bottom:6px">
                 <div class="row wrap" style="align-items:center;gap:6px">

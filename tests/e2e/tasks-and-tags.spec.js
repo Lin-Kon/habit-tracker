@@ -101,3 +101,57 @@ test("Mood card toggles offline environment and emotion tags", async ({ page }) 
 
     expect(errors).toEqual([]);
 });
+
+test("Task priority sorting and routine Task badge work together", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+
+    await page.goto("/");
+    await page.locator('[data-view="plan"]').click();
+    await page.locator('[data-ptab="tasks"]').click();
+
+    const addForm = page.locator("#today-task-add-form");
+    await addForm.locator('input[name="title"]').fill("Low priority errand");
+    await addForm.locator('select[name="priority"]').selectOption("low");
+    await addForm.locator('input[name="estMinutes"]').fill("15");
+    await addForm.locator('button[type="submit"]').click();
+
+    await addForm.locator('input[name="title"]').fill("Urgent lab report");
+    await addForm.locator('select[name="priority"]').selectOption("high");
+    await addForm.locator('input[name="estMinutes"]').fill("20");
+    await addForm.locator('button[type="submit"]').click();
+
+    const rows = page.locator(".task-row");
+    await expect(rows.nth(0)).toContainText("Urgent lab report");
+    await expect(rows.nth(0)).toContainText("High");
+    await expect(rows.nth(1)).toContainText("Low priority errand");
+    await expect(rows.nth(1)).toContainText("Low");
+
+    await page.locator('.bnav button[data-view="home"]').click();
+    await page.locator('[data-routine-preset="school"]').click();
+    const routineCard = page.locator('section[aria-label="Your daily routine"]');
+    await expect(routineCard).toContainText("Urgent lab report");
+    await expect(routineCard).toContainText("Task");
+
+    expect(errors).toEqual([]);
+});
+
+test("Explore Home cosmetic storefront shows checkout preview", async ({ page }) => {
+    const errors = [];
+    page.on("pageerror", e => errors.push(String(e)));
+
+    await page.goto("/");
+    await page.locator("[data-explore-open]").click();
+    await page.locator("[data-cosmetics-panel] > summary").click();
+    await page.locator('button[data-cosmetic-preview="light_lantern"]').click();
+
+    const preview = page.locator('div[aria-label="Cosmetic checkout preview"]');
+    await expect(preview).toContainText("Warm Lanterns");
+    await expect(preview).toContainText("Cosmetic only");
+    await expect(preview).toContainText("Offline preview");
+
+    await preview.locator("[data-cosmetic-preview-close]").click();
+    await expect(preview).toHaveCount(0);
+
+    expect(errors).toEqual([]);
+});

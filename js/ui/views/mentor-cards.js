@@ -5,6 +5,10 @@ import { getAIProposals } from "#application/ai-proposal-commands.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
+import { familiarityStage, normalizeMentorBoundaries, shouldMentorStaySilent } from "#domain/mentor-silence.js";
+import { NARRATIVE_MENTORS, NARRATIVE_MENTOR_IDS, normalizeNarrativeState, recommendMentorForIntensity } from "#domain/narrative-mentors.js";
+import { normalizeIntensity } from "#domain/intensity.js";
+import { resetMentorBoundariesState, selectNarrativeMentor, setMentorBoundaries, setNarrativeMode } from "#application/settings-commands.js";
 
 /* mentor-cards.js: Focus Mode, Suggested Techniques, Mentor Tone, Base Progression & Friend Transcript cards. */
 
@@ -254,6 +258,100 @@ onAction("data-los-xp", el => {
 onChange("data-los-tone", el => {
   const res = dispatch("mentor/configure", { tone: el.value });
   reportResult(res, `Mentor tone: ${TONE_LABELS[el.value] || el.value}`);
+});
+
+export function mentorBoundariesCard(vm = buildLifeOsViewModel()) {
+  const bounds = normalizeMentorBoundaries(state.settings.mentorBoundaries);
+  const fam = familiarityStage(vm.mentorState.closeness);
+  const status = shouldMentorStaySilent({
+    focusActive: vm.focusActive,
+    boundaries: bounds,
+  });
+  return html`
+      <section class="los-card" aria-label="Mentor Familiarity and Boundaries">
+        <div class="los-card-head">
+          <div>
+            <h3>Familiarity &amp; Deliberate Silence</h3>
+            <p class="muted">${fam.note}</p>
+          </div>
+          <div class="los-stats-row">
+            <span class="los-badge">${fam.label}</span>
+            <span class="los-badge${status.silent ? " los-badge-active" : ""}">${status.label}</span>
+          </div>
+        </div>
+        <div class="row wrap" style="gap:12px;align-items:center">
+          <label class="chkrow"><input type="checkbox" data-mentor-silence="1"${bounds.deliberateSilence ? " checked" : ""}> Deliberate silence</label>
+          <label class="chkrow"><input type="checkbox" data-mentor-quiet="1"${bounds.quietWhenInFlow ? " checked" : ""}> Quiet when in flow</label>
+          <button type="button" class="nb" data-mentor-bounds-reset="1">Reset boundaries</button>
+        </div>
+      </section>`;
+}
+
+export function narrativeRosterCard() {
+  const narrative = normalizeNarrativeState(state.settings.narrative, NARRATIVE_MENTOR_IDS);
+  const { tier } = normalizeIntensity(state.settings);
+  const rec = recommendMentorForIntensity(tier);
+  const isRecActive = narrative.selectedPersona === rec.mentorId;
+  return html`
+      <section class="los-card" aria-label="Narrative Mentor Personas">
+        <div class="los-card-head">
+          <div>
+            <h3>Narrative Mode &amp; Personas</h3>
+            <p class="muted">Coach recommends a match from your intensity without switching identities automatically.</p>
+          </div>
+          <label class="chkrow"><input type="checkbox" data-narr-mode="1"${narrative.enabled ? " checked" : ""}> Narrative Mode</label>
+        </div>
+        ${!isRecActive ? html`
+        <div class="los-stats-row" style="justify-content:space-between;align-items:center">
+          <span class="meta">Recommended for <b>${tier}</b>: <b>${rec.name}</b> — ${rec.reason}</span>
+          <button type="button" class="nb" data-narr-pick="${rec.mentorId}">Switch to ${rec.name}</button>
+        </div>` : html`<p class="meta">Currently paired with your <b>${tier}</b> tier recommendation: <b>${rec.name}</b>.</p>`}
+        <ul class="los-list">
+          ${NARRATIVE_MENTOR_IDS.map(id => {
+            const p = NARRATIVE_MENTORS[id];
+            const active = narrative.selectedPersona === id;
+            return html`
+              <li class="los-list-item">
+                <div class="grow">
+                  <b>${p.emoji} ${p.name}</b> <span class="los-badge">${p.archetype}</span>
+                  <div class="meta">${p.signatureLine}</div>
+                </div>
+                <button type="button" class="btn${active ? " primary" : ""}" data-narr-pick="${id}" aria-pressed="${String(active)}">${active ? "Active" : "Select"}</button>
+              </li>`;
+          })}
+        </ul>
+      </section>`;
+}
+
+onChange("data-narr-mode", el => {
+  setNarrativeMode(Boolean(el.checked));
+  toast(el.checked ? "Narrative Mode enabled." : "Narrative Mode turned off.", false, { tone: "ok", duration: 2000 });
+});
+
+onAction("data-narr-pick", el => {
+  const id = el.dataset.narrPick;
+  const res = selectNarrativeMentor(id, NARRATIVE_MENTOR_IDS);
+  if (res.ok) {
+    const p = NARRATIVE_MENTORS[id];
+    toast(`Active persona: ${p ? p.name : id}`, false, { tone: "ok", duration: 2200 });
+  } else if (res.error) {
+    toast(res.error, false, { tone: "err" });
+  }
+});
+
+onChange("data-mentor-silence", el => {
+  setMentorBoundaries({ deliberateSilence: Boolean(el.checked) });
+  toast(el.checked ? "Deliberate silence enabled." : "Deliberate silence disabled.", false, { tone: "ok", duration: 2000 });
+});
+
+onChange("data-mentor-quiet", el => {
+  setMentorBoundaries({ quietWhenInFlow: Boolean(el.checked) });
+  toast(el.checked ? "Mentor will step back when in flow." : "Mentor stays active during flow.", false, { tone: "ok", duration: 2000 });
+});
+
+onAction("data-mentor-bounds-reset", () => {
+  resetMentorBoundariesState();
+  toast("Mentor boundaries reset to defaults.", false, { tone: "ok", duration: 2000 });
 });
 
 onAction("data-los-react", el => {

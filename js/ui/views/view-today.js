@@ -8,6 +8,7 @@ import { canTime } from "#domain/timer-logic.js";
 import { TODAY, pct } from "#domain/time-math.js";
 import { sortTasksByPriority } from "#domain/tasks.js";
 import { TODAY_SORTS, pickNextHabit, planToday, todayCategories } from "#domain/today-logic.js";
+import { dailyClosureLabel } from "#domain/engagement-cues.js";
 
 import { setTodayCategory, setTodaySort } from "#application/settings-commands.js";
 
@@ -21,6 +22,15 @@ import { tasksSection } from "./tasks-card.js";
    Tasks (from tasks-card.js), Due soon, goal sections, standalone habits, done and skipped.
    Each habit row comes from row() in view-day.js, so ticking, notes, skip and timers behave as on the Log. */
 export const todayPrefs = () => (state.settings.today ||= { sort: "smart", cat: "" });
+
+function todayHeroTop(done, total, closure, m) {
+    return html`<div class="home-hero-top">
+                    <b>${done} of ${total} done</b>${closure ? html` <span class="meta">${closure}</span>` : ""}${m ? html`
+                    <button type="button" class="link home-chat-link" data-coach-chat="1" aria-label="Chat with ${m.name}">${m.emoji} 
+                        <span class="mname">${m.name}</span>
+                    </button>` : ""}
+                </div>`;
+}
 
 export function todayHeader(all) {
     if (!all.length) {
@@ -56,15 +66,11 @@ export function todayHeader(all) {
         : html`<span>Next: <b>${ic(next)}${next.name}</b></span>${nextAction}`;
     const note = coachOn() ? coachNote() : "";
     const m = coachOn() ? mentor() : null;
+    const closure = dailyClosureLabel(done, all.length);
     return html`
         <section class="home-hero${allDone ? " done-all" : ""}">${ring(p, "var(--emerald)", 64, "day")}
             <div class="home-hero-body">
-                <div class="home-hero-top">
-                    <b>${done} of ${all.length} done</b>${m ? html`
-                    <button type="button" class="link home-chat-link" data-coach-chat="1" aria-label="Chat with ${m.name}">${m.emoji} 
-                        <span class="mname">${m.name}</span>
-                    </button>` : ""}
-                </div>
+                ${todayHeroTop(done, all.length, closure, m)}
                 <div class="meta home-hero-next">${nextLine}</div>${note ? html`
                 <div class="meta home-hero-note">${note}</div>` : ""}
             </div>

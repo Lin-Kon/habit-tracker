@@ -83,6 +83,11 @@ export function setHabitField(id, field, text) {
         else
             {delete h.desc;}
     }
+    else if (field === "cue") {
+        const cue = v.slice(0, 140);
+        if (cue) { h.cue = cue; }
+        else { delete h.cue; }
+    }
     else if (field === "unit")
         {h.unit = v;}
     else if (field === "cat") {

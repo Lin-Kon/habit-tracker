@@ -8,9 +8,11 @@ import { periodOf } from "#domain/schedule-rules.js";
 import { behindList, bounds, tmValue } from "#domain/stats.js";
 import { TODAY, addDays, fmt, formatTime, hmFmt, nowMin, r1, tmin, tstr } from "#domain/time-math.js";
 import { deadlineOf, isPending, minutesLeft } from "#domain/today-logic.js";
+import { habitVitality } from "#domain/vitality.js";
+import { anchorPactStatus, microRepPayload } from "#domain/anchor-pacts.js";
 
 import { commit } from "#application/commit.js";
-import { dismissPrompt, setAmount, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "#application/log-commands.js";
+import { dismissPrompt, logMicroRep, setAmount, setAnchorPact, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "#application/log-commands.js";
 import { removeOffDay, toggleOffDay } from "#application/settings-commands.js";
 import { getVault } from "#application/ports.js";
 
@@ -127,8 +129,10 @@ function rowControl({ h, d, sk, S, tm, done, v, idAttrs, unit, target, dis }) {
     return html`<button class="chk" ${idAttrs} aria-pressed="${String(!!v)}" ${dis} aria-label="Mark ${h.name} done">${v ? "✓" : ""}</button>`;
 }
 
-function rowMeta({ h, d, S, tm, v, unit, sk, note, nlock, open }) {
+function rowMeta({ h, d, S, tm, v, unit, sk, note, nlock, open, vit, pact }) {
     const m = [streakText(h, d)];
+    if (vit && vit.shields > 0) { m.push(`🛡 ${vit.shields}`); }
+    if (pact && pact.active) { m.push(`⚓ Anchor · ${pact.remainingDays}d left`); }
     if (S) { m.push(h.type === "num" ? r1(dayVal(h, d)) + (h.target ? " of " + h.target : "") + " " + unit : dayVal(h, d) + " of " + (h.need || h.slots.length) + " done"); }
     else if (h.by && periodOf(h.by)) { m.push("by " + periodOf(h.by).name.toLowerCase()); }
     if (h.type === "time" && v && h.target) {
@@ -162,11 +166,17 @@ function rowTinyChips(h, d, S, sk, done, unit) {
     return html`<div class="tiny-stack">${steps.map((v, i) => html`<button type="button" class="tinychip" data-tiny="${h.id}" data-d="${d}" data-step="${v}">${i === 0 ? `${v} ${unit}` : `+${v}${unit[0] || ""}`}</button>`)}</div>`;
 }
 
-function rowPanel({ h, d, S, sk, fut, idAttrs, note, nlock }) {
+function rowPanel({ h, d, S, sk, fut, idAttrs, note, nlock, done, pact }) {
+    const mr = microRepPayload(h);
     return html`
-        <div class="pnl">${h.desc ? html`
+        <div class="pnl">${h.cue ? html`
+            <p class="hint">Cue: ${h.cue}</p>` : ""}${h.desc ? html`
             <p class="desc">${h.desc}</p>` : ""}
             <input class="nt" data-note ${idAttrs} value="${nlock ? "" : note}" maxlength="200" ${nlock ? "disabled" : ""} placeholder="Note for this day" aria-label="Note for ${h.name}">
+            <div class="pact-row">
+                ${!done && !sk && !fut && !S ? html`<button type="button" class="nb" data-microrep="${h.id}" data-d="${d}">${mr.label}</button>` : ""}
+                <button type="button" class="nb" data-pact-toggle="${h.id}" data-d="${d}">${pact && pact.active ? `Clear ${pact.days}d anchor pact` : "Lock 21d anchor pact"}</button>
+            </div>
             ${h.type === "time" && state.settings.rollover > 0 ? html`<p class="hint">
                 Times before ${formatTime(tstr(state.settings.rollover * 60))} count as late night of this day.</p>` : ""}${!isWeekly(h) && !fut ? html`
             <button class="link" data-skip="${h.id}" data-d="${d}">${sk ? "Undo skip" : "Skip this day (not counted for or against you)"}</button>` : ""}
@@ -183,11 +193,13 @@ export function row(h, d, o) {
     const idAttrs = html`data-id="${h.id}" data-d="${d}" data-pat="${patOf(h)}"`;
     const unit = h.unit || "", target = h.target ? " / " + h.target : "";
 
+    const vit = habitVitality(h, d, { settings: state.settings });
+    const pact = anchorPactStatus(h, d);
     const ctl = rowControl({ h, d, sk, S, tm, done, v, idAttrs, unit, target, dis });
-    const m = rowMeta({ h, d, S, tm, v, unit, sk, note, nlock, open });
+    const m = rowMeta({ h, d, S, tm, v, unit, sk, note, nlock, open, vit, pact });
     const tb = rowTimerButton(h, d, S, sk, isNext);
     const tc = rowTinyChips(h, d, S, sk, done, unit);
-    const pnl = open ? rowPanel({ h, d, S, sk, fut, idAttrs, note, nlock }) : "";
+    const pnl = open ? rowPanel({ h, d, S, sk, fut, idAttrs, note, nlock, done, pact }) : "";
     const cls = "habit sm" + (sk ? " skipd" : "") + (T ? " trow" + (done ? " done" : "") : "");
     const moreBtn = showDots
         ? html`<button type="button" class="link trow-more" data-nt="${h.id}" aria-expanded="${String(!!open)}" aria-label="${open ? "Close details" : "More options"} for ${h.name}">${open ? "✕" : "⋮"}</button>`
@@ -199,7 +211,7 @@ export function row(h, d, o) {
         ${moreBtn}
     </div>`;
 
-    return html`<section class="${cls}" data-pat="${patOf(h)}" style="--c:${safeColor(h.color)}">
+    return html`<section class="${cls}" data-pat="${patOf(h)}" data-vitality="${vit.state}"${pact.active ? html` data-anchor="1"` : ""} style="--c:${safeColor(h.color)}">
         <div class="top trow-split">
             <div class="grow trow-body-tap" data-nt="${h.id}" role="button" tabindex="0" aria-expanded="${String(!!open)}">
                 <div class="name">${ic(h)}${h.name}</div>
@@ -363,6 +375,25 @@ onAction("data-tiny", el => {
             burstConfetti(el, { intensity: "micro" });
             toast("Small step logged.", false, { tone: "ok", duration: 2000 });
         }
+    }
+});
+onAction("data-microrep", el => {
+    const r = logMicroRep(el.dataset.microrep, el.dataset.d);
+    if (r.ok) {
+        coachToast(r.habit, el.dataset.d, r.was, el);
+        if (!r.was && !isDone(r.habit, el.dataset.d)) {
+            burstConfetti(el, { intensity: "micro" });
+            toast("60s micro-rep logged.", false, { tone: "ok", duration: 2000 });
+        }
+    }
+});
+onAction("data-pact-toggle", el => {
+    const h = state.habits.find(x => x.id === el.dataset.pactToggle);
+    if (!h) { return; }
+    const active = anchorPactStatus(h, el.dataset.d).active;
+    const r = setAnchorPact(h.id, active ? null : { enabled: true, days: 21, startedAt: el.dataset.d, locked: true });
+    if (r.ok) {
+        toast(active ? "Anchor pact cleared." : "21-day anchor pact locked.", false, { tone: "ok", duration: 2200 });
     }
 });
 onAction("data-offtoggle", () => {

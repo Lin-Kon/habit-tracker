@@ -114,8 +114,11 @@ const weeklyPauseField = x => html`<label class="chkrow"><input type="checkbox" 
 const iconAndColour = x => html`<details data-sec="ic${x.id}"${openSec["ic" + x.id] ? " open" : ""}><summary>Icon and colour</summary>${iconPicker(html`data-hic="${x.id}" data-v`, x.icon || "", true)}${swatches(html`data-ec="${x.id}" data-c`, x.color)}</details>`;
 const panelActions = x => html`<div class="bar"><span></span><span><button class="link" data-arch="${x.id}">${x.archived ? "Restore" : "Archive"}</button> <button class="link" data-rm="${x.id}">${ui.armed === x.id ? "Tap again to delete all its data" : "Delete"}</button></span></div>`;
 
+const cueField = x => html`<label class="note">Cue trigger (optional)</label><input data-f="cue" data-id="${x.id}" maxlength="140" value="${x.cue || ""}" placeholder="After I make coffee, I will..." aria-label="Cue trigger">`;
+
 function editPanelOptions(x, P) {
     return html`
+        ${!P.group ? cueField(x) : ""}
         ${targetFields(x, P)}
         ${P.numeric ? tinyField(x) : ""}
         ${P.sessions ? slotsUI(x) : ""}

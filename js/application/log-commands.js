@@ -4,6 +4,7 @@ import { dayVal, isDone, setVal, undoGrace, unitMins, useGrace } from "#domain/h
 import { addEntry, tmValue } from "#domain/stats.js";
 import { commit } from "./commit.js";
 import { recordGardenCare } from "#domain/garden.js";
+import { microRepPayload, normalizeAnchorPact } from "#domain/anchor-pacts.js";
 
 /* log-commands.js: what a person can do on the Log, as functions. No screen, no element, no toast: each one changes the data, commits, and returns a plain result.
    The result is { ok }. A change to a habit's value also returns the habit and `was`, whether it was already done that day before the change: the coach's line
@@ -57,6 +58,35 @@ export function takeSmallStep(id, date, amount) {
     if (!was && isDone(h, date)) { state.garden = recordGardenCare(state.garden, "water", 1, `Small step: ${h.name}`) };
     commit();
     return { ok: true, habit: h, was };
+}
+/* Fluid 60-second minimum-viable check-in for busy days (ENGAGE-004). */
+export function logMicroRep(id, date) {
+    const h = find(id);
+    if (!h) { return { ok: false }; }
+    const was = isDone(h, date);
+    const payload = microRepPayload(h);
+    h.microReps = h.microReps || {};
+    h.microReps[date] = 1;
+    if (tmValue(h)) {
+        addEntry(h, date, { t: "", d: payload.seconds, man: 1 });
+    } else if (h.type === "num") {
+        setVal(h, date, null, Math.max(dayVal(h, date) || 0, payload.amount));
+    } else {
+        setVal(h, date, null, 1);
+    }
+    if (!was && isDone(h, date)) { state.garden = recordGardenCare(state.garden, "water", 1, `60s micro-rep: ${h.name}`); }
+    commit();
+    return { ok: true, habit: h, was, microRep: payload };
+}
+/* Lock or clear a rigid anchor pact on a core habit (ENGAGE-004). */
+export function setAnchorPact(id, opts) {
+    const h = find(id);
+    if (!h) { return { ok: false }; }
+    const pact = normalizeAnchorPact(opts);
+    if (pact) { h.anchorPact = pact; }
+    else { delete h.anchorPact; }
+    commit();
+    return { ok: true, habit: h, pact };
 }
 /* Skipping a day takes the habit out of that day's count and removes any value already logged for it; skipping again brings it back. */
 export function toggleSkip(id, date) {

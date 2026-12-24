@@ -4,6 +4,7 @@ import { normalizeMentorState } from "#domain/mentor-engine.js";
 import { recommendTechniques } from "#domain/techniques.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 import { retrieveRelevantHistory } from "#domain/history-retrieval.js";
+import { detectNarrativeScenario, narrativeSystemHint, normalizeNarrativeState } from "#domain/narrative-mentors.js";
 import { offlineCoachReply } from "#domain/coach-offline.js";
 import { getAI } from "#application/ports.js";
 import { mentor } from "../mentor.js";
@@ -111,6 +112,8 @@ registerChatProvider({
         if (!prompt || ctx.streaming) { return; }
         ctx.history.push({ role: "user", content: prompt });
         const ms = normalizeMentorState(state.mentorState || {});
+        const narrative = normalizeNarrativeState(state.settings?.narrative);
+        const scenario = detectNarrativeScenario(prompt);
         const historyEvidence = retrieveRelevantHistory(prompt, state, { vaultLocked: true, limit: 6 });
         if (ctx.online === false) {
             const reply = offlineCoachReply(prompt, {
@@ -119,6 +122,8 @@ registerChatProvider({
                 tasks: state.tasks,
                 knowledgeBank: state.knowledgeBank,
                 garden: state.garden,
+                narrativeMode: narrative.enabled,
+                narrativePersona: narrative.selectedPersona,
             });
             ctx.history.push({ role: "assistant", content: reply, evidenceSummary: historyEvidence.evidenceSummary });
             ctx.renderDialog();
@@ -135,6 +140,7 @@ registerChatProvider({
                 : ms.tone === "neutral"
                     ? "Use a calm, concise, objective tone."
                     : "Use a supportive, compassionate tone.";
+        const narrativeHint = narrativeSystemHint(narrative.selectedPersona, { scenario, enabled: narrative.enabled });
         const recs = recommendTechniques({ struggle: prompt, limit: 2 });
         const techHint = recs.length
             ? `Relevant techniques you can suggest if helpful: ${recs.map(t => `${t.name} (${t.summary})`).join("; ")}.`
@@ -148,6 +154,7 @@ registerChatProvider({
             : "";
         const systemPrompt = [
             `You are a concise personal habit coach inside a Life OS app. ${toneGuide}`,
+            narrativeHint,
             `Honesty calibration: ${Math.round(ms.honesty * 100)}% (higher = more candid, lower = gentler framing).`,
             coachContextSnapshot(),
             historyHint,

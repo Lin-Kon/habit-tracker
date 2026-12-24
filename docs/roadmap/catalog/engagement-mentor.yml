@@ -28,47 +28,53 @@ features:
         evidence: [js/domain/intensity.js, js/domain/state.js, js/domain/coach.js, js/application/settings-commands.js, js/ui/kit/nav.js, js/ui/views/view-settings.js, tests/intensity.test.js]
       - id: ENGAGE-003
         title: Represent habit momentum with visual vitality cooling and earned streak shields
-        status: planned
+        status: implemented
         tier: growth
         system: execution
         depends_on: [EXEC-001, EXEC-002, ENGAGE-001]
         acceptance: [Map habit momentum across Radiant Warm Cooling and Dormant data-vitality states, earn protective streak shields through consistency]
+        evidence: [js/domain/vitality.js, js/ui/views/view-day.js, styles/habits.css, tests/vitality.test.js]
       - id: ENGAGE-004
         title: Support rigid anchor pacts and fluid 60-second micro-reps
-        status: planned
+        status: implemented
         tier: growth
         system: execution
         audiences: [direction_set, all_users]
         depends_on: [EXEC-001, EXEC-002]
         acceptance: [Lock rigid anchor rules or timed commitment pacts on core habits, offer 60-second minimum-viable check-ins on busy days]
+        evidence: [js/domain/anchor-pacts.js, js/application/log-commands.js, js/ui/views/view-day.js, styles/habits.css, tests/anchor-pacts.test.js]
       - id: ENGAGE-005
         title: Add cue-action triggers, endowed onboarding progress, and daily closure cues
-        status: planned
+        status: implemented
         tier: growth
         system: execution
         depends_on: [EXEC-001, ONBOARD-001]
         acceptance: [Support optional After-I-will cue fields, start onboarding at 10-20% endowed progress in view-guide-ob, show remaining daily count near day ring]
+        evidence: [js/domain/engagement-cues.js, js/application/habit-commands.js, js/ui/views/view-habits.js, js/ui/views/view-guide-ob.js, js/ui/views/view-today.js, js/ui/views/view-day.js, tests/engagement-cues.test.js]
       - id: ENGAGE-006
         title: Adapt motivational levers locally with escalating interrupts and burnout detection
-        status: planned
+        status: implemented
         tier: growth
         system: adaptation
         depends_on: [ENGAGE-002, ENGAGE-003, ENGAGE-004, UNDER-001]
         acceptance: [Score local prompt conversion across four levers, rotate Day 1-3 interrupts, shift to Supportive on global burnout vs Challenging on selective avoidance]
+        evidence: [js/domain/motivational-levers.js, tests/motivational-levers.test.js]
       - id: ENGAGE-007
         title: Surface self-echoes, variable weekLetter discoveries, and unannounced milestones
-        status: planned
+        status: implemented
         tier: growth
         system: intelligence
         depends_on: [UNDER-001, INTEL-001, ENGAGE-001]
         acceptance: [Echo user-written purpose on hard days, reveal data-backed weekLetter patterns, deliver sporadic hidden breakthroughs alongside deterministic badges]
+        evidence: [js/domain/discoveries.js, js/domain/coach.js, tests/discoveries.test.js]
       - id: ENGAGE-008
         title: Award identity-based profile titles, role badges, and local Year in Review narratives
-        status: planned
+        status: implemented
         tier: horizon
         system: understanding
         depends_on: [PROF-001, UNDER-001, INTEL-001]
         acceptance: [Unlock role-based badges and evolving profile titles after milestone check-ins, synthesize local Year in Review turning points]
+        evidence: [js/domain/identity.js, js/ui/views/view-profile.js, js/ui/views/reviews-card.js, tests/identity.test.js]
       - id: ENGAGE-009
         title: Provide 1-tap PWA manifest shortcuts and deep-link quick check-in routes
         status: implemented
@@ -148,49 +154,54 @@ features:
         evidence: [js/ui/mentor.js, js/application/mentor-commands.js, js/ui/views/view-profile.js, tests/mentor-commands.test.js]
       - id: MENTOR-002
         title: Adapt mentor familiarity and deliberate silence without changing core identity
-        status: planned
+        status: implemented
         tier: growth
         system: adaptation
         spec: ../../behavioral-engagement.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, PROF-001, ENGAGE-002]
         acceptance: [Step back into deliberate silence when user is in flow, let users inspect or reset retained boundaries and persona style]
+        evidence: [js/domain/mentor-silence.js, js/application/settings-commands.js, js/ui/views/mentor-cards.js, js/ui/views/view-profile.js, tests/mentor-silence.test.js]
       - id: MENTOR-003
         title: Deliver Narrative Mode mentor microcopy and scenario-based coach chat personas
-        status: planned
+        status: implemented
         tier: growth
         system: intelligence
         spec: ../../narrative/engine.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, ENGAGE-002]
         acceptance: [Start with a distinct cooperative companion character, let users select unlocked narrative mentor identities, let Coach recommend a mentor match from intensity without switching identities unless the user chooses, route missed-log plateau burnout and relapse scenarios with offline fallback and opt-out toggle]
+        evidence: [js/domain/narrative-mentors.js, js/domain/coach-offline.js, js/application/settings-commands.js, js/ui/chat/coach-provider.js, js/ui/views/mentor-cards.js, js/ui/views/view-profile.js, tests/narrative-mentors.test.js]
       - id: MENTOR-004
         title: Browse habit-category vignettes and character journey arcs in a Story Library
-        status: planned
+        status: implemented
         tier: growth
         system: understanding
         spec: ../../narrative/vignettes.md
         audiences: [self_discovery, all_users]
         depends_on: [MENTOR-001]
         acceptance: [Filter 18 category vignettes and 4 character arcs locally without network access, keep dark-mode story safeguards optional and non-blocking]
+        evidence: [js/domain/story-library.js, js/ui/views/story-library-card.js, js/ui/views/view-profile.js, tests/story-library.test.js]
       - id: MENTOR-005
         title: Guide first-week users with trigger-based onboarding narrative beats
-        status: planned
+        status: implemented
         tier: growth
         system: intelligence
         spec: ../../narrative/onboarding-script.md
         audiences: [all_users]
         depends_on: [MENTOR-001, ONBOARD-001]
         acceptance: [Trigger 7 onboarding narrative beats from observed first-week behavior rather than fixed calendar dates, allow muting or skipping without affecting habit setup]
+        evidence: [js/domain/onboarding-beats.js, js/application/settings-commands.js, js/ui/views/onboarding-beats-card.js, js/ui/views/view-profile.js, tests/onboarding-beats.test.js]
       - id: MENTOR-006
         title: Unlock new mentors and friend companions via completed habits and kept promises
-        status: planned
+        status: implemented
         tier: growth
         system: adaptation
         spec: ../../behavioral-engagement.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, PROMISE-001]
         acceptance: [Award progression points from user-chosen effort and commitments, unlock additional mentors using thresholds still to be designed, allow switching among unlocked mentors while preserving bond and access]
+        evidence: [js/domain/companion-unlocks.js, js/application/settings-commands.js, js/ui/views/companion-unlocks-card.js, js/ui/views/view-profile.js, tests/companion-unlocks.test.js]
         notes: "Candidate only: no switching cooldown in the first 48 hours, one hour during days 3-7, unresolved days 8-29, and one day from day 30. These values and the need for a cooldown are undecided; allow immediate return to the cooperative default if a match feels wrong. Do not implement this note as final behavior."
       - id: MENTOR-007
         title: Evolve mentor closeness, inner secrets, witty dark humor, and adaptive honesty without losing core identity
@@ -205,23 +216,25 @@ features:
 
       - id: MENTOR-008
         title: Grow mentor visual presence with the user's bond
-        status: planned
+        status: implemented
         tier: growth
         system: adaptation
         spec: ../../standards/ui-ux.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, MENTOR-006, MENTOR-007]
         acceptance: [Evolve mentor-specific visual details gradually from an initial seed-like presence, preserve readability and accessibility across theme/surface modes, allow users to pause or reset expression without erasing bond data, avoid shame or loss framing]
+        evidence: [js/domain/mentor-presence.js, js/application/settings-commands.js, js/ui/views/mentor-presence-card.js, js/ui/views/view-profile.js, styles/components.css, tests/mentor-presence.test.js]
 
       - id: MENTOR-009
         title: Offer mentor-shaped interest and learning recommendations
-        status: planned
+        status: implemented
         tier: growth
         system: intelligence
         spec: ../../features.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-003, UNDER-002, INTEL-004]
         acceptance: [Suggest relevant hobbies films sports books and techniques using the mentor's perspective plus user-stated interests and circumstances, explain why a suggestion fits, accept dismissal/correction, never invent user knowledge or availability]
+        evidence: [js/domain/mentor-recommendations.js, js/application/settings-commands.js, js/ui/views/mentor-recommendations-card.js, js/ui/views/view-profile.js, tests/mentor-recommendations.test.js]
       - id: MENTOR-010
         title: Add optional pets and authored friend companions to the digital home
         status: implemented

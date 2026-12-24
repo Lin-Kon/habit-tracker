@@ -6,6 +6,7 @@
 import { recommendTechniques } from "./techniques.js";
 import { findRelevantKnowledge } from "./knowledge-retrieval.js";
 import { gardenProgress, gardenSeason } from "./garden.js";
+import { detectNarrativeScenario, narrativeScenarioReply } from "./narrative-mentors.js";
 
 function toneWrap(tone, body) {
     if (tone === "strict") {
@@ -29,6 +30,13 @@ export function offlineCoachReply(prompt = "", snapshot = {}) {
     const garden = snapshot.garden || {};
 
     const lines = [];
+    const scenario = detectNarrativeScenario(prompt);
+    const narrative = snapshot.narrativeMode !== false
+        ? narrativeScenarioReply(snapshot.narrativePersona || "companion", scenario, { enabled: true })
+        : null;
+    if (narrative) {
+        lines.push(`**${narrative.emoji} ${narrative.name}** — ${narrative.text}`);
+    }
 
     if (/(plan|today|remaining|focus|next|priority)/.test(q)) {
         const topHabits = habits.slice(0, 3).map(h => h.name);

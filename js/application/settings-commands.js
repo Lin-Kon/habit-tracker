@@ -5,6 +5,19 @@ import { manualOff } from "#domain/holidays.js";
 import { setOffDay, periodNameError, periodStartError, fixTo } from "#domain/schedule-rules.js";
 import { compactEntries } from "#domain/stats.js";
 import { DEFAULT_INTENSITY, INTENSITY_TIERS, normalizeIntensity } from "#domain/intensity.js";
+import { normalizeMentorBoundaries, resetMentorBoundaries } from "#domain/mentor-silence.js";
+import { NARRATIVE_MENTOR_IDS, normalizeNarrativeState } from "#domain/narrative-mentors.js";
+import { ONBOARDING_BEAT_IDS, normalizeOnboardingNarrativeState } from "#domain/onboarding-beats.js";
+import {
+    DEFAULT_FRIEND_ID,
+    DEFAULT_MENTOR_ID,
+    computeCompanionPoints,
+    evaluateCompanionUnlocks,
+    normalizeCompanionUnlockState,
+    recordCompanionBond,
+} from "#domain/companion-unlocks.js";
+import { normalizePresenceState } from "#domain/mentor-presence.js";
+import { RECOMMENDATION_CATALOG, normalizeRecommendationPrefs } from "#domain/mentor-recommendations.js";
 import { TODAY, addDays, dayDiff, span } from "#domain/time-math.js";
 import { commit } from "./commit.js";
 
@@ -233,4 +246,213 @@ export function resetGuidanceIntensity() {
     };
     commit();
     return { ok: true, state: { ...state.settings.guidanceIntensity } };
+}
+
+/* ---- mentor familiarity & deliberate silence boundaries (MENTOR-002) */
+export function setMentorBoundaries(patch = {}) {
+    const cur = normalizeMentorBoundaries(state.settings.mentorBoundaries);
+    state.settings.mentorBoundaries = normalizeMentorBoundaries({ ...cur, ...patch });
+    commit();
+    return { ok: true, boundaries: { ...state.settings.mentorBoundaries } };
+}
+
+export function resetMentorBoundariesState() {
+    state.settings.mentorBoundaries = resetMentorBoundaries();
+    commit();
+    return { ok: true, boundaries: { ...state.settings.mentorBoundaries } };
+}
+
+/* ---- narrative mode personas & opt-out toggle (MENTOR-003) */
+export function setNarrativeMode(enabled) {
+    const cur = normalizeNarrativeState(state.settings.narrative, NARRATIVE_MENTOR_IDS);
+    state.settings.narrative = { ...cur, enabled: Boolean(enabled) };
+    commit();
+    return { ok: true, narrative: { ...state.settings.narrative } };
+}
+
+export function selectNarrativeMentor(personaId, unlockedIds = NARRATIVE_MENTOR_IDS) {
+    const allowed = new Set(["companion", ...(Array.isArray(unlockedIds) ? unlockedIds : [])]);
+    if (!allowed.has(personaId)) {
+        return { ok: false, error: "This mentor persona is not unlocked yet." };
+    }
+    const cur = normalizeNarrativeState(state.settings.narrative, [...allowed]);
+    state.settings.narrative = { ...cur, selectedPersona: personaId };
+    commit();
+    return { ok: true, narrative: { ...state.settings.narrative } };
+}
+
+/* ---- trigger-based first-week onboarding narrative beats (MENTOR-005) */
+export function setOnboardingNarrativeMuted(muted) {
+    const cur = normalizeOnboardingNarrativeState(state.settings.onboardingNarrative);
+    state.settings.onboardingNarrative = { ...cur, muted: Boolean(muted) };
+    commit();
+    return { ok: true, onboardingNarrative: { ...state.settings.onboardingNarrative } };
+}
+
+export function skipOnboardingBeat(beatId) {
+    if (!ONBOARDING_BEAT_IDS.includes(beatId)) {
+        return { ok: false, error: `Unknown onboarding beat: ${beatId}` };
+    }
+    const cur = normalizeOnboardingNarrativeState(state.settings.onboardingNarrative);
+    const skippedBeatIds = cur.skippedBeatIds.includes(beatId)
+        ? cur.skippedBeatIds
+        : [...cur.skippedBeatIds, beatId];
+    state.settings.onboardingNarrative = { ...cur, skippedBeatIds };
+    commit();
+    return { ok: true, onboardingNarrative: { ...state.settings.onboardingNarrative } };
+}
+
+export function markOnboardingBeatSeen(beatId) {
+    if (!ONBOARDING_BEAT_IDS.includes(beatId)) {
+        return { ok: false, error: `Unknown onboarding beat: ${beatId}` };
+    }
+    const cur = normalizeOnboardingNarrativeState(state.settings.onboardingNarrative);
+    const seenBeatIds = cur.seenBeatIds.includes(beatId)
+        ? cur.seenBeatIds
+        : [...cur.seenBeatIds, beatId];
+    state.settings.onboardingNarrative = { ...cur, seenBeatIds };
+    commit();
+    return { ok: true, onboardingNarrative: { ...state.settings.onboardingNarrative } };
+}
+
+export function resetOnboardingNarrative() {
+    state.settings.onboardingNarrative = normalizeOnboardingNarrativeState({
+        muted: false,
+        skippedBeatIds: [],
+        seenBeatIds: [],
+    });
+    commit();
+    return { ok: true, onboardingNarrative: { ...state.settings.onboardingNarrative } };
+}
+
+/* ---- effort-based mentor & friend companion unlocks (MENTOR-006) */
+export function selectUnlockedCompanion(kind, id) {
+    const pts = computeCompanionPoints(state);
+    const evalRes = evaluateCompanionUnlocks(pts, state.settings.companionUnlocks);
+    const cur = normalizeCompanionUnlockState(state.settings.companionUnlocks);
+    const isMentor = kind === "mentor";
+    const allowedIds = isMentor ? evalRes.unlockedMentorIds : evalRes.unlockedFriendIds;
+    const isDefault = id === (isMentor ? DEFAULT_MENTOR_ID : DEFAULT_FRIEND_ID);
+
+    if (!isDefault && !allowedIds.includes(id)) {
+        return { ok: false, error: "This companion is still locked. Keep logging habits or keeping promises to unlock it." };
+    }
+
+    const unlockedIds = [...new Set([...cur.unlockedIds, ...evalRes.unlockedIds])];
+    state.settings.companionUnlocks = {
+        ...cur,
+        unlockedIds,
+        selectedMentorId: isMentor ? id : cur.selectedMentorId,
+        selectedFriendId: isMentor ? cur.selectedFriendId : id,
+    };
+    if (isMentor) {
+        const nav = normalizeNarrativeState(state.settings.narrative, evalRes.unlockedMentorIds);
+        state.settings.narrative = { ...nav, selectedPersona: id };
+    } else {
+        state.settings.selectedFriendId = id;
+    }
+    commit();
+    return { ok: true, companionUnlocks: { ...state.settings.companionUnlocks } };
+}
+
+export function recordCompanionInteraction(companionId, boost = 0.25) {
+    const pts = computeCompanionPoints(state);
+    const evalRes = evaluateCompanionUnlocks(pts, state.settings.companionUnlocks);
+    const updated = recordCompanionBond(
+        { ...normalizeCompanionUnlockState(state.settings.companionUnlocks), unlockedIds: evalRes.unlockedIds },
+        companionId,
+        boost
+    );
+    state.settings.companionUnlocks = updated;
+    commit();
+    return { ok: true, companionUnlocks: { ...updated } };
+}
+
+/* ---- mentor visual presence growth controls (MENTOR-008). Never erases bond data. */
+export function setMentorPresencePaused(paused, currentStageId = null) {
+    const cur = normalizePresenceState(state.settings.mentorPresence);
+    state.settings.mentorPresence = normalizePresenceState({
+        ...cur,
+        paused: Boolean(paused),
+        pausedAtStage: paused ? currentStageId : null,
+    });
+    commit();
+    return { ok: true, mentorPresence: { ...state.settings.mentorPresence } };
+}
+
+export function resetMentorPresenceExpression(currentCloseness = 1) {
+    const offset = Math.max(0, Math.min(9, (Number(currentCloseness) || 1) - 1));
+    state.settings.mentorPresence = normalizePresenceState({
+        paused: false,
+        pausedAtStage: null,
+        resetOffset: offset,
+    });
+    commit();
+    return { ok: true, mentorPresence: { ...state.settings.mentorPresence } };
+}
+
+export function restoreMentorPresenceExpression() {
+    state.settings.mentorPresence = normalizePresenceState({
+        paused: false,
+        pausedAtStage: null,
+        resetOffset: 0,
+    });
+    commit();
+    return { ok: true, mentorPresence: { ...state.settings.mentorPresence } };
+}
+
+/* ---- mentor-shaped interest & learning recommendations (MENTOR-009) */
+export function setRecommendationInterests(text) {
+    const cur = normalizeRecommendationPrefs(state.settings.mentorRecommendations);
+    state.settings.mentorRecommendations = normalizeRecommendationPrefs({
+        ...cur,
+        interestsText: String(text || ""),
+    });
+    commit();
+    return { ok: true, prefs: { ...state.settings.mentorRecommendations } };
+}
+
+export function dismissRecommendation(id) {
+    if (!RECOMMENDATION_CATALOG.some(r => r.id === id)) {
+        return { ok: false, error: `Unknown recommendation: ${id}` };
+    }
+    const cur = normalizeRecommendationPrefs(state.settings.mentorRecommendations);
+    state.settings.mentorRecommendations = {
+        ...cur,
+        dismissedIds: [...new Set([...cur.dismissedIds, id])],
+    };
+    commit();
+    return { ok: true, prefs: { ...state.settings.mentorRecommendations } };
+}
+
+export function restoreDismissedRecommendations() {
+    const cur = normalizeRecommendationPrefs(state.settings.mentorRecommendations);
+    state.settings.mentorRecommendations = { ...cur, dismissedIds: [] };
+    commit();
+    return { ok: true, prefs: { ...state.settings.mentorRecommendations } };
+}
+
+export function toggleSavedRecommendation(id) {
+    if (!RECOMMENDATION_CATALOG.some(r => r.id === id)) {
+        return { ok: false, error: `Unknown recommendation: ${id}` };
+    }
+    const cur = normalizeRecommendationPrefs(state.settings.mentorRecommendations);
+    const exists = cur.savedIds.includes(id);
+    const savedIds = exists ? cur.savedIds.filter(x => x !== id) : [...cur.savedIds, id];
+    state.settings.mentorRecommendations = { ...cur, savedIds };
+    commit();
+    return { ok: true, saved: !exists, prefs: { ...state.settings.mentorRecommendations } };
+}
+
+export function setRecommendationTopicCorrection(topic, mode) {
+    const cleanTopic = String(topic || "").trim().toLowerCase();
+    if (!cleanTopic) { return { ok: false }; }
+    const cur = normalizeRecommendationPrefs(state.settings.mentorRecommendations);
+    let boosted = cur.boostedTopics.filter(t => t !== cleanTopic);
+    let muted = cur.mutedTopics.filter(t => t !== cleanTopic);
+    if (mode === "boost") { boosted = [...boosted, cleanTopic]; }
+    else if (mode === "mute") { muted = [...muted, cleanTopic]; }
+    state.settings.mentorRecommendations = { ...cur, boostedTopics: boosted, mutedTopics: muted };
+    commit();
+    return { ok: true, prefs: { ...state.settings.mentorRecommendations } };
 }

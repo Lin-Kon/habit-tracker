@@ -1,9 +1,15 @@
-import { baseProgressionCard, mentorToneCard } from "./mentor-cards.js";
+import { baseProgressionCard, mentorBoundariesCard, mentorToneCard, narrativeRosterCard } from "./mentor-cards.js";
+import { storyLibraryCard } from "./story-library-card.js";
+import { onboardingBeatsCard } from "./onboarding-beats-card.js";
+import { companionUnlocksCard } from "./companion-unlocks-card.js";
+import { mentorPresenceCard } from "./mentor-presence-card.js";
+import { mentorRecommendationsCard } from "./mentor-recommendations-card.js";
 import { getSync } from "#application/ports.js";
 import { PAL, avatarSize, fmt } from "#ui/kit/ui-kit.js";
 import { state } from "#domain/state.js";
 import { ds } from "#domain/dates.js";
 import { badgeState, metrics } from "#domain/badges.js";
+import { profileTitleForTotal, roleBadgesForHabits } from "#domain/identity.js";
 import { swatches } from "./view-habits.js";
 import { mentor, mentorEditor } from "../mentor.js";
 import { badgesView } from "./view-badges.js";
@@ -42,7 +48,7 @@ export const agoText = t => {
     return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : fmt(ds(new Date(t)), { day: "numeric", month: "short" });
 };
 
-/* Compute level and earned badge count for the profile hero summary. */
+/* Compute level, identity title, and earned badge count for the profile hero summary. */
 function profileStats() {
     const st = badgeState(), m = metrics();
     const earned = st.filter(b => b.ok || state.badges[b.id]).length;
@@ -50,7 +56,35 @@ function profileStats() {
     let level = 1;
     while (xp >= 100 * level * level)
         {level++;}
-    return { level, earned, total: st.length };
+    const idTitle = profileTitleForTotal(m.total);
+    return { level, earned, total: st.length, title: idTitle.title, nextTitle: idTitle.nextTitle, nextAt: idTitle.nextAt, totalCheckIns: m.total };
+}
+
+function identityBadgesCard() {
+    const roles = roleBadgesForHabits(state.habits);
+    return html`
+        <section class="los-card" aria-label="Identity and Role Badges">
+            <div class="los-card-head">
+                <div>
+                    <h3>Identity &amp; Role Badges</h3>
+                    <p class="muted">Unlocked gradually through steady check-ins.</p>
+                </div>
+                <span class="los-badge">${roles.filter(r => r.earned).length}/${roles.length} earned</span>
+            </div>
+            <ul class="los-list">
+                ${roles.map(r => {
+                    const pctVal = Math.min(100, Math.round((r.count / r.threshold) * 100));
+                    return html`
+                        <li class="los-list-item">
+                            <div class="grow">
+                                <b>${r.icon} ${r.title}</b>
+                                <div class="los-bar"><div class="los-bar-fill" style="width:${pctVal}%"></div></div>
+                            </div>
+                            <span class="los-badge${r.earned ? " los-badge-active" : ""}">${r.count}/${r.threshold}</span>
+                        </li>`;
+                })}
+            </ul>
+        </section>`;
 }
 
 /* ---- Profile hero card + on-demand edit drawer */
@@ -60,7 +94,7 @@ const profileHero = (a, stats, m) => html`
             ${avatarHtml(avatarSize("profile"))}
             <div class="grow">
                 <h2 class="pf-name">${a.name || "Your profile"}</h2>
-                <p class="meta pf-hero-meta">Level ${stats.level} · ${stats.earned} of ${stats.total} badges${state.settings.lifePhase ? ` · ${state.settings.lifePhase}` : ""}</p>
+                <p class="meta pf-hero-meta">Level ${stats.level} · ${stats.title} · ${stats.earned} of ${stats.total} badges${state.settings.lifePhase ? ` · ${state.settings.lifePhase}` : ""}</p>
             </div>
             <button type="button" class="btn" data-pftoggle="profile" aria-expanded="${String(editingProfile)}">${editingProfile ? "Done" : "Edit profile"}</button>
         </div>
@@ -163,7 +197,7 @@ const syncTabView = (v, o, L) => html`
     ${thisDeviceCard(v, o)}
     ${howSyncWorks()}`;
 
-const PROFILE_TABS = [["badges", "🏅 Badges"], ["sync", "🔄 Sync & devices"]];
+const PROFILE_TABS = [["badges", "🏅 Badges"], ["companions", "🌱 Companions"], ["sync", "🔄 Sync & devices"]];
 
 export function profileView() {
     const { DEVICE, ensureAccount } = getSync();
@@ -177,7 +211,11 @@ export function profileView() {
             ${PROFILE_TABS.map(([id, label]) => html`<button type="button" role="tab" class="tab" data-pftab="${id}" aria-selected="${String(profileTab === id)}">${label}</button>`)}
         </div>
         <div role="tabpanel">
-            ${profileTab === "badges" ? html`${baseProgressionCard()}${mentorToneCard(undefined, { compact: true })}${badgesView()}` : syncTabView(v, o, L)}
+            ${profileTab === "badges"
+                ? html`${baseProgressionCard()}${identityBadgesCard()}${badgesView()}`
+                : profileTab === "companions"
+                    ? html`${onboardingBeatsCard()}${companionUnlocksCard()}${mentorPresenceCard()}${mentorRecommendationsCard()}${mentorToneCard(undefined, { compact: true })}${mentorBoundariesCard()}${narrativeRosterCard()}${storyLibraryCard()}`
+                    : syncTabView(v, o, L)}
         </div>`;
 }
 

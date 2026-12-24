@@ -1,4 +1,6 @@
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
+import { state } from "#domain/state.js";
+import { yearInReviewNarrative } from "#domain/identity.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
@@ -6,6 +8,21 @@ import { toast } from "#ui/kit/toast.js";
 
 /* reviews-card.js: Wrapped Reviews interactive story & 1-click plan revision card. */
 let reviewSlideIdx = 0;
+
+function yearInReviewSection() {
+  const year = String(new Date().getFullYear());
+  const yir = yearInReviewNarrative(state.habits, year);
+  return html`
+    <details class="los-disclosure">
+      <summary><b>${yir.year} Year in Review</b> (${yir.totalCheckIns} check-ins)</summary>
+      <div class="los-stats-row">
+        <span class="los-badge">Active months: <b>${yir.activeMonths}</b></span>
+        ${yir.topHabit ? html`<span class="los-badge">Anchor: <b>${yir.topHabit.name}</b></span>` : ""}
+        ${yir.turningPoint ? html`<span class="los-badge los-badge-active">Peak: <b>${yir.turningPoint.month}</b></span>` : ""}
+      </div>
+      ${yir.paragraphs.map(p => html`<p class="muted">${p}</p>`)}
+    </details>`;
+}
 
 function reportResult(res, okMsg) {
   if (res && res.ok) {
@@ -107,6 +124,7 @@ export function wrappedReviewsCard() {
         ${vm.latestReview && !vm.latestReview.dismissed
       ? renderReviewStory(vm.latestReview)
       : html`<p class="muted">Generate a review to launch your interactive Wrapped story &amp; 1-click plan revisions.</p>`}
+        ${yearInReviewSection()}
       </section>`;
 }
 

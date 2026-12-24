@@ -41,8 +41,13 @@ export function finishOb(onComplete) {
     toast("Thank you. Here is a gentle starting plan. Add only what feels doable.");
 }
 
+import { onboardingProgressPct } from "#domain/engagement-cues.js";
+
 /* ---- questionnaire steps: one function per step, indexed by ob.step; anything past the last step is the summary */
-const obDots = st => html`<div class="ob-dots">${[0, 1, 2, 3, 4, 5, 6].map(i => i <= st ? html`<i class="on"></i>` : html`<i></i>`)}</div>`;
+const obDots = st => {
+    const pctVal = onboardingProgressPct(st, 6);
+    return html`<div class="ob-dots" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctVal}">${[0, 1, 2, 3, 4, 5, 6].map(i => i <= st ? html`<i class="on"></i>` : html`<i></i>`)}<span class="meta">${pctVal}%</span></div>`;
+};
 
 const obNav = (st, next, label) => html`
     <div class="row wrap" style="margin-top:14px">

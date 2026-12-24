@@ -5,6 +5,7 @@ import { minsOf, stats } from "./stats.js";
 import { TODAY, addDays, dayDiff, hmFmt, parse, pct, span, weekStartOf } from "./time-math.js";
 import { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS, TONES, WISDOM } from "./coach-catalog.js";
 import { adjustToneForIntensity } from "./intensity.js";
+import { selfEchoLine, weekdayPeakDiscovery } from "./discoveries.js";
 
 export { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS, TONES, WISDOM };
 
@@ -91,6 +92,9 @@ export function weekLetter() {
         {out.push(small + (small === 1 ? " of your wins was" : " of your wins were") + " a small step. Those count, and they are how big habits begin.");}
     if (best && best.s >= 2)
         {out.push("Your steadiest habit is " + best.h.name + ", " + best.s + " days in a row.");}
+    const discovery = weekdayPeakDiscovery(A, days);
+    if (discovery)
+        {out.push(discovery.text);}
     out.push(low && low.p < 50 ? low.h.name + " had a harder week. Try its smaller version, or move it to a different time of day. Hard weeks are part of the journey." : "Nothing needs fixing this week. Keep what is working.");
     out.push({ warm: "Whatever this week held, you are doing better than you think. Rest, and start again when you are ready.", steady: "Keep the pace steady. One small step at a time.", friend: "Proud of you. Same again next week, or even a little gentler!" }[tone]);
     return out;
@@ -117,8 +121,10 @@ export function attentionPrompts() {
     act().filter(h => h.type !== "group" && !isWeekly(h)).forEach(h => {
         if (out.length >= 2)
             {return;}
-        if (!dismissed("miss:" + h.id) && isDue(h, y) && !isDone(h, y) && !skipped(h, y) && longest(h) >= 3)
-            {out.push({ k: "miss:" + h.id, text: h.name + " was missed yesterday. Your earlier run still counts. A pause is not a failure: pick the smallest version and begin again." });}
+        if (!dismissed("miss:" + h.id) && isDue(h, y) && !isDone(h, y) && !skipped(h, y) && longest(h) >= 3) {
+            const echo = selfEchoLine(h);
+            out.push({ k: "miss:" + h.id, text: h.name + " was missed yesterday. Your earlier run still counts. A pause is not a failure: pick the smallest version and begin again." + (echo ? " " + echo : "") });
+        }
     });
     return out.slice(0, 2);
 }

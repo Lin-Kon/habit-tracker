@@ -106,6 +106,7 @@ const SHELL = [
       "./js/ui/goals.js",
       "./js/ui/insights.js",
       "./js/ui/kit/celebrate.js",
+      "./js/ui/kit/confirm.js",
       "./js/ui/kit/nav.js",
       "./js/ui/kit/template.js",
       "./js/ui/kit/toast.js",

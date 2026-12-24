@@ -1,7 +1,7 @@
 import { getAI } from "#application/ports.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onInput, render, runBusy } from "#ui/kit/ui-kit.js";
 
 /* settings-ai.js: AI provider configuration, connection check, and subtask test controls for Settings. */
 const opts = (list, cur) => list.map(([v, l]) => html`<option value="${v}"${String(cur) === String(v) ? " selected" : ""}>${l}</option>`);
@@ -51,7 +51,7 @@ export const aiSection = () => {
     ` : html`<p class="set-note" style="margin-top:6px;">${proxyStatusNote}</p>`}
     <div class="set-row" style="margin-top:8px;display:flex;gap:8px;align-items:center;">
         <input type="text" id="aiTestInput" class="inp" placeholder="e.g. Morning workout" value="Morning workout" style="flex:1;min-width:0;" />
-        <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>
+        <button type="button" class="btn" data-ai-test="1"${aiState.busy ? " disabled aria-busy=\"true\"" : ""}>${aiState.busy ? "Generating..." : "Test AI"}</button>
     </div>
     ${aiState.error ? html`<p class="err">${aiState.error}</p>` : ""}
     ${aiState.result.length ? html`<ul class="nl" style="margin-top:8px;">${aiState.result.map(item => html`<li>${item}</li>`)}</ul>` : ""}
@@ -59,13 +59,15 @@ export const aiSection = () => {
 };
 
 /* ---- Local AI: connection check and subtask test */
-onAction("data-ai-check", async () => {
-    aiState.status = "Checking...";
-    aiState.error = "";
-    const ok = await getAI().checkLocalAI();
-    aiState.status = ok ? "Online" : "Offline";
-    toast(ok ? "Local AI is online." : "Local AI is offline. Start your local AI server on port 8080.");
-    document.getElementById("aiStatusText")?.replaceWith(Object.assign(document.createElement("span"), { id: "aiStatusText", className: "set-note", textContent: aiState.status }));
+onAction("data-ai-check", async el => {
+    await runBusy(el, async () => {
+        aiState.status = "Checking...";
+        aiState.error = "";
+        const ok = await getAI().checkLocalAI();
+        aiState.status = ok ? "Online" : "Offline";
+        toast(ok ? "Local AI is online." : "Local AI is offline. Start your local AI server on port 8080.", false, { tone: ok ? "ok" : "warn" });
+        document.getElementById("aiStatusText")?.replaceWith(Object.assign(document.createElement("span"), { id: "aiStatusText", className: "set-note", textContent: aiState.status }));
+    });
 });
 
 onInput("aiMode", el => {
@@ -76,22 +78,24 @@ onInput("aiMode", el => {
 
 onChange("data-ai-show-model", el => getAI().setShowModelInChat(el.checked));
 
-onAction("data-ai-save", async () => {
-    const { getAIMode, setAIApiKey, setAIBaseUrl, updateAISettings } = getAI();
-    const mode = getAIMode();
-    if (mode === "byok") {
-        updateAISettings({
-            byokApiKey: document.getElementById("aiByokKey")?.value ?? "",
-            byokModel: document.getElementById("aiByokModel")?.value ?? "gemma-4-31b-it"
-        });
-    } else if (mode === "local") {
-        setAIBaseUrl(document.getElementById("aiUrl")?.value);
-        setAIApiKey(document.getElementById("aiKey")?.value);
-    }
-    const ok = await getAI().checkLocalAI();
-    aiState.status = ok ? "Online" : "Offline";
-    toast(ok ? "Saved! AI is online." : "Saved, but AI is offline.");
-    render();
+onAction("data-ai-save", async el => {
+    await runBusy(el, async () => {
+        const { getAIMode, setAIApiKey, setAIBaseUrl, updateAISettings } = getAI();
+        const mode = getAIMode();
+        if (mode === "byok") {
+            updateAISettings({
+                byokApiKey: document.getElementById("aiByokKey")?.value ?? "",
+                byokModel: document.getElementById("aiByokModel")?.value ?? "gemma-4-31b-it"
+            });
+        } else if (mode === "local") {
+            setAIBaseUrl(document.getElementById("aiUrl")?.value);
+            setAIApiKey(document.getElementById("aiKey")?.value);
+        }
+        const ok = await getAI().checkLocalAI();
+        aiState.status = ok ? "Online" : "Offline";
+        toast(ok ? "Saved! AI is online." : "Saved, but AI is offline.", false, { tone: ok ? "ok" : "warn" });
+        render();
+    });
 });
 
 onAction("data-ai-test", async () => {

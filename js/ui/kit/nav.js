@@ -67,15 +67,16 @@ export function dateStrip(activeDate = TODAY()) {
     })}</div>`;
 }
 /** Transition to a view with optional selected date, history push, and scroll reset. */
-export function navigateTo(view, { sel, push = false, resetNotes = false, scrollTop = false } = {}) {
+export function navigateTo(view, { sel, push = false, resetNotes = false, scrollTop = true } = {}) {
     ui.moreOpen = false;
-    if (push && view !== ui.view) { navPush(); }
+    const viewChanged = view !== ui.view;
+    if (push && viewChanged) { navPush(); }
     if (sel !== undefined) { ui.sel = sel; }
     ui.view = view;
     if (resetNotes) { ui.noteOpen = {}; }
     ui.armed = null;
     render();
-    if (scrollTop && typeof window !== "undefined") { window.scrollTo(0, 0); }
+    if ((scrollTop || viewChanged) && typeof window !== "undefined") { window.scrollTo(0, 0); }
 }
 
 onAction("data-pickday", el => {

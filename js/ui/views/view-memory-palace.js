@@ -30,9 +30,9 @@ const uiState = {
 
 function reportResult(res, okMsg) {
     if (res && res.ok) {
-        if (okMsg) { toast(okMsg); }
+        if (okMsg) { toast(okMsg, false, { tone: "ok" }); }
     } else if (res && res.error) {
-        toast(res.error);
+        toast(res.error, false, { tone: "err" });
     }
 }
 

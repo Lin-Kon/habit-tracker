@@ -5,6 +5,7 @@ import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
+import { pulseConfirm } from "#ui/kit/celebrate.js";
 
 /* mood-card.js: Adaptive Day context & mood check-in card for Home. */
 const SHOCK_OPTIONS = [
@@ -36,9 +37,9 @@ function envTagRow(activeTags = []) {
 
 function reportResult(res, okMsg) {
   if (res && res.ok) {
-    if (okMsg) { toast(okMsg); }
+    if (okMsg) { toast(okMsg, false, { tone: "ok", duration: 1800 }); }
   } else if (res && res.error) {
-    toast(res.error);
+    toast(res.error, false, { tone: "err" });
   }
 }
 
@@ -159,6 +160,7 @@ onAction("data-los-mood", el => {
   const prevEnv = (vm.latestMood.tags || []).filter(t => !SHOCK_TAGS.includes(t));
   const tags = vm.activeShock !== "none" ? [vm.activeShock, ...prevEnv] : prevEnv;
   const res = dispatch("mood/log", { mood, energy: mood, tags });
+  if (res && res.ok) { pulseConfirm(el); }
   reportResult(res, `${MOOD_EMOJIS[mood]} Mood: ${MOOD_LABELS[mood]}`);
 });
 

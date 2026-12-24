@@ -185,7 +185,7 @@ onAction("data-notif-read", el => {
 onAction("data-notif-allread", () => {
     const res = dispatch("notifications/markAllRead", {});
     if (res && res.count > 0) {
-        toast(`Marked ${res.count} notification${res.count === 1 ? "" : "s"} as read.`);
+        toast(`Marked ${res.count} notification${res.count === 1 ? "" : "s"} as read.`, false, { tone: "ok" });
     }
     syncNotifications();
 });
@@ -195,9 +195,9 @@ onAction("data-notif-clear", el => {
     lastClearedSnapshot = (state.notifications || []).map(n => ({ ...n }));
     const res = dispatch("notifications/clear", { onlyRead });
     if (res && res.removed > 0) {
-        toast(onlyRead ? "Cleared read notifications." : "Cleared notification history.", {
-            label: "Undo",
-            onAction: () => {
+        toast(onlyRead ? "Cleared read notifications." : "Cleared notification history.", false, {
+            tone: "warn",
+            onUndo: () => {
                 if (lastClearedSnapshot) {
                     dispatch("notifications/restore", { items: lastClearedSnapshot });
                     lastClearedSnapshot = null;
@@ -212,7 +212,12 @@ onAction("data-notif-clear", el => {
 if (typeof document !== "undefined") {
     document.addEventListener("click", e => {
         if (!notifOpen) { return; }
-        if (e.target.closest && (e.target.closest("#notif-panel") || e.target.closest("#notif-btn"))) { return; }
+        const panel = document.getElementById("notif-panel");
+        const btn = document.getElementById("notif-btn");
+        const path = typeof e.composedPath === "function" ? e.composedPath() : null;
+        if (path && ((panel && path.includes(panel)) || (btn && path.includes(btn)))) { return; }
+        if (e.target && e.target.isConnected === false) { return; }
+        if (e.target && e.target.closest && (e.target.closest("#notif-panel") || e.target.closest("#notif-btn"))) { return; }
         closeNotifications();
     });
     document.addEventListener("keydown", e => {

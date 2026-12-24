@@ -3,7 +3,7 @@ import { TODAY } from "#domain/time-math.js";
 import { detectHomeAbsence } from "#domain/garden.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { onAction, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 export { gardenCard, gardenMetricsCard } from "./garden-card.js";
@@ -75,24 +75,55 @@ export function welcomeReturnCard() {
 onAction("data-refl-new-toggle", () => { const vs = homeCardsUi(); vs.showReflForm = !vs.showReflForm; render(); });
 onAction("data-plan-new-toggle", () => { const vs = homeCardsUi(); vs.showPlanForm = !vs.showPlanForm; render(); });
 onSubmit("period-reflection-form", async form => {
-  const fd = new FormData(form);
-  const res = await dispatch("reflections/createPeriod", { period: fd.get("period"), text: fd.get("text"), whatMattered: fd.get("whatMattered"), learned: fd.get("learned") });
-  if (res?.ok) { homeCardsUi().showReflForm = false; toast("Reflection saved."); form.reset(); render(); }
-});
-onAction("data-reflection-plan", async el => { const res = await dispatch("plans/createFromReflection", { reflectionId: el.dataset.reflectionPlan }); if (res?.ok) { toast("Draft plan created."); render(); } });
-onAction("data-reflection-suggest", async el => { const res = await dispatch("plans/suggestRevision", { reflectionId: el.dataset.reflectionSuggest }); reflectionSuggestions = res?.suggestions || []; render(); });
-onAction("data-suggestion-plan", async el => { const res = await dispatch("plans/createFromSuggestion", { text: el.dataset.suggestionPlan, period: "weekly" }); if (res?.ok) { toast("Draft plan created."); render(); } });
-onSubmit("period-plan-form", async form => {
-  const fd = new FormData(form);
-  const res = await dispatch("plans/createPeriod", {
-    period: fd.get("period"),
-    title: fd.get("title"),
-    notes: fd.get("notes"),
-    goalIds: fd.getAll("goalIds").map(String),
-    taskIds: fd.getAll("taskIds").map(String),
-    habitIds: fd.getAll("habitIds").map(String),
-    knowledgeIds: fd.getAll("knowledgeIds").map(String),
+  await runBusy(form, async () => {
+    const fd = new FormData(form);
+    const res = await dispatch("reflections/createPeriod", { period: fd.get("period"), text: fd.get("text"), whatMattered: fd.get("whatMattered"), learned: fd.get("learned") });
+    if (res?.ok) { homeCardsUi().showReflForm = false; toast("Reflection saved.", false, { tone: "ok" }); form.reset(); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
   });
-  if (res?.ok) { homeCardsUi().showPlanForm = false; toast("Draft plan saved."); form.reset(); render(); }
 });
-onAction("data-plan-status", async el => { const res = await dispatch("plans/setStatus", { id: el.dataset.planId, status: el.dataset.planStatus }); if (res?.ok) { toast(`Plan ${res.plan.status}.`); render(); } });
+onAction("data-reflection-plan", async el => {
+  await runBusy(el, async () => {
+    const res = await dispatch("plans/createFromReflection", { reflectionId: el.dataset.reflectionPlan });
+    if (res?.ok) { toast("Draft plan created.", false, { tone: "ok" }); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
+});
+onAction("data-reflection-suggest", async el => {
+  await runBusy(el, async () => {
+    const res = await dispatch("plans/suggestRevision", { reflectionId: el.dataset.reflectionSuggest });
+    reflectionSuggestions = res?.suggestions || [];
+    toast(reflectionSuggestions.length ? "Suggestions updated." : "No new suggestions right now.", false, { tone: reflectionSuggestions.length ? "ok" : "info", duration: 2400 });
+    render();
+  });
+});
+onAction("data-suggestion-plan", async el => {
+  await runBusy(el, async () => {
+    const res = await dispatch("plans/createFromSuggestion", { text: el.dataset.suggestionPlan, period: "weekly" });
+    if (res?.ok) { toast("Draft plan created.", false, { tone: "ok" }); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
+});
+onSubmit("period-plan-form", async form => {
+  await runBusy(form, async () => {
+    const fd = new FormData(form);
+    const res = await dispatch("plans/createPeriod", {
+      period: fd.get("period"),
+      title: fd.get("title"),
+      notes: fd.get("notes"),
+      goalIds: fd.getAll("goalIds").map(String),
+      taskIds: fd.getAll("taskIds").map(String),
+      habitIds: fd.getAll("habitIds").map(String),
+      knowledgeIds: fd.getAll("knowledgeIds").map(String),
+    });
+    if (res?.ok) { homeCardsUi().showPlanForm = false; toast("Draft plan saved.", false, { tone: "ok" }); form.reset(); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
+});
+onAction("data-plan-status", async el => {
+  await runBusy(el, async () => {
+    const res = await dispatch("plans/setStatus", { id: el.dataset.planId, status: el.dataset.planStatus });
+    if (res?.ok) { toast(`Plan ${res.plan.status}.`, false, { tone: res.plan.status === "approved" ? "ok" : "warn" }); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
+});

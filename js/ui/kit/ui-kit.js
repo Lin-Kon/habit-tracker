@@ -135,3 +135,23 @@ export function observeCardDensity(root = document) {
         cardDensityObserver.observe(card);
     });
 }
+
+/** Disable a button (or a form's submit button) and mark aria-busy while an async action runs. */
+export async function runBusy(el, fn) {
+    const btn = el && el.tagName === "FORM" && typeof el.querySelector === "function"
+        ? el.querySelector('button[type="submit"]')
+        : el;
+    if (btn) {
+        if (btn.disabled) { return; }
+        btn.disabled = true;
+        btn.setAttribute?.("aria-busy", "true");
+    }
+    try {
+        await fn();
+    } finally {
+        if (btn) {
+            btn.disabled = false;
+            btn.removeAttribute?.("aria-busy");
+        }
+    }
+}

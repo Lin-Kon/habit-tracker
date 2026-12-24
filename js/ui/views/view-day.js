@@ -15,6 +15,7 @@ import { removeOffDay, toggleOffDay } from "#application/settings-commands.js";
 import { getVault } from "#application/ports.js";
 
 import { dateStrip } from "#ui/kit/nav.js";
+import { burstConfetti, pulseConfirm } from "#ui/kit/celebrate.js";
 import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
@@ -24,9 +25,19 @@ export let graceOpen = false;
 export const valText = (h, d) => {
     if (h.type === "group") { return isDone(h, d) ? "✓" : ""; } const v = dayVal(h, d); if (!v) { return ""; } if (h.type === "yes") { return hasSlots(h) ? v + "/" + h.slots.length : "✓"; } if (h.type === "num") { return String(r1(v)); } return v;
 };
-/* After a habit is logged: show the coach's line, when there is one. */
-const coachToast = (h, d, was) => {
-    const m = logMessage(h, d, was); if (m) { toast(m); }
+/* After a habit is logged: burst grounded confetti when newly completed, and always show confirmation feedback. */
+const coachToast = (h, d, was, anchor = null) => {
+    const nowDone = h ? isDone(h, d) : false;
+    const m = logMessage(h, d, was);
+    if (!was && nowDone) {
+        burstConfetti(anchor, { intensity: "normal" });
+        pulseConfirm(anchor);
+        toast(m || (h?.name ? `Done: ${h.name}` : "Habit completed."), false, { tone: "ok" });
+        return;
+    }
+    if (m) {
+        toast(m);
+    }
 };
 /* The words under a habit's name in the Habits list. Plain text; the template that draws it escapes it. */
 export const typeLabel = h => {
@@ -93,7 +104,10 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.slotSte
         const next = Math.max(0, Math.round((cur + delta) * 100) / 100);
         const r = setAmount(el.dataset.id, el.dataset.d, String(next), el.dataset.slot);
         if (r.ok) {
-            coachToast(r.habit, el.dataset.d, r.was);
+            coachToast(r.habit, el.dataset.d, r.was, el);
+            if (!r.was && !isDone(r.habit, el.dataset.d) && delta > 0) {
+                toast("Logged.", false, { tone: "ok", duration: 1500 });
+            }
         }
     });
 }
@@ -289,28 +303,57 @@ onAction("data-gopen", () => { graceOpen = !graceOpen; render(); });
 onAction("data-guse", el => {
     graceOpen = false;
     const r = useGraceDay(ui.sel, el.dataset.guse);
-    toast(r.status === "ok" ? "Grace day used. Your streaks are kept." : r.status === "none" ? "No grace days left in this window." : "This day already has a grace day.");
+    toast(r.status === "ok" ? "Grace day used. Your streaks are kept." : r.status === "none" ? "No grace days left in this window." : "This day already has a grace day.", false, { tone: r.status === "ok" ? "ok" : "warn" });
 });
-onAction("data-gundo", el => undoGraceDay(el.dataset.gundo));
+onAction("data-gundo", el => {
+    undoGraceDay(el.dataset.gundo);
+    toast("Grace day removed.");
+});
 /* The check-off buttons carry data-id and data-d. Other buttons with data-id (the timer log's delete) are passed on. */
 onAction("data-id", el => {
     if (!el.classList.contains("chk")) { return false; }
     ui.armed = null;
     const r = toggleDone(el.dataset.id, el.dataset.d, el.dataset.slot);
-    if (r.ok) { coachToast(r.habit, el.dataset.d, r.was); }
+    if (r.ok) {
+        coachToast(r.habit, el.dataset.d, r.was, el);
+        if (r.was && !isDone(r.habit, el.dataset.d)) {
+            toast("Marked undone.", false, { duration: 1800 });
+        }
+    }
 });
 onAction("data-cc", el => toggleSectionCollapsed(el.dataset.cc));
 onAction("data-gc", el => toggleSectionCollapsed("g" + el.dataset.gc));
 onAction("data-hide", () => toggleHideDone());
 onAction("data-nt", el => { const k = el.dataset.nt; ui.noteOpen[k] = !ui.noteOpen[k]; render(); });
-onAction("data-skip", el => toggleSkip(el.dataset.skip, el.dataset.d));
+onAction("data-skip", el => {
+    const h = state.habits.find(x => x.id === el.dataset.skip);
+    const wasSkipped = h ? skipped(h, el.dataset.d) : false;
+    toggleSkip(el.dataset.skip, el.dataset.d);
+    toast(wasSkipped ? "Skip removed." : "Day skipped.", false, { duration: 2200 });
+});
 onAction("data-tiny", el => {
     const r = takeSmallStep(el.dataset.tiny, el.dataset.d, el.dataset.step);
-    if (r.ok) { coachToast(r.habit, el.dataset.d, r.was); }
+    if (r.ok) {
+        coachToast(r.habit, el.dataset.d, r.was, el);
+        if (!r.was && !isDone(r.habit, el.dataset.d)) {
+            burstConfetti(el, { intensity: "micro" });
+            toast("Small step logged.", false, { tone: "ok", duration: 2000 });
+        }
+    }
 });
-onAction("data-offtoggle", () => toggleOffDay(ui.sel));
-onAction("data-offdel", el => removeOffDay(el.dataset.offdel));
-onAction("data-pdis", el => dismissPrompt(el.dataset.pdis));
+onAction("data-offtoggle", () => {
+    const wasOff = manualOff(ui.sel);
+    toggleOffDay(ui.sel);
+    toast(wasOff ? "Off day removed." : "Marked as off day.", false, { tone: "ok", duration: 2200 });
+});
+onAction("data-offdel", el => {
+    removeOffDay(el.dataset.offdel);
+    toast("Off day removed.", false, { duration: 2200 });
+});
+onAction("data-pdis", el => {
+    dismissPrompt(el.dataset.pdis);
+    toast("Prompt dismissed.", false, { duration: 1800 });
+});
 /* ---- Log: step between days, and back to today */
 onAction("data-nav", el => {
     const next = addDays(ui.sel, +el.dataset.nav), range = bounds();
@@ -326,7 +369,8 @@ onChange("data-note", el => {
     const h = state.habits.find(x => x.id === el.dataset.id);
     if (!h) { return; }
     getVault().noteSet(h, el.dataset.d, el.value.trim()).then(ok => {
-        if (!ok) { toast("Unlock to change private notes."); }
+        if (!ok) { toast("Unlock to change private notes.", false, { tone: "warn" }); }
+        else { toast("Note saved.", false, { tone: "ok", duration: 2000 }); }
         commit();
     });
 });
@@ -334,7 +378,12 @@ onChange("data-id", el => {
     // fields that belong to another handler are passed on
     if (el.hasAttribute("data-f") || el.hasAttribute("data-ef") || el.hasAttribute("data-note") || el.hasAttribute("data-slby")) { return false; }
     const r = el.type === "number" ? setAmount(el.dataset.id, el.dataset.d, el.value, el.dataset.slot) : el.type === "time" ? setTimeOfDay(el.dataset.id, el.dataset.d, el.value) : { ok: false };
-    if (r.ok) { coachToast(r.habit, el.dataset.d, r.was); }
+    if (r.ok) {
+        coachToast(r.habit, el.dataset.d, r.was, el);
+        if (!(!r.was && isDone(r.habit, el.dataset.d))) {
+            toast("Saved.", false, { tone: "ok", duration: 1600 });
+        }
+    }
 });
 
 /* The "got it" prompts for the day. Dismissed prompts stay hidden for the day. */

@@ -127,6 +127,9 @@ onAction("data-los-prop-apply", el => {
     reviewId: el.dataset.losPropApply,
     proposalId: el.dataset.losPropId,
   });
+  if (res && res.ok) {
+    import("#ui/kit/celebrate.js").then(m => m.burstConfetti(el, { intensity: "micro" })).catch(() => {});
+  }
   reportResult(res, "Plan revision applied");
   if (res && res.ok) { render(); }
 });

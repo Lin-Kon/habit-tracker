@@ -3,6 +3,7 @@ import { setIdleMinutes } from "#application/settings-commands.js";
 import { getVault } from "#application/ports.js";
 
 import { html } from "#ui/kit/template.js";
+import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 
@@ -33,9 +34,12 @@ onAction("data-vunlock", () => {
         .catch(() => toast("This browser cannot decrypt here. Open the app over https or localhost."));
 });
 onAction("data-vlock", () => { getVault().vaultLock(); render(); });
-onAction("data-voff", () => {
-    if (confirm("Turn off the lock? Your reflections will be stored unencrypted on this device.") && getVault().vaultOff())
-        {render();}
+onAction("data-voff", async () => {
+    const ok = await confirmDialog(
+        "Turn off the lock? Your reflections will be stored unencrypted on this device.",
+        { title: "Turn off lock?", confirmLabel: "Turn off", tone: "danger" }
+    );
+    if (ok && getVault().vaultOff()) { render(); }
 });
 onAction("data-vchange", () => {
     const p = document.getElementById("vn").value, p2 = document.getElementById("vn2").value;
@@ -63,10 +67,13 @@ onAction("data-vunlockrec", () => {
     })
         .catch(() => toast("This browser cannot decrypt here. Open the app over https or localhost."));
 });
-onAction("data-vnewrec", () => {
-    if (!confirm("Create a new recovery key? The old one will stop working."))
-        {return;}
-    getVault().vaultNewRecovery().then(() => { render(); toast("New recovery key created. Write it down now."); });
+onAction("data-vnewrec", async () => {
+    const ok = await confirmDialog(
+        "Create a new recovery key? The old one will stop working.",
+        { title: "Replace recovery key?", confirmLabel: "Create new key", tone: "warn" }
+    );
+    if (!ok) { return; }
+    getVault().vaultNewRecovery().then(() => { render(); toast("New recovery key created. Write it down now.", false, { tone: "ok" }); });
 });
 onAction("data-vrecack", () => { ui.vaultRecovery = ""; render(); });
 onAction("data-vprint", () => {

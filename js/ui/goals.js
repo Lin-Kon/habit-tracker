@@ -1,6 +1,7 @@
 import { ui } from "#domain/state.js";
 import { addGoal, editGoal, setGoalStatus, deleteGoal, addObjective, editObjective, toggleObjectiveDone, setObjectiveProgress, deleteObjective} from "#application/goals-commands.js";
 
+import { burstConfetti, pulseConfirm } from "#ui/kit/celebrate.js";
 import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
@@ -55,7 +56,16 @@ onAction("data-xgeditsave", el => {
 });
 /* data-xgstat holds the new status, data-xg the goal id */
 onAction("data-xgstat", el => {
-    setGoalStatus(el.dataset.xg, el.dataset.xgstat);
+    const next = el.dataset.xgstat;
+    setGoalStatus(el.dataset.xg, next);
+    if (next === "done") {
+        burstConfetti(el, { intensity: "milestone" });
+        toast("Goal completed!", false, { tone: "ok" });
+    } else if (next === "paused") {
+        toast("Goal paused.");
+    } else {
+        toast("Goal resumed.", false, { tone: "ok" });
+    }
 });
 /* two taps: the first arms the delete, the second deletes */
 onAction("data-xgdel", el => {
@@ -92,6 +102,7 @@ onAction("data-xosave", el => {
     }
     ui.gObjNew = null;
     render();
+    toast("Objective added.", false, { tone: "ok" });
 });
 onAction("data-xoedit", el => {
     ui.gObjEdit = ui.gObjEdit === el.dataset.xoedit ? null : el.dataset.xoedit;
@@ -112,10 +123,18 @@ onAction("data-xoeditsave", el => {
     }
     ui.gObjEdit = null;
     render();
-    toast("Objective updated.");
+    toast("Objective updated.", false, { tone: "ok" });
 });
 onAction("data-xocheck", el => {
+    const wasDone = /undo/i.test(el.textContent || "");
     toggleObjectiveDone(el.dataset.xocheck);
+    if (!wasDone) {
+        burstConfetti(el, { intensity: "normal" });
+        pulseConfirm(el);
+        toast("Objective completed!", false, { tone: "ok" });
+    } else {
+        toast("Marked not done.");
+    }
 });
 onAction("data-xodel", el => {
     const id = el.dataset.xodel;
@@ -132,4 +151,6 @@ onAction("data-xodel", el => {
 /* progress for a counted objective */
 onChange("data-xcur", el => {
     setObjectiveProgress(el.dataset.xcur, el.value);
+    pulseConfirm(el);
+    toast("Progress saved.", false, { tone: "ok", duration: 2000 });
 });

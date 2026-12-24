@@ -2,7 +2,7 @@ import { state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { getPeerDiscovery } from "#application/ports.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* social-cards.js: Peer Discovery, Community Habit Feed & Guidance Circles cards. */
@@ -184,19 +184,19 @@ onAction("data-circ-rm", el => {
   render();
 });
 
-onAction("data-circ-checkin", async () => {
+onAction("data-circ-checkin", el => runBusy(el, async () => {
   const habitId = document.getElementById("circ-checkin-habit")?.value || "";
   const out = dispatch("account/shareCircleCheckIn", { habitId });
   const res = await out?.result;
   reportResult(res, "Voluntary progress check-in shared.");
-});
+}));
 
-onAction("data-circ-sync", async () => {
+onAction("data-circ-sync", el => runBusy(el, async () => {
   const out = dispatch("account/syncCircleUpdates");
   const res = await out?.result;
   reportResult(res, "Circle updates refreshed.");
   render();
-});
+}));
 
 onAction("data-circ-sug", el => {
   const out = dispatch("account/respondCircleSuggestion", {
@@ -215,15 +215,15 @@ onAction("data-los-peer-opt", el => {
   render();
 });
 
-onAction("data-los-peer-scan", async () => {
+onAction("data-los-peer-scan", el => runBusy(el, async () => {
   const token = getPeerDiscovery().buildAnonymousToken({ goals: [], focusAreas: [] });
   const res = await getPeerDiscovery().discoverPeers({ goals: [], focusAreas: token.focusAreas });
   if (!res.ok) {
-    toast(res.error);
+    toast(res.error, false, { tone: "err" });
     return;
   }
-  toast(res.offline ? "Offline mode — no relay transport configured yet." : `Found ${res.peers.length} peer(s).`);
-});
+  toast(res.offline ? "Offline mode — no relay transport configured yet." : `Found ${res.peers.length} peer(s).`, false, { tone: res.offline ? "warn" : "ok" });
+}));
 
 async function loadFeed({ append = false } = {}) {
   feedUi.busy = true;

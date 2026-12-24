@@ -203,35 +203,42 @@ onAction("data-notify", () => {
         .then(p => { setNotifications(p === "granted"); toast(p === "granted" ? "Notifications on. They only fire while this app is open." : "Notifications were not allowed."); })
         .catch(() => toast("Notifications are not available here."));
 });
-onAction("data-notifyoff", () => setNotifications(false));
+onAction("data-notifyoff", () => {
+    setNotifications(false);
+    toast("Notifications turned off.", false, { duration: 1800 });
+});
 
 /* ---- Settings: preferences and accessibility */
-onInput("ws", el => setWeekStart(el.value));
-onInput("wk", el => setWeekend(el.value));
-onInput("ro", el => setRollover(el.value));
-onInput("tfmt", el => setTimeFormat(el.value));
-onInput("dfmt", el => setDateFormat(el.value));
-onInput("slpStart", el => setSleep("start", el.value));
-onInput("slpEnd", el => setSleep("end", el.value));
-onInput("slpOn", el => setSleep("on", el.checked));
-onInput("a11yav", el => setAvatarSize(el.value));
+const savedPref = (msg = "Setting saved.") => toast(msg, false, { tone: "ok", duration: 1500 });
+onInput("ws", el => { setWeekStart(el.value); savedPref("Week start updated."); });
+onInput("wk", el => { setWeekend(el.value); savedPref("Weekend updated."); });
+onInput("ro", el => { setRollover(el.value); savedPref("Day rollover updated."); });
+onInput("tfmt", el => { setTimeFormat(el.value); savedPref("Time format updated."); });
+onInput("dfmt", el => { setDateFormat(el.value); savedPref("Date format updated."); });
+onInput("slpStart", el => { setSleep("start", el.value); savedPref("Sleep schedule saved."); });
+onInput("slpEnd", el => { setSleep("end", el.value); savedPref("Sleep schedule saved."); });
+onInput("slpOn", el => { setSleep("on", el.checked); savedPref(el.checked ? "Sleep schedule enabled." : "Sleep schedule disabled."); });
+onInput("a11yav", el => { setAvatarSize(el.value); savedPref("Avatar size updated."); });
 onInput("kd", el => {
     const r = setKeepDays(el.value);
-    toast(r.shrunk ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.");
+    toast(r.shrunk ? "Timer entries older than " + el.value + " days were merged into daily totals." : "Detailed timer entries are now kept for " + el.value + " days.", false, { tone: r.shrunk ? "warn" : "ok" });
 });
-onChange("qh-on", el => setQuietHours("enabled", el.checked));
-onChange("qh-start", el => setQuietHours("start", el.value));
-onChange("qh-end", el => setQuietHours("end", el.value));
-onChange("pres-pause", el => setPresencePaused(el.checked));
+onChange("qh-on", el => { setQuietHours("enabled", el.checked); savedPref(el.checked ? "Quiet hours enabled." : "Quiet hours disabled."); });
+onChange("qh-start", el => { setQuietHours("start", el.value); savedPref("Quiet hours saved."); });
+onChange("qh-end", el => { setQuietHours("end", el.value); savedPref("Quiet hours saved."); });
+onChange("pres-pause", el => { setPresencePaused(el.checked); savedPref(el.checked ? "Presence paused." : "Presence resumed."); });
 
 const A11Y = {
-    a11yth: ["theme", false],
-    a11ysf: ["surface", false],
-    a11yac: ["accent", false],
-    a11yc: ["contrast", true],
-    a11ym: ["motion", false],
-    a11yt: ["text", false],
-    a11yp: ["patterns", true],
-    a11yd: ["dyslexic", true]
+    a11yth: ["theme", false, "Theme"],
+    a11ysf: ["surface", false, "Surface style"],
+    a11yac: ["accent", false, "Accent colour"],
+    a11yc: ["contrast", true, "High contrast"],
+    a11ym: ["motion", false, "Motion preference"],
+    a11yt: ["text", false, "Text size"],
+    a11yp: ["patterns", true, "Card patterns"],
+    a11yd: ["dyslexic", true, "Dyslexic font"]
 };
-Object.entries(A11Y).forEach(([id, [field, isBox]]) => onInput(id, el => setAccessibility(field, isBox ? el.checked : el.value)));
+Object.entries(A11Y).forEach(([id, [field, isBox, label]]) => onInput(id, el => {
+    setAccessibility(field, isBox ? el.checked : el.value);
+    savedPref(`${label} updated.`);
+}));

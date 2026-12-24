@@ -1,5 +1,6 @@
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { dispatch } from "#application/dispatcher.js";
+import { burstConfetti } from "#ui/kit/celebrate.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
@@ -18,9 +19,9 @@ const PERIOD_PILLS = [3, 7, 14, 30];
 
 function reportResult(res, okMsg) {
   if (res && res.ok) {
-    if (okMsg) { toast(okMsg); }
+    if (okMsg) { toast(okMsg, false, { tone: "ok" }); }
   } else if (res && res.error) {
-    toast(res.error);
+    toast(res.error, false, { tone: "err" });
   }
 }
 
@@ -186,7 +187,11 @@ onAction("data-los-log-promise", el => {
     today: vm.today,
   });
   const p = res?.promise;
-  const msg = p && p.progress >= p.target
+  const reached = p && p.progress >= p.target;
+  if (res?.ok && reached) {
+    burstConfetti(el, { intensity: "normal" });
+  }
+  const msg = reached
     ? `Target reached (${p.progress}/${p.target})! Click Complete to finish.`
     : `Progress logged (${p?.progress ?? "?"}/${p?.target ?? "?"})`;
   reportResult(res, msg);
@@ -199,6 +204,9 @@ onAction("data-los-eval-promise", el => {
     today: vm.today,
     context: vm.activeShock,
   });
+  if (res?.ok && res?.promise?.status === "kept") {
+    burstConfetti(el, { intensity: "milestone" });
+  }
   reportResult(res, res.message || "Promise evaluated");
 });
 

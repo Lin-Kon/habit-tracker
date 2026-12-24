@@ -3,7 +3,7 @@ import { BLOCK_KINDS, normalizeRoutineState } from "#domain/routine.js";
 import { formatTimeRange } from "#domain/time-math.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onSubmit, openSec, render } from "#ui/kit/ui-kit.js";
+import { onAction, onSubmit, openSec, render, runBusy } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* routine-card.js: Settings editor for daily routine blocks and Home setup/suggestions card.
@@ -131,58 +131,70 @@ if (typeof document !== "undefined") {
         const form = e.target;
         if (!(form instanceof HTMLFormElement) || !form.dataset.routineEdit) { return; }
         e.preventDefault();
-        const fd = new FormData(form);
-        const res = await dispatch("routine/updateBlock", {
-            id: form.dataset.routineEdit,
-            patch: {
-                label: fd.get("label"),
-                kind: fd.get("kind"),
-                start: fd.get("start"),
-                end: fd.get("end"),
-            },
+        await runBusy(form, async () => {
+            const fd = new FormData(form);
+            const res = await dispatch("routine/updateBlock", {
+                id: form.dataset.routineEdit,
+                patch: {
+                    label: fd.get("label"),
+                    kind: fd.get("kind"),
+                    start: fd.get("start"),
+                    end: fd.get("end"),
+                },
+            });
+            if (res?.ok) { toast("Routine time updated.", false, { tone: "ok" }); render(); }
+            else if (res?.error) { toast(res.error, false, { tone: "err" }); }
         });
-        if (res?.ok) { toast("Routine time updated."); render(); }
-        else if (res?.error) { toast(res.error); }
     });
     document.addEventListener("change", async e => {
         const el = e.target;
         if (el && el.id === "rt-buf") {
             await dispatch("routine/setBuffer", { bufferPct: Number(el.value) });
+            toast(`Buffer set to ${el.value}%.`, false, { tone: "ok", duration: 1800 });
             render();
         }
     });
 }
 
 onSubmit("routine-add-form", async form => {
-    const fd = new FormData(form);
-    const res = await dispatch("routine/addBlock", {
-        label: fd.get("label"),
-        kind: fd.get("kind"),
-        start: fd.get("start"),
-        end: fd.get("end"),
+    await runBusy(form, async () => {
+        const fd = new FormData(form);
+        const res = await dispatch("routine/addBlock", {
+            label: fd.get("label"),
+            kind: fd.get("kind"),
+            start: fd.get("start"),
+            end: fd.get("end"),
+        });
+        if (res?.ok) { toast("Routine block added.", false, { tone: "ok" }); form.reset(); render(); }
+        else if (res?.error) { toast(res.error, false, { tone: "err" }); }
     });
-    if (res?.ok) { toast("Routine block added."); form.reset(); render(); }
-    else if (res?.error) { toast(res.error); }
 });
 
 onAction("data-routine-del", async el => {
-    const res = await dispatch("routine/removeBlock", { id: el.dataset.routineDel });
-    if (res?.ok) { toast("Block removed."); render(); }
+    await runBusy(el, async () => {
+        const res = await dispatch("routine/removeBlock", { id: el.dataset.routineDel });
+        if (res?.ok) { toast("Block removed.", false, { tone: "warn" }); render(); }
+    });
 });
 
 onAction("data-routine-preset", async el => {
-    const role = el.dataset.routinePreset;
-    const res = await dispatch("routine/applyPreset", { role });
-    if (res?.ok) {
-        openSec.routine = true;
-        toast("Default routine loaded. You can adjust the times below.");
-        render();
-    }
+    await runBusy(el, async () => {
+        const role = el.dataset.routinePreset;
+        const res = await dispatch("routine/applyPreset", { role });
+        if (res?.ok) {
+            openSec.routine = true;
+            toast("Default routine loaded. You can adjust the times below.", false, { tone: "ok" });
+            render();
+        }
+    });
 });
 
-onAction("data-routine-dismiss", async () => {
-    await dispatch("routine/dismissSetup", { dismissed: true });
-    render();
+onAction("data-routine-dismiss", async el => {
+    await runBusy(el, async () => {
+        await dispatch("routine/dismissSetup", { dismissed: true });
+        toast("Routine prompt dismissed.", false, { duration: 1800 });
+        render();
+    });
 });
 
 onAction("data-routine-open-set", () => {

@@ -10,7 +10,7 @@ import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, set
 
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { formErr, onAction, onChange, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { formErr, onAction, onChange, onInput, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { ci, ic, typeLabel } from "./view-day.js";
 import { aiBuilder, aiEditPreview, aiNewPreview, applyAiBuilderToHabit } from "./habit-ai-builder.js";
 import { habManagePanel } from "./habit-manage.js";
@@ -185,19 +185,23 @@ function habitVisibilityPanel(x) {
 }
 
 onChange("data-hvis", async el => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const out = dispatch("account/setHabitVisibility", { habitId: el.dataset.hvis, visibility: el.value });
-    const res = await out?.result;
-    toast(res?.ok ? `Visibility set to ${res.visibility}.` : (res?.error || "Could not update visibility."));
-    render();
+    await runBusy(el, async () => {
+        const { dispatch } = await import("#application/dispatcher.js");
+        const out = dispatch("account/setHabitVisibility", { habitId: el.dataset.hvis, visibility: el.value });
+        const res = await out?.result;
+        toast(res?.ok ? `Visibility set to ${res.visibility}.` : (res?.error || "Could not update visibility."), false, { tone: res?.ok ? "ok" : "err" });
+        render();
+    });
 });
 
 onAction("data-hpub", async el => {
-    const { dispatch } = await import("#application/dispatcher.js");
-    const out = dispatch("account/publishHabit", { habitId: el.dataset.hpub });
-    const res = await out?.result;
-    toast(res?.ok ? "Published habit template to community feed." : (res?.error || "Publish failed."));
-    render();
+    await runBusy(el, async () => {
+        const { dispatch } = await import("#application/dispatcher.js");
+        const out = dispatch("account/publishHabit", { habitId: el.dataset.hpub });
+        const res = await out?.result;
+        toast(res?.ok ? "Published habit template to community feed." : (res?.error || "Publish failed."), false, { tone: res?.ok ? "ok" : "err" });
+        render();
+    });
 });
 
 /* ---- the list's actions. The changes themselves are in habit-commands.js: these handlers read the element, call a command and show what it returns. */
@@ -209,11 +213,15 @@ onChange("data-f", el => {
     const r = FLAGS.has(el.dataset.f) ? setHabitFlag(el.dataset.id, el.dataset.f, el.checked) : setHabitField(el.dataset.id, el.dataset.f, el.value);
     if (r.restore !== undefined) { el.value = r.restore; }
     if (r.value !== undefined) { el.value = r.value; }
-    if (r.error) { toast(r.error); }
-    if (r.notice) { toast(r.notice); }
+    if (r.error) { toast(r.error, false, { tone: "err" }); }
+    else if (r.notice) { toast(r.notice, false, { tone: "warn" }); }
+    else { toast("Saved.", false, { tone: "ok", duration: 1500 }); }
     if (r.redraw) { render(); }
 });
-onChange("data-slby", el => setSlotDeadline(el.dataset.id, el.dataset.slby, el.value));
+onChange("data-slby", el => {
+    setSlotDeadline(el.dataset.id, el.dataset.slby, el.value);
+    toast("Deadline saved.", false, { tone: "ok", duration: 1600 });
+});
 /* the new-habit form: the type decides which fields apply */
 onInput("t", el => {
     const f = newHabitFields(el.value);
@@ -241,21 +249,30 @@ onSubmit("f", () => {
     addHabit(made.habit);
     const el = document.querySelector(".edit");
     if (el) { el.scrollIntoView({ block: "center" }); }
-    toast("Added. Set how often, several sessions a day, a finish-by time and more below.");
+    toast("Added. Set how often, several sessions a day, a finish-by time and more below.", false, { tone: "ok" });
 });
 /* ---- what is open, armed or shown is the screen's own state; the rest are commands */
 onAction("data-edit", el => { const id = el.dataset.edit; ui.editing = ui.editing === id ? null : id; ui.armed = null; render(); });
 onAction("data-newtoggle", () => { ui.showNew = !ui.showNew; ui.habManage = ""; render(); });
 onAction("data-reorder", () => { ui.reorder = !ui.reorder; ui.showNew = false; ui.habManage = ""; render(); });
 onAction("data-showoff", () => { ui.showOff = !ui.showOff; render(); });
-onAction("data-ec", el => setHabitColor(el.dataset.ec, el.dataset.c));
-onAction("data-arch", el => toggleArchived(el.dataset.arch));
+onAction("data-ec", el => {
+    setHabitColor(el.dataset.ec, el.dataset.c);
+    toast("Colour updated.", false, { tone: "ok", duration: 1500 });
+});
+onAction("data-arch", el => {
+    const h = state.habits.find(x => x.id === el.dataset.arch);
+    const wasArch = Boolean(h && h.arch);
+    toggleArchived(el.dataset.arch);
+    toast(wasArch ? "Habit restored." : "Habit archived.", false, { tone: "ok", duration: 2200 });
+});
 /* two taps: the first arms the delete, the second deletes */
 onAction("data-rm", el => {
     const id = el.dataset.rm;
     if (ui.armed === id) {
         ui.armed = null;
         deleteHabit(id);
+        toast("Habit deleted.", false, { tone: "warn" });
     }
     else {
         ui.armed = id;
@@ -264,9 +281,15 @@ onAction("data-rm", el => {
 });
 onAction("data-hcc", el => toggleCategoryCollapsed(el.dataset.hcc));
 onAction("data-hall", el => setAllCollapsed(el.dataset.hall === "collapse"));
-onAction("data-ed", el => toggleWeekday(el.dataset.id, +el.dataset.ed));
-onAction("data-hic", el => setHabitIcon(el.dataset.hic, el.dataset.v));
+onAction("data-ed", el => {
+    toggleWeekday(el.dataset.id, +el.dataset.ed);
+    toast("Schedule updated.", false, { tone: "ok", duration: 1500 });
+});
+onAction("data-hic", el => {
+    setHabitIcon(el.dataset.hic, el.dataset.v);
+    toast("Icon updated.", false, { tone: "ok", duration: 1500 });
+});
 onAction("data-extend", el => {
     const r = extendCycle(el.dataset.extend);
-    if (r.ok) { toast(r.habit.name + " now runs until " + fmt(r.until, { day: "numeric", month: "short", year: "numeric" }) + "."); }
+    if (r.ok) { toast(r.habit.name + " now runs until " + fmt(r.until, { day: "numeric", month: "short", year: "numeric" }) + ".", false, { tone: "ok" }); }
 });

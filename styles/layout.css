@@ -239,10 +239,6 @@
             padding: 10px 12px;
             flex-direction: row;
         }
-
-        .toast {
-            bottom: 24px;
-        }
     }
 
     .more-menu {
@@ -321,10 +317,6 @@
         .more-item {
             padding: 10px 12px;
             flex-direction: row;
-        }
-
-        .toast {
-            bottom: 24px;
         }
     }
 
@@ -464,33 +456,6 @@
     .runbar.orph {
         border-color: var(--warn-line);
         background: color-mix(in srgb, var(--amber-soft) 16%, var(--card));
-    }
-
-    /* toast: short confirmations, above the bottom bar */
-    .toast {
-        position: fixed;
-        left: 12px;
-        right: 12px;
-        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-        z-index: 20;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        max-width: 576px;
-        margin: 0 auto;
-        padding: 12px 14px;
-        border-radius: var(--r-lg);
-        background: var(--ink);
-        color: var(--bg);
-    }
-
-    .toast button {
-        border: 0;
-        background: none;
-        color: var(--bg);
-        font-weight: 600;
-        text-decoration: underline;
     }
 
     /* full-screen sheet for pairing and sync */

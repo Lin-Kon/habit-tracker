@@ -7,6 +7,7 @@ import { applyTemplate, clearAllData, csvq, exportCsv, exportJson, exportObj, im
 import { removeProfile } from "#application/guide-commands.js";
 import { getStore, getSync, getVault } from "#application/ports.js";
 
+import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 
@@ -57,8 +58,11 @@ export async function restoreBackup() {
         return;
     }
     const when = row.at ? new Date(row.at).toLocaleString() : "an earlier session";
-    if (!confirm("Restore the backup from " + when + "? Current data will be replaced. You can undo this right after."))
-        {return;}
+    const ok = await confirmDialog(
+        "Restore the backup from " + when + "? Current data will be replaced. You can undo this right after.",
+        { title: "Restore backup?", confirmLabel: "Restore", tone: "warn" }
+    );
+    if (!ok) { return; }
     let s;
     try {
         s = JSON.parse(row.data);

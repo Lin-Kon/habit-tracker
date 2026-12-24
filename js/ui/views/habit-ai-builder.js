@@ -95,9 +95,9 @@ onAction("data-ai-parse", async () => {
         aiBuilder.bg = parsed.bg;
         aiBuilder.slots = parsed.slots;
         aiBuilder.tiny = parsed.tiny;
-        toast("Pre-filled from AI! Review and click Add habit.");
+        toast("Pre-filled from AI! Review and click Add habit.", false, { tone: "ok" });
     } catch {
-        toast("Local AI is offline or couldn't parse that. Start your local AI server on port 8080.");
+        toast("Local AI is offline or couldn't parse that. Start your local AI server on port 8080.", false, { tone: "err" });
     } finally {
         aiBuilder.busy = false;
         const nVal = document.getElementById("n")?.value;
@@ -128,9 +128,9 @@ onAction("data-ai-subtasks", async () => {
     render();
     try {
         aiBuilder.steps = await getAI().generateSubtasks(raw);
-        if (!aiBuilder.steps.length) { toast("Couldn't generate sub-habits."); }
+        if (!aiBuilder.steps.length) { toast("Couldn't generate sub-habits.", false, { tone: "warn" }); }
     } catch {
-        toast("Local AI is offline. Start your local AI server on port 8080.");
+        toast("Local AI is offline. Start your local AI server on port 8080.", false, { tone: "err" });
     } finally {
         aiBuilder.busy = false;
         render();
@@ -160,7 +160,7 @@ onAction("data-ai-add-group", () => {
     ui.showNew = false;
     ui.editing = grp.habit.id;
     render();
-    toast(`Added group "${grp.habit.name}" with ${added} sub-habits.`);
+    toast(`Added group "${grp.habit.name}" with ${added} sub-habits.`, false, { tone: "ok" });
 });
 
 onAction("data-ai-edit-subtasks", async el => {
@@ -172,9 +172,9 @@ onAction("data-ai-edit-subtasks", async el => {
     render();
     try {
         aiBuilder.steps = await getAI().generateSubtasks(h.name);
-        if (!aiBuilder.steps.length) { toast("Couldn't generate sub-habits."); }
+        if (!aiBuilder.steps.length) { toast("Couldn't generate sub-habits.", false, { tone: "warn" }); }
     } catch {
-        toast("Local AI is offline. Start your local AI server on port 8080.");
+        toast("Local AI is offline. Start your local AI server on port 8080.", false, { tone: "err" });
     } finally {
         aiBuilder.busy = false;
         render();
@@ -188,7 +188,7 @@ onAction("data-ai-add-subhabits", el => {
     let targetGroupId = h.type === "group" ? h.id : null;
     if (!targetGroupId) {
         const grp = buildNewHabit({ name: `${h.name} (Group)`, type: "group", cat: h.cat, start: TODAY() });
-        if (grp.error) { toast(grp.error); return; }
+        if (grp.error) { toast(grp.error, false, { tone: "err" }); return; }
         addHabit(grp.habit);
         targetGroupId = grp.habit.id;
     }
@@ -204,5 +204,5 @@ onAction("data-ai-add-subhabits", el => {
     aiBuilder.steps = [];
     aiBuilder.parentId = null;
     render();
-    toast(`Added ${added} sub-habits.`);
+    toast(`Added ${added} sub-habits.`, false, { tone: "ok" });
 });

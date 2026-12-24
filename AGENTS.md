@@ -37,6 +37,10 @@ Whenever a user changes product direction, vision, or architecture:
 - Respect the 4-layer boundary enforced by `tools/check-layers.mjs` (`domain` -> `application` -> `infrastructure` -> `ui`). Domain and application modules must remain pure Node-importable ES modules with zero browser APIs.
 - **Sample data coverage (`tools/check-sample.mjs`):** Keep seeded fixtures under `js/domain/sample/` and register them in `SAMPLE_BUILDERS` in `js/domain/sample.js`. Whenever a feature adds or updates a slice in `DOMAIN_SLICES` or `LIFE_OS_SLICES` (`js/domain/state.js`), add or update its deterministic builder in `js/domain/sample/` and `SAMPLE_BUILDERS`—or explicitly list it in `SAMPLE_OMITTED_SLICES` if it should stay empty/default. Do not hardcode sample fixtures inline in `js/application/data-commands.js`.
 - **Single source of truth for clock time display (`state.settings.timeFormat` & `formatTime()`):** Store clock times internally as 24-hour ISO `"HH:MM"` strings (required for sorting, math, and `<input type="time">`), and **always** format user-facing clock times with `formatTime(hhmm)` from `#domain/time-math.js` (never interpolate raw `HH:MM`, `tstr()`, or hardcoded AM/PM helpers directly into UI text, alerts, or error messages).
+- **Shared UI feedback primitives:**
+  - `confirmDialog(message, { title, confirmLabel, cancelLabel, tone })` in `js/ui/kit/confirm.js` for destructive/irreversible confirmations instead of native `confirm()`.
+  - `runBusy(el, fn)` in `js/ui/kit/ui-kit.js` to guard async buttons/forms with `disabled` and `[aria-busy="true"]` (styled globally in `styles/overlays.css`).
+  - Unified `toast(text, undo, { tone, duration, onUndo })` in `js/ui/kit/toast.js` (stackable queue inside `#toast`; `tone`: `"ok"` | `"warn"` | `"err"` | `"info"`).
 - Run `npm run check` (`node tools/check.mjs`) after code or documentation changes (unless the user asks to skip checks), and `npm run e2e` when UI or browser flows change.
 - Run `npm run sw` after adding or removing app assets.
 

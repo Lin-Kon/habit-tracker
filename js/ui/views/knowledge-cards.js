@@ -3,7 +3,8 @@ import { ds } from "#domain/dates.js";
 import { formatDate } from "#domain/time-math.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { onAction, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
+import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* knowledge-cards.js: Knowledge Bank create, search/filter, show-all toggle, list, apply, delete, and edit cards. */
@@ -66,34 +67,52 @@ onAction("data-knowledge-edit-cancel", () => {
 });
 
 onSubmit("knowledge-create-form", async form => {
-  const fd = new FormData(form);
-  const res = await dispatch("knowledge/create", { title: fd.get("title"), summary: fd.get("summary"), origin: "user" });
-  if (res?.ok) { kbUi().showForm = false; toast("Idea saved."); form.reset(); render(); }
+  await runBusy(form, async () => {
+    const fd = new FormData(form);
+    const res = await dispatch("knowledge/create", { title: fd.get("title"), summary: fd.get("summary"), origin: "user" });
+    if (res?.ok) { kbUi().showForm = false; toast("Idea saved.", false, { tone: "ok" }); form.reset(); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
 });
 
 onSubmit("knowledge-edit-form", async form => {
-  const fd = new FormData(form);
-  const tags = String(fd.get("tags") || "").split(",").map(t => t.trim()).filter(Boolean);
-  const goalId = String(fd.get("goalId") || "") || null;
-  const taskId = String(fd.get("taskId") || "") || null;
-  const res = await dispatch("knowledge/update", { id: form.dataset.knowledgeId, title: fd.get("title"), summary: fd.get("summary"), notes: fd.get("notes"), source: fd.get("source"), tags, goalId, taskId });
-  if (res?.ok) { kbUi().editId = null; toast("Idea updated."); render(); }
+  await runBusy(form, async () => {
+    const fd = new FormData(form);
+    const tags = String(fd.get("tags") || "").split(",").map(t => t.trim()).filter(Boolean);
+    const goalId = String(fd.get("goalId") || "") || null;
+    const taskId = String(fd.get("taskId") || "") || null;
+    const res = await dispatch("knowledge/update", { id: form.dataset.knowledgeId, title: fd.get("title"), summary: fd.get("summary"), notes: fd.get("notes"), source: fd.get("source"), tags, goalId, taskId });
+    if (res?.ok) { kbUi().editId = null; toast("Idea updated.", false, { tone: "ok" }); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
 });
 
 onAction("data-knowledge-delete", async el => {
-  if (typeof confirm === "function" && !confirm("Delete this knowledge item?")) { return; }
-  const res = await dispatch("knowledge/delete", { id: el.dataset.knowledgeDelete });
-  if (res?.ok) {
-    const vs = kbUi();
-    if (vs.editId === el.dataset.knowledgeDelete) { vs.editId = null; }
-    toast("Idea deleted.");
-    render();
-  }
+  const ok = await confirmDialog("Delete this knowledge item? This can't be undone.", {
+    title: "Delete idea?",
+    confirmLabel: "Delete",
+    tone: "danger",
+  });
+  if (!ok) { return; }
+  await runBusy(el, async () => {
+    const res = await dispatch("knowledge/delete", { id: el.dataset.knowledgeDelete });
+    if (res?.ok) {
+      const vs = kbUi();
+      if (vs.editId === el.dataset.knowledgeDelete) { vs.editId = null; }
+      toast("Idea deleted.", false, { tone: "warn" });
+      render();
+    } else if (res?.error) {
+      toast(res.error, false, { tone: "err" });
+    }
+  });
 });
 
 onAction("data-knowledge-apply", async el => {
-  const res = await dispatch("knowledge/recordApplication", { id: el.dataset.knowledgeApply, note: "Applied from Today" });
-  if (res?.ok) { toast("Application recorded."); render(); }
+  await runBusy(el, async () => {
+    const res = await dispatch("knowledge/recordApplication", { id: el.dataset.knowledgeApply, note: "Applied from Today" });
+    if (res?.ok) { toast("Application recorded.", false, { tone: "ok" }); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
 });
 
 if (typeof document !== "undefined" && !document.documentElement.dataset.kbSearchBound) {
@@ -106,9 +125,9 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.kbSearc
     kbUi().query = el.value;
     render();
     const next = document.getElementById("kb-search-input");
-    if (next) {
-      next.focus();
-      try { if (typeof start === "number" && typeof end === "number") { next.setSelectionRange(start, end); } } catch { /* ignore */ }
+    if (next && document.activeElement !== next) {
+      next.focus({ preventScroll: true });
+      try { if (typeof start === "number" && typeof end === "number" && typeof next.setSelectionRange === "function") { next.setSelectionRange(start, end); } } catch { /* ignore */ }
     }
   });
 }

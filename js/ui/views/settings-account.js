@@ -1,7 +1,7 @@
 import { state } from "#domain/state.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, render, runBusy } from "#ui/kit/ui-kit.js";
 
 /* settings-account.js: optional cloud account sign-in, encrypted backup, and slice-sharing controls for Settings. */
 export function cloudAccountSection() {
@@ -110,49 +110,49 @@ onChange("data-acct-backup", async el => {
     render();
 });
 
-onAction("data-acct-signin", async () => {
+onAction("data-acct-signin", el => runBusy(el, async () => {
     const { dispatch } = await import("#application/dispatcher.js");
     const handle = document.getElementById("acct-handle")?.value?.trim() || "";
     const password = document.getElementById("acct-pass")?.value || "";
-    if (!handle || !password) { toast("Enter both handle/email and password."); return; }
+    if (!handle || !password) { toast("Enter both handle/email and password.", false, { tone: "warn" }); return; }
     const out = await dispatch("account/signIn", { handle, password });
     const res = out?.result || out;
-    toast(res?.ok ? `Signed in as @${res.account?.handle || handle}.` : (res?.error || "Sign-in unavailable offline."));
+    toast(res?.ok ? `Signed in as @${res.account?.handle || handle}.` : (res?.error || "Sign-in unavailable offline."), false, { tone: res?.ok ? "ok" : "err" });
     render();
-});
+}));
 
-onAction("data-acct-signup", async () => {
+onAction("data-acct-signup", el => runBusy(el, async () => {
     const { dispatch } = await import("#application/dispatcher.js");
     const handle = document.getElementById("acct-handle")?.value?.trim() || "";
     const password = document.getElementById("acct-pass")?.value || "";
-    if (!handle || password.length < 8) { toast("Enter a handle and a password of at least 8 characters."); return; }
+    if (!handle || password.length < 8) { toast("Enter a handle and a password of at least 8 characters.", false, { tone: "warn" }); return; }
     const out = await dispatch("account/signUp", { handle, password });
     const res = out?.result || out;
-    toast(res?.ok ? `Account created for @${res.account?.handle || handle}.` : (res?.error || "Sign-up unavailable offline."));
+    toast(res?.ok ? `Account created for @${res.account?.handle || handle}.` : (res?.error || "Sign-up unavailable offline."), false, { tone: res?.ok ? "ok" : "err" });
     render();
-});
+}));
 
-onAction("data-acct-signout", async () => {
+onAction("data-acct-signout", el => runBusy(el, async () => {
     const { dispatch } = await import("#application/dispatcher.js");
     await dispatch("account/signOut");
-    toast("Signed out. All local data remains on this device.");
+    toast("Signed out. All local data remains on this device.", false, { tone: "ok" });
     render();
-});
+}));
 
-onAction("data-acct-backup-now", async () => {
+onAction("data-acct-backup-now", el => runBusy(el, async () => {
     const { dispatch } = await import("#application/dispatcher.js");
     const passphrase = document.getElementById("acct-bak-pass")?.value || "";
     const out = await dispatch("account/uploadBackup", { passphrase });
     const res = out?.result || out;
-    toast(res?.ok ? `Encrypted snapshot uploaded (${res.sliceCount} slices).` : (res?.error || "Backup failed."));
+    toast(res?.ok ? `Encrypted snapshot uploaded (${res.sliceCount} slices).` : (res?.error || "Backup failed."), false, { tone: res?.ok ? "ok" : "err" });
     render();
-});
+}));
 
-onAction("data-acct-restore-now", async () => {
+onAction("data-acct-restore-now", el => runBusy(el, async () => {
     const { dispatch } = await import("#application/dispatcher.js");
     const passphrase = document.getElementById("acct-bak-pass")?.value || "";
     const out = await dispatch("account/restoreBackup", { passphrase });
     const res = out?.result || out;
-    toast(res?.ok ? "Encrypted cloud snapshot restored." : (res?.error || "Restore failed."), Boolean(res?.ok));
+    toast(res?.ok ? "Encrypted cloud snapshot restored." : (res?.error || "Restore failed."), Boolean(res?.ok), { tone: res?.ok ? "ok" : "err" });
     render();
-});
+}));

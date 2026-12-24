@@ -26,8 +26,16 @@ onInput("mn-name", el => {
     const res = saveMentor({ name: el.value });
     if (!res.ok) {
         el.value = res.restore;
-        toast(res.error);
+        toast(res.error, false, { tone: "err" });
+    } else {
+        toast("Mentor name saved.", false, { tone: "ok", duration: 1500 });
     }
 });
-onAction("data-mn-emoji", el => saveMentor({ emoji: el.dataset.mnEmoji }));
-onAction("data-mn-color", el => saveMentor({ color: el.dataset.mnColor }));
+onAction("data-mn-emoji", el => {
+    saveMentor({ emoji: el.dataset.mnEmoji });
+    toast("Mentor face updated.", false, { tone: "ok", duration: 1500 });
+});
+onAction("data-mn-color", el => {
+    saveMentor({ color: el.dataset.mnColor });
+    toast("Mentor colour updated.", false, { tone: "ok", duration: 1500 });
+});

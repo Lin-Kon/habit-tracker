@@ -37,11 +37,11 @@ onAction("data-habmanage", () => { ui.habManage = ui.habManage ? "" : "cats"; ui
 onAction("data-hmgtab", el => { ui.habManage = el.dataset.hmgtab; ui.armed = null; render(); });
 onAction("data-tpl", el => applyTpl(el.dataset.tpl));
 onAction("data-cip", el => { ui.iconEdit = ui.iconEdit === el.dataset.cip ? null : el.dataset.cip; render(); });
-onAction("data-cic", el => { ui.iconEdit = null; setCategoryIcon(el.dataset.cic, el.dataset.v); });
+onAction("data-cic", el => { ui.iconEdit = null; setCategoryIcon(el.dataset.cic, el.dataset.v); toast("Icon updated.", false, { tone: "ok", duration: 1800 }); });
 onAction("data-cdel", el => {
     const id = el.dataset.cdel;
     if (!canDeleteCategory()) {
-        toast("Keep at least one category.");
+        toast("Keep at least one category.", false, { tone: "warn" });
         return;
     }
     if (ui.armed !== "c" + id) {
@@ -51,20 +51,24 @@ onAction("data-cdel", el => {
     }
     ui.armed = null;
     deleteCategory(id);
+    toast("Category deleted.", false, { tone: "warn" });
 });
 onChange("data-cf", el => {
     const r = setCategoryField(el.dataset.cid, el.dataset.cf, el.value);
     if (r.restore !== undefined) { el.value = r.restore; }
-    if (r.error) { toast(r.error); }
+    if (r.error) { toast(r.error, false, { tone: "err" }); }
+    else { toast("Category saved.", false, { tone: "ok", duration: 1800 }); }
 });
 onChange("data-pi", el => {
     const r = setPeriodField(el.dataset.pi, el.dataset.pf, el.value);
     if (r.restore !== undefined) { el.value = r.restore; }
-    if (r.error) { toast(r.error); }
+    if (r.error) { toast(r.error, false, { tone: "err" }); }
+    else { toast("Time period saved.", false, { tone: "ok", duration: 1800 }); }
 });
-onChange("data-bud", el => setBudget(el.dataset.bud, el.value));
-onInput("prm", el => setPrompts(el.checked));
+onChange("data-bud", el => { setBudget(el.dataset.bud, el.value); toast("Budget saved.", false, { tone: "ok", duration: 1800 }); });
+onInput("prm", el => { setPrompts(el.checked); toast(el.checked ? "Gentle prompts enabled." : "Gentle prompts hidden.", false, { duration: 1800 }); });
 onSubmit("cfm", () => {
     const r = addCategory(document.getElementById("cn").value);
     catErr(r.error || "");
+    if (!r.error) { toast("Category added.", false, { tone: "ok" }); }
 });

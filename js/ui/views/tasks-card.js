@@ -7,6 +7,7 @@ import { formatDate } from "#domain/time-math.js";
 import { addHabit } from "#application/habit-commands.js";
 import { dispatch } from "#application/dispatcher.js";
 
+import { burstConfetti } from "#ui/kit/celebrate.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
@@ -111,13 +112,19 @@ onAction("data-task-edit-toggle", el => {
 });
 
 onAction("data-task-complete", el => {
+    const task = (state.tasks || []).find(t => t && t.id === el.dataset.taskComplete);
     const res = dispatch("tasks/complete", { id: el.dataset.taskComplete });
-    if (res?.ok) { editOpen.delete(el.dataset.taskComplete); toast("Task completed."); render(); }
+    if (res?.ok) {
+        burstConfetti(el, { intensity: "normal" });
+        editOpen.delete(el.dataset.taskComplete);
+        toast(task?.title ? `Completed “${task.title}”.` : "Task completed.", false, { tone: "ok" });
+        render();
+    }
 });
 
 onAction("data-task-del", el => {
     const res = dispatch("tasks/delete", { id: el.dataset.taskDel });
-    if (res?.ok) { editOpen.delete(el.dataset.taskDel); toast("Task deleted."); render(); }
+    if (res?.ok) { editOpen.delete(el.dataset.taskDel); toast("Task deleted.", false, { tone: "warn" }); render(); }
 });
 
 onAction("data-task-to-habit", el => {
@@ -135,13 +142,14 @@ onAction("data-task-to-habit", el => {
     addHabit(made.habit);
     dispatch("tasks/complete", { id: task.id });
     editOpen.delete(task.id);
-    toast(`Converted “${task.title}” into a habit.`);
+    burstConfetti(el, { intensity: "normal" });
+    toast(`Converted “${task.title}” into a habit.`, false, { tone: "ok" });
     render();
 });
 
 onAction("data-sub-del", el => {
     const res = dispatch("tasks/subtask/remove", { taskId: el.dataset.subDel, subtaskId: el.dataset.subId });
-    if (res?.ok) { render(); }
+    if (res?.ok) { toast("Step removed."); render(); }
 });
 
 onSubmit("today-task-add-form", form => {
@@ -163,7 +171,12 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.taskSub
     document.addEventListener("change", e => {
         const el = e.target;
         if (el && el.dataset && el.dataset.subToggle) {
-            dispatch("tasks/subtask/toggle", { taskId: el.dataset.subToggle, subtaskId: el.dataset.subId });
+            const checked = Boolean(el.checked);
+            const res = dispatch("tasks/subtask/toggle", { taskId: el.dataset.subToggle, subtaskId: el.dataset.subId });
+            if (res?.ok && checked) {
+                burstConfetti(el, { intensity: "micro" });
+                toast("Step done.", false, { tone: "ok", duration: 1800 });
+            }
             render();
         }
     });
@@ -184,8 +197,8 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.taskSub
                     dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
                 },
             });
-            if (res?.ok) { editOpen.delete(form.dataset.taskEditForm); toast("Task updated."); render(); }
-            else if (res?.error) { toast(res.error); }
+            if (res?.ok) { editOpen.delete(form.dataset.taskEditForm); toast("Task updated.", false, { tone: "ok" }); render(); }
+            else if (res?.error) { toast(res.error, false, { tone: "err" }); }
             return;
         }
         if (form.dataset.subAdd) {
@@ -195,8 +208,8 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.taskSub
                 taskId: form.dataset.subAdd,
                 title: String(fd.get("title") || "").trim(),
             });
-            if (res?.ok) { openSec[`tsk_${form.dataset.subAdd}`] = true; form.reset(); render(); }
-            else if (res?.error) { toast(res.error); }
+            if (res?.ok) { openSec[`tsk_${form.dataset.subAdd}`] = true; form.reset(); toast("Step added.", false, { tone: "ok", duration: 2000 }); render(); }
+            else if (res?.error) { toast(res.error, false, { tone: "err" }); }
         }
     });
 }

@@ -6,6 +6,7 @@ import { goalProg, objProg } from "#domain/goals-logic.js";
 import { isDone } from "#domain/habits.js";
 import { canTime } from "#domain/timer-logic.js";
 import { TODAY, pct } from "#domain/time-math.js";
+import { sortTasksByPriority } from "#domain/tasks.js";
 import { TODAY_SORTS, pickNextHabit, planToday, todayCategories } from "#domain/today-logic.js";
 
 import { setTodayCategory, setTodaySort } from "#application/settings-commands.js";
@@ -45,8 +46,13 @@ export function todayHeader(all) {
             : next.type === "yes"
                 ? html`<button type="button" class="nb home-next-btn chk" data-id="${next.id}" data-d="${t}" aria-label="Mark ${next.name} done">✓ Done</button>`
                 : html`<button type="button" class="nb home-next-btn" data-nt="${next.id}" aria-label="Log ${next.name}">Log</button>`;
+    const nextTask = !next
+        ? sortTasksByPriority((state.tasks || []).filter(task => task && task.status === "open"))[0] || null
+        : null;
     const nextLine = !next
-        ? "All scheduled habits are done. Rest well."
+        ? nextTask
+            ? html`<span>Next task: <b>${nextTask.title}</b></span><button type="button" class="nb home-next-btn" data-task-complete="${nextTask.id}" aria-label="Complete ${nextTask.title}">✓ Done</button>`
+            : "All scheduled habits are done. Rest well."
         : html`<span>Next: <b>${ic(next)}${next.name}</b></span>${nextAction}`;
     const note = coachOn() ? coachNote() : "";
     const m = coachOn() ? mentor() : null;
@@ -84,7 +90,7 @@ export function goalBlock({ goal, objectives, totalCount = 0 }, t, ctx = { index
 
 export function todayListBody(plan, t = TODAY()) {
     if (!plan.all.length) {
-        return "";
+        return tasksSection();
     }
     const nothingLeft = !plan.pending.length && !plan.finished.length;
     const allDone = !plan.pending.length;

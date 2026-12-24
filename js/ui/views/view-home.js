@@ -74,18 +74,32 @@ export function homeView() {
         ? html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${T.mode === "ready" && T.ready.any ? readyCard(T) : ""}`
         : "";
 
+    const approvedPlan = (state.periodPlans || []).find(p => p && p.status === "approved");
+    const approvedCount = approvedPlan
+        ? ((approvedPlan.goalIds || []).length + (approvedPlan.taskIds || []).length + (approvedPlan.habitIds || []).length + (approvedPlan.knowledgeIds || []).length)
+        : 0;
+    const focusBanner = approvedPlan
+        ? html`<div class="los-card los-focus-plan" aria-label="Active plan focus" style="padding:10px 14px;margin-top:8px">
+            <div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px">
+                <span class="meta"><b>${approvedPlan.period} focus:</b> ${approvedPlan.title}${approvedCount ? ` · ${approvedCount} linked` : ""}</span>
+                <span class="los-badge los-badge-active">Approved</span>
+            </div>
+        </div>`
+        : "";
+
     return html`
     <div class="today-page">
         ${dateStrip(t)}
         ${homeUtilities(T, los)}
         ${welcomeReturnCard()}
         ${moodDrawer}
-        ${routineHomeCard(los)}
         <div class="today-bento${hasTools ? " has-tools" : ""}">
-        <div class="today-bento-hero">${todayHeader(plan.all)}</div>
+            <div class="today-bento-hero">${todayHeader(plan.all)}${focusBanner}</div>
             ${hasTools ? html`<aside class="today-bento-timer" aria-label="Timers and tools">${sideCards}</aside>` : ""}
         </div>
+        ${routineHomeCard(los)}
         <div class="today-primary">
+            ${todayListBody(plan, t)}
             ${gardenCard()}
             ${gardenMetricsCard()}
             ${periodReflectionCard()}
@@ -93,7 +107,6 @@ export function homeView() {
             ${periodPlanCard()}
             ${knowledgeBankCard()}
             ${knowledgeEditCard()}
-            ${todayListBody(plan, t)}
         </div>
     </div>`;
 }

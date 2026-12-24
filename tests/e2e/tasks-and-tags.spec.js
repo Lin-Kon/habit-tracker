@@ -21,6 +21,7 @@ test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", 
     await page.locator('[data-ptab="tasks"]').click();
 
     // Create task
+    await page.locator("[data-task-new-toggle]").click();
     const addForm = page.locator("#today-task-add-form");
     await addForm.locator('input[name="title"]').fill("Write lab notes");
     await addForm.locator('input[name="estMinutes"]').fill("25");
@@ -55,6 +56,7 @@ test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", 
     await expect(page.locator(".today-tasks")).not.toContainText("Submit lab notes");
 
     // Create second task and convert to habit
+    await page.locator("[data-task-new-toggle]").click();
     await addForm.locator('input[name="title"]').fill("Evening stretch");
     await addForm.locator('button[type="submit"]').click();
     await page.locator('.task-row button[data-task-to-habit]').first().click();
@@ -111,11 +113,13 @@ test("Task priority sorting and routine Task badge work together", async ({ page
     await page.locator('[data-ptab="tasks"]').click();
 
     const addForm = page.locator("#today-task-add-form");
+    await page.locator("[data-task-new-toggle]").click();
     await addForm.locator('input[name="title"]').fill("Low priority errand");
     await addForm.locator('select[name="priority"]').selectOption("low");
     await addForm.locator('input[name="estMinutes"]').fill("15");
     await addForm.locator('button[type="submit"]').click();
 
+    await page.locator("[data-task-new-toggle]").click();
     await addForm.locator('input[name="title"]').fill("Urgent lab report");
     await addForm.locator('select[name="priority"]').selectOption("high");
     await addForm.locator('input[name="estMinutes"]').fill("20");

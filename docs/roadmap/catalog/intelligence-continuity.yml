@@ -217,7 +217,7 @@ features:
   - id: DISCOVERY
     title: Self-discovery experiments and observations
     group: intelligence
-    status: planned
+    status: implemented
     tier: growth
     purpose: Help users explore interests and strengths through small experiments and evidence-led reflection.
     audiences: [self_discovery]

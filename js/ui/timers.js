@@ -2,14 +2,14 @@ import { state, ui } from "#domain/state.js";
 import { save } from "#domain/core.js";
 import { runH } from "#domain/stats.js";
 import { fmtClock, hmFmt } from "#domain/time-math.js";
-import { bgH, canTime, checkAutoPause, endFocus, mmss, orphDue, runLong, stillTimingDue, getRemainingAdjBudget, getNextAdjUnlockMin } from "#domain/timer-logic.js";
+import { bgH, canTime, checkAutoPause, endFocus, mmss, orphDue, runLong, stillTimingDue } from "#domain/timer-logic.js";
 
 import { commit } from "#application/commit.js";
 import { dispatch } from "#application/dispatcher.js";
 import * as T from "#application/timer-commands.js";
 
 import { html } from "#ui/kit/template.js";
-import { toast, showAdjToast } from "#ui/kit/toast.js";
+import { toast } from "#ui/kit/toast.js";
 import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
 import { ic } from "#ui/views/view-day.js";
 

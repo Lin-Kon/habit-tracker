@@ -10,6 +10,7 @@ import { summarizeSupportHypotheses } from "#domain/support-preferences.js";
 import { TODAY } from "#domain/time-math.js";
 import { offlineCoachReply } from "#domain/coach-offline.js";
 import { getAI } from "#application/ports.js";
+import { recordCompanionInteraction } from "#application/settings-commands.js";
 import { mentor } from "../mentor.js";
 import { esc, registerChatProvider } from "./registry.js";
 
@@ -146,6 +147,7 @@ registerChatProvider({
                 narrativePersona: narrative.selectedPersona,
             });
             ctx.history.push({ role: "assistant", content: reply, evidenceSummary: historyEvidence.evidenceSummary });
+            recordCompanionInteraction(narrative.selectedPersona || "companion", 0.25);
             ctx.renderDialog();
             return;
         }
@@ -214,6 +216,9 @@ registerChatProvider({
             clearInterval(thinkTimer);
             ctx.online = true;
             ctx.history[ctx.history.length - 1].content = reply || "I didn't get a response. Try asking again.";
+            if (reply) {
+                recordCompanionInteraction(narrative.selectedPersona || "companion", 0.25);
+            }
         } catch (err) {
             if (err?.name === "AbortError") {
                 const cur = ctx.history[ctx.history.length - 1].content;

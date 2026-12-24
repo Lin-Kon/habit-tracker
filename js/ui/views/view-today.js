@@ -9,8 +9,9 @@ import { TODAY, pct } from "#domain/time-math.js";
 import { sortTasksByPriority } from "#domain/tasks.js";
 import { TODAY_SORTS, pickNextHabit, planToday, todayCategories } from "#domain/today-logic.js";
 import { dailyClosureLabel } from "#domain/engagement-cues.js";
+import { evaluateOnboardingBeats, observeFirstWeekBehavior } from "#domain/onboarding-beats.js";
 
-import { setTodayCategory, setTodaySort } from "#application/settings-commands.js";
+import { setTodayCategory, setTodaySort, skipOnboardingBeat } from "#application/settings-commands.js";
 
 import { html } from "#ui/kit/template.js";
 import { onAction, onInput, ring } from "#ui/kit/ui-kit.js";
@@ -137,14 +138,31 @@ export function todayListBody(plan, t = TODAY()) {
             : ""}`;
 }
 
+function onboardingBeatTeaser() {
+    const evalRes = evaluateOnboardingBeats(observeFirstWeekBehavior(state), state.settings.onboardingNarrative);
+    if (evalRes.muted || !evalRes.activeBeat) { return ""; }
+    const b = evalRes.activeBeat;
+    return html`<section class="los-card" aria-label="First-week story beat">
+        <div class="los-card-head">
+            <div class="grow">
+                <span class="los-badge los-badge-active">Beat ${b.beatNumber}</span>
+                <span class="meta"> · ${b.triggerLabel}</span>
+                <p class="muted" style="margin:4px 0 0">${b.prompt}</p>
+            </div>
+            <button type="button" class="nb chip" data-today-ob-skip="${b.id}">Skip</button>
+        </div>
+    </section>`;
+}
+
 export function todayList() {
     const t = TODAY(), p = todayPrefs(), plan = planToday({ sort: p.sort, cat: p.cat, t });
     if (!plan.all.length) {
-        return html`${todayHeader(plan.all)}${momentCoachCard()}${tasksSection()}`;
+        return html`${todayHeader(plan.all)}${onboardingBeatTeaser()}${momentCoachCard()}${tasksSection()}`;
     }
-    return html`${todayHeader(plan.all)}${momentCoachCard()}${todayListBody(plan, t)}`;
+    return html`${todayHeader(plan.all)}${onboardingBeatTeaser()}${momentCoachCard()}${todayListBody(plan, t)}`;
 }
 
 onAction("data-tsort", el => setTodaySort(el.dataset.tsort));
 onInput("tsort-sel", el => setTodaySort(el.value));
 onAction("data-tcat", el => setTodayCategory(el.dataset.tcat));
+onAction("data-today-ob-skip", el => skipOnboardingBeat(el.dataset.todayObSkip));

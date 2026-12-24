@@ -2,12 +2,19 @@
    and habit-suggestion catalog used by coach.js. Pure data, no side effects or imports. */
 
 export const AGES = [["u18", "Under 18"], ["18-22", "18 to 22"], ["23-29", "23 to 29"], ["30-44", "30 to 44"], ["45-59", "45 to 59"], ["60+", "60 or older"]];
-export const ROLES = [["school", "In school"], ["uni", "In college or university"], ["grad", "Finished studies, looking for work"], ["work", "Working"], ["self", "Self-employed or running a business"], ["home", "At home with family or caring for others"], ["change", "Changing direction, or studying while working"], ["pause", "Between jobs or retired"]];
-export const FOCUS = [["career", "Finding or growing a job", "💼"], ["study", "Studies and exams", "📚"], ["skills", "Soft skills and communication", "🗣️"], ["money", "Money and saving", "💰"], ["move", "Exercise and movement", "🏃"], ["food", "Eating well", "🥗"], ["sleep", "Sleep and energy", "😴"], ["mind", "Calm, mood and stress", "🧘"], ["body", "Eyes, skin, posture and face care", "👁️"], ["people", "Friends, dating and relationships", "🤝"], ["family", "Family and parenting", "👨‍👩‍👧"], ["fun", "Play, hobbies and screen balance", "🎮"]];
+export const ROLES = [["school", "In school"], ["uni", "In college or university"], ["grad", "Finished studies, looking for work"], ["work", "Working"],
+["self", "Self-employed or running a business"], ["home", "At home with family or caring for others"],
+["change", "Changing direction, or studying while working"], ["pause", "Between jobs or retired"]];
+export const FOCUS = [["career", "Finding or growing a job", "💼"], ["study", "Studies and exams", "📚"],
+["skills", "Soft skills and communication", "🗣️"], ["money", "Money and saving", "💰"], ["move", "Exercise and movement", "🏃"],
+["food", "Eating well", "🥗"], ["sleep", "Sleep and energy", "😴"], ["mind", "Calm, mood and stress", "🧘"],
+["body", "Eyes, skin, posture and face care", "👁️"], ["people", "Friends, dating and relationships", "🤝"],
+["family", "Family and parenting", "👨‍👩‍👧"], ["fun", "Play, hobbies and screen balance", "🎮"]];
 export const KIDS = [["none", "No children"], ["expecting", "Expecting"], ["young", "Young children"], ["older", "Older children or teens"]];
 export const RELS = [["single", "Single"], ["dating", "Dating"], ["partnered", "In a relationship"], ["married", "Married"]];
 export const MONEYS = [["tight", "Money is tight"], ["ok", "Getting by"], ["good", "Comfortable"]];
-export const TONES = [["warm", "Warm and nurturing", "Take it one small step at a time. I am proud of you for showing up."], ["steady", "Calm and steady", "Pick the one thing that matters most and begin there."], ["friend", "Upbeat friend", "Small wins count. What is the first one today?"]];
+export const TONES = [["warm", "Warm and nurturing", "Take it one small step at a time. I am proud of you for showing up."],
+["steady", "Calm and steady", "Pick the one thing that matters most and begin there."], ["friend", "Upbeat friend", "Small wins count. What is the first one today?"]];
 
 export const PHASE = {
     school: "You are in school. Your job right now is to learn, grow and enjoy being young. Short study blocks, good sleep, time to play and time with friends matter more than marathon cramming.",
@@ -105,7 +112,31 @@ STEP("fu_free", "fun", "Phone-free hour", "📵", "Entertainment", "yes", "", 0,
 
 /* ---- coach voice */
 export const MSG = {
-    warm: { morning: "Good morning, {n}. Take today one small step at a time. I am proud of you for showing up.", day: "Hello, {n}. However the day has gone so far, you can start fresh with one small thing.", evening: "Good evening, {n}. Be gentle with yourself. Whatever you did today was enough for today.", progress: "{k} done today, {n}. That is real progress, and I am proud of you.", all: "Everything done, {n}! Rest well tonight. You earned it.", back: "Welcome back, {n}. I am glad you are here. Coming back is the hardest part, and you did it. Start with your smallest step.", rough: "Some days are heavy, {n}, and that is okay. Do only what you can. Rest is part of the plan.", first: "That is your first one today, {n}. Well done.", small: "A small step, and it counts. Showing up matters more than size, {n}." },
-    steady: { morning: "Good morning, {n}. Pick the one thing that matters most today and start there.", day: "Midday check, {n}. Choose the next small action and do it.", evening: "Evening, {n}. Look at what you did, not what you did not. Then rest.", progress: "{k} done, {n}. Keep going at a steady pace.", all: "All done today, {n}. Good discipline. Rest, and come back tomorrow.", back: "Welcome back, {n}. A pause is not a failure. Start again with one small step.", rough: "A hard day, {n}. Do the minimum and protect your rest. Tomorrow is another chance.", first: "First one done, {n}. Momentum starts here.", small: "A small step, counted. Consistency beats intensity, {n}." },
-    friend: { morning: "Morning, {n}! Small wins count. What is the first one today?", day: "Hey there, {n}! Still time to grab a win today.", evening: "Evening, {n}. How did it go? Even one win makes it a good day.", progress: "{k} down, {n}! Nice going.", all: "You cleared the list, {n}! Go enjoy your evening.", back: "Hey, welcome back, {n}! No guilt here. Let us start small today.", rough: "Rough day, {n}? That happens. Do your tiniest step or take it easy, no judgement.", first: "First win of the day, {n}! Keep it rolling.", small: "Small step logged, and it counts! Nice one, {n}." }
+    warm: {
+        morning: "Good morning, {n}. Take today one small step at a time. I am proud of you for showing up.",
+        day: "Hello, {n}. However the day has gone so far, you can start fresh with one small thing.",
+        evening: "Good evening, {n}. Be gentle with yourself. Whatever you did today was enough for today.",
+        progress: "{k} done today, {n}. That is real progress, and I am proud of you.",
+        all: "Everything done, {n}! Rest well tonight. You earned it.",
+        back: "Welcome back, {n}. I am glad you are here. Coming back is the hardest part, and you did it. Start with your smallest step.",
+        rough: "Some days are heavy, {n}, and that is okay. Do only what you can. Rest is part of the plan.",
+        first: "That is your first one today, {n}. Well done.", small: "A small step, and it counts. Showing up matters more than size, {n}."
+    },
+    steady: {
+        morning: "Good morning, {n}. Pick the one thing that matters most today and start there.",
+        day: "Midday check, {n}. Choose the next small action and do it.",
+        evening: "Evening, {n}. Look at what you did, not what you did not. Then rest.",
+        progress: "{k} done, {n}. Keep going at a steady pace.",
+        all: "All done today, {n}. Good discipline. Rest, and come back tomorrow.",
+        back: "Welcome back, {n}. A pause is not a failure. Start again with one small step.",
+        rough: "A hard day, {n}. Do the minimum and protect your rest. Tomorrow is another chance.",
+        first: "First one done, {n}. Momentum starts here.", small: "A small step, counted. Consistency beats intensity, {n}."
+    },
+    friend: {
+        morning: "Morning, {n}! Small wins count. What is the first one today?", day: "Hey there, {n}! Still time to grab a win today.",
+        evening: "Evening, {n}. How did it go? Even one win makes it a good day.", progress: "{k} down, {n}! Nice going.",
+        all: "You cleared the list, {n}! Go enjoy your evening.", back: "Hey, welcome back, {n}! No guilt here. Let us start small today.",
+        rough: "Rough day, {n}? That happens. Do your tiniest step or take it easy, no judgement.", first: "First win of the day, {n}! Keep it rolling.",
+        small: "Small step logged, and it counts! Nice one, {n}."
+    }
 };

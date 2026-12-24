@@ -12,46 +12,13 @@ import { cosmeticsCard } from "./cosmetics-card.js";
 
 /* explore-home.js: the "Welcome home" room reached from Home's Explore button
    (garden, pet care, friend companion, and optional cosmetic decor). */
-export function exploreHomeView() {
-    const g = state.garden || {};
-    const pet = getPetState(g);
-    const petBondPoints = Math.max(0, Number(g.petBondPoints || 0));
-    const selectedFriendId = state.settings.selectedFriendId || "mira";
-    const baseFriend = (state.friends || []).find(entry => entry.id === selectedFriendId) || (state.friends || [])[0];
-    const friend = baseFriend || null;
-    const inv = normalizeInventory(state.cosmetics);
-    const lightingItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.lighting);
-    const decorItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.decor);
-    const outfitItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.pet_outfit);
-    const equippedLabels = [lightingItem, decorItem, outfitItem]
-        .filter(Boolean)
-        .map(item => `${item.emoji} ${item.label}`)
-        .join(" · ");
-    const petBond = pet.bond;
-    const outfitBadge = outfitItem && outfitItem.id !== "outfit_none" ? ` ${outfitItem.emoji}` : "";
-    return html`<div class="today-page explore-home">
-        <div class="home-hero">
-        <div class="home-hero-body">
-            <div class="home-hero-top">
-            <b>Welcome home</b>
-            <button type="button" class="link" data-explore-close>Return to Today</button>
-            </div>
-            <p class="meta">You can stay here without completing anything.${lightingItem ? ` · ${lightingItem.emoji} ${lightingItem.label}` : ""}${decorItem && decorItem.id !== "decor_none" ? ` · ${decorItem.emoji} ${decorItem.label}` : ""}</p>
-        </div>
-        </div>
-        ${welcomeReturnCard()}
-        ${gardenCard()}
-        <section class="los-card explore-room" aria-label="Explore your home">
-        <h3>Your spaces</h3>
-        <div class="row wrap">
-            <button type="button" class="btn" data-view="palace">🧠 Visit Memory Palace</button>
-            <button type="button" class="btn" data-view="guide">💬 Talk with Coach</button>
-            <button type="button" class="nb" data-mentor-suggest>Coach suggestion</button></div>
-            <div class="pet-card">
-                <span class="friend-avatar">${pet.emoji || "🐾"}${outfitBadge}</span>
+function explorePetSection(pet, petBondPoints, outfitBadge) {
+    return html`
+        <div class="pet-card">
+            <span class="friend-avatar">${pet.emoji || "🐾"}${outfitBadge}</span>
             <div>
-                <b>${pet.name} the ${pet.type}</b> 
-                <span class="los-badge">${petBond}</span> 
+                <b>${pet.name} the ${pet.type}</b>
+                <span class="los-badge">${pet.bond}</span>
                 <span class="los-badge">All pets: ${petBondPoints}</span>
                 <p class="muted">${pet.line || `${pet.name} is ${pet.mood}.`}</p>
             </div>
@@ -62,11 +29,16 @@ export function exploreHomeView() {
         </div>
         <div class="pet-roster">
             ${["cat", "dog", "snake", "bird"].map(type => html`<button type="button" class="nb${pet.type === type ? " on" : ""}" data-pet-type="${type}">Choose ${type}</button>`)}
-        </div>${friend ? html`<div class="friend-card"><span class="friend-avatar">${friend.emoji}</span>
+        </div>`;
+}
+
+function exploreFriendSection(friend) {
+    if (!friend) { return ""; }
+    return html`<div class="friend-card"><span class="friend-avatar">${friend.emoji}</span>
         <div>
-            <b>${friend.name}</b> 
+            <b>${friend.name}</b>
             <span class="los-badge">${friend.style}</span>
-            ${friend.visits ? html` 
+            ${friend.visits ? html`
             <span class="meta">· ${friend.visits} visit${friend.visits === 1 ? "" : "s"}</span>` : ""}
             <p class="muted">${friend.line}</p>
             <small class="meta">${FRIEND_STYLE_TIPS[friend.style] || "Companion style: your choice"}</small>
@@ -78,9 +50,51 @@ export function exploreHomeView() {
         </div>
     </div>
     <div class="friend-roster" aria-label="Choose a friend">
-        ${(state.friends || []).map(entry => html`<button type="button" class="nb${entry.id === friend.id ? " on" : ""}" data-friend-select="${entry.id}">${entry.emoji} ${entry.name}</button>`)}</div>` : ""}
-        ${cosmeticsCard(equippedLabels)}
-        <p class="muted">Look around, talk, remember, or rest. Your progress stays safe while you are away.</p>
+        ${(state.friends || []).map(entry => html`<button type="button" class="nb${entry.id === friend.id ? " on" : ""}" data-friend-select="${entry.id}">${entry.emoji} ${entry.name}</button>`)}</div>`;
+}
+
+export function exploreHomeView() {
+    const g = state.garden || {};
+    const pet = getPetState(g);
+    const petBondPoints = Math.max(0, Number(g.petBondPoints || 0));
+    const selectedFriendId = state.settings.selectedFriendId || "mira";
+    const friend = (state.friends || []).find(entry => entry.id === selectedFriendId) || (state.friends || [])[0] || null;
+    const inv = normalizeInventory(state.cosmetics);
+    const lightingItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.lighting);
+    const decorItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.decor);
+    const outfitItem = COSMETIC_CATALOG.find(item => item.id === inv.equipped.pet_outfit);
+    const equippedLabels = [lightingItem, decorItem, outfitItem]
+        .filter(Boolean)
+        .map(item => `${item.emoji} ${item.label}`)
+        .join(" · ");
+    const outfitBadge = outfitItem && outfitItem.id !== "outfit_none" ? ` ${outfitItem.emoji}` : "";
+    const decorNote = [
+        lightingItem ? ` · ${lightingItem.emoji} ${lightingItem.label}` : "",
+        decorItem && decorItem.id !== "decor_none" ? ` · ${decorItem.emoji} ${decorItem.label}` : "",
+    ].join("");
+    return html`<div class="today-page explore-home">
+        <div class="home-hero">
+            <div class="home-hero-body">
+                <div class="home-hero-top">
+                    <b>Welcome home</b>
+                    <button type="button" class="link" data-explore-close>Return to Today</button>
+                </div>
+                <p class="meta">You can stay here without completing anything.${decorNote}</p>
+            </div>
+        </div>
+        ${welcomeReturnCard()}
+        ${gardenCard()}
+        <section class="los-card explore-room" aria-label="Explore your home">
+            <h3>Your spaces</h3>
+            <div class="row wrap">
+                <button type="button" class="btn" data-view="palace">🧠 Visit Memory Palace</button>
+                <button type="button" class="btn" data-view="guide">💬 Talk with Coach</button>
+                <button type="button" class="nb" data-mentor-suggest>Coach suggestion</button>
+            </div>
+            ${explorePetSection(pet, petBondPoints, outfitBadge)}
+            ${exploreFriendSection(friend)}
+            ${cosmeticsCard(equippedLabels)}
+            <p class="muted">Look around, talk, remember, or rest. Your progress stays safe while you are away.</p>
         </section>
     </div>`;
 }

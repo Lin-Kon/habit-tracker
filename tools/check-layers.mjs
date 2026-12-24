@@ -5,9 +5,12 @@
      infrastructure  adapters to the outside world: storage, crypto, QR, WebRTC. May use the domain.
      ui              the vanilla front end: templates, views, handlers, bars, the sheet. A Vue or Svelte front end would replace this layer.
    KNOWN lists the violations that exist today. The check fails on a new violation, and on a listed one that has been fixed (delete it), so the list only shrinks. */
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { dirname, posix } from "node:path";
+import path, { dirname, posix } from "node:path";
+import { pathToFileURL } from "node:url";
+import { ROOT_DIR } from "./shell-list.mjs";
+import { stripComments, walkJsFiles } from "./js-utils.mjs";
 
 // Fallback mapping for modules not inside a top-level layer folder (e.g., js/shared/* or root js/*)
 const LAYER = {
@@ -27,7 +30,6 @@ const LAYER = {
     ],
 };
 const KNOWN = [];
-// const KNOWN_VIEW_CORE = [];
 
 const RANK = { domain: 0, application: 1, infrastructure: 2, ui: 3 };
 
@@ -37,17 +39,7 @@ for (const [l, mods] of Object.entries(LAYER)) {
 }
 
 // 1. Recursively find all .js files under js/ at any nesting depth (e.g. "js/domain/dialogue/pet-cat.js")
-function walkJs(dir) {
-    const out = [];
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        const full = `${dir}/${entry.name}`;
-        if (entry.isDirectory()) { out.push(...walkJs(full)); }
-        else if (entry.isFile() && entry.name.endsWith(".js")) { out.push(full); }
-    }
-    return out;
-}
-
-const files = walkJs("js");
+const files = walkJsFiles(path.join(ROOT_DIR, "js"), { rootDir: ROOT_DIR });
 const moduleName = filePath => filePath.slice(filePath.lastIndexOf("/") + 1, -3);
 const problems = [];
 
@@ -85,12 +77,12 @@ for (const m of Object.keys(fallbackLayerOf)) {
     }
 }
 
-const strip = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+const strip = stripComments;
 const violations = [];
 const viewCore = [];
 
 for (const file of files.filter(f => layerOf[f])) {
-    const src = strip(readFileSync(file, "utf8"));
+    const src = strip(readFileSync(path.join(ROOT_DIR, file), "utf8"));
     const fromName = moduleName(file);
     const fromDir = dirname(file);
 
@@ -140,27 +132,17 @@ for (const k of KNOWN) {
     }
 }
 
-// for (const m of viewCore) {
-//     if (!KNOWN_VIEW_CORE.includes(m)) {
-//         problems.push(`New view->core import: ${m} must not import core.js directly; use a *-logic.js view-model.`);
-//     }
-// }
-// for (const k of KNOWN_VIEW_CORE) {
-//     if (!viewCore.includes(k)) {
-//         problems.push(`${k} no longer imports core.js. Remove it from KNOWN_VIEW_CORE in tools/check-layers.mjs.`);
-//     }
-// }
-
 /* Inside the inner layers there is no screen and no browser, in the code or at import time. */
 const BROWSER = /(?<![\w$.])(document|window|localStorage|sessionStorage|navigator|indexedDB|Notification|RTCPeerConnection|requestAnimationFrame|innerHTML|querySelector\w*|addEventListener)\b/;
 for (const file of files.filter(f => ["domain", "application"].includes(layerOf[f]))) {
     const m = moduleName(file);
-    const hit = strip(readFileSync(file, "utf8")).split("\n").findIndex(l => BROWSER.test(l));
+    const hit = strip(readFileSync(path.join(ROOT_DIR, file), "utf8")).split("\n").findIndex(l => BROWSER.test(l));
     if (hit >= 0 && !KNOWN.includes(`${m} uses the browser`)) {
         problems.push(`${m} (${layerOf[file]}) uses the browser at ${file} line ${hit + 1}.`);
     }
     if (!KNOWN.includes(`${m} uses the browser`) && !KNOWN.includes(`${m} needs a browser to load`)) {
-        const r = spawnSync(process.execPath, ["--input-type=module", "-e", `await import("./${file}")`], { encoding: "utf8" });
+        const fileUrl = pathToFileURL(path.join(ROOT_DIR, file)).href;
+        const r = spawnSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(fileUrl)})`], { encoding: "utf8" });
         if (r.status !== 0) {
             problems.push(`${m} (${layerOf[file]}) does not load in plain Node: ${(r.stderr.match(/\w*Error[^\n]*/) || ["error"])[0]}`);
         }

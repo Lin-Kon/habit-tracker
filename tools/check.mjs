@@ -20,7 +20,7 @@ const docsOnly = process.argv.includes("--docs-only");
 // npm run check:all	Runs full check + Playwright e2e suite	                                    Before major releases or UI changes
 
 const sequentialSteps = docsOnly
-    ? [["Docs & links", "node", ["tools/check-docs.mjs"]]]
+    ? [["Docs & links", "node", ["tools/check-docs.mjs", "--docs-only"]]]
     : [
         ["Vendor files", "node", ["tools/check-vendor.mjs"]],
         ["Service worker list", "node", ["tools/check-sw.mjs"]],
@@ -30,6 +30,7 @@ const sequentialSteps = docsOnly
         ["Stylesheet rules", "node", ["tools/check-css.mjs"]],
         ["CSS audit", "node", ["tools/check-css-audit.mjs", "--summary"]],
         ["JS conventions", "node", ["tools/check-js.mjs"]],
+        ["Inline HTML checks", "node", ["tools/check-html.mjs"]],
         ["Sample coverage", "node", ["tools/check-sample.mjs"]],
         ["Docs & links", "node", ["tools/check-docs.mjs"]],
     ];

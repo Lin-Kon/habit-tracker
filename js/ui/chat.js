@@ -71,37 +71,28 @@ function renderTabs() {
     return `<nav class="cchat-tabs" aria-label="Switch chat companion">${tabs.join("")}</nav>`;
 }
 
-function renderDialog() {
-    const dlg = ensureDialog();
-    const ctx = makeCtx();
-    const provider = getChatProvider(chat.target.kind) || getChatProvider("coach");
-    const target = provider.resolve(chat.target.id);
-    if (!target) { return; }
-
-    const accentColor = safeColor(target.color || mentor().color);
-    const status = provider.getStatus(target, ctx);
-    const displayHistory = provider.getHistory(target, ctx) || [];
-    const caps = provider.capabilities || {};
+function renderDialogBody({ provider, target, ctx, displayHistory, caps, accentColor }) {
     const customBody = typeof provider.renderCustomBody === "function" ? provider.renderCustomBody(target, ctx) : null;
-
-    const bodyHtml = customBody !== null
-        ? customBody
-        : displayHistory.length
-            ? displayHistory.map((msg, i) => {
-                const isUser = msg.role === "user";
-                const isLastStreaming = Boolean(caps.streaming) && !isUser && chat.streaming && i === displayHistory.length - 1;
-                return `<div class="cchat-msg ${isUser ? "user" : "ai"}${isLastStreaming ? " streaming" : ""}">
+    if (customBody !== null) { return customBody; }
+    if (displayHistory.length) {
+        return displayHistory.map((msg, i) => {
+            const isUser = msg.role === "user";
+            const isLastStreaming = Boolean(caps.streaming) && !isUser && chat.streaming && i === displayHistory.length - 1;
+            const bubbleContent = isUser
+                ? `<p>${esc(msg.content)}</p>`
+                : (msg.content ? formatReply(msg.content) : `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span>`);
+            const copyBtn = caps.copy && !isUser && !isLastStreaming && msg.content
+                ? `<button type="button" class="cchat-copy" data-cc-copy="${i}" title="Copy reply">Copy</button>`
+                : "";
+            return `<div class="cchat-msg ${isUser ? "user" : "ai"}${isLastStreaming ? " streaming" : ""}">
                 ${isUser ? "" : `<span class="cchat-av" aria-hidden="true">${esc(target.emoji)}</span>`}
-                <div class="cchat-bubble">
-                    ${isUser ? `<p>${esc(msg.content)}</p>` : (msg.content ? formatReply(msg.content) : `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span>`)}
-                    ${caps.copy && !isUser && !isLastStreaming && msg.content ? `<button type="button" class="cchat-copy" data-cc-copy="${i}" title="Copy reply">Copy</button>` : ""}
-                </div>
+                <div class="cchat-bubble">${bubbleContent}${copyBtn}</div>
             </div>`;
-            }).join("")
-            : (() => {
-                const empty = provider.getEmptyCopy(target, ctx);
-                const starters = provider.getStarters(target) || [];
-                return `<div class="cchat-empty">
+        }).join("");
+    }
+    const empty = provider.getEmptyCopy(target, ctx);
+    const starters = provider.getStarters(target) || [];
+    return `<div class="cchat-empty">
             <div class="cchat-hero" style="--m:${accentColor}">
                 <span class="cchat-hero-av" aria-hidden="true">${esc(target.emoji)}</span>
                 <div>
@@ -113,42 +104,9 @@ function renderDialog() {
                 ${starters.map(q => `<button type="button" class="cchat-chip" data-cc-prompt="${esc(q)}">${esc(q)}</button>`).join("")}
             </div>
         </div>`;
-            })();
+}
 
-    const headerActions = typeof provider.renderHeaderActions === "function" ? provider.renderHeaderActions(target, ctx) : "";
-    const actionBar = typeof provider.renderActionBar === "function" ? provider.renderActionBar(target, ctx) : "";
-    const showClear = Boolean(caps.clear) && displayHistory.length > 0;
-    const isStreaming = Boolean(caps.streaming) && chat.streaming;
-
-    dlg.innerHTML = `
-        <div class="cchat-shell">
-            <header class="cchat-hd" style="--m:${accentColor}">
-                <div class="cchat-hd-top">
-                    <div class="cchat-id">
-                        <span class="cchat-hd-av" aria-hidden="true">${esc(target.emoji)}</span>
-                        <div class="cchat-id-text">
-                            <h2 id="cchatTitle">${esc(target.name)}</h2>
-                            <span class="cchat-pill ${esc(status.state)}"><i></i>${esc(status.label)}</span>
-                        </div>
-                    </div>
-                    <div class="cchat-hd-acts">
-                        ${headerActions}
-                        ${showClear ? `<button type="button" class="cchat-iconbtn" data-cc-clear="1" title="Clear chat"${isStreaming ? " disabled" : ""}>Clear</button>` : ""}
-                        <button type="button" class="cchat-iconbtn cchat-close" data-cc-close="1" aria-label="Close chat">✕</button>
-                    </div>
-                </div>
-                ${renderTabs()}
-            </header>
-            <div class="cchat-log" id="cchatLog">${bodyHtml}</div>
-            ${actionBar}
-            <form class="cchat-foot" id="cchatForm">
-                <textarea id="cchatInput" rows="1" placeholder="${esc(provider.getPlaceholder(target, ctx))}"${isStreaming ? " disabled" : ""}></textarea>
-                ${isStreaming
-            ? `<button type="button" class="cchat-send stop" data-cc-stop="1">Stop</button>`
-            : `<button type="submit" class="cchat-send">${esc(provider.getSendLabel(target))}</button>`}
-            </form>
-        </div>`;
-
+function bindDialogEvents({ dlg, provider, target, ctx, displayHistory }) {
     const log = dlg.querySelector("#cchatLog");
     if (log) { log.scrollTop = log.scrollHeight; }
 
@@ -206,10 +164,60 @@ function renderDialog() {
     provider.bindEvents?.(dlg, target, ctx);
 }
 
+function renderDialog() {
+    const dlg = ensureDialog();
+    const ctx = makeCtx();
+    const provider = getChatProvider(chat.target.kind) || getChatProvider("coach");
+    const target = provider.resolve(chat.target.id);
+    if (!target) { return; }
+
+    const accentColor = safeColor(target.color || mentor().color);
+    const status = provider.getStatus(target, ctx);
+    const displayHistory = provider.getHistory(target, ctx) || [];
+    const caps = provider.capabilities || {};
+    const bodyHtml = renderDialogBody({ provider, target, ctx, displayHistory, caps, accentColor });
+    const headerActions = typeof provider.renderHeaderActions === "function" ? provider.renderHeaderActions(target, ctx) : "";
+    const actionBar = typeof provider.renderActionBar === "function" ? provider.renderActionBar(target, ctx) : "";
+    const showClear = Boolean(caps.clear) && displayHistory.length > 0;
+    const isStreaming = Boolean(caps.streaming) && chat.streaming;
+
+    dlg.innerHTML = `
+        <div class="cchat-shell">
+            <header class="cchat-hd" style="--m:${accentColor}">
+                <div class="cchat-hd-top">
+                    <div class="cchat-id">
+                        <span class="cchat-hd-av" aria-hidden="true">${esc(target.emoji)}</span>
+                        <div class="cchat-id-text">
+                            <h2 id="cchatTitle">${esc(target.name)}</h2>
+                            <span class="cchat-pill ${esc(status.state)}"><i></i>${esc(status.label)}</span>
+                        </div>
+                    </div>
+                    <div class="cchat-hd-acts">
+                        ${headerActions}
+                        ${showClear ? `<button type="button" class="cchat-iconbtn" data-cc-clear="1" title="Clear chat"${isStreaming ? " disabled" : ""}>Clear</button>` : ""}
+                        <button type="button" class="cchat-iconbtn cchat-close" data-cc-close="1" aria-label="Close chat">✕</button>
+                    </div>
+                </div>
+                ${renderTabs()}
+            </header>
+            <div class="cchat-log" id="cchatLog">${bodyHtml}</div>
+            ${actionBar}
+            <form class="cchat-foot" id="cchatForm">
+                <textarea id="cchatInput" rows="1" placeholder="${esc(provider.getPlaceholder(target, ctx))}"${isStreaming ? " disabled" : ""}></textarea>
+                ${isStreaming
+        ? `<button type="button" class="cchat-send stop" data-cc-stop="1">Stop</button>`
+        : `<button type="submit" class="cchat-send">${esc(provider.getSendLabel(target))}</button>`}
+            </form>
+        </div>`;
+
+    bindDialogEvents({ dlg, provider, target, ctx, displayHistory });
+}
+
 function updateStreamingBubble(text) {
     const log = dlgEl?.querySelector("#cchatLog");
     const last = log?.querySelector(".cchat-msg.ai.streaming .cchat-bubble");
     if (!last) { return; }
+    // html-safe: formatReply() escapes input with esc() before adding safe tags
     last.innerHTML = formatReply(text);
     log.scrollTop = log.scrollHeight;
 }

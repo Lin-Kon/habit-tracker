@@ -10,7 +10,7 @@ features:
     tier: foundation
     purpose: Preserve user-authored experiences and reflections for later review.
     systems: [understanding, adaptation, shared]
-    evidence: [js/vault.js, js/coach.js]
+    evidence: [js/infrastructure/vault.js, js/domain/coach.js]
     items:
       - id: UNDER-001
         title: Record reflections and private notes
@@ -19,7 +19,7 @@ features:
         tier: foundation
         depends_on: [VAULT-001]
         acceptance: [Create and revisit reflections, protect supported private notes with the vault]
-        evidence: [js/vault.js, js/coach.js, tests]
+        evidence: [js/infrastructure/vault.js, js/domain/coach.js, tests]
       - id: UNDER-002
         title: Support mood, energy, day context, and personal-liking records for self-discovery
         system: understanding
@@ -48,11 +48,11 @@ features:
   - id: ANALYTICS
     title: Progress analytics, badges, and attention budgets
     group: intelligence
-    status: implemented
+    status: partial
     tier: foundation
     purpose: Summarize tracked activity, reward milestones with XP and badges, and surface non-blocking attention prompts.
     systems: [intelligence, understanding, adaptation, shared]
-    evidence: [js/reports-logic.js, js/view-reports.js, js/badges.js, js/insights.js]
+    evidence: [js/domain/reports-logic.js, js/ui/views/view-reports.js, js/domain/badges.js, js/ui/insights.js]
     items:
       - id: INTEL-001
         title: Review progress through reports and analytics
@@ -60,7 +60,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Show supported progress summaries, allow review by relevant date range and scope]
-        evidence: [js/reports-logic.js, js/view-reports.js, tests/reports-logic.test.js]
+        evidence: [js/domain/reports-logic.js, js/ui/views/view-reports.js, tests/reports-logic.test.js]
       - id: INTEL-002
         title: Render multi-dimensional completion, time-split, and roll-up charts
         system: intelligence
@@ -68,7 +68,7 @@ features:
         tier: foundation
         depends_on: [INTEL-001]
         acceptance: [Display summary cards 12-week completion weekday completion excluding days-per-week habits category/group/habit time splits and period roll-ups]
-        evidence: [js/reports-logic.js, js/view-reports.js, tests/reports-logic.test.js]
+        evidence: [js/domain/reports-logic.js, js/ui/views/view-reports.js, tests/reports-logic.test.js]
       - id: INTEL-003
         title: Show research-backed contextual statistics weighted by user condition
         system: intelligence
@@ -107,7 +107,7 @@ features:
         tier: foundation
         depends_on: [EXEC-002]
         acceptance: [Track 22 badges in 5 groups with earned dates, award 10 XP per check-in and 50 XP per badge using level threshold 100*lv^2, show unlock toast after startup]
-        evidence: [js/badges.js, js/view-profile.js]
+        evidence: [js/domain/badges.js, js/ui/views/view-profile.js]
       - id: ATTN-001
         title: Enforce optional category attention budgets and dismissible prompts
         system: adaptation
@@ -115,7 +115,7 @@ features:
         tier: foundation
         depends_on: [TIMER-001, EXEC-002]
         acceptance: [Show non-blocking note when daily category minutes exceed budget, surface at most 2 dismissible prompts including missed-yesterday after >=3-day streak]
-        evidence: [js/insights.js, js/view-home.js]
+        evidence: [js/ui/insights.js, js/ui/views/view-home.js]
 
   - id: MEMORY-PALACE
     title: Interactive Memory Palace and retention workspace
@@ -138,11 +138,11 @@ features:
   - id: COACH-GUIDANCE
     title: Rule-based coach voice and starter plan recommendations
     group: intelligence
-    status: implemented
+    status: partial
     tier: foundation
     purpose: Deliver empathetic, tone-calibrated guidance and rule-based starter habits without requiring an LLM.
     systems: [intelligence, understanding, adaptation]
-    evidence: [js/coach.js, js/view-guide.js, js/guide-commands.js]
+    evidence: [js/domain/coach.js, js/ui/views/view-guide.js, js/application/guide-commands.js]
     items:
       - id: COACH-001
         title: Generate tone-calibrated daily lines, feedback, and weekly letters
@@ -150,7 +150,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Support warm steady and friend name-aware tones across daily line post-logging feedback welcome-back after >=3 idle days and weekly letter]
-        evidence: [js/coach.js, js/view-guide.js]
+        evidence: [js/domain/coach.js, js/ui/views/view-guide.js]
       - id: COACH-002
         title: Build moment-aware Coach guidance across Life OS domains
         system: intelligence
@@ -182,7 +182,7 @@ features:
         tier: foundation
         depends_on: [ONBOARD-001]
         acceptance: [Filter ~50 starter suggestions by age situation children and relationship, support add-one add-all not-for-me and restoring hidden suggestions]
-        evidence: [js/view-guide.js, js/guide-commands.js, tests/guide-commands.test.js]
+        evidence: [js/ui/views/view-guide.js, js/application/guide-commands.js, tests/guide-commands.test.js]
 
   - id: CONTINUITY
     title: Continuity across pauses and changes
@@ -250,7 +250,7 @@ features:
     tier: foundation
     purpose: Use relevant user context to produce grounded responses and permissioned actions through replaceable providers.
     systems: [intelligence, adaptation, shared]
-    evidence: [js/local-ai.js, js/coach.js, vendor/@lin-kon/ai-provider]
+    evidence: [js/infrastructure/local-ai.js, js/domain/coach.js, vendor/@lin-kon/ai-provider]
     items:
       - id: AI-001
         title: Keep AI optional with graceful provider fallback
@@ -258,7 +258,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Core flows remain available when AI is offline, AI requests occur only for AI-assisted features]
-        evidence: [js/local-ai.js, js/coach-chat.js, vendor/@lin-kon/ai-provider]
+        evidence: [js/infrastructure/local-ai.js, js/ui/coach-chat.js, vendor/@lin-kon/ai-provider]
         
       - id: AI-002
         title: Build request-specific context from relevant Life OS records
@@ -267,7 +267,7 @@ features:
         tier: foundation
         depends_on: [UNDER-001, INTEL-001]
         acceptance: [Select only context relevant to the request, identify records summarized to the model]
-        evidence: [js/coach.js, js/coach-chat.js]
+        evidence: [js/domain/coach.js, js/ui/coach-chat.js]
 
       - id: AI-003
         title: Retrieve relevant history for user questions

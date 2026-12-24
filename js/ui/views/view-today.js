@@ -56,7 +56,19 @@ export function todayHeader(all) {
         : html`<span>Next: <b>${ic(next)}${next.name}</b></span>${nextAction}`;
     const note = coachOn() ? coachNote() : "";
     const m = coachOn() ? mentor() : null;
-    return html`<section class="home-hero${allDone ? " done-all" : ""}">${ring(p, "var(--emerald)", 64, "day")}<div class="home-hero-body"><div class="home-hero-top"><b>${done} of ${all.length} done</b>${m ? html`<button type="button" class="link home-chat-link" data-coach-chat="1" aria-label="Chat with ${m.name}">${m.emoji} <span class="mname">${m.name}</span></button>` : ""}</div><div class="meta home-hero-next">${nextLine}</div>${note ? html`<div class="meta home-hero-note">${note}</div>` : ""}</div></section>`;
+    return html`
+        <section class="home-hero${allDone ? " done-all" : ""}">${ring(p, "var(--emerald)", 64, "day")}
+            <div class="home-hero-body">
+                <div class="home-hero-top">
+                    <b>${done} of ${all.length} done</b>${m ? html`
+                    <button type="button" class="link home-chat-link" data-coach-chat="1" aria-label="Chat with ${m.name}">${m.emoji} 
+                        <span class="mname">${m.name}</span>
+                    </button>` : ""}
+                </div>
+                <div class="meta home-hero-next">${nextLine}</div>${note ? html`
+                <div class="meta home-hero-note">${note}</div>` : ""}
+            </div>
+        </section>`;
 }
 
 export function todayControls(plan) {
@@ -85,7 +97,21 @@ export function goalBlock({ goal, objectives, totalCount = 0 }, t, ctx = { index
             ? html`<div class="tsec-done"><span>✓</span><b>${goal.name}</b><span class="meta">Done for today (${totalCount})</span></div>`
             : "";
     }
-    return html`<section class="tgoal"><div class="tgh">${ring(goalProg(goal), "var(--indigo)", 42, "g:" + goal.id)}<div><div class="tgt">${goal.name}</div><div class="meta">${count} to do today</div></div></div><div class="rail">${objectives.map(({ obj, habits }) => html`<div class="tobj"><div class="tobjh">${ring(objProg(obj).p, "var(--indigo)", 28, "o:" + obj.id)}<b>${obj.name}</b></div>${habits.map(h => row(h, t, { today: 1, index: ctx.index++, nextId: ctx.nextId }))}</div>`)}</div></section>`;
+    return html`
+        <section class="tgoal">
+            <div class="tgh">${ring(goalProg(goal), "var(--indigo)", 42, "g:" + goal.id)}
+                <div>
+                    <div class="tgt">${goal.name}</div>
+                    <div class="meta">${count} to do today</div>
+                </div>
+            </div>
+            <div class="rail">${objectives.map(({ obj, habits }) => html`
+                <div class="tobj">
+                    <div class="tobjh">${ring(objProg(obj).p, "var(--indigo)", 28, "o:" + obj.id)}<b>${obj.name}</b></div>
+                    ${habits.map(h => row(h, t, { today: 1, index: ctx.index++, nextId: ctx.nextId }))}
+                </div>`)}
+            </div>
+        </section>`;
 }
 
 export function todayListBody(plan, t = TODAY()) {

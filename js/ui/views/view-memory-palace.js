@@ -9,52 +9,35 @@ import { toast } from "#ui/kit/toast.js";
    Reads ONLY via buildLifeOsViewModel() and writes ONLY via dispatch(). */
 
 const ROOM_ACCENTS = {
-    indigo: "var(--indigo)",
-    emerald: "var(--emerald)",
-    amber: "var(--amber)",
-    pink: "var(--pink)",
-    moss: "var(--moss)",
+  indigo: "var(--indigo)",
+  emerald: "var(--emerald)",
+  amber: "var(--amber)",
+  pink: "var(--pink)",
+  moss: "var(--moss)",
 };
 
 const SENSORY_CHANNELS = ["👁️ Visual", "🔊 Sound", "👃 Smell", "✋ Touch", "⚡ Motion"];
 
 const uiState = {
-    selectedPalaceId: null,
-    revealedLoci: new Set(),
-    filter: "all", // "all" | "due" | "mastered"
-    searchQuery: "",
-    tourActive: false,
-    tourIndex: 0,
-    roomColors: new Map(),
+  selectedPalaceId: null,
+  revealedLoci: new Set(),
+  filter: "all", // "all" | "due" | "mastered"
+  searchQuery: "",
+  tourActive: false,
+  tourIndex: 0,
+  roomColors: new Map(),
 };
 
 function reportResult(res, okMsg) {
-    if (res && res.ok) {
-        if (okMsg) { toast(okMsg, false, { tone: "ok" }); }
-    } else if (res && res.error) {
-        toast(res.error, false, { tone: "err" });
-    }
+  if (res && res.ok) {
+    if (okMsg) { toast(okMsg, false, { tone: "ok" }); }
+  } else if (res && res.error) {
+    toast(res.error, false, { tone: "err" });
+  }
 }
 
-export function memoryPalaceView() {
-    const vm = buildLifeOsViewModel();
-    const palaces = vm.palaces || [];
-    const dueLoci = vm.dueLoci || [];
-
-    const activePalace = palaces.find(p => p.id === uiState.selectedPalaceId) || palaces[0] || null;
-    const knowledge = (state.knowledgeBank || []).filter(item => !item.palaceLink);
-    const allLoci = activePalace
-        ? (activePalace.rooms || []).flatMap(r => (r.loci || []).map(l => ({ ...l, roomName: r.name, roomId: r.id })))
-        : [];
-    const masteredCount = allLoci.filter(l => (l.reps || 0) >= 3).length;
-    const masteryPct = allLoci.length ? Math.round((masteredCount / allLoci.length) * 100) : 0;
-
-    const tourItem = uiState.tourActive && allLoci.length
-        ? allLoci[Math.max(0, Math.min(allLoci.length - 1, uiState.tourIndex))]
-        : null;
-
-    return html`
-    <section class="los-palace" aria-label="Memory Palace Studio">
+function palaceHeroCard({ masteryPct, palaces, dueLoci, masteredCount, allLoci }) {
+  return html`
       <div class="los-card mp-hero">
         <div class="mp-head">
           <div class="mp-head-id">
@@ -81,12 +64,15 @@ export function memoryPalaceView() {
           </select>
           <button type="submit" class="btn primary">+ Create Palace</button>
         </form>
-      </div>
+      </div>`;
+}
 
-      ${tourItem ? html`
+function palaceTourCard(tourItem, totalCount) {
+  if (!tourItem) { return ""; }
+  return html`
         <div class="los-card mp-tour">
           <div class="mp-head">
-            <span class="los-badge los-badge-active">🚶 Guided Walk-Through · Stop ${uiState.tourIndex + 1} of ${allLoci.length}</span>
+            <span class="los-badge los-badge-active">🚶 Guided Walk-Through · Stop ${uiState.tourIndex + 1} of ${totalCount}</span>
             <button type="button" class="btn" data-mp-tour="exit">Exit Tour</button>
           </div>
           <div><b>Room:</b> ${tourItem.roomName} · <b>Anchor:</b> ${tourItem.anchor}</div>
@@ -98,19 +84,22 @@ export function memoryPalaceView() {
             <div><button type="button" class="btn primary" data-mp-reveal="${tourItem.id}">Reveal Fact</button></div>`}
           <div class="mp-head">
             <button type="button" class="btn" data-mp-tour-step="-1"${uiState.tourIndex <= 0 ? " disabled" : ""}>← Prev Stop</button>
-            <button type="button" class="btn primary" data-mp-tour-step="1"${uiState.tourIndex >= allLoci.length - 1 ? " disabled" : ""}>Next Stop →</button>
+            <button type="button" class="btn primary" data-mp-tour-step="1"${uiState.tourIndex >= totalCount - 1 ? " disabled" : ""}>Next Stop →</button>
           </div>
-        </div>` : ""}
+        </div>`;
+}
 
-      ${dueLoci.length > 0 ? html`
+function palaceRecallQueue(dueLoci) {
+  if (!dueLoci.length) { return ""; }
+  return html`
         <div class="los-card mp-queue">
           <div class="mp-head">
             <h3>Active Recall Queue (${dueLoci.length})</h3>
             <small class="meta">Tap to reveal, then rate recall</small>
           </div>
           ${dueLoci.slice(0, 3).map(item => {
-              const isRevealed = uiState.revealedLoci.has(item.locus.id);
-              return html`
+    const isRevealed = uiState.revealedLoci.has(item.locus.id);
+    return html`
               <div class="mp-queue-item">
                 <div class="mp-head">
                   <div>
@@ -134,56 +123,47 @@ export function memoryPalaceView() {
                     </div>
                   </div>` : ""}
               </div>`;
-          })}
-        </div>` : ""}
+  })}
+        </div>`;
+}
 
-      ${palaces.length > 0 ? html`
-        <div class="mp-palace-bar">
-          <div class="mp-controls">
-            ${palaces.map(p => html`
-              <button type="button" class="btn${activePalace && activePalace.id === p.id ? " primary" : ""}" data-mp-select-palace="${p.id}">
-                ${p.name} (${(p.rooms || []).length})
-              </button>`)}
-          </div>
-          ${allLoci.length > 0 && !uiState.tourActive ? html`
-            <button type="button" class="btn primary" data-mp-tour="start">🚶 Start Walk-Through</button>
-          ` : ""}
-        </div>` : ""}
-
-      ${knowledge.length && palaces.some(p => (p.rooms || []).length) ? html`<div class="los-card"><div class="mp-head"><div><h3>Knowledge Bank</h3><p class="muted">Place a saved idea into a room to practice active recall.</p></div><span class="los-badge">${knowledge.length} available</span></div>${knowledge.slice(0, 8).map(item => html`<form class="kb-place-form row wrap" data-kb-id="${item.id}"><b>${item.title}</b><select name="palaceId" aria-label="Choose palace">${palaces.filter(p => (p.rooms || []).length).map(p => html`<option value="${p.id}">${p.name}</option>`)}</select><select name="roomId" aria-label="Choose room">${palaces.filter(p => (p.rooms || []).length).flatMap(p => (p.rooms || []).map(room => html`<option value="${room.id}">${p.name} · ${room.name}</option>`))}</select><button type="submit" class="btn primary">Place for recall</button></form>`)}</div>` : ""}
-
-      ${activePalace ? html`
+function palaceKnowledgeCard(knowledge, palaces) {
+  const populated = palaces.filter(p => (p.rooms || []).length);
+  if (!knowledge.length || !populated.length) { return ""; }
+  return html`
         <div class="los-card">
           <div class="mp-head">
             <div>
-              <h3>${activePalace.name} <small class="meta">(${activePalace.theme})</small></h3>
-              <p class="muted">${allLoci.length} total loci · ${masteredCount} mastered</p>
+              <h3>Knowledge Bank</h3>
+              <p class="muted">Place a saved idea into a room to practice active recall.</p>
             </div>
-            <div class="mp-controls">
-              <input id="mp-search" class="mp-search" type="search" placeholder="Search loci..." value="${uiState.searchQuery}">
-              <button type="button" class="btn${uiState.filter === "all" ? " primary" : ""}" data-mp-filter="all">All</button>
-              <button type="button" class="btn${uiState.filter === "due" ? " primary" : ""}" data-mp-filter="due">Due</button>
-              <button type="button" class="btn${uiState.filter === "mastered" ? " primary" : ""}" data-mp-filter="mastered">Mastered</button>
-            </div>
+            <span class="los-badge">${knowledge.length} available</span>
           </div>
+          ${knowledge.slice(0, 8).map(item => html`
+          <form class="kb-place-form row wrap" data-kb-id="${item.id}">
+            <b>${item.title}</b>
+            <select name="palaceId" aria-label="Choose palace">${populated.map(p => html`
+              <option value="${p.id}">${p.name}</option>`)}
+            </select>
+            <select name="roomId" aria-label="Choose room">${populated.flatMap(p => (p.rooms || []).map(room => html`
+              <option value="${room.id}">${p.name} · ${room.name}</option>`))}
+            </select>
+            <button type="submit" class="btn primary">Place for recall</button>
+          </form>`)}
+        </div>`;
+}
 
-          <form id="mp-room-form" data-mp-palace-id="${activePalace.id}" class="los-inline-form">
-            <input name="name" type="text" placeholder="Add spatial room (e.g. Front Door, Study)" required>
-            <button type="submit" class="btn">+ Add Room</button>
-          </form>
-
-          <div class="mp-rooms">
-            ${(activePalace.rooms || []).map(room => {
-                const q = uiState.searchQuery.trim().toLowerCase();
-                const accentKey = uiState.roomColors.get(room.id) || "indigo";
-                const accentColor = ROOM_ACCENTS[accentKey] || ROOM_ACCENTS.indigo;
-                const loci = (room.loci || []).filter(l => {
-                    if (uiState.filter === "due" && l.nextReview && l.nextReview > vm.today) { return false; }
-                    if (uiState.filter === "mastered" && (l.reps || 0) < 3) { return false; }
-                    if (q && !`${l.anchor} ${l.cue} ${l.fact}`.toLowerCase().includes(q)) { return false; }
-                    return true;
-                });
-                return html`
+function palaceRoomCard(activePalace, room, today) {
+  const q = uiState.searchQuery.trim().toLowerCase();
+  const accentKey = uiState.roomColors.get(room.id) || "indigo";
+  const accentColor = ROOM_ACCENTS[accentKey] || ROOM_ACCENTS.indigo;
+  const loci = (room.loci || []).filter(l => {
+    if (uiState.filter === "due" && l.nextReview && l.nextReview > today) { return false; }
+    if (uiState.filter === "mastered" && (l.reps || 0) < 3) { return false; }
+    if (q && !`${l.anchor} ${l.cue} ${l.fact}`.toLowerCase().includes(q)) { return false; }
+    return true;
+  });
+  return html`
                 <div class="mp-room" style="--c:${accentColor}">
                   <div class="mp-room-head">
                     <h4>${room.name}</h4>
@@ -211,158 +191,223 @@ export function memoryPalaceView() {
                       <small class="meta">Reps: ${l.reps || 0} · Ease: ${l.ease || 2.5} · Next: ${l.nextReview || "today"}</small>
                     </div>`)}
                 </div>`;
-            })}
+}
+
+function activePalaceCard(activePalace, allLoci, masteredCount, today) {
+  if (!activePalace) { return ""; }
+  return html`
+        <div class="los-card">
+          <div class="mp-head">
+            <div>
+              <h3>${activePalace.name} <small class="meta">(${activePalace.theme})</small></h3>
+              <p class="muted">${allLoci.length} total loci · ${masteredCount} mastered</p>
+            </div>
+            <div class="mp-controls">
+              <input id="mp-search" class="mp-search" type="search" placeholder="Search loci..." value="${uiState.searchQuery}">
+              <button type="button" class="btn${uiState.filter === "all" ? " primary" : ""}" data-mp-filter="all">All</button>
+              <button type="button" class="btn${uiState.filter === "due" ? " primary" : ""}" data-mp-filter="due">Due</button>
+              <button type="button" class="btn${uiState.filter === "mastered" ? " primary" : ""}" data-mp-filter="mastered">Mastered</button>
+            </div>
           </div>
-        </div>` : ""}
+
+          <form id="mp-room-form" data-mp-palace-id="${activePalace.id}" class="los-inline-form">
+            <input name="name" type="text" placeholder="Add spatial room (e.g. Front Door, Study)" required>
+            <button type="submit" class="btn">+ Add Room</button>
+          </form>
+
+          <div class="mp-rooms">
+            ${(activePalace.rooms || []).map(room => palaceRoomCard(activePalace, room, today))}
+          </div>
+        </div>`;
+}
+
+export function memoryPalaceView() {
+  const vm = buildLifeOsViewModel();
+  const palaces = vm.palaces || [];
+  const dueLoci = vm.dueLoci || [];
+
+  const activePalace = palaces.find(p => p.id === uiState.selectedPalaceId) || palaces[0] || null;
+  const knowledge = (state.knowledgeBank || []).filter(item => !item.palaceLink);
+  const allLoci = activePalace
+    ? (activePalace.rooms || []).flatMap(r => (r.loci || []).map(l => ({ ...l, roomName: r.name, roomId: r.id })))
+    : [];
+  const masteredCount = allLoci.filter(l => (l.reps || 0) >= 3).length;
+  const masteryPct = allLoci.length ? Math.round((masteredCount / allLoci.length) * 100) : 0;
+
+  const tourItem = uiState.tourActive && allLoci.length
+    ? allLoci[Math.max(0, Math.min(allLoci.length - 1, uiState.tourIndex))]
+    : null;
+
+  const palaceBar = palaces.length > 0 ? html`
+        <div class="mp-palace-bar">
+          <div class="mp-controls">
+            ${palaces.map(p => html`
+              <button type="button" class="btn${activePalace && activePalace.id === p.id ? " primary" : ""}" data-mp-select-palace="${p.id}">
+                ${p.name} (${(p.rooms || []).length})
+              </button>`)}
+          </div>
+          ${allLoci.length > 0 && !uiState.tourActive ? html`
+            <button type="button" class="btn primary" data-mp-tour="start">🚶 Start Walk-Through</button>
+          ` : ""}
+        </div>` : "";
+
+  return html`
+    <section class="los-palace" aria-label="Memory Palace Studio">
+      ${palaceHeroCard({ masteryPct, palaces, dueLoci, masteredCount, allLoci })}
+      ${palaceTourCard(tourItem, allLoci.length)}
+      ${palaceRecallQueue(dueLoci)}
+      ${palaceBar}
+      ${palaceKnowledgeCard(knowledge, palaces)}
+      ${activePalaceCard(activePalace, allLoci, masteredCount, vm.today)}
     </section>`;
 }
 
 export function bindMemoryPalace() {
-    // Handlers are registered once via ui-kit.js global delegation below.
+  // Handlers are registered once via ui-kit.js global delegation below.
 }
 
 onInput("mp-search", el => {
-    uiState.searchQuery = el.value || "";
-    render();
+  uiState.searchQuery = el.value || "";
+  render();
 });
 
 onSubmit("mp-create-form", async form => {
-    const fd = new FormData(form);
-    const res = await dispatch("palace/create", {
-        name: String(fd.get("name") || "").trim(),
-        theme: String(fd.get("theme") || "home").trim(),
-    });
-    reportResult(res, "Memory Palace created.");
-    if (res && res.ok && res.palace) {
-        uiState.selectedPalaceId = res.palace.id;
-        render();
-    }
+  const fd = new FormData(form);
+  const res = await dispatch("palace/create", {
+    name: String(fd.get("name") || "").trim(),
+    theme: String(fd.get("theme") || "home").trim(),
+  });
+  reportResult(res, "Memory Palace created.");
+  if (res && res.ok && res.palace) {
+    uiState.selectedPalaceId = res.palace.id;
+    render();
+  }
 });
 
 onSubmit("mp-room-form", async form => {
-    const fd = new FormData(form);
-    const res = await dispatch("palace/addRoom", {
-        palaceId: form.dataset.mpPalaceId,
-        name: String(fd.get("name") || "").trim(),
-    });
-    reportResult(res, "Room added.");
-    if (res && res.ok) { render(); }
+  const fd = new FormData(form);
+  const res = await dispatch("palace/addRoom", {
+    palaceId: form.dataset.mpPalaceId,
+    name: String(fd.get("name") || "").trim(),
+  });
+  reportResult(res, "Room added.");
+  if (res && res.ok) { render(); }
 });
 
 if (typeof document !== "undefined" && !document.documentElement.dataset.mpLocusBound) {
-    document.documentElement.dataset.mpLocusBound = "1";
-    document.addEventListener("submit", async e => {
-        const form = e.target;
-        if (form && form.classList && form.classList.contains("kb-place-form")) {
-            e.preventDefault();
-            const fd = new FormData(form);
-            const res = await dispatch("knowledge/placeInPalace", { id: form.dataset.kbId, palaceId: String(fd.get("palaceId") || ""), roomId: String(fd.get("roomId") || "") });
-            reportResult(res, "Saved idea placed in Memory Palace.");
-            if (res && res.ok) { render(); }
-            return;
-        }
-        if (!form || !form.classList || !form.classList.contains("mp-locus-form")) { return; }
-        e.preventDefault();
-        const fd = new FormData(form);
-        const sensory = String(fd.get("sensory") || "").trim();
-        const rawCue = String(fd.get("cue") || "").trim();
-        const cue = rawCue ? `${sensory} ${rawCue}` : sensory;
-        const res = await dispatch("palace/addLocus", {
-            palaceId: form.dataset.mpPalaceId,
-            roomId: form.dataset.mpRoomId,
-            anchor: String(fd.get("anchor") || "").trim(),
-            cue,
-            fact: String(fd.get("fact") || "").trim(),
-        });
-        reportResult(res, "Locus attached.");
-        if (res && res.ok) { render(); }
+  document.documentElement.dataset.mpLocusBound = "1";
+  document.addEventListener("submit", async e => {
+    const form = e.target;
+    if (form && form.classList && form.classList.contains("kb-place-form")) {
+      e.preventDefault();
+      const fd = new FormData(form);
+      const res = await dispatch("knowledge/placeInPalace", { id: form.dataset.kbId, palaceId: String(fd.get("palaceId") || ""), roomId: String(fd.get("roomId") || "") });
+      reportResult(res, "Saved idea placed in Memory Palace.");
+      if (res && res.ok) { render(); }
+      return;
+    }
+    if (!form || !form.classList || !form.classList.contains("mp-locus-form")) { return; }
+    e.preventDefault();
+    const fd = new FormData(form);
+    const sensory = String(fd.get("sensory") || "").trim();
+    const rawCue = String(fd.get("cue") || "").trim();
+    const cue = rawCue ? `${sensory} ${rawCue}` : sensory;
+    const res = await dispatch("palace/addLocus", {
+      palaceId: form.dataset.mpPalaceId,
+      roomId: form.dataset.mpRoomId,
+      anchor: String(fd.get("anchor") || "").trim(),
+      cue,
+      fact: String(fd.get("fact") || "").trim(),
     });
+    reportResult(res, "Locus attached.");
+    if (res && res.ok) { render(); }
+  });
 }
 
 onAction("data-mp-select-palace", el => {
-    uiState.selectedPalaceId = el.dataset.mpSelectPalace;
-    uiState.tourActive = false;
-    uiState.tourIndex = 0;
-    render();
+  uiState.selectedPalaceId = el.dataset.mpSelectPalace;
+  uiState.tourActive = false;
+  uiState.tourIndex = 0;
+  render();
 });
 
 onAction("data-mp-filter", el => {
-    uiState.filter = el.dataset.mpFilter || "all";
-    render();
+  uiState.filter = el.dataset.mpFilter || "all";
+  render();
 });
 
 onAction("data-mp-room-color", el => {
-    uiState.roomColors.set(el.dataset.mpRoomColor, el.dataset.mpColorVal);
-    render();
+  uiState.roomColors.set(el.dataset.mpRoomColor, el.dataset.mpColorVal);
+  render();
 });
 
 onAction("data-mp-tour", el => {
-    uiState.tourActive = el.dataset.mpTour === "start";
-    uiState.tourIndex = 0;
-    render();
+  uiState.tourActive = el.dataset.mpTour === "start";
+  uiState.tourIndex = 0;
+  render();
 });
 
 onAction("data-mp-tour-step", el => {
-    uiState.tourIndex = Math.max(0, uiState.tourIndex + (Number(el.dataset.mpTourStep) || 0));
-    render();
+  uiState.tourIndex = Math.max(0, uiState.tourIndex + (Number(el.dataset.mpTourStep) || 0));
+  render();
 });
 
 onAction("data-mp-reveal", el => {
-    uiState.revealedLoci.add(el.dataset.mpReveal);
-    render();
+  uiState.revealedLoci.add(el.dataset.mpReveal);
+  render();
 });
 
 onAction("data-mp-recall-q", async el => {
-    const locusId = el.dataset.mpRecallL;
-    const res = await dispatch("palace/recall", {
-        palaceId: el.dataset.mpRecallP,
-        roomId: el.dataset.mpRecallR,
-        locusId,
-        quality: Number(el.dataset.mpRecallQ),
-    });
-    uiState.revealedLoci.delete(locusId);
-    reportResult(res, "Recall logged & next interval scheduled.");
-    if (res && res.ok) { render(); }
+  const locusId = el.dataset.mpRecallL;
+  const res = await dispatch("palace/recall", {
+    palaceId: el.dataset.mpRecallP,
+    roomId: el.dataset.mpRecallR,
+    locusId,
+    quality: Number(el.dataset.mpRecallQ),
+  });
+  uiState.revealedLoci.delete(locusId);
+  reportResult(res, "Recall logged & next interval scheduled.");
+  if (res && res.ok) { render(); }
 });
 
 onAction("data-los-quick-palace", () => {
-    const res = dispatch("palace/create", { name: "Home Palace", theme: "home" });
-    reportResult(res, "Starter Memory Palace created");
+  const res = dispatch("palace/create", { name: "Home Palace", theme: "home" });
+  reportResult(res, "Starter Memory Palace created");
 });
 
 onSubmit("los-room-form", form => {
-    const vm = buildLifeOsViewModel();
-    const palace = vm.palaces[0];
-    if (!palace) { return; }
-    const fd = new FormData(form);
-    const res = dispatch("palace/addRoom", { palaceId: palace.id, name: String(fd.get("name") || "") });
-    reportResult(res, "Room added");
-    if (res && res.ok) { form.reset(); }
+  const vm = buildLifeOsViewModel();
+  const palace = vm.palaces[0];
+  if (!palace) { return; }
+  const fd = new FormData(form);
+  const res = dispatch("palace/addRoom", { palaceId: palace.id, name: String(fd.get("name") || "") });
+  reportResult(res, "Room added");
+  if (res && res.ok) { form.reset(); }
 });
 
 onSubmit("los-locus-form", form => {
-    const vm = buildLifeOsViewModel();
-    const palace = vm.palaces[0];
-    const room = palace && palace.rooms && palace.rooms[0];
-    if (!palace || !room) { return; }
-    const fd = new FormData(form);
-    const res = dispatch("palace/addLocus", {
-        palaceId: palace.id,
-        roomId: room.id,
-        anchor: String(fd.get("anchor") || ""),
-        cue: String(fd.get("cue") || ""),
-        fact: String(fd.get("fact") || ""),
-    });
-    reportResult(res, "Locus added");
-    if (res && res.ok) { form.reset(); }
+  const vm = buildLifeOsViewModel();
+  const palace = vm.palaces[0];
+  const room = palace && palace.rooms && palace.rooms[0];
+  if (!palace || !room) { return; }
+  const fd = new FormData(form);
+  const res = dispatch("palace/addLocus", {
+    palaceId: palace.id,
+    roomId: room.id,
+    anchor: String(fd.get("anchor") || ""),
+    cue: String(fd.get("cue") || ""),
+    fact: String(fd.get("fact") || ""),
+  });
+  reportResult(res, "Locus added");
+  if (res && res.ok) { form.reset(); }
 });
 
 onAction("data-los-recall-l", el => {
-    const res = dispatch("palace/recall", {
-        palaceId: el.dataset.losRecallP,
-        roomId: el.dataset.losRecallR,
-        locusId: el.dataset.losRecallL,
-        quality: Number(el.dataset.losRecallQ) || 3,
-    });
-    reportResult(res, res.locus ? `Next review: ${res.locus.nextReview}` : "Recall recorded");
+  const res = dispatch("palace/recall", {
+    palaceId: el.dataset.losRecallP,
+    roomId: el.dataset.losRecallR,
+    locusId: el.dataset.losRecallL,
+    quality: Number(el.dataset.losRecallQ) || 3,
+  });
+  reportResult(res, res.locus ? `Next review: ${res.locus.nextReview}` : "Recall recorded");
 });

@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { ROOT_DIR } from "./shell-list.mjs";
+import { stripComments, walkJsFiles } from "./js-utils.mjs";
 
 const JS_ROOT = path.join(ROOT_DIR, "js");
 const SUBPATH_ROOTS = {
@@ -11,19 +12,6 @@ const SUBPATH_ROOTS = {
     "#ui/": path.join(JS_ROOT, "ui"),
     "#shared/": path.join(JS_ROOT, "shared"),
 };
-
-function walkJs(dir) {
-    const out = [];
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-            out.push(...walkJs(full));
-        } else if (entry.isFile() && entry.name.endsWith(".js")) {
-            out.push(path.relative(JS_ROOT, full).replaceAll("\\", "/"));
-        }
-    }
-    return out.sort();
-}
 
 function resolveDep(fromRel, spec) {
     let abs = null;
@@ -43,8 +31,7 @@ function resolveDep(fromRel, spec) {
     return path.relative(JS_ROOT, abs).replaceAll("\\", "/");
 }
 
-const stripComments = s => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
-const files = walkJs(JS_ROOT);
+const files = walkJsFiles(JS_ROOT, { rootDir: JS_ROOT });
 const fileSet = new Set(files);
 
 const deps = Object.fromEntries(files.map(f => {

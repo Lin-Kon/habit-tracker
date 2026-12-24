@@ -3,7 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { shellList, ROOT_DIR as ROOT } from "./shell-list.mjs";
 const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
-const listed = JSON.parse(sw.match(/const SHELL = (\[[\s\S]*?\]);/)[1]);
+const shellMatch = sw.match(/const SHELL = (\[[\s\S]*?\]);/);
+if (!shellMatch) {
+    console.error("sw.js is missing the const SHELL = [...] array. Run: node tools/build-sw.mjs");
+    process.exit(1);
+}
+const listed = JSON.parse(shellMatch[1]);
 const expected = shellList();
 const missing = expected.filter(f => !listed.includes(f));
 const extra = listed.filter(f => !expected.includes(f));

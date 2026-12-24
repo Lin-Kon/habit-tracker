@@ -161,6 +161,7 @@ registerChatProvider({
                 const sec = Math.floor((Date.now() - started) / 1000);
                 if (sec >= 2) {
                     const last = ctx.getDialog()?.querySelector(".cchat-msg.ai.streaming .cchat-bubble");
+                    // html-safe: sec is a computed integer from Date.now()
                     if (last) { last.innerHTML = `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span> <span class="note">Thinking (${sec}s)…</span>`; }
                 }
             }, 1000);

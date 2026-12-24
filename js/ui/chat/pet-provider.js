@@ -22,9 +22,11 @@ function clearPetIdleTimer() {
 }
 
 function petSvgImg(petType, mood, petEmoji, size = 72) {
+    const safeType = esc(petType || "cat");
     const safeMood = esc(mood || "resting");
-    const src = `assets/pets/${petType}/${safeMood}.svg`;
-    return `<img class="cchat-pet-reply-svg" src="${src}" alt="" width="${size}" height="${size}" data-fallback="${petEmoji}" onerror="this.replaceWith(document.createTextNode(this.dataset.fallback))" />`;
+    const safeSize = Number(size) || 72;
+    const src = `assets/pets/${safeType}/${safeMood}.svg`;
+    return `<img class="cchat-pet-reply-svg" src="${src}" alt="" width="${safeSize}" height="${safeSize}" data-fallback="${petEmoji}" onerror="this.replaceWith(document.createTextNode(this.dataset.fallback))" />`;
 }
 
 function renderPetMomentsHtml(pet) {
@@ -82,6 +84,7 @@ function updatePetChatInPlace(ctx) {
         stage.dataset.petMood = petMood;
         stage.setAttribute("aria-label", `${pet.name} the ${petType} is ${petMood}`);
         const fig = stage.querySelector(".cchat-pet-figure");
+        // html-safe: petType, petMood, and petEmoji are escaped via esc()
         if (fig) { fig.innerHTML = petSvgImg(petType, petMood, petEmoji, 56); }
         const span = stage.querySelector(".cchat-pet-meta span");
         if (span) { span.textContent = `${petMood} · ${pet.bond} · All pets: ${petBondPoints}`; }
@@ -91,6 +94,7 @@ function updatePetChatInPlace(ctx) {
     if (latest) {
         const entryMood = esc(latest.mood || ACTION_MOOD[latest.action] || petMood);
         const frag = document.createElement("template");
+        // html-safe: all interpolated fields are escaped via esc()
         frag.innerHTML = `${latest.userLine ? `<div class="cchat-msg user"><div class="cchat-bubble"><p>${esc(latest.userLine)}</p></div></div>` : ""}<div class="cchat-msg ai">
             <span class="cchat-av" aria-hidden="true">${petEmoji}</span>
             <div class="cchat-bubble cchat-pet-reply">

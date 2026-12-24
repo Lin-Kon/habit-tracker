@@ -60,6 +60,28 @@ export const offBanner = () => {
         : html`<p class="meta">Holiday today. It only affects habits set to pause on national holidays.</p>`}${own ? html`<button class="link" data-offdel="${ui.sel}">Remove this off day</button>` : ""}</div>`;
 };
 
+function renderSlotControl(h, d, fut, s, v, al, val) {
+    if (h.type === "num") {
+        return html`<span class="slot-inline-step" data-slot-step>
+            <button type="button" class="nb slot-btn" data-slot-delta="-1" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" ${fut || val <= 0 ? "disabled" : ""} aria-label="Decrease ${al}">−</button>
+            <input type="number" min="0" step="any" inputmode="decimal" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" value="${v[s.id] || ""}" placeholder="0" ${fut ? "disabled" : ""} aria-label="${al}">
+            <button type="button" class="nb slot-btn" data-slot-delta="1" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" ${fut ? "disabled" : ""} aria-label="Increase ${al}">+</button>
+        </span>`;
+    }
+    return html`<button type="button" class="chk slot" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" aria-pressed="${String(!!v[s.id])}" ${fut ? "disabled" : ""} aria-label="${al}">${v[s.id] ? "✓" : ""}</button>`;
+}
+
+function renderSlotPill(h, d, fut, s, v, perSlotTarget) {
+    const al = h.name + " " + s.name;
+    const val = Number(v[s.id]) || 0;
+    const slotDone = val >= perSlotTarget;
+    const ratio = h.type === "num" ? `${r1(val)}/${perSlotTarget}` : `${val ? 1 : 0}/1`;
+    return html`<div class="slot-pill${slotDone ? " done" : ""}">
+        <span class="slot-pill-lbl">${s.name} <b>(${ratio})</b></span>
+        ${renderSlotControl(h, d, fut, s, v, al, val)}
+    </div>`;
+}
+
 export function slotCells(h, d, fut) {
     const v = h.done[d] || {};
     const perSlotTarget = h.type === "num" && h.target && h.slots.length
@@ -72,23 +94,7 @@ export function slotCells(h, d, fut) {
         return Number(aDone) - Number(bDone);
     });
 
-    return html`<div class="slots slots-inline">${orderedSlots.map(s => {
-        const al = h.name + " " + s.name;
-        const val = Number(v[s.id]) || 0;
-        const slotDone = val >= perSlotTarget;
-        const ratio = h.type === "num" ? `${r1(val)}/${perSlotTarget}` : `${val ? 1 : 0}/1`;
-        const control = h.type === "num"
-            ? html`<span class="slot-inline-step" data-slot-step>
-                <button type="button" class="nb slot-btn" data-slot-delta="-1" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" ${fut || val <= 0 ? "disabled" : ""} aria-label="Decrease ${al}">−</button>
-                <input type="number" min="0" step="any" inputmode="decimal" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" value="${v[s.id] || ""}" placeholder="0" ${fut ? "disabled" : ""} aria-label="${al}">
-                <button type="button" class="nb slot-btn" data-slot-delta="1" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" ${fut ? "disabled" : ""} aria-label="Increase ${al}">+</button>
-            </span>`
-            : html`<button type="button" class="chk slot" data-id="${h.id}" data-d="${d}" data-slot="${s.id}" aria-pressed="${String(!!v[s.id])}" ${fut ? "disabled" : ""} aria-label="${al}">${v[s.id] ? "✓" : ""}</button>`;
-        return html`<div class="slot-pill${slotDone ? " done" : ""}">
-            <span class="slot-pill-lbl">${s.name} <b>(${ratio})</b></span>
-            ${control}
-        </div>`;
-    })}</div>`;
+    return html`<div class="slots slots-inline">${orderedSlots.map(s => renderSlotPill(h, d, fut, s, v, perSlotTarget))}</div>`;
 }
 
 if (typeof document !== "undefined" && !document.documentElement.dataset.slotStepBound) {
@@ -112,6 +118,61 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.slotSte
     });
 }
 
+function rowControl({ h, d, sk, S, tm, done, v, idAttrs, unit, target, dis }) {
+    if (sk) { return html`<div class="skipbox">Skip</div>`; }
+    if (S) { return html`<div class="gbadge${done ? " ok" : ""}">${done ? "✓" : r1(dayVal(h, d)) + (h.target ? "/" + h.target : "")}</div>`; }
+    if (tm) { return html`<div class="numin${done ? " ok" : ""}"><div class="tval">${r1(dayVal(h, d) || 0)}</div><span>${unit}${target}</span></div>`; }
+    if (h.type === "num") { return html`<label class="numin${done ? " ok" : ""}"><input type="number" min="0" step="any" inputmode="decimal" ${idAttrs} value="${v || ""}" placeholder="0" ${dis} aria-label="${h.name} amount"><span>${unit}${target}</span></label>`; }
+    if (h.type === "time") { return html`<label class="numin wide${done ? " ok" : ""}"><input type="time" ${idAttrs} value="${v || ""}" ${dis} aria-label="${h.name} time"><span>${h.target ? "by " + formatTime(h.target) : "time"}</span></label>`; }
+    return html`<button class="chk" ${idAttrs} aria-pressed="${String(!!v)}" ${dis} aria-label="Mark ${h.name} done">${v ? "✓" : ""}</button>`;
+}
+
+function rowMeta({ h, d, S, tm, v, unit, sk, note, nlock, open }) {
+    const m = [streakText(h, d)];
+    if (S) { m.push(h.type === "num" ? r1(dayVal(h, d)) + (h.target ? " of " + h.target : "") + " " + unit : dayVal(h, d) + " of " + (h.need || h.slots.length) + " done"); }
+    else if (h.by && periodOf(h.by)) { m.push("by " + periodOf(h.by).name.toLowerCase()); }
+    if (h.type === "time" && v && h.target) {
+        const df = tmin(v) - tmin(h.target);
+        m.push(df > 0 ? hmFmt(df) + " late" : "on time");
+    }
+    if (h.timer && !tm && entMins(h, d) > 0) { m.push("⏱ " + hmFmt(entMins(h, d))); }
+    if (isSmall(h, d)) { m.push("small step counted"); }
+    if (sk) { m.push("skipped"); }
+    if (nlock && !open) { m.push("🔒 Locked note"); }
+    else if (note && !open) { m.push(note); }
+    return m;
+}
+
+function rowTimerButton(h, d, S, sk, isNext) {
+    if (!h.timer || S || sk || d !== TODAY()) { return ""; }
+    const runOn = !!state.settings.run && state.settings.run.id === h.id;
+    if (isNext && !runOn) {
+        return html`<button type="button" class="tbtn-start" data-ttoggle="${h.id}" aria-label="Start timer for ${h.name}">▶ Start</button>`;
+    }
+    return html`<button type="button" class="tbtn${runOn ? " on" : ""}" data-ttoggle="${h.id}" aria-label="${runOn ? "Pause timer for " : "Start timer for "}${h.name}">${runOn ? "⏸" : "▶"}</button>`;
+}
+
+function rowTinyChips(h, d, S, sk, done, unit) {
+    if (!h.tiny || h.type !== "num" || S || sk || d > TODAY() || done) { return ""; }
+    const base = h.tiny, tgt = h.target || 0;
+    const raw = tgt >= 45 ? [base, Math.round(tgt / 3), Math.round(tgt / 2)]
+        : tgt >= 15 ? [base, Math.round(tgt / 3), Math.round((tgt * 2) / 3)]
+            : [base];
+    const steps = [...new Set(raw.filter(v => v > 0 && (!tgt || v < tgt)))].sort((a, b) => a - b).slice(0, 3);
+    return html`<div class="tiny-stack">${steps.map((v, i) => html`<button type="button" class="tinychip" data-tiny="${h.id}" data-d="${d}" data-step="${v}">${i === 0 ? `${v} ${unit}` : `+${v}${unit[0] || ""}`}</button>`)}</div>`;
+}
+
+function rowPanel({ h, d, S, sk, fut, idAttrs, note, nlock }) {
+    return html`
+        <div class="pnl">${h.desc ? html`
+            <p class="desc">${h.desc}</p>` : ""}
+            <input class="nt" data-note ${idAttrs} value="${nlock ? "" : note}" maxlength="200" ${nlock ? "disabled" : ""} placeholder="Note for this day" aria-label="Note for ${h.name}">
+            ${h.type === "time" && state.settings.rollover > 0 ? html`<p class="hint">
+                Times before ${formatTime(tstr(state.settings.rollover * 60))} count as late night of this day.</p>` : ""}${!isWeekly(h) && !fut ? html`
+            <button class="link" data-skip="${h.id}" data-d="${d}">${sk ? "Undo skip" : "Skip this day (not counted for or against you)"}</button>` : ""}
+            ${h.timer && !S ? timeLog(h, d) : ""}</div>`;
+}
+
 export function row(h, d, o) {
     const T = !!(o && o.today);
     const showDots = !T || (o.index !== undefined && o.index < 2);
@@ -122,48 +183,11 @@ export function row(h, d, o) {
     const idAttrs = html`data-id="${h.id}" data-d="${d}" data-pat="${patOf(h)}"`;
     const unit = h.unit || "", target = h.target ? " / " + h.target : "";
 
-    let ctl;
-    if (sk) { ctl = html`<div class="skipbox">Skip</div>`; }
-    else if (S) { ctl = html`<div class="gbadge${done ? " ok" : ""}">${done ? "✓" : r1(dayVal(h, d)) + (h.target ? "/" + h.target : "")}</div>`; }
-    else if (tm) { ctl = html`<div class="numin${done ? " ok" : ""}"><div class="tval">${r1(dayVal(h, d) || 0)}</div><span>${unit}${target}</span></div>`; }
-    else if (h.type === "num") { ctl = html`<label class="numin${done ? " ok" : ""}"><input type="number" min="0" step="any" inputmode="decimal" ${idAttrs} value="${v || ""}" placeholder="0" ${dis} aria-label="${h.name} amount"><span>${unit}${target}</span></label>`; }
-    else if (h.type === "time") { ctl = html`<label class="numin wide${done ? " ok" : ""}"><input type="time" ${idAttrs} value="${v || ""}" ${dis} aria-label="${h.name} time"><span>${h.target ? "by " + formatTime(h.target) : "time"}</span></label>`; }
-    else { ctl = html`<button class="chk" ${idAttrs} aria-pressed="${String(!!v)}" ${dis} aria-label="Mark ${h.name} done">${v ? "✓" : ""}</button>`; }
-
-    const m = [streakText(h, d)];
-    if (S) { m.push(h.type === "num" ? r1(dayVal(h, d)) + (h.target ? " of " + h.target : "") + " " + unit : dayVal(h, d) + " of " + (h.need || h.slots.length) + " done"); }
-    else if (h.by && periodOf(h.by)) { m.push("by " + periodOf(h.by).name.toLowerCase()); }
-    if (h.type === "time" && v && h.target) {
-        const df = tmin(v) - tmin(h.target);
-        m.push(df > 0 ? hmFmt(df) + " late" : "on time");
-    }
-
-    const runOn = !!state.settings.run && state.settings.run.id === h.id;
-    const tb = h.timer && !S && !sk && d === TODAY()
-        ? (isNext && !runOn
-            ? html`<button type="button" class="tbtn-start" data-ttoggle="${h.id}" aria-label="Start timer for ${h.name}">▶ Start</button>`
-            : html`<button type="button" class="tbtn${runOn ? " on" : ""}" data-ttoggle="${h.id}" aria-label="${runOn ? "Pause timer for " : "Start timer for "}${h.name}">${runOn ? "⏸" : "▶"}</button>`)
-        : "";
-
-    if (h.timer && !tm && entMins(h, d) > 0) { m.push("⏱ " + hmFmt(entMins(h, d))); }
-    if (isSmall(h, d)) { m.push("small step counted"); }
-
-    const tinySteps = () => {
-        const base = h.tiny, tgt = h.target || 0;
-        const raw = tgt >= 45 ? [base, Math.round(tgt / 3), Math.round(tgt / 2)]
-            : tgt >= 15 ? [base, Math.round(tgt / 3), Math.round((tgt * 2) / 3)]
-                : [base];
-        return [...new Set(raw.filter(v => v > 0 && (!tgt || v < tgt)))].sort((a, b) => a - b).slice(0, 3);
-    };
-    const tc = h.tiny && h.type === "num" && !S && !sk && d <= TODAY() && !isDone(h, d)
-        ? html`<div class="tiny-stack">${tinySteps().map((v, i) => html`<button type="button" class="tinychip" data-tiny="${h.id}" data-d="${d}" data-step="${v}">${i === 0 ? `${v} ${unit}` : `+${v}${unit[0] || ""}`}</button>`)}</div>`
-        : "";
-
-    if (sk) { m.push("skipped"); }
-    if (nlock && !open) { m.push("🔒 Locked note"); }
-    else if (note && !open) { m.push(note); }
-
-    const pnl = open ? html`<div class="pnl">${h.desc ? html`<p class="desc">${h.desc}</p>` : ""}<input class="nt" data-note ${idAttrs} value="${nlock ? "" : note}" maxlength="200" ${nlock ? "disabled" : ""} placeholder="Note for this day" aria-label="Note for ${h.name}">${h.type === "time" && state.settings.rollover > 0 ? html`<p class="hint">Times before ${formatTime(tstr(state.settings.rollover * 60))} count as late night of this day.</p>` : ""}${!isWeekly(h) && !fut ? html`<button class="link" data-skip="${h.id}" data-d="${d}">${sk ? "Undo skip" : "Skip this day (not counted for or against you)"}</button>` : ""}${h.timer && !S ? timeLog(h, d) : ""}</div>` : "";
+    const ctl = rowControl({ h, d, sk, S, tm, done, v, idAttrs, unit, target, dis });
+    const m = rowMeta({ h, d, S, tm, v, unit, sk, note, nlock, open });
+    const tb = rowTimerButton(h, d, S, sk, isNext);
+    const tc = rowTinyChips(h, d, S, sk, done, unit);
+    const pnl = open ? rowPanel({ h, d, S, sk, fut, idAttrs, note, nlock }) : "";
     const cls = "habit sm" + (sk ? " skipd" : "") + (T ? " trow" + (done ? " done" : "") : "");
     const moreBtn = showDots
         ? html`<button type="button" class="link trow-more" data-nt="${h.id}" aria-expanded="${String(!!open)}" aria-label="${open ? "Close details" : "More options"} for ${h.name}">${open ? "✕" : "⋮"}</button>`

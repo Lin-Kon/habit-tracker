@@ -37,7 +37,14 @@ export function freqExtra(x) {
 }
 const slotRow = (x, s) => html`<div class="slrow"><span>${s.name}</span>${periodSel(html`data-slby="${s.id}" data-id="${x.id}"`, s.by)}</div>`;
 export function slotsUI(x) {
-    return html`<label class="note">Several times a day? Type session names separated by commas, e.g. Morning, Afternoon, Night. Names must be different. Leave empty for once a day.</label><input data-f="slots" data-id="${x.id}" value="${(x.slots || []).map(s => s.name).join(", ")}" placeholder="Morning, Afternoon, Night">${hasSlots(x) ? html`<div class="slrows">${x.slots.map(s => slotRow(x, s))}</div>${x.type === "yes" ? html`<label class="note">Sessions needed per day</label><input data-f="need" data-id="${x.id}" type="number" min="1" max="${x.slots.length}" value="${x.need || x.slots.length}">` : ""}` : ""}`;
+    return html`
+        <label class="note">Several times a day? Type session names separated by commas, e.g. Morning, Afternoon, Night. Names must be different. 
+            Leave empty for once a day.</label>
+        <input data-f="slots" data-id="${x.id}" value="${(x.slots || []).map(s => s.name).join(", ")}" placeholder="Morning, Afternoon, Night">${hasSlots(x) ? html`
+        <div class="slrows">${x.slots.map(s => slotRow(x, s))}</div>
+        ${x.type === "yes" ? html`
+        <label class="note">Sessions needed per day</label>
+        <input data-f="need" data-id="${x.id}" type="number" min="1" max="${x.slots.length}" value="${x.need || x.slots.length}">` : ""}` : ""}`;
 }
 
 /* ---- the 66-day cycle line is only shown in the last 14 days (or after the cycle ends) */
@@ -54,7 +61,41 @@ export function cycUI(x) {
 export const newForm = () => {
     const w = startWindow();
     const { preview, status } = aiNewPreview();
-    return html`<form id="f" novalidate><input id="n" maxlength="60" placeholder="Habit name or e.g. 'Read 20 pages every weekday morning'" aria-label="Habit name" autocomplete="off"><div class="ai-row"><button type="button" class="btn-ai" data-ai-parse="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "parse" ? "⏳ Parsing…" : "✨ Parse (AI)"}</button><button type="button" class="btn-ai" data-ai-subtasks="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "subtasks" ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button></div>${status}${preview}<p class="err" id="ferr" role="alert" hidden></p>${catSel('id="cat"', state.cats[0].id)}<label class="note" for="tier">Priority tier</label>${tierSel('id="tier"', "growth")}<select id="t" aria-label="Habit type"><option value="yes">Yes or no</option><option value="num">A number (minutes, glasses, pages…)</option><option value="time">A time of day (wake up, meals…)</option><option value="group">Group (checklist of sub-habits)</option></select><div class="row" id="numopts" hidden><input id="u" maxlength="14" placeholder="Unit, e.g. minutes" aria-label="Unit"><input id="g" type="number" min="0" step="any" inputmode="decimal" placeholder="Daily goal (optional)" aria-label="Daily goal"></div><div id="timeopts" hidden><label class="note" for="tt">On or before (optional)</label><input id="tt" type="time"></div><div id="sdwrap"><label class="note" for="sd">Start date. Set once, up to 7 days back (to fill in the past) or 7 days ahead. It can’t be changed after the habit is added.</label><input id="sd" type="date" value="${TODAY()}" min="${w.min}" max="${w.max}"></div><p class="note">After adding, the edit panel opens so you can set how often, several sessions a day, a finish-by time, details and more.</p><button class="add">Add habit</button></form>`;
+    return html`
+        <form id="f" novalidate>
+            <input id="n" maxlength="60" placeholder="Habit name or e.g. 'Read 20 pages every weekday morning'" aria-label="Habit name" autocomplete="off">
+            <div class="ai-row">
+                <button type="button" class="btn-ai" data-ai-parse="1"${aiBuilder.busy ? " disabled" : ""}>
+                ${aiBuilder.busy === "parse" ? "⏳ Parsing…" : "✨ Parse (AI)"}</button>
+                <button type="button" class="btn-ai" data-ai-subtasks="1"${aiBuilder.busy ? " disabled" : ""}>
+                ${aiBuilder.busy === "subtasks" ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button>
+            </div>
+            ${status}${preview}
+            <p class="err" id="ferr" role="alert" hidden></p>
+            ${catSel('id="cat"', state.cats[0].id)}
+            <label class="note" for="tier">Priority tier</label>
+            ${tierSel('id="tier"', "growth")}
+            <select id="t" aria-label="Habit type">
+                <option value="yes">Yes or no</option>
+                <option value="num">A number (minutes, glasses, pages…)</option>
+                <option value="time">A time of day (wake up, meals…)</option>
+                <option value="group">Group (checklist of sub-habits)</option>
+            </select>
+            <div class="row" id="numopts" hidden>
+                <input id="u" maxlength="14" placeholder="Unit, e.g. minutes" aria-label="Unit">
+                <input id="g" type="number" min="0" step="any" inputmode="decimal" placeholder="Daily goal (optional)" aria-label="Daily goal">
+            </div>
+            <div id="timeopts" hidden>
+                <label class="note" for="tt">On or before (optional)</label>
+                <input id="tt" type="time">
+            </div>
+            <div id="sdwrap">
+                <label class="note" for="sd">Start date. Set once, up to 7 days back (to fill in the past) or 7 days ahead. It can’t be changed after the habit is added.</label>
+                <input id="sd" type="date" value="${TODAY()}" min="${w.min}" max="${w.max}">
+            </div>
+            <p class="note">After adding, the edit panel opens so you can set how often, several sessions a day, a finish-by time, details and more.</p>
+            <button class="add">Add habit</button>
+        </form>`;
 };
 
 /* ---- the edit panel: one piece per group of fields, in the order they appear */
@@ -72,6 +113,23 @@ const holidayField = x => html`<label class="chkrow"><input type="checkbox" data
 const weeklyPauseField = x => html`<label class="chkrow"><input type="checkbox" data-f="weekPause" data-id="${x.id}"${x.weekPause ? " checked" : ""}> Lower the weekly goal on off days</label><p class="hint">With one day off in the week, a 3-a-week habit needs 2.</p>`;
 const iconAndColour = x => html`<details data-sec="ic${x.id}"${openSec["ic" + x.id] ? " open" : ""}><summary>Icon and colour</summary>${iconPicker(html`data-hic="${x.id}" data-v`, x.icon || "", true)}${swatches(html`data-ec="${x.id}" data-c`, x.color)}</details>`;
 const panelActions = x => html`<div class="bar"><span></span><span><button class="link" data-arch="${x.id}">${x.archived ? "Restore" : "Archive"}</button> <button class="link" data-rm="${x.id}">${ui.armed === x.id ? "Tap again to delete all its data" : "Delete"}</button></span></div>`;
+
+function editPanelOptions(x, P) {
+    return html`
+        ${targetFields(x, P)}
+        ${P.numeric ? tinyField(x) : ""}
+        ${P.sessions ? slotsUI(x) : ""}
+        ${P.timer ? timerField(x) : ""}
+        ${frequencyFields(x, P)}
+        ${P.minutesPerUnit ? mpuField(x) : ""}
+        ${P.holidayPause ? holidayField(x) : ""}
+        ${P.weeklyPause ? weeklyPauseField(x) : ""}
+        ${cycUI(x)}
+        ${habitExtras(x)}
+        ${habitVisibilityPanel(x)}
+        ${iconAndColour(x)}
+        ${panelActions(x)}`;
+}
 
 export function editPanel(x) {
     const P = habitFieldPlan(x);
@@ -93,19 +151,7 @@ export function editPanel(x) {
                 <div>${groupPicker(x, P)}</div>
             </div>
             ${!P.group ? html`<div><label class="note">Priority tier</label>${tierSel(html`data-f="tier" data-id="${x.id}"`, x.tier || "growth")}</div>` : ""}
-            ${targetFields(x, P)}
-            ${P.numeric ? tinyField(x) : ""}
-            ${P.sessions ? slotsUI(x) : ""}
-            ${P.timer ? timerField(x) : ""}
-            ${frequencyFields(x, P)}
-            ${P.minutesPerUnit ? mpuField(x) : ""}
-            ${P.holidayPause ? holidayField(x) : ""}
-            ${P.weeklyPause ? weeklyPauseField(x) : ""}
-            ${cycUI(x)}
-            ${habitExtras(x)}
-            ${habitVisibilityPanel(x)}
-            ${iconAndColour(x)}
-            ${panelActions(x)}
+            ${editPanelOptions(x, P)}
         </div>`;
 }
 

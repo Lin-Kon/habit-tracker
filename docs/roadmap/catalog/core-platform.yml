@@ -10,7 +10,7 @@ features:
     tier: foundation
     purpose: Keep records and essential app workflows usable without any AI provider.
     systems: [core, execution, understanding, shared]
-    evidence: [js/state.js, js/commit.js, js/store.js]
+    evidence: [js/domain/state.js, js/application/commit.js, js/infrastructure/store.js]
     items:
       - id: CORE-001
         title: Run core tracking without an AI provider
@@ -18,7 +18,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Core tracking flows do not require a model or API key, AI provider failure leaves tracking usable]
-        evidence: [js/main.js, js/local-ai.js, tests]
+        evidence: [js/ui/main.js, js/infrastructure/local-ai.js, tests]
 
   - id: APP-SHELL
     title: App shell and navigation
@@ -27,7 +27,7 @@ features:
     tier: foundation
     purpose: Give users a clear home view and consistent movement among app areas.
     systems: [execution, understanding, shared]
-    evidence: [js/view-home.js, js/nav.js, js/ui.js]
+    evidence: [js/ui/views/view-home.js, js/ui/kit/nav.js, js/ui/ui.js]
     items:
       - id: APP-001
         title: Show a useful daily home overview
@@ -35,7 +35,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Surface a concise view of relevant priorities and activity, let users reach key actions without navigating through unrelated screens]
-        evidence: [js/view-home.js, js/home-logic.js]
+        evidence: [js/ui/views/view-home.js, js/domain/home-logic.js]
       - id: APP-002
         title: Navigate consistently among app areas
         system: shared
@@ -43,7 +43,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Open the main app areas from the shared navigation, preserve clear active-screen and back navigation behavior]
-        evidence: [js/nav.js, js/ui.js, tests]
+        evidence: [js/ui/kit/nav.js, js/ui/ui.js, tests]
 
   - id: USER-IDENTITY
     title: User profile and onboarding
@@ -52,7 +52,7 @@ features:
     tier: foundation
     purpose: Let users provide and manage personal context and start using the system.
     systems: [direction, understanding, shared]
-    evidence: [js/view-profile.js, js/view-guide.js, js/guide-commands.js]
+    evidence: [js/ui/views/view-profile.js, js/ui/views/view-guide.js, js/application/guide-commands.js]
     items:
       - id: PROF-001
         title: View and edit personal profile details
@@ -60,14 +60,14 @@ features:
         status: implemented
         tier: foundation
         acceptance: [View and edit supported profile information and avatar, keep profile changes separate from AI provider credentials]
-        evidence: [js/view-profile.js, js/coach.js]
+        evidence: [js/ui/views/view-profile.js, js/domain/coach.js]
       - id: ONBOARD-001
         title: Guide new users through profile setup and a starter plan
         system: direction
         status: implemented
         tier: foundation
         acceptance: [Complete or dismiss the guide, save profile answers and starter-plan progress]
-        evidence: [js/view-guide.js, js/guide-commands.js, tests/guide-commands.test.js]
+        evidence: [js/ui/views/view-guide.js, js/application/guide-commands.js, tests/guide-commands.test.js]
 
   - id: SETTINGS
     title: Settings and preferences
@@ -76,7 +76,7 @@ features:
     tier: foundation
     purpose: Give users control over schedules, accessibility, privacy, notifications, and integrations.
     systems: [execution, adaptation, shared]
-    evidence: [js/view-settings.js, js/settings-commands.js]
+    evidence: [js/ui/views/view-settings.js, js/application/settings-commands.js]
     items:
       - id: SET-001
         title: Configure app preferences in Settings
@@ -84,7 +84,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Configure supported calendar schedule accessibility notification privacy and AI preferences, explain effects of day boundary or reminder settings]
-        evidence: [js/view-settings.js, js/settings-commands.js, tests/settings-commands.test.js]
+        evidence: [js/ui/views/view-settings.js, js/application/settings-commands.js, tests/settings-commands.test.js]
 
   - id: PLATFORM-DATA
     title: Persistence, backup, and safety net
@@ -94,7 +94,7 @@ features:
     tier: foundation
     purpose: Keep personal records available and protect users with automatic backups and undo on destructive actions.
     systems: [core, shared]
-    evidence: [js/store.js, js/actions.js, js/data-commands.js]
+    evidence: [js/infrastructure/store.js, js/ui/actions.js, js/application/data-commands.js]
     items:
       - id: DATA-001
         title: Persist personal data locally with storage fallback
@@ -102,7 +102,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Save app state in browser storage, recover through the supported fallback when IndexedDB is unavailable]
-        evidence: [js/store.js, tests/persistence.test.js]
+        evidence: [js/infrastructure/store.js, tests/persistence.test.js]
       - id: DATA-002
         title: Export, import, and restore user data
         system: shared
@@ -110,7 +110,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Export supported data, validate imports before applying them, allow recovery from the saved backup path]
-        evidence: [js/actions.js, js/view-settings.js, tests]
+        evidence: [js/ui/actions.js, js/ui/views/view-settings.js, tests]
       - id: DATA-003
         title: Keep automatic backups and undo for destructive actions
         system: core
@@ -118,17 +118,17 @@ features:
         tier: foundation
         depends_on: [DATA-001, DATA-002]
         acceptance: [Create backup before clear import sample or goal delete, offer immediate Undo and Restore last backup]
-        evidence: [js/actions.js, js/data-commands.js, js/view-settings.js]
+        evidence: [js/ui/actions.js, js/application/data-commands.js, js/ui/views/view-settings.js]
 
   - id: PLATFORM-OFFLINE
     title: Offline use, service worker updates, and encrypted device sync
     group: platform
     spec: ../../architecture.md
-    status: implemented
+    status: partial
     tier: foundation
     purpose: Keep core use available offline and support encrypted, reviewable peer device continuity.
     systems: [core, shared]
-    evidence: [sw.js, js/sync-core.js, vendor/@lin-kon/qr-data-share]
+    evidence: [sw.js, js/infrastructure/sync-core.js, vendor/@lin-kon/qr-data-share]
     items:
       - id: PLAT-001
         title: Cache essential app assets for offline use
@@ -143,7 +143,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Pair user devices through supported sync method, review incoming changes before applying them]
-        evidence: [js/sync-core.js, tests/e2e/sync.spec.js]
+        evidence: [js/infrastructure/sync-core.js, tests/e2e/sync.spec.js]
       
       - id: PLAT-003
         title: Merge encrypted peer sync records with tombstones and explicit scope
@@ -152,7 +152,7 @@ features:
         tier: foundation
         depends_on: [PLAT-002]
         acceptance: [Merge per-record newest-stamp-wins with 180-day tombstones AES-GCM pairing codes review and undo over Wi-Fi or QR, exclude goals mentor grace off-days sleep budgets intervals and obj/bg/holPause/weekPause]
-        evidence: [js/sync-core.js, vendor/@lin-kon/qr-data-share, tests/e2e/sync.spec.js]
+        evidence: [js/infrastructure/sync-core.js, vendor/@lin-kon/qr-data-share, tests/e2e/sync.spec.js]
       
       - id: PLAT-004
         title: Prompt users when a new service worker version is ready
@@ -161,7 +161,7 @@ features:
         tier: foundation
         depends_on: [PLAT-001]
         acceptance: [Display an update toast when a new service worker finishes installing offline]
-        evidence: [js/main.js, sw.js]
+        evidence: [js/ui/main.js, sw.js]
 
       - id: PLAT-005
         title: Sync end-to-end encrypted state snapshots via opt-in cloud account
@@ -207,7 +207,7 @@ features:
     tier: foundation
     purpose: Protect sensitive reflections and daily notes at rest with AES-GCM encryption and idle auto-lock.
     systems: [core, understanding, shared]
-    evidence: [js/vault.js, js/view-lock.js]
+    evidence: [js/infrastructure/vault.js, js/ui/views/view-lock.js]
     items:
       - id: VAULT-001
         title: Encrypt reflections and daily notes with AES-GCM passphrase lock
@@ -215,7 +215,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Encrypt reflections and daily notes with PBKDF2 AES-GCM and printable recovery key, support passphrase change unlock removal idle auto-lock 1-30 min and sync exclusion while locked]
-        evidence: [js/vault.js, js/view-lock.js, js/sync-core.js]
+        evidence: [js/infrastructure/vault.js, js/ui/views/view-lock.js, js/infrastructure/sync-core.js]
 
   - id: PLATFORM-ACCESS
     title: Accessibility, theme, and accent preferences
@@ -224,7 +224,7 @@ features:
     tier: foundation
     purpose: Support accessible use across text, contrast, motion, pattern, font, theme, and accent settings.
     systems: [shared]
-    evidence: [js/view-settings.js, styles/accessibility.css]
+    evidence: [js/ui/views/view-settings.js, styles/accessibility.css]
     items:
       - id: ACCESS-001
         title: Provide user-configurable accessibility preferences
@@ -232,14 +232,14 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Configure available text contrast motion pattern and font preferences, apply settings consistently across screens]
-        evidence: [js/view-settings.js, styles/accessibility.css, tests/settings-commands.test.js]
+        evidence: [js/ui/views/view-settings.js, styles/accessibility.css, tests/settings-commands.test.js]
       - id: ACCESS-002
         title: Switch between light, dark, and auto themes with 5 accent presets
         system: shared
         status: implemented
         tier: foundation
         acceptance: [Support light dark and auto color schemes alongside 5 selectable accent presets]
-        evidence: [js/view-settings.js, js/settings-commands.js, styles/tokens.css]
+        evidence: [js/ui/views/view-settings.js, js/application/settings-commands.js, styles/tokens.css]
 
   - id: ENGINEERING-GUARDRAILS
     title: Architecture checks, state commit discipline, and build tooling
@@ -249,7 +249,7 @@ features:
     tier: foundation
     purpose: Enforce unidirectional architecture layers, CSS/JS conventions, state commit rules, and automated regression checks.
     systems: [core, shared]
-    evidence: [tools/check.mjs, tools/check-layers.mjs, tools/check-cycles.mjs, tools/check-css.mjs, tools/check-js.mjs, js/commit.js]
+    evidence: [tools/check.mjs, tools/check-layers.mjs, tools/check-cycles.mjs, tools/check-css.mjs, tools/check-js.mjs, js/application/commit.js]
     items:
       - id: TECH-001
         title: Enforce static layer, cycle, CSS, commit-rule, and fixture guardrails

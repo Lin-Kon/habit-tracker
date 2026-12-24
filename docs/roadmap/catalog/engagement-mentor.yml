@@ -10,7 +10,7 @@ features:
     purpose: Provide user-tunable, local-first behavioral conditioning that drives habit mastery without erasing history.
     audiences: [all_users]
     systems: [execution, understanding, intelligence, adaptation, shared]
-    evidence: [js/core.js, js/view-day.js, js/coach.js, js/vault.js]
+    evidence: [js/domain/core.js, js/ui/views/view-day.js, js/domain/coach.js, js/infrastructure/vault.js]
     items:
       - id: ENGAGE-001
         title: Protect streaks from isolated misses with grace days
@@ -18,7 +18,7 @@ features:
         tier: foundation
         system: execution
         acceptance: [Preserve lifetime habit totals across isolated misses, apply grace-day protection without erasing history]
-        evidence: [js/core.js, js/view-day.js, js/log-commands.js, tests/grace-days.test.js]
+        evidence: [js/domain/core.js, js/ui/views/view-day.js, js/application/log-commands.js, tests/grace-days.test.js]
       - id: ENGAGE-002
         title: Calibrate guidance intensity across Supportive, Balanced, and Challenging tiers
         status: planned
@@ -127,7 +127,7 @@ features:
     purpose: Let users choose a recognizable mentor persona that remembers stated purpose and adapts while respecting user boundaries.
     audiences: [direction_set, self_discovery]
     systems: [understanding, intelligence, adaptation]
-    evidence: [js/ui/mentor.js, js/mentor-commands.js, js/view-profile.js, js/vault.js]
+    evidence: [js/ui/mentor.js, js/application/mentor-commands.js, js/ui/views/view-profile.js, js/infrastructure/vault.js]
     items:
       - id: MENTOR-001
         title: Customize the mentor name, avatar, colour, and private reflection experience

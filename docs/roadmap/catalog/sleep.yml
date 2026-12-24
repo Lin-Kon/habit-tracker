@@ -9,7 +9,7 @@ features:
     tier: foundation
     purpose: Capture daily sleep duration alongside timers, render sleep windows on the timeline, and surface 7-night consistency.
     systems: [execution, understanding, shared]
-    evidence: [js/view-home.js, js/settings-commands.js, js/insights.js, js/view-reports.js, js/app.js, tests/e2e/sleep.spec.js]
+    evidence: [js/ui/views/view-home.js, js/application/settings-commands.js, js/ui/insights.js, js/ui/views/view-reports.js, js/ui/app.js, tests/e2e/sleep.spec.js]
     items:
       - id: SLEEP-001
         title: Log sleep start and wake duration from Today
@@ -18,14 +18,14 @@ features:
         tier: foundation
         depends_on: [TIMER-001]
         acceptance: [Toggle Going to sleep and I am awake on Today, save and stop active timers at bedtime, log start end and minutes on wake]
-        evidence: [js/view-home.js, js/app.js, tests/e2e/sleep.spec.js]
+        evidence: [js/ui/views/view-home.js, js/ui/app.js, tests/e2e/sleep.spec.js]
       - id: SLEEP-002
         title: Configure sleep schedule, timeline display, and wind-down reminders
         system: execution
         status: implemented
         tier: foundation
         acceptance: [Configure default bedtime and wake time via setSleep, toggle sleep bands on Log timeline, fire wind-down notification once daily within 30 minutes of bedtime]
-        evidence: [js/settings-commands.js, js/view-day.js, js/app.js, tests/e2e/sleep.spec.js]
+        evidence: [js/application/settings-commands.js, js/ui/views/view-day.js, js/ui/app.js, tests/e2e/sleep.spec.js]
       - id: SLEEP-003
         title: Display 7-night sleep consistency in Reports
         system: understanding
@@ -33,4 +33,4 @@ features:
         tier: foundation
         depends_on: [SLEEP-001]
         acceptance: [Render last 7 nights and average sleep duration in Reports]
-        evidence: [js/insights.js, js/view-reports.js, tests/e2e/sleep.spec.js]
+        evidence: [js/ui/insights.js, js/ui/views/view-reports.js, tests/e2e/sleep.spec.js]

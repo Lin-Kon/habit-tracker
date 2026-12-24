@@ -9,7 +9,7 @@ features:
     tier: foundation
     purpose: Determine accurately what is due each day while protecting streaks across life events, holidays, and rest days.
     systems: [core, execution, adaptation, shared]
-    evidence: [js/core.js, js/holidays.js, js/settings-commands.js, js/log-commands.js, js/view-calendar.js]
+    evidence: [js/domain/core.js, js/domain/holidays.js, js/application/settings-commands.js, js/application/log-commands.js, js/ui/views/view-calendar.js]
     items:
       - id: SCHED-001
         title: Evaluate daily, weekday, weekend, specific-day, and weekly frequencies
@@ -17,7 +17,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Support daily weekdays weekends specific days and N-days-per-week schedules, allow configurable weekend days and week start]
-        evidence: [js/core.js, js/settings-commands.js, tests/weekly-goals.test.js]
+        evidence: [js/domain/core.js, js/application/settings-commands.js, tests/weekly-goals.test.js]
       - id: SCHED-002
         title: Scope habits to 66-day cycle windows with extensions
         system: execution
@@ -25,21 +25,21 @@ features:
         tier: foundation
         depends_on: [SCHED-001]
         acceptance: [Show habit only inside active 66-day window, allow one-time start date within +/-7 days, warn in final 14 days and extend via Add 66 days]
-        evidence: [js/core.js, js/habit-commands.js, tests/habit-form-logic.test.js]
+        evidence: [js/domain/core.js, js/application/habit-commands.js, tests/habit-form-logic.test.js]
       - id: SCHED-003
         title: Apply configurable day-start boundary hour
         system: core
         status: implemented
         tier: foundation
         acceptance: [Support new-day-starts-at hour 0-6 so late-night activity before boundary counts toward previous day]
-        evidence: [js/core.js, js/settings-commands.js, tests/settings-commands.test.js]
+        evidence: [js/domain/core.js, js/application/settings-commands.js, tests/settings-commands.test.js]
       - id: SCHED-004
         title: Define contiguous time-of-day periods for deadlines and alerts
         system: execution
         status: implemented
         tier: foundation
         acceptance: [Enforce gap-free non-overlapping named periods of at least 30 minutes to drive finish-by deadlines and behind-schedule alerts]
-        evidence: [js/core.js, js/settings-commands.js, tests/settings-commands.test.js]
+        evidence: [js/domain/core.js, js/application/settings-commands.js, tests/settings-commands.test.js]
       - id: SCHED-005
         title: Schedule personal or holiday off-day ranges without breaking streaks
         system: adaptation
@@ -47,7 +47,7 @@ features:
         tier: foundation
         depends_on: [SCHED-001]
         acceptance: [Mark single dates or ranges up to 31 days within next year as non-due off days while preserving streaks, allow removal from Settings or Log]
-        evidence: [js/core.js, js/settings-commands.js, js/log-commands.js, tests/off-days.test.js]
+        evidence: [js/domain/core.js, js/application/settings-commands.js, js/application/log-commands.js, tests/off-days.test.js]
       - id: SCHED-006
         title: Apply country public holiday packs with per-habit opt-in
         system: adaptation
@@ -55,7 +55,7 @@ features:
         tier: foundation
         depends_on: [SCHED-001]
         acceptance: [Support US and BD holiday packs with fixed rule-based and yearly moon-based dates, allow toggling individual holidays and opt-in via holPause]
-        evidence: [js/holidays.js, js/settings-commands.js, tests/national-holidays.test.js]
+        evidence: [js/domain/holidays.js, js/application/settings-commands.js, tests/national-holidays.test.js]
       - id: SCHED-007
         title: Apply reason-tagged grace days per 66-day cycle
         system: adaptation
@@ -63,7 +63,7 @@ features:
         tier: foundation
         depends_on: [SCHED-001, SCHED-002]
         acceptance: [Allow 3-10 default 6 grace days per 66 days with medical personal or work reason, skip due daily habits with undo support]
-        evidence: [js/core.js, js/log-commands.js, tests/grace-days.test.js]
+        evidence: [js/domain/core.js, js/application/log-commands.js, tests/grace-days.test.js]
       - id: SCHED-008
         title: Reduce weekly habit targets proportionally on off days
         system: adaptation
@@ -71,7 +71,7 @@ features:
         tier: foundation
         depends_on: [SCHED-001, SCHED-005]
         acceptance: [Lower weekly completion target by one per off day when weekPause is enabled]
-        evidence: [js/core.js, tests/weekly-goals.test.js]
+        evidence: [js/domain/core.js, tests/weekly-goals.test.js]
       - id: SCHED-009
         title: Support rough-day small steps and undoable rest days
         system: adaptation
@@ -79,7 +79,7 @@ features:
         tier: foundation
         depends_on: [SCHED-001]
         acceptance: [Toggle Small steps only or Rest day mode, skip due habits on rest days with audit log and undo support]
-        evidence: [js/log-commands.js, js/view-day.js, tests/log-commands.test.js]
+        evidence: [js/application/log-commands.js, js/ui/views/view-day.js, tests/log-commands.test.js]
       - id: SCHED-010
         title: Skip individual habit days while preserving streaks
         system: execution
@@ -87,4 +87,4 @@ features:
         tier: foundation
         depends_on: [SCHED-001]
         acceptance: [Clear day value and record explicit skip without breaking active habit streak]
-        evidence: [js/log-commands.js, js/view-day.js, tests/log-commands.test.js]
+        evidence: [js/application/log-commands.js, js/ui/views/view-day.js, tests/log-commands.test.js]

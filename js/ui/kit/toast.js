@@ -49,30 +49,64 @@ function dismissItem(stack, item, after) {
  * @param {boolean} [undo]
  * @param {{ tone?: "ok" | "warn" | "err" | "info", duration?: number, onUndo?: (() => void) | null }} [opts]
  */
-export function toast(text, undo = false, opts = {}) {
-    if (typeof document === "undefined" || !document.body) {
-        return;
+function pruneToastStack(stack) {
+    const kids = stack.children;
+    if (!kids) { return; }
+    let activeCount = 0;
+    for (let i = 0; i < kids.length; i++) {
+        if (!kids[i]?.dataset?.closing) { activeCount++; }
     }
+    if (activeCount < MAX_TOASTS) { return; }
+    for (let i = kids.length - 1; i >= 0 && activeCount >= MAX_TOASTS; i--) {
+        const oldest = kids[i];
+        if (oldest && !oldest.dataset?.closing) {
+            dismissItem(stack, oldest);
+            activeCount--;
+        }
+    }
+}
+
+function wireToastLifecycle(stack, item, duration, onUndo) {
+    let closed = false;
+    let remaining = duration;
+    let startTime = Date.now();
+    let timer;
+
+    const dismiss = () => {
+        if (closed) { return; }
+        closed = true;
+        clearTimeout(timer);
+        dismissItem(stack, item);
+    };
+    const resume = () => {
+        if (closed) { return; }
+        startTime = Date.now();
+        timer = setTimeout(dismiss, remaining);
+        toastT = timer;
+    };
+    const pause = () => {
+        if (closed) { return; }
+        clearTimeout(timer);
+        remaining = Math.max(0, remaining - (Date.now() - startTime));
+    };
+
+    item.addEventListener?.("mouseenter", pause);
+    item.addEventListener?.("mouseleave", resume);
+    if (typeof item.querySelector === "function") {
+        item.querySelector(".toast-close")?.addEventListener?.("click", dismiss);
+        item.querySelector(".toast-undo")?.addEventListener?.("click", () => {
+            if (typeof onUndo === "function") { onUndo(); }
+            dismiss();
+        });
+    }
+    resume();
+}
+
+export function toast(text, undo = false, opts = {}) {
+    if (typeof document === "undefined" || !document.body) { return; }
     const stack = getStack();
     stack.hidden = false;
-
-    const kids = stack.children;
-    if (kids) {
-        let activeCount = 0;
-        for (let i = 0; i < kids.length; i++) {
-            const k = kids[i];
-            if (!k?.dataset?.closing) { activeCount++; }
-        }
-        if (activeCount >= MAX_TOASTS) {
-            for (let i = kids.length - 1; i >= 0 && activeCount >= MAX_TOASTS; i--) {
-                const oldest = kids[i];
-                if (oldest && !oldest.dataset?.closing) {
-                    dismissItem(stack, oldest);
-                    activeCount--;
-                }
-            }
-        }
-    }
+    pruneToastStack(stack);
 
     const tone = opts.tone || (typeof text === "string" && /\bfailed\b|\bcould not\b|\binvalid\b/i.test(text) ? "err" : "");
     const hasUndo = Boolean(undo || opts.onUndo);
@@ -88,13 +122,10 @@ export function toast(text, undo = false, opts = {}) {
 
     item.innerHTML = html`<span class="toast-dot" aria-hidden="true"></span><span class="toast-txt">${text}</span><div class="toast-actions">${undoBtn}<button type="button" class="toast-close" aria-label="Dismiss notification">&times;</button></div><div class="toast-bar" style="animation-duration:${duration}ms"></div>`;
 
-    if (typeof stack.prepend === "function") {
-        stack.prepend(item);
-    } else if (typeof stack.appendChild === "function") {
-        stack.appendChild(item);
-    }
+    if (typeof stack.prepend === "function") { stack.prepend(item); }
+    else if (typeof stack.appendChild === "function") { stack.appendChild(item); }
 
-    if (item.classList && typeof item.classList.add === "function") {
+    if (typeof item.classList?.add === "function") {
         if (typeof requestAnimationFrame === "function") {
             requestAnimationFrame(() => requestAnimationFrame(() => item.classList.add("show")));
         } else {
@@ -102,53 +133,7 @@ export function toast(text, undo = false, opts = {}) {
         }
     }
 
-    let closed = false;
-    let remaining = duration;
-    let startTime = Date.now();
-    let timer;
-
-    const dismiss = () => {
-        if (closed) { return; }
-        closed = true;
-        clearTimeout(timer);
-        dismissItem(stack, item);
-    };
-
-    const resume = () => {
-        if (closed) { return; }
-        startTime = Date.now();
-        timer = setTimeout(dismiss, remaining);
-        toastT = timer;
-    };
-
-    const pause = () => {
-        if (closed) { return; }
-        clearTimeout(timer);
-        remaining = Math.max(0, remaining - (Date.now() - startTime));
-    };
-
-    if (typeof item.addEventListener === "function") {
-        item.addEventListener("mouseenter", pause);
-        item.addEventListener("mouseleave", resume);
-    }
-
-    if (typeof item.querySelector === "function") {
-        const closeBtn = item.querySelector(".toast-close");
-        if (closeBtn && typeof closeBtn.addEventListener === "function") {
-            closeBtn.addEventListener("click", dismiss);
-        }
-        const undoEl = item.querySelector(".toast-undo");
-        if (undoEl && typeof undoEl.addEventListener === "function") {
-            undoEl.addEventListener("click", () => {
-                if (typeof opts.onUndo === "function") {
-                    opts.onUndo();
-                }
-                dismiss();
-            });
-        }
-    }
-
-    resume();
+    wireToastLifecycle(stack, item, duration, opts.onUndo);
 }
 
 /**

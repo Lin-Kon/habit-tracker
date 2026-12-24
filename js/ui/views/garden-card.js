@@ -6,6 +6,24 @@ import { html } from "#ui/kit/template.js";
 import { onAction } from "#ui/kit/ui-kit.js";
 
 /* garden-card.js: Living Garden & companion pet care cards for Home. */
+function gardenEvidenceDetails(history, kindLabels, evidenceSummaryItems) {
+  if (!history.length) { return ""; }
+  return html`
+    <details>
+      <summary>Garden evidence history (${history.length})</summary>
+      ${evidenceSummaryItems.length ? html`
+      <div class="garden-metrics" aria-label="Care evidence breakdown">
+        ${evidenceSummaryItems}
+      </div>` : ""}
+      <ul class="nl">${history.map(item => html`
+        <li>
+          <span class="los-badge">${kindLabels[item.kind] || item.kind} +${item.amount || 1}</span> ${item.reason}${item.at ? html`
+          <small class="meta">(${new Date(item.at).toLocaleString()})</small>` : ""}
+        </li>`)}
+      </ul>
+    </details>`;
+}
+
 export function gardenCard() {
   const g = state.garden || {};
   const trees = { oak: ["🌳", "Oak"], cherry: ["🌸", "Cherry"], willow: ["🌿", "Willow"], pine: ["🌲", "Pine"] };
@@ -16,7 +34,6 @@ export function gardenCard() {
   const evidence = summarizeGardenEvidence(g);
   const kindLabels = { water: "💧 Water", sunlight: "☀️ Sunlight", nutrients: "🧠 Nutrients", roots: "🌱 Roots" };
   const pet = getPetState(g);
-  const bond = pet.bond;
   const petBondPoints = Math.max(0, Number(g.petBondPoints || 0));
 
   const evidenceSummaryItems = Object.entries(kindLabels)
@@ -40,42 +57,23 @@ export function gardenCard() {
         </div>
       </div>
       <div class="los-bar" aria-label="Progress to next garden stage">
-        <div class="los-bar-fill" style="width:${prog.pct}%">
-        </div>
+        <div class="los-bar-fill" style="width:${prog.pct}%"></div>
       </div>
-      <div class="meta">
-        ${prog.progressIntoStage}/5 care to next stage · 
-        ${prog.rootsNote}
-      </div>
-      <div class="meta">
-        ${season.description} This space grows from habits, tasks, learning, and recovery. You can visit without completing anything.
-      </div>
+      <div class="meta">${prog.progressIntoStage}/5 care to next stage · ${prog.rootsNote}</div>
+      <div class="meta">${season.description} This space grows from habits, tasks, learning, and recovery. You can visit without completing anything.</div>
       <div class="row wrap" aria-label="Choose tree species">
         ${Object.entries(trees).map(([key, val]) => html`
         <button type="button" class="nb${key === (g.species || "oak") ? " on" : ""}" data-garden-species="${key}">${val[0]} ${val[1]}</button>`)}
       </div>
       <div class="garden-pet">
-        <span>${pet.emoji || "🐾"} ${pet.name || "Pet"} the ${pet.type || "cat"} is ${pet.mood}.</span> 
-        <span class="los-badge">${bond}</span> 
-        <span class="los-badge">All pets: ${petBondPoints}</span> 
-        <button type="button" class="nb" data-pet-care="feed">Feed</button> 
-        <button type="button" class="nb" data-pet-care="play">Play</button> 
+        <span>${pet.emoji || "🐾"} ${pet.name || "Pet"} the ${pet.type || "cat"} is ${pet.mood}.</span>
+        <span class="los-badge">${pet.bond}</span>
+        <span class="los-badge">All pets: ${petBondPoints}</span>
+        <button type="button" class="nb" data-pet-care="feed">Feed</button>
+        <button type="button" class="nb" data-pet-care="play">Play</button>
         <button type="button" class="nb" data-pet-care="rest">Rest</button>
       </div>
-      ${history.length ? html`
-      <details>
-        <summary>Garden evidence history (${history.length})</summary>
-        ${evidenceSummaryItems.length ? html`
-        <div class="garden-metrics" aria-label="Care evidence breakdown">
-          ${evidenceSummaryItems}
-        </div>` : ""}
-        <ul class="nl">${history.map(item => html`
-          <li>
-            <span class="los-badge">${kindLabels[item.kind] || item.kind} +${item.amount || 1}</span> ${item.reason}${item.at ? html` 
-            <small class="meta">(${new Date(item.at).toLocaleString()})</small>` : ""}
-          </li>`)}
-        </ul>
-      </details>` : ""}
+      ${gardenEvidenceDetails(history, kindLabels, evidenceSummaryItems)}
     </section>`;
 }
 

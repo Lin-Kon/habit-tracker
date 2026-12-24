@@ -77,7 +77,15 @@ export function registerReviewCommands() {
     registerCommand("plans/updatePeriod", (payload, ctx) => {
         const idx = state.periodPlans.findIndex(plan => plan && plan.id === payload?.id);
         if (idx < 0) { return { ok: false, error: "Plan not found." }; }
-        state.periodPlans[idx] = { ...state.periodPlans[idx], title: String(payload?.title ?? state.periodPlans[idx].title).trim(), notes: String(payload?.notes ?? state.periodPlans[idx].notes).trim(), goalIds: payload?.goalIds ?? state.periodPlans[idx].goalIds, taskIds: payload?.taskIds ?? state.periodPlans[idx].taskIds, habitIds: payload?.habitIds ?? state.periodPlans[idx].habitIds, knowledgeIds: payload?.knowledgeIds ?? state.periodPlans[idx].knowledgeIds, updatedAt: new Date().toISOString() };
+        state.periodPlans[idx] = {
+            ...state.periodPlans[idx],
+            title: String(payload?.title ?? state.periodPlans[idx].title).trim(),
+            notes: String(payload?.notes ?? state.periodPlans[idx].notes).trim(),
+            goalIds: payload?.goalIds ?? state.periodPlans[idx].goalIds,
+            taskIds: payload?.taskIds ?? state.periodPlans[idx].taskIds,
+            habitIds: payload?.habitIds ?? state.periodPlans[idx].habitIds,
+            knowledgeIds: payload?.knowledgeIds ?? state.periodPlans[idx].knowledgeIds, updatedAt: new Date().toISOString()
+        };
         ctx.emit("plan/periodUpdated", state.periodPlans[idx]);
         return { ok: true, plan: state.periodPlans[idx] };
     });

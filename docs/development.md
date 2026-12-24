@@ -49,7 +49,7 @@ npm run check
 
 | Area | Scripts / Tools | Purpose |
 |---|---|---|
-| **Quality gate** | `check.mjs`, `check-vendor.mjs`, `check-sw.mjs`, `check-cycles.mjs`, `check-layers.mjs`, `check-imports.mjs`, `check-css.mjs`, `check-js.mjs`, `check-reporter.mjs`, `tap-failures.mjs` | Unified static analysis, layer enforcement, and Node test runner (`npm run check`) |
+| **Quality gate** | `check.mjs`, `check-vendor.mjs`, `check-sw.mjs`, `check-cycles.mjs`, `check-layers.mjs`, `check-imports.mjs`, `check-css.mjs`, `check-js.mjs`, `check-html.mjs`, `check-reporter.mjs`, `tap-failures.mjs` | Unified static analysis, layer enforcement, and Node test runner (`npm run check`) |
 | **Docs & roadmap** | `check-docs.mjs`, `audit-roadmap.mjs` | Validate docs/links/catalogs (`npm run docs:check`, `docs:sync`, `docs:json`) and audit roadmap evidence (`npm run audit:code`) |
 | **Build & serve** | `serve.mjs`, `build-sw.mjs`, `sw.template.js`, `stage.mjs`, `sync-vendor.mjs` | Local dev server (`npm start`), service worker build (`npm run sw`), Pages staging (`npm run stage`), vendor sync (`npm run sync:vendor`) |
 | **AI & context** | `context-bundler/`, `switch-ai.ps1`, `shell-list.mjs`, `compare/` | Context bundling (`npm run context:build`, `context:app`), local AI switching, and comparison utilities |
@@ -62,6 +62,7 @@ GitHub Actions also stages the production assets, runs checks and browser tests,
 - Keep domain rules independent of browser APIs so they can be imported in Node.
 - Use existing application commands and `commit()` for state changes where applicable. Check existing input behavior before changing save or redraw timing.
 - Follow stylesheet responsibilities and constraints in `tools/check-css.mjs`; it is the enforced source for the current CSS rules.
+- `tools/check-html.mjs` runs warning-only checks for long lines, complex HTML-producing renderers, and unsafe `innerHTML`/dynamic HTML interpolation. The long-line threshold is temporarily set to **500 characters** while remaining hotspots are reduced; lower it progressively (e.g., `500 -> 300 -> 200`) in the future.
 - Update tests and documentation with behavior changes. Do not use an AI review or backlog note as evidence that a change is implemented.
 
 ## Documentation updates

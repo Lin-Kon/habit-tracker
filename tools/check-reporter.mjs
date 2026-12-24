@@ -42,6 +42,9 @@ export function reportStepResult({ index, total, label, seconds, res, verbose })
         return false;
     }
 
+    if (res.stderr?.trim()) {
+        console.warn(res.stderr.trim());
+    }
     if (verbose && res.stdout?.trim()) {
         console.log(res.stdout.trim());
     }

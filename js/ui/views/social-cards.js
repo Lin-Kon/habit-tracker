@@ -84,6 +84,51 @@ export function communityFeedCard() {
   `;
 }
 
+function circleInviteForm() {
+  return html`
+    <form id="circ-invite-form" class="los-form-panel">
+      <div class="cols">
+        <div>
+          <label class="note" for="circ-name">Name</label>
+          <input id="circ-name" name="name" maxlength="40" placeholder="e.g. Amina or Cousin Tariq" required>
+        </div>
+        <div>
+          <label class="note" for="circ-rel">Relationship</label>
+          <select id="circ-rel" name="relationship">
+            <option value="friend">Friend</option>
+            <option value="partner">Partner</option>
+            <option value="child">Child</option>
+            <option value="cousin">Cousin</option>
+            <option value="parent">Parent</option>
+            <option value="sibling">Sibling</option>
+          </select>
+        </div>
+      </div>
+      <input name="notes" maxlength="240" placeholder="Optional starter note (recipient can freely edit)">
+      <button type="submit" class="btn primary">Create starter invite</button>
+    </form>`;
+}
+
+function circlePendingList(pending) {
+  if (!pending.length) { return ""; }
+  return html`
+    <div style="display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)">
+      <span class="meta"><b>Incoming Habit Suggestions (Your Approval Required)</b></span>
+      ${pending.map(s => html`
+        <div class="los-list-item">
+          <div>
+            <b>${s.name}</b> <span class="muted">from ${s.fromName}</span>
+            ${s.note ? html`<div class="meta">${s.note}</div>` : ""}
+          </div>
+          <div class="row" style="gap:6px">
+            <button type="button" class="btn primary" data-circ-sug="${s.id}" data-circ-dec="accept">Accept as private</button>
+            <button type="button" class="btn" data-circ-sug="${s.id}" data-circ-dec="decline">Decline</button>
+          </div>
+        </div>
+      `)}
+    </div>`;
+}
+
 export function guidanceCirclesCard() {
   if (!state.account?.enabled) { return ""; }
   const members = state.circles?.members || [];
@@ -99,29 +144,7 @@ export function guidanceCirclesCard() {
         </div>
         <button type="button" class="btn" data-circ-sync="1">Refresh circle</button>
       </div>
-
-      <form id="circ-invite-form" class="los-form-panel">
-        <div class="cols">
-          <div>
-            <label class="note" for="circ-name">Name</label>
-            <input id="circ-name" name="name" maxlength="40" placeholder="e.g. Amina or Cousin Tariq" required>
-          </div>
-          <div>
-            <label class="note" for="circ-rel">Relationship</label>
-            <select id="circ-rel" name="relationship">
-              <option value="friend">Friend</option>
-              <option value="partner">Partner</option>
-              <option value="child">Child</option>
-              <option value="cousin">Cousin</option>
-              <option value="parent">Parent</option>
-              <option value="sibling">Sibling</option>
-            </select>
-          </div>
-        </div>
-        <input name="notes" maxlength="240" placeholder="Optional starter note (recipient can freely edit)">
-        <button type="submit" class="btn primary">Create starter invite</button>
-      </form>
-
+      ${circleInviteForm()}
       ${members.length > 0 ? html`
         <ul class="los-list">
           ${members.map(m => html`
@@ -135,7 +158,6 @@ export function guidanceCirclesCard() {
           `)}
         </ul>
       ` : html`<p class="meta">No circle members yet.</p>`}
-
       ${shareableHabits.length > 0 ? html`
         <div class="row wrap" style="gap:6px;align-items:center">
           <select id="circ-checkin-habit" aria-label="Habit to share check-in">
@@ -144,24 +166,7 @@ export function guidanceCirclesCard() {
           <button type="button" class="btn" data-circ-checkin="1">Share voluntary check-in</button>
         </div>
       ` : ""}
-
-      ${pending.length > 0 ? html`
-        <div style="display:grid;gap:6px;padding-top:8px;border-top:1px solid var(--line)">
-          <span class="meta"><b>Incoming Habit Suggestions (Your Approval Required)</b></span>
-          ${pending.map(s => html`
-            <div class="los-list-item">
-              <div>
-                <b>${s.name}</b> <span class="muted">from ${s.fromName}</span>
-                ${s.note ? html`<div class="meta">${s.note}</div>` : ""}
-              </div>
-              <div class="row" style="gap:6px">
-                <button type="button" class="btn primary" data-circ-sug="${s.id}" data-circ-dec="accept">Accept as private</button>
-                <button type="button" class="btn" data-circ-sug="${s.id}" data-circ-dec="decline">Decline</button>
-              </div>
-            </div>
-          `)}
-        </div>
-      ` : ""}
+      ${circlePendingList(pending)}
     </section>
   `;
 }

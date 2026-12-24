@@ -39,13 +39,21 @@ export function setReportRange(rng) {
 
 /** Update the active report scope, normalizing it and optionally pushing history. */
 export function setReportScope(scope, { push = false, scrollTop = false } = {}) {
-    if (push) {navPush();}
+    if (push) { navPush(); }
     ui.repScope = resolveScope(scope).id;
     render();
-    if (scrollTop && typeof window !== "undefined") {window.scrollTo(0, 0);}
+    if (scrollTop && typeof window !== "undefined") { window.scrollTo(0, 0); }
 }
 const scopeOption = (value, name, on) => html`<option value="${value}"${on ? " selected" : ""}>${name}</option>`;
-const scopeSelect = (S, A, groups) => html`<select class="scope" id="scope" aria-label="Report scope"><option value="all">Combined: all habits</option><optgroup label="Categories">${state.cats.filter(c => A.some(x => x.cat === c.id)).map(c => scopeOption("c:" + c.id, c.name, S.c === c))}</optgroup>${groups.length ? html`<optgroup label="Groups">${groups.map(x => scopeOption(x.id, x.name, S.g === x))}</optgroup>` : ""}<optgroup label="Habits">${A.filter(x => x.type !== "group").map(x => scopeOption(x.id, x.name, S.one === x))}</optgroup></select>`;
+const scopeSelect = (S, A, groups) => html`
+    <select class="scope" id="scope" aria-label="Report scope">
+        <option value="all">Combined: all habits</option>
+        <optgroup label="Categories">
+            ${state.cats.filter(c => A.some(x => x.cat === c.id)).map(c => scopeOption("c:" + c.id, c.name, S.c === c))}</optgroup>
+            ${groups.length ? html`
+        <optgroup label="Groups">${groups.map(x => scopeOption(x.id, x.name, S.g === x))}</optgroup>` : ""}
+        <optgroup label="Habits">${A.filter(x => x.type !== "group").map(x => scopeOption(x.id, x.name, S.one === x))}</optgroup>
+    </select>`;
 const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [0, "All time"]];
 const rangeTabs = () => html`<div class="rng">${RANGES.map(([v, l]) => html`<button class="tab" data-rng="${v}" aria-pressed="${String(ui.rng === v)}">${l}</button>`)}</div>`;
 
@@ -57,10 +65,8 @@ export const mrow = (label, color, p, extra, scope) => html`<div class="habit sm
 export function habitExtra(x, p) {
     const L = habitStatLine(x, p), wk = L.weekly ? " wk" : "";
     const base = html` · ${L.freq} · streak ${L.streak}${wk} · best ${L.best}${wk}`;
-    if (L.num)
-        {return html`${base}<br>Total ${r1(L.num.total)} ${x.unit || ""} · average ${r1(L.num.average)} per logged day`;}
-    if (L.time)
-        {return html`${base}<br>Average ${formatTime(tstr(L.time.avg))} · earliest ${formatTime(tstr(L.time.min))} · latest ${formatTime(tstr(L.time.max))}`;}
+    if (L.num) { return html`${base}<br>Total ${r1(L.num.total)} ${x.unit || ""} · average ${r1(L.num.average)} per logged day`; }
+    if (L.time) { return html`${base}<br>Average ${formatTime(tstr(L.time.avg))} · earliest ${formatTime(tstr(L.time.min))} · latest ${formatTime(tstr(L.time.max))}`; }
     return base;
 }
 /* A collapsible section. body is a template result, an array of them, or (as insights.js passes it) a string of markup built elsewhere. */
@@ -73,11 +79,9 @@ export const rsec = (id, title, body, def, count) => {
 const splitBar = (parts, total) => html`<div class="stack">${parts.map(g => html`<i style="flex:${g.m};background:${safeColor(g.color)}"></i>`)}</div>${parts.map(g => html`<div class="dl tl"><span><i class="dot" style="background:${safeColor(g.color)}"></i>${g.name}</span><b>${hmFmt(g.m)} · ${pct(g.m, total)}%</b></div>`)}`;
 export function timeSection(per, one, S) {
     const T = timeSpent(per, one, S);
-    if (one)
-        {return T.total > 0 ? html`<div class="cards"><div class="stat"><b>${hmFmt(T.total)}</b><small>Time spent</small></div></div>` : "";}
+    if (one) { return T.total > 0 ? html`<div class="cards"><div class="stat"><b>${hmFmt(T.total)}</b><small>Time spent</small></div></div>` : ""; }
     const note = T.missing.length ? " Not counted (no time set): " + T.missing.slice(0, 6).join(", ") + (T.missing.length > 6 ? " and " + (T.missing.length - 6) + " more" : "") + ". Add minutes per check-in or per unit in a habit’s edit panel to include it. Time-of-day habits are never counted." : "";
-    if (!T.total)
-        {return html`<h2>Where your time goes</h2><p class="empty">No time logged in this range yet.${note}</p>`;}
+    if (!T.total) { return html`<h2>Where your time goes</h2><p class="empty">No time logged in this range yet.${note}</p>`; }
     const G = T.parts.map(g => g.h ? { name: html`${ic(g.h)}${g.h.name}`, color: g.h.color, m: g.m } : { name: html`${ci(g.c)}${g.c.name}`, color: g.c.color, m: g.m });
     return html`<h2>Where your time goes</h2>${splitBar(G, T.total)}<p class="legend">${hmFmt(T.total)} in total for this range, from your logged minutes and any minutes per unit you set.${note}</p>`;
 }
@@ -99,8 +103,7 @@ function detailsSection(S, L, one, per, groups, from, t) {
         det.push(rsec("rc", "By category", rows, false, rows.length));
     }
     const GL = groupsInScope(S, groups);
-    if (GL.length)
-        {det.push(rsec("rg", "By group", GL.map(g => { const r = groupRollup(g, from, t); return mrow(html`${ic(g)}${g.name}`, g.color, r, " · " + r.count + (r.count === 1 ? " sub-habit" : " sub-habits") + " · streak " + r.streak + " · best " + r.best, g.id); }), false, GL.length));}
+    if (GL.length) { det.push(rsec("rg", "By group", GL.map(g => { const r = groupRollup(g, from, t); return mrow(html`${ic(g)}${g.name}`, g.color, r, " · " + r.count + (r.count === 1 ? " sub-habit" : " sub-habits") + " · streak " + r.streak + " · best " + r.best, g.id); }), false, GL.length)); }
     const slp = Object.entries((state.settings.sleep && state.settings.sleep.log) || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
     if (slp.length) {
         const avg = Math.round(slp.reduce((s, [, v]) => s + (v.mins || 0), 0) / slp.length);
@@ -112,12 +115,10 @@ function detailsSection(S, L, one, per, groups, from, t) {
 }
 export function repView() {
     const A = act();
-    if (!A.length)
-        {return html`<p class="empty">Reports appear once you add a habit.</p>`;}
+    if (!A.length) { return html`<p class="empty">Reports appear once you add a habit.</p>`; }
     const S = scopeInfo(), L = S.L, one = S.one, t = TODAY(), groups = A.filter(x => x.type === "group");
     const head = scopeSelect(S, A, groups);
-    if (!L.length)
-        {return html`${head}<p class="empty">No active habits here yet.</p>`;}
+    if (!L.length) { return html`${head}<p class="empty">No active habits here yet.</p>`; }
     const from = rangeStart(ui.rng, L, t), { per, el, dn } = rangeStats(L, from, t);
     return html`${head}${rangeTabs()}${one && one.desc ? html`<p class="note">${one.desc}</p>` : ""}${rsec("rs", "Summary", summarySection(S, L, one, per, from, t, dn, el), true)}${rsec("rd", "Details", detailsSection(S, L, one, per, groups, from, t), true)}`;
 }
@@ -125,8 +126,7 @@ export function repView() {
 /* ---- timed minutes by the time of day each timer entry started. Only shows when timer entries exist, so most people never see it. */
 export function whenSection(per) {
     const W = timedByPeriod(per);
-    if (!W)
-        {return "";}
+    if (!W) { return ""; }
     const rows = W.parts.map(x => ({ name: html`${x.period.name} <span class="meta">${formatTimeRange(x.period.from, x.period.to)}</span>`, m: x.m, color: PAL[x.index % PAL.length] }));
     return html`<h2>When you spend timed minutes</h2>${W.placed ? splitBar(rows, W.placed) : ""}<p class="legend">From ${W.n} timer ${W.n === 1 ? "entry" : "entries"}: ${hmFmt(W.all)} in total${W.unplaced ? ", of which " + hmFmt(W.unplaced) + " has no start time (added without one, or older than the " + keepDays() + "-day detail window)" : ""}. Each entry is placed by the time it started. Detailed entries are kept for ${keepDays()} days; older ones are merged into daily totals.</p>`;
 }

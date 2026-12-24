@@ -9,7 +9,7 @@ features:
     tier: foundation
     purpose: Create, schedule, organize, and manage repeated actions across life areas.
     systems: [execution, adaptation, shared]
-    evidence: [js/habit-commands.js, js/view-habits.js, js/core.js]
+    evidence: [js/application/habit-commands.js, js/ui/views/view-habits.js, js/domain/core.js]
     items:
       - id: EXEC-001
         title: Create and manage scheduled habits
@@ -17,7 +17,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Create and edit habits with supported schedules, archive or restore habits]
-        evidence: [js/habit-commands.js, js/view-habits.js, tests/habit-commands.test.js]
+        evidence: [js/application/habit-commands.js, js/ui/views/view-habits.js, tests/habit-commands.test.js]
       - id: EXEC-005
         title: Support yes/no, number, time-of-day, and group habit types
         system: execution
@@ -25,7 +25,7 @@ features:
         tier: foundation
         depends_on: [EXEC-001]
         acceptance: [Support boolean check-offs numeric units with goals on-or-before time-of-day targets and checklist groups]
-        evidence: [js/habit-commands.js, js/core.js, tests/habit-commands.test.js]
+        evidence: [js/application/habit-commands.js, js/domain/core.js, tests/habit-commands.test.js]
       - id: EXEC-006
         title: Track multi-session habits across daily slots
         system: execution
@@ -33,7 +33,7 @@ features:
         tier: foundation
         depends_on: [EXEC-005]
         acceptance: [Require N completed slots for yes/no habits and sum slot values for number habits, disable timer compatibility when sessions are active]
-        evidence: [js/habit-commands.js, js/log-commands.js, tests/log-commands.test.js]
+        evidence: [js/application/habit-commands.js, js/application/log-commands.js, tests/log-commands.test.js]
       - id: EXEC-007
         title: Record small steps below goal while preserving streaks
         system: adaptation
@@ -41,7 +41,7 @@ features:
         tier: foundation
         depends_on: [EXEC-005]
         acceptance: [Accept tiny steps strictly below goal as done with streak preservation, offer 1-3 step chips and log manual entries for timer habits]
-        evidence: [js/log-commands.js, js/view-day.js, tests/log-commands.test.js]
+        evidence: [js/application/log-commands.js, js/ui/views/view-day.js, tests/log-commands.test.js]
       - id: EXEC-008
         title: Group sub-habits with inherited categories and cascading archive
         system: execution
@@ -49,7 +49,7 @@ features:
         tier: foundation
         depends_on: [EXEC-005]
         acceptance: [Share parent group category across children, mark group done when all due sub-habits complete, cascade archive and release children on delete]
-        evidence: [js/habit-commands.js, js/core.js, tests/habit-commands.test.js]
+        evidence: [js/application/habit-commands.js, js/domain/core.js, tests/habit-commands.test.js]
       - id: EXEC-009
         title: Browse, sort, filter, and reorder habits across multiple views
         system: execution
@@ -57,7 +57,7 @@ features:
         tier: foundation
         depends_on: [EXEC-001]
         acceptance: [Switch between list cards and compact modes, apply 6 sort modes category collapse drag/keyboard reorder and unique-name validation including archived habits]
-        evidence: [js/view-habits.js, js/habit-commands.js]
+        evidence: [js/ui/views/view-habits.js, js/application/habit-commands.js]
       - id: EXEC-010
         title: Add non-destructive starter habit template packs
         system: execution
@@ -65,7 +65,7 @@ features:
         tier: foundation
         depends_on: [EXEC-001]
         acceptance: [Provide BCS routine entertainment student and job-seeker template packs that append without overwriting existing habits]
-        evidence: [js/view-habits.js, js/habit-commands.js]
+        evidence: [js/ui/views/view-habits.js, js/application/habit-commands.js]
 
   - id: EXEC-LOG
     title: Daily activity logging and time-of-day punctuality
@@ -74,7 +74,7 @@ features:
     tier: foundation
     purpose: Record actions, small steps, punctuality, and private notes across browsable history windows.
     systems: [execution, understanding, shared]
-    evidence: [js/log-commands.js, js/view-day.js]
+    evidence: [js/application/log-commands.js, js/ui/views/view-day.js]
     items:
       - id: EXEC-002
         title: Log daily habit activity
@@ -83,7 +83,7 @@ features:
         tier: foundation
         depends_on: [EXEC-001]
         acceptance: [Record completion and supported values by date, record skips and small steps]
-        evidence: [js/log-commands.js, js/view-day.js, tests/log-commands.test.js]
+        evidence: [js/application/log-commands.js, js/ui/views/view-day.js, tests/log-commands.test.js]
       - id: EXEC-012
         title: Browse and manage daily logs with folding, notes, and range bounds
         system: execution
@@ -91,7 +91,7 @@ features:
         tier: foundation
         depends_on: [EXEC-002]
         acceptance: [Support per-day check-off hide-done show-not-scheduled category/group folding private notes and navigation from 1 month before earliest record to 3 months ahead without future logging]
-        evidence: [js/view-day.js, js/log-commands.js, tests/log-commands.test.js]
+        evidence: [js/ui/views/view-day.js, js/application/log-commands.js, tests/log-commands.test.js]
       - id: EXEC-013
         title: Calculate time-of-day punctuality and lateness
         system: understanding
@@ -99,16 +99,16 @@ features:
         tier: foundation
         depends_on: [EXEC-005, SCHED-003]
         acceptance: [Display on-time or N-minutes-late badges against time-of-day targets using the day-boundary rule]
-        evidence: [js/view-day.js, js/core.js]
+        evidence: [js/ui/views/view-day.js, js/domain/core.js]
 
   - id: TODAY-CALENDAR-VIEWS
     title: Smart Today dashboard and scope-filtered Calendar views
     group: experience
-    status: implemented
+    status: partial
     tier: foundation
     purpose: Prioritize urgent actions on Today and visualize weekly and monthly execution patterns on Calendar.
     systems: [execution, understanding, shared]
-    evidence: [js/view-home.js, js/home-logic.js, js/view-calendar.js]
+    evidence: [js/ui/views/view-home.js, js/domain/home-logic.js, js/ui/views/view-calendar.js]
     items:
       - id: TODAY-001
         title: Rank Today items by urgency, deadlines, and streaks at risk
@@ -117,7 +117,7 @@ features:
         tier: foundation
         depends_on: [EXEC-001, SCHED-004]
         acceptance: [Default Smart order sorts overdue due-within-hour deadlines streaks >=2 and remaining items, support Deadline Streak A-Z sorts and category filter]
-        evidence: [js/home-logic.js, js/view-home.js]
+        evidence: [js/domain/home-logic.js, js/ui/views/view-home.js]
       - id: TODAY-002
         title: Group Today into due-soon, goal blocks, standalone habits, and day ring
         system: execution
@@ -125,7 +125,7 @@ features:
         tier: foundation
         depends_on: [TODAY-001, EXEC-003]
         acceptance: [Render Due soon goal progress blocks standalone unlinked habits collapsible Done/Skipped list and overall Day progress ring]
-        evidence: [js/home-logic.js, js/view-home.js]
+        evidence: [js/domain/home-logic.js, js/ui/views/view-home.js]
       - id: CAL-001
         title: Render week grid and month overview by scope with holiday markers
         system: understanding
@@ -133,7 +133,7 @@ features:
         tier: foundation
         depends_on: [EXEC-002, SCHED-006]
         acceptance: [Support week grid and month overview filtered by all category group or habit scope with day detail holiday marks and navigation limits]
-        evidence: [js/view-calendar.js]
+        evidence: [js/ui/views/view-calendar.js]
       - id: TODAY-003
         title: Render a life-centered Home dashboard across schedules, tasks, habits, promises, goals, and stats
         system: execution
@@ -157,7 +157,7 @@ features:
     tier: foundation
     purpose: Help users represent desired outcomes with measurable objectives and review progress toward them.
     systems: [direction, execution, adaptation, shared]
-    evidence: [js/goals.js, js/view-goals.js]
+    evidence: [js/ui/goals.js, js/ui/views/view-goals.js]
     items:
       - id: EXEC-003
         title: Set and track goals
@@ -165,7 +165,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Create and edit supported goals, view progress against a goal]
-        evidence: [js/goals.js, js/view-goals.js, tests]
+        evidence: [js/ui/goals.js, js/ui/views/view-goals.js, tests]
       - id: EXEC-011
         title: Track goal progress across four objective measure types and lifecycles
         system: direction
@@ -173,7 +173,7 @@ features:
         tier: foundation
         depends_on: [EXEC-003, EXEC-001]
         acceptance: [Compute goal progress as average of linked time check-in numeric and boolean objectives, allow pausing or completing goals and releasing linked habits]
-        evidence: [js/goals.js, js/view-goals.js]
+        evidence: [js/ui/goals.js, js/ui/views/view-goals.js]
 
   - id: EXEC-TASKS
     title: Standalone tasks and responsibilities
@@ -203,7 +203,7 @@ features:
     purpose: Organize user-created goals and routines in reusable areas without hardcoding a separate tracker for each domain.
     systems: [direction, execution, understanding, shared]
     applies_to: [health, learning, work, relationships, home, finances, creativity, custom]
-    evidence: [js/settings-commands.js, js/view-settings.js, js/core.js]
+    evidence: [js/application/settings-commands.js, js/ui/views/view-settings.js, js/domain/core.js]
     items:
       - id: LIFE-001
         title: Create and manage reusable life-area categories
@@ -211,7 +211,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Create and edit categories used to organize habits, prevent deletion when it would leave invalid required data]
-        evidence: [js/settings-commands.js, js/view-settings.js, tests/settings-commands.test.js]
+        evidence: [js/application/settings-commands.js, js/ui/views/view-settings.js, tests/settings-commands.test.js]
       - id: LIFE-002
         title: Offer reusable life-area starter templates
         system: direction
@@ -252,7 +252,7 @@ features:
     purpose: Help users with an existing direction translate it into goals, routines, and review.
     audiences: [direction_set]
     systems: [direction, execution, adaptation]
-    evidence: [js/goals.js, js/habit-commands.js]
+    evidence: [js/ui/goals.js, js/application/habit-commands.js]
     items:
       - id: DIR-001
         title: Translate chosen goals into user-approved routines
@@ -261,7 +261,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Translate a chosen goal into user-approved habits or routines, review execution in relation to the chosen goal]
-        evidence: [js/goals.js, js/guide-commands.js, js/habit-commands.js]
+        evidence: [js/ui/goals.js, js/application/guide-commands.js, js/application/habit-commands.js]
   - id: ROUTINE-BASELINE
     title: Optional routine baseline and adaptive schedule planning
     group: execution

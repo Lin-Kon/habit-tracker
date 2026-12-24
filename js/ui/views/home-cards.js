@@ -70,16 +70,61 @@ export function periodReflectionCard() {
   `;
 }
 
+function periodPlanLinkCheckboxes(goals, tasks, habits, ideas) {
+  if (!goals.length && !tasks.length && !habits.length && !ideas.length) { return ''; }
+  return html`
+    <details>
+      <summary class="meta">Link existing records (optional)</summary>
+      <div class="row wrap">
+        ${goals.map((g) => html`
+        <label class="meta">
+          <input type="checkbox" name="goalIds" value="${g.id}" />
+          Goal: ${g.title || g.name || g.id}
+        </label>`,)}
+        ${tasks.map((t) => html`
+        <label class="meta">
+          <input type="checkbox" name="taskIds" value="${t.id}" />
+          Task: ${t.title || t.id}
+        </label>`,)}
+        ${habits.map((h) => html`
+        <label class="meta">
+          <input type="checkbox" name="habitIds" value="${h.id}" />
+          Habit: ${h.name || h.id}
+        </label>`,)}
+        ${ideas.map((k) => html`
+        <label class="meta">
+          <input type="checkbox" name="knowledgeIds" value="${k.id}" />
+          Idea: ${k.title}
+        </label>`,)}
+      </div>
+    </details>`;
+}
+
+function periodPlanForm() {
+  const goals = (state.goals || []).filter((g) => !g.archived).slice(0, 6);
+  const tasks = (state.tasks || []).filter((t) => t && t.status === 'open').slice(0, 6);
+  const habits = (state.habits || []).filter((h) => !h.archived && !h.arch).slice(0, 6);
+  const ideas = (state.knowledgeBank || []).slice(-6).reverse();
+  return html`
+    <form id="period-plan-form" class="reflection-form">
+      <select name="period" aria-label="Plan period">
+        <option value="daily">Daily</option>
+        <option value="weekly">Weekly</option>
+        <option value="monthly">Monthly</option>
+        <option value="yearly">Yearly</option>
+      </select>
+      <input name="title" placeholder="What matters for this period?" aria-label="Plan title" />
+      <textarea name="notes" rows="2" placeholder="Priorities, learning, recovery, or a gentle next direction"></textarea>
+      ${periodPlanLinkCheckboxes(goals, tasks, habits, ideas)}
+      <button type="submit" class="btn primary">Save draft plan</button>
+    </form>`;
+}
+
 export function periodPlanCard() {
   const { showPlanForm } = homeCardsUi();
   const plans = state.periodPlans || [];
   const latest = plans[0];
   const history = plans.slice(1, 5);
-  const goals = (state.goals || []).filter((g) => !g.archived).slice(0, 6);
-  const tasks = (state.tasks || []).filter((t) => t && t.status === 'open').slice(0, 6);
-  const habits = (state.habits || []).filter((h) => !h.archived && !h.arch).slice(0, 6);
-  const ideas = (state.knowledgeBank || []).slice(-6).reverse();
-  const hasLinks = goals.length || tasks.length || habits.length || ideas.length;
   return html`
     <section class="los-card period-plan" aria-label="Period plan">
       <div class="los-card-head">
@@ -89,44 +134,7 @@ export function periodPlanCard() {
         </div>
         <button type="button" class="nb" data-plan-new-toggle>${showPlanForm ? 'Cancel' : '+ New plan'}</button>
       </div>
-      ${showPlanForm ? html`
-      <form id="period-plan-form" class="reflection-form">
-        <select name="period" aria-label="Plan period">
-          <option value="daily">Daily</option>
-          <option value="weekly">Weekly</option>
-          <option value="monthly">Monthly</option>
-          <option value="yearly">Yearly</option>
-        </select>
-        <input name="title" placeholder="What matters for this period?" aria-label="Plan title" />
-        <textarea name="notes" rows="2" placeholder="Priorities, learning, recovery, or a gentle next direction"></textarea>
-        ${hasLinks ? html`
-        <details>
-          <summary class="meta">Link existing records (optional)</summary>
-          <div class="row wrap">
-            ${goals.map((g) => html`
-            <label class="meta">
-              <input type="checkbox" name="goalIds" value="${g.id}" />
-              Goal: ${g.title || g.name || g.id}
-            </label>`,)}
-            ${tasks.map((t) => html`
-            <label class="meta">
-              <input type="checkbox" name="taskIds" value="${t.id}" />
-              Task: ${t.title || t.id}
-            </label>`,)}
-            ${habits.map((h) => html`
-            <label class="meta">
-              <input type="checkbox" name="habitIds" value="${h.id}" />
-              Habit: ${h.name || h.id}
-            </label>`,)}
-            ${ideas.map((k) => html`
-            <label class="meta">
-              <input type="checkbox" name="knowledgeIds" value="${k.id}" />
-              Idea: ${k.title}
-            </label>`,)}
-          </div>
-        </details>`: ''}
-        <button type="submit" class="btn primary">Save draft plan</button>
-      </form>`: ''}
+      ${showPlanForm ? periodPlanForm() : ''}
       ${latest ? html`
       <div class="meta">
         Latest ${latest.status}: ${latest.title} ·

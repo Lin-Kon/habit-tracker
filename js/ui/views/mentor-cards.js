@@ -62,15 +62,39 @@ export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
         </div>
         <ul class="los-list">
           ${vm.techniques.map(t => html`
-            <li class="los-list-item" style="align-items:flex-start;flex-direction:column;gap:2px">
-              <b>${t.name}</b>
-              <span class="muted" style="margin:0">${t.summary}</span>
-            </li>`)}
+          <li class="los-list-item" style="align-items:flex-start;flex-direction:column;gap:2px">
+            <b>${t.name}</b>
+            <span class="muted" style="margin:0">${t.summary}</span>
+          </li>`)}
         </ul>
-        <form id="knowledge-search-form" class="reflection-form"><input name="query" value="${lastKnowledgeQuery}" required placeholder="Ask about a saved idea or topic" aria-label="Search Knowledge Bank"><button type="submit" class="btn">Find saved ideas</button></form>
-        ${knowledgeMatches.length ? html`<div class="knowledge-recall">${knowledgeMatches.map(match => html`<div class="knowledge-match"><div><b>${match.item.title}</b><span class="meta">${match.reason}</span></div><div class="row wrap" style="gap:6px"><button type="button" class="nb" data-knowledge-edit="${match.item.id}">Edit</button><button type="button" class="nb" data-knowledge-apply="${match.item.id}">Mark applied</button><button type="button" class="nb" data-knowledge-dismiss="${match.item.id}" aria-label="Dismiss ${match.item.title}">Dismiss</button></div></div>`)}</div>` : ""}
-        ${dismissedKnowledgeIds.length ? html`<div class="row wrap" style="gap:6px;align-items:center"><span class="meta">${dismissedKnowledgeIds.length} suggestion${dismissedKnowledgeIds.length === 1 ? "" : "s"} dismissed.</span><button type="button" class="nb" data-knowledge-reset-dismissed="1">Show dismissed</button></div>` : ""}
-        ${appliedIdeas.length ? html`<div class="knowledge-recall"><b>Ideas you have used</b>${appliedIdeas.map(item => html`<div class="meta">${item.title}</div>`)}</div>` : ""}
+        <form id="knowledge-search-form" class="reflection-form">
+          <input name="query" value="${lastKnowledgeQuery}" required placeholder="Ask about a saved idea or topic" aria-label="Search Knowledge Bank">
+          <button type="submit" class="btn">Find saved ideas</button>
+        </form>
+        ${knowledgeMatches.length ? html`
+            <div class="knowledge-recall">${knowledgeMatches.map(match => html`
+              <div class="knowledge-match"><div>
+              <b>${match.item.title}</b>
+              <span class="meta">${match.reason}</span>
+            </div>
+            <div class="row wrap" style="gap:6px">
+              <button type="button" class="nb" data-knowledge-edit="${match.item.id}">Edit</button>
+              <button type="button" class="nb" data-knowledge-apply="${match.item.id}">Mark applied</button>
+              <button type="button" class="nb" data-knowledge-dismiss="${match.item.id}" aria-label="Dismiss ${match.item.title}">Dismiss</button>
+            </div>
+          </div>`)}
+        </div>` : ""}
+        ${dismissedKnowledgeIds.length ? html`
+        <div class="row wrap" style="gap:6px;align-items:center">
+          <span class="meta">${dismissedKnowledgeIds.length} suggestion${dismissedKnowledgeIds.length === 1 ? "" : "s"} dismissed.</span>
+          <button type="button" class="nb" data-knowledge-reset-dismissed="1">Show dismissed</button>
+        </div>` : ""}
+        ${appliedIdeas.length ? html`
+        <div class="knowledge-recall">
+          <b>Ideas you have used</b>
+          ${appliedIdeas.map(item => html`
+          <div class="meta">${item.title}</div>`)}
+        </div>` : ""}
         ${aiProposalsSection()}
       </section>`;
 }
@@ -167,7 +191,20 @@ export function friendTranscriptCard() {
   const friend = (state.friends || []).find(item => item.id === id);
   const messages = (state.friendMessages || []).filter(message => message.friendId === id).slice(-8);
   if (!friend || !messages.length) { return ""; }
-  return html`<details class="los-card friend-transcript"><summary><b>Recent conversation with ${friend.name}</b><span class="meta">${messages.length} messages</span></summary><div class="transcript-list">${messages.map(message => html`<div class="transcript-message"><b>${message.from === "user" ? "You" : friend.name}</b><span>${message.text}</span><small class="meta">${new Date(message.at).toLocaleString()}</small></div>`)}</div></details>`;
+  return html`
+    <details class="los-card friend-transcript">
+      <summary><b>Recent conversation with ${friend.name}</b>
+        <span class="meta">${messages.length} messages</span>
+      </summary>
+      <div class="transcript-list">
+        ${messages.map(message => html`
+        <div class="transcript-message">
+          <b>${message.from === "user" ? "You" : friend.name}</b>
+          <span>${message.text}</span>
+          <small class="meta">${new Date(message.at).toLocaleString()}</small>
+        </div>`)}
+      </div>
+    </details>`;
 }
 
 async function refreshKnowledgeMatches(query) {

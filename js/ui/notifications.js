@@ -131,6 +131,7 @@ export function syncNotifications({ focusPanel = false } = {}) {
     if (panel) {
         panel.hidden = !notifOpen;
         if (notifOpen) {
+            // html-safe: notificationPanelHtml() uses the escaping html`...` tagged template
             panel.innerHTML = notificationPanelHtml();
             if (focusPanel) {
                 panel.querySelector("[data-notif-close]")?.focus({ preventScroll: true });

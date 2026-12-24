@@ -112,7 +112,12 @@ export function dayDetail(d, S) {
 
 /* ---- the screen */
 const calNav = (lbl, canPrev, canNext) => html`<div class="nav"><button class="nb" data-cnav="-1" ${canPrev ? "" : "disabled "}aria-label="Previous">‹</button><b>${lbl}</b><button class="nb" data-ctoday>Today</button><button class="nb" data-cnav="1" ${canNext ? "" : "disabled "}aria-label="Next">›</button></div>`;
-const MONTH_LEGEND = { one: "Each cell shows what you logged. Colour shows done days.", group: "Each dot is a sub-habit of the group: filled when done, ring when not. Shading shows how much of the group was done.", cat: "Each dot is a habit: filled when done, ring when not. Shading shows overall completion.", all: "Each dot is a category: filled when all its habits are done, faded when some are, ring when none. Shading shows overall completion. Choose a group in the menu to see its sub-habits, or tap a day to see categories and groups by name. Holidays are marked with a pink outline. Home-country holidays are dimmed. Tap a day to see its holidays and your custom days." };
+const MONTH_LEGEND = {
+    one: "Each cell shows what you logged. Colour shows done days.",
+    group: "Each dot is a sub-habit of the group: filled when done, ring when not. Shading shows how much of the group was done.",
+    cat: "Each dot is a habit: filled when done, ring when not. Shading shows overall completion.",
+    all: "Each dot is a category: filled when all its habits are done, faded when some are, ring when none. Shading shows overall completion. Choose a group in the menu to see its sub-habits, or tap a day to see categories and groups by name. Holidays are marked with a pink outline. Home-country holidays are dimmed. Tap a day to see its holidays and your custom days."
+};
 export function calView() {
     if (!act().length) { return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>${calSetup()}`; }
     const S = calInfo(), wk = ui.calMode === "week", ws = weekStartOf(ui.calDate), bd = bounds();

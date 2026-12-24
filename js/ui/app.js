@@ -124,6 +124,7 @@ setInterval(() => {
     notifyBehind();
     const el = document.getElementById("behindbar");
     if (el && ui.view === "day" && ui.sel === TODAY()) {
+        // html-safe: behindHtml() uses the escaping html`...` tagged template
         el.innerHTML = behindHtml();
     }
 }, 60000);

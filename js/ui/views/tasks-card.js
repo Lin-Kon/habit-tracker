@@ -24,6 +24,36 @@ function prioritySelect(cur = "normal", ariaLabel = "Task priority") {
     return html`<select name="priority" aria-label="${ariaLabel}">${TASK_PRIORITIES.map(p => html`<option value="${p}"${val === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`)}</select>`;
 }
 
+function taskEditForm(task, prio, dueIso) {
+    return html`<form class="los-form-panel" data-task-edit-form="${task.id}">
+        <input name="title" value="${task.title}" maxlength="120" required aria-label="Edit task title">
+        <div class="cols">
+            ${prioritySelect(prio, "Edit task priority")}
+            <input name="estMinutes" type="number" min="1" max="480" value="${task.estMinutes || ""}" placeholder="Minutes" aria-label="Edit estimated minutes">
+        </div>
+        <div class="cols">
+            <input name="dueAt" type="date" value="${dueIso}" aria-label="Edit due date">
+            <button type="submit" class="btn">Save</button>
+        </div>
+    </form>`;
+}
+
+function taskSubtasks(task, subs, prog, secKey) {
+    return html`<details class="los-disclosure" data-sec="${secKey}"${openSec[secKey] ? " open" : ""}>
+        <summary>${prog.total ? `Subtasks (${prog.done}/${prog.total})` : "Subtasks"}</summary>
+        ${subs.length
+            ? html`<ul class="los-list">${subs.map(s => html`<li class="los-list-item mh">
+                <label class="chkrow"><input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}> ${s.done ? html`<s>${s.title}</s>` : s.title}</label>
+                <button type="button" class="link" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
+            </li>`)}</ul>`
+            : html`<p class="hint">No subtasks yet.</p>`}
+        <form class="row wrap" data-sub-add="${task.id}">
+            <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}">
+            <button type="submit" class="nb">Add step</button>
+        </form>
+    </details>`;
+}
+
 export function taskRow(task) {
     const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
     const prog = subtaskProgress(task);
@@ -50,30 +80,8 @@ export function taskRow(task) {
                 <button type="button" class="link" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>
             </div>
         </div>
-        ${isEditing ? html`<form class="los-form-panel" data-task-edit-form="${task.id}">
-            <input name="title" value="${task.title}" maxlength="120" required aria-label="Edit task title">
-            <div class="cols">
-                ${prioritySelect(prio, "Edit task priority")}
-                <input name="estMinutes" type="number" min="1" max="480" value="${task.estMinutes || ""}" placeholder="Minutes" aria-label="Edit estimated minutes">
-            </div>
-            <div class="cols">
-                <input name="dueAt" type="date" value="${dueIso}" aria-label="Edit due date">
-                <button type="submit" class="btn">Save</button>
-            </div>
-        </form>` : ""}
-        <details class="los-disclosure" data-sec="${secKey}"${openSec[secKey] ? " open" : ""}>
-            <summary>${prog.total ? `Subtasks (${prog.done}/${prog.total})` : "Subtasks"}</summary>
-            ${subs.length
-                ? html`<ul class="los-list">${subs.map(s => html`<li class="los-list-item mh">
-                    <label class="chkrow"><input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}> ${s.done ? html`<s>${s.title}</s>` : s.title}</label>
-                    <button type="button" class="link" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
-                </li>`)}</ul>`
-                : html`<p class="hint">No subtasks yet.</p>`}
-            <form class="row wrap" data-sub-add="${task.id}">
-                <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}">
-                <button type="submit" class="nb">Add step</button>
-            </form>
-        </details>
+        ${isEditing ? taskEditForm(task, prio, dueIso) : ""}
+        ${taskSubtasks(task, subs, prog, secKey)}
     </section>`;
 }
 

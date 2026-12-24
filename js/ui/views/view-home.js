@@ -46,7 +46,13 @@ export function homeUtilities(T, los) {
         <button type="button" class="nb home-util-btn${ui.moodOpen ? " on" : ""}" data-mood-toggle aria-expanded="${String(!!ui.moodOpen)}" aria-label="Feeling and day context">${moodText}</button>
         <button type="button" class="nb home-util-btn" data-sleeptog aria-pressed="${String(!!active)}" aria-label="${sleepAria}">${sleepLabel}${sleepElapsed}</button>
         <section aria-label="Focus Mode and Alerts" class="home-util-slot">
-            <button type="button" class="nb home-util-btn${los.focusActive ? " on" : ""}" data-los-focus="${los.focusActive ? "0" : "1"}" aria-pressed="${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${los.notificationsCount > 0 ? html` <span class="set-badge">${los.notificationsCount}</span>` : ""}</button>
+            <button type="button" class="nb home-util-btn
+                ${los.focusActive ? " on" : ""}" data-los-focus="
+                ${los.focusActive ? "0" : "1"}" aria-pressed="
+                ${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}
+                ${los.notificationsCount > 0 ? html` 
+                <span class="set-badge">${los.notificationsCount}</span>` : ""}
+            </button>
         </section>
         <button type="button" class="nb home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomodoro ${P.on ? "on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>
         <button type="button" class="nb home-util-btn" data-explore-open aria-label="Explore home">🏡 Explore</button>
@@ -114,11 +120,27 @@ export function homeView() {
 /* a habit's timer is running: its clock, the focus round, and Stop */
 export function runningCard(T) {
     const r = T.run, still = stillTimingDue();
-    return html`<section class="hcard main" style="--c:${safeColor(r.habit.color)}"><div class="hlab">Now</div><div class="hname">${ic(r.habit)}${r.habit.name}</div><div class="bigt" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</div>${r.focusing
-        ? html`<div class="hsub">🍅 Round ${r.round} · <b data-tkleft="${r.focusUntil}">${mmss(r.focusUntil - Date.now())}</b> left in this focus</div>` : ""}${still
-            ? html`<div class="runbar orph" style="margin-top:8px">Still timing <b>${r.habit.name}</b>? <span class="row"><button class="nb" data-xkeep>Yes, keep going</button></span></div>`
-            : r.long
-                ? html`<p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}${adjustChips("run", r.habit.id, r.at)}<div class="row wrap"><button class="add" data-xend>Stop and save</button><button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${r.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
+    return html`
+        <section class="hcard main" style="--c:${safeColor(r.habit.color)}">
+            <div class="hlab">Now</div>
+            <div class="hname">${ic(r.habit)}${r.habit.name}</div>
+            <div class="bigt" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</div>
+            ${r.focusing ? html`
+            <div class="hsub">🍅 Round ${r.round} · 
+                <b data-tkleft="${r.focusUntil}">${mmss(r.focusUntil - Date.now())}</b> left in this focus
+            </div>` : ""}${still ? html`
+            <div class="runbar orph" style="margin-top:8px">Still timing <b>${r.habit.name}</b>? 
+                <span class="row">
+                    <button class="nb" data-xkeep>Yes, keep going</button>
+                </span>
+            </div>`: r.long ? html`
+            <p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}
+            ${adjustChips("run", r.habit.id, r.at)}
+            <div class="row wrap">
+                <button class="add" data-xend>Stop and save</button>
+                <button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${r.habit.id}" aria-label="Adjust minutes">± min</button>
+            </div>
+        </section>`;
 }
 
 /* a break between focus rounds: its countdown, the next round, and End session */
@@ -156,7 +178,22 @@ export function readyCard(T) {
 export function backgroundCard(T) {
     if (T.bg) {
         const b = T.bg;
-        return html`<section class="hcard bgc" style="--c:${safeColor(b.habit.color)}"><div class="hlab">Background</div><div class="mh"><div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div><b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b></div>${!T.run && !T.brk ? html`<p class="hint" style="margin:6px 0 0">Main task stopped — switch this to main or stop it.</p>` : ""}${adjustChips("bg", b.habit.id, b.at)}<div class="row wrap"><button class="btn" data-xswapbg>Make main</button><button class="btn" data-xbgstop>Stop background</button><button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.habit.id}" aria-label="Adjust minutes">± min</button></div></section>`;
+        return html`
+            <section class="hcard bgc" style="--c:${safeColor(b.habit.color)}">
+                <div class="hlab">Background</div>
+                <div class="mh">
+                    <div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div>
+                    <b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b>
+                </div>
+                ${!T.run && !T.brk ? html`
+                <p class="hint" style="margin:6px 0 0">Main task stopped — switch this to main or stop it.</p>` : ""}
+                ${adjustChips("bg", b.habit.id, b.at)}
+                <div class="row wrap">
+                    <button class="btn" data-xswapbg>Make main</button>
+                    <button class="btn" data-xbgstop>Stop background</button>
+                    <button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.habit.id}" aria-label="Adjust minutes">± min</button>
+                </div>
+            </section>`;
     }
     const c = T.bgChoices;
     const bgSelectList = c.other.length ? c.other : c.quick;

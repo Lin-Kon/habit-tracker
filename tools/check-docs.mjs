@@ -8,7 +8,15 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const docsDir = path.join(root, "docs");
 const errors = [];
-const docsOnly = process.argv.includes("--docs-only");
+const warnings = [];
+const args = process.argv.slice(2);
+const knownFlags = new Set(["--docs-only", "--fix-evidence", "--strict-evidence", "--json", "--markdown", "--write-markdown", "--help", "-h"]);
+const docsOnly = args.includes("--docs-only");
+const fixEvidenceFlag = args.includes("--fix-evidence");
+const strictEvidence = args.includes("--strict-evidence");
+const jsonMode = args.includes("--json");
+const markdownMode = args.includes("--markdown");
+const writeMarkdown = args.includes("--write-markdown");
 const catalogDir = path.join(docsDir, "roadmap", "catalog");
 
 const CHAT_LEFTOVER_PATTERNS = [
@@ -19,10 +27,16 @@ const CHAT_LEFTOVER_PATTERNS = [
 const NARRATIVE_ID_PATTERN = /`((?:mentor|journey|dark|vignette|scenario|onboard):[a-z0-9-]+)`/g;
 const seenNarrativeIds = new Map();
 
-export function checkNarrativeHygiene(filePath, content, errors) {
+export function stripCodeBlocks(content) {
+    return content
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/`[^`\n]+`/g, "");
+}
+
+export function checkNarrativeHygiene(filePath, content, errorList, seenIds = seenNarrativeIds) {
     for (const pattern of CHAT_LEFTOVER_PATTERNS) {
         if (pattern.test(content)) {
-            errors.push(`${filePath}: leftover chat prompt text matches ${pattern}`);
+            errorList.push(`${filePath}: leftover chat prompt text matches ${pattern}`);
         }
     }
 
@@ -32,14 +46,14 @@ export function checkNarrativeHygiene(filePath, content, errors) {
     }
 
     // Ignore fenced code blocks so documentation examples do not collide with live IDs
-    const withoutFences = content.replace(/```.*?```/gs, "");
+    const withoutFences = content.replace(/```[\s\S]*?```/g, "");
     for (const match of withoutFences.matchAll(NARRATIVE_ID_PATTERN)) {
         const id = match[1];
-        const prev = seenNarrativeIds.get(id);
+        const prev = seenIds.get(id);
         if (prev) {
-            errors.push(`${filePath}: duplicate narrative ID "${id}" (already defined in ${prev})`);
+            errorList.push(`${filePath}: duplicate narrative ID "${id}" (already defined in ${prev})`);
         } else {
-            seenNarrativeIds.set(id, filePath);
+            seenIds.set(id, filePath);
         }
     }
 }
@@ -72,6 +86,7 @@ function buildNarrativeMarkdown() {
     lines.push("", "<!-- GENERATED:NARRATIVE-SUMMARY:END -->");
     return lines.join("\n");
 }
+
 function syncNarrativeSummary() {
     const enginePath = path.join(docsDir, "narrative", "engine.md");
     if (!fs.existsSync(enginePath)) {return;}
@@ -83,31 +98,87 @@ function syncNarrativeSummary() {
         return;
     }
     const generated = buildNarrativeMarkdown();
-    if (process.argv.includes("--write-markdown")) {
+    if (writeMarkdown) {
         fs.writeFileSync(enginePath, current.replace(markerPattern, generated), "utf8");
-        console.log("Updated docs/narrative/engine.md summary table.");
-    } else if (match[0].replaceAll("\r\n", "\n") !== generated) {
+        if (!jsonMode && !markdownMode) {
+            console.log("Updated docs/narrative/engine.md summary table.");
+        }
+    } else if (!jsonMode && !markdownMode && match[0].replaceAll("\r\n", "\n") !== generated) {
         errors.push("docs/narrative/engine.md: generated summary is stale; run 'node tools/check-docs.mjs --write-markdown'");
     }
 }
 
 function markdownFiles(dir) {
-    return fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
-        const file = path.join(dir, entry.name);
-        return entry.isDirectory() ? markdownFiles(file) : entry.isFile() && entry.name.endsWith(".md") ? [file] : [];
-    });
+    if (!fs.existsSync(dir)) {return [];}
+    return fs.readdirSync(dir, { withFileTypes: true })
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .flatMap(entry => {
+            const file = path.join(dir, entry.name);
+            return entry.isDirectory() ? markdownFiles(file) : entry.isFile() && entry.name.endsWith(".md") ? [file] : [];
+        });
 }
 
-function scalar(raw) {
+function splitInlineArray(inner) {
+    const items = [];
+    let current = "";
+    let quote = null;
+    for (let i = 0; i < inner.length; i += 1) {
+        const ch = inner[i];
+        if (quote) {
+            if (ch === quote && inner[i - 1] !== "\\") {quote = null;}
+            current += ch;
+        } else if (ch === "\"" || ch === "'") {
+            quote = ch;
+            current += ch;
+        } else if (ch === ",") {
+            items.push(current);
+            current = "";
+        } else {
+            current += ch;
+        }
+    }
+    if (current.length) {items.push(current);}
+    return items;
+}
+
+export function scalar(raw) {
     const value = raw.trim();
     if (value.startsWith("[") && value.endsWith("]")) {
         const inner = value.slice(1, -1).trim();
-        return inner ? inner.split(",").map(item => item.trim().replace(/^['"]|['"]$/g, "")) : [];
+        return inner ? splitInlineArray(inner).map(item => item.trim().replace(/^['"]|['"]$/g, "")) : [];
     }
     if (value === "true") {return true;}
     if (value === "false") {return false;}
     if (/^\d+$/.test(value)) {return Number(value);}
     return value.replace(/^['"]|['"]$/g, "");
+}
+
+export function slugifyHeading(text) {
+    return text
+        .replace(/`([^`]*)`/g, "$1")
+        .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+        .trim()
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "");
+}
+
+export function extractHeadingSlugs(markdown) {
+    const slugs = new Set();
+    const counts = new Map();
+    const withoutFences = markdown.replace(/```[\s\S]*?```/g, "");
+    for (const line of withoutFences.split(/\r?\n/)) {
+        const match = line.match(/^#{1,6}\s+(.+?)\s*#*$/);
+        if (!match) {continue;}
+        const base = slugifyHeading(match[1]);
+        if (!base) {continue;}
+        const count = counts.get(base) || 0;
+        counts.set(base, count + 1);
+        slugs.add(count === 0 ? base : `${base}-${count}`);
+    }
+    return slugs;
 }
 
 function frontmatter(file) {
@@ -124,6 +195,10 @@ function frontmatter(file) {
         const match = line.match(/^([a-z_]+):\s*(.*)$/);
         if (!match) {
             errors.push(`${path.relative(root, file)}: invalid frontmatter line: ${line}`);
+            continue;
+        }
+        if (Object.hasOwn(data, match[1])) {
+            errors.push(`${path.relative(root, file)}: duplicate frontmatter key '${match[1]}'`);
             continue;
         }
         data[match[1]] = scalar(match[2]);
@@ -157,6 +232,11 @@ function checkEvidencePath(label, evidence) {
         const matches = jsFileIndex.get(path.basename(evidence)) || [];
         if (matches.length === 1) {
             movedEvidence.set(evidence, matches[0]);
+            if (!fixEvidenceFlag) {
+                const msg = `${label}: moved evidence '${evidence}' -> '${matches[0]}' (run with --fix-evidence)`;
+                if (strictEvidence) {errors.push(msg);}
+                else {warnings.push(msg);}
+            }
             return;
         }
         if (matches.length > 1) {
@@ -167,19 +247,43 @@ function checkEvidencePath(label, evidence) {
     errors.push(`${label}: missing evidence path '${evidence}'`);
 }
 
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function fixMovedEvidence(files) {
     if (!movedEvidence.size) {return;}
     for (const filePath of files) {
         const original = fs.readFileSync(filePath, "utf8");
         let updated = original;
         for (const [oldPath, newPath] of movedEvidence) {
-            updated = updated.replaceAll(oldPath, newPath);
+            const bounded = new RegExp(`(^|[\\s'"\\[,])(${escapeRegExp(oldPath)})(?=[\\s'"\\],]|$)`, "gm");
+            updated = updated.replace(bounded, (_, prefix) => `${prefix}${newPath}`);
         }
         if (updated !== original) {
             fs.writeFileSync(filePath, updated, "utf8");
             console.log(`Updated moved evidence paths in ${path.relative(root, filePath).replaceAll("\\", "/")}`);
         }
     }
+}
+
+export function validateWorkingDocExpiry(expires, now = Date.now()) {
+    if (typeof expires !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(expires)) {
+        return `invalid expires date '${expires}' (expected YYYY-MM-DD)`;
+    }
+    const endOfDay = Date.parse(`${expires}T23:59:59.999Z`);
+    if (Number.isNaN(endOfDay)) {
+        return `invalid expires date '${expires}'`;
+    }
+    const [y, m, d] = expires.split("-").map(Number);
+    const check = new Date(Date.UTC(y, m - 1, d));
+    if (check.getUTCFullYear() !== y || check.getUTCMonth() + 1 !== m || check.getUTCDate() !== d) {
+        return `invalid expires date '${expires}'`;
+    }
+    if (endOfDay < now) {
+        return `working doc expired on ${expires}`;
+    }
+    return null;
 }
 
 function validateDocuments() {
@@ -220,18 +324,43 @@ function validateDocuments() {
         if (data.type === "working" || data.status === "working") {
             if (!/^\d{4}-\d{2}-\d{2}$/.test(data.created || "")) {errors.push(`${rel}: working doc needs created: YYYY-MM-DD`);}
             if (!data.expires && !data.completion_condition) {errors.push(`${rel}: working doc needs expires or completion_condition`);}
-            if (data.expires && Date.parse(`${data.expires}T00:00:00Z`) < Date.now()) {errors.push(`${rel}: working doc expired on ${data.expires}`);}
+            if (data.expires) {
+                const expiryError = validateWorkingDocExpiry(data.expires);
+                if (expiryError) {errors.push(`${rel}: ${expiryError}`);}
+            }
         }
         if (["superseded", "archived"].includes(data.status) && !data.replacement) {errors.push(`${rel}: ${data.status} doc must name replacement or 'none'`);}
         if (data.status === "generated" && !data.generated_from && !data.generator) {errors.push(`${rel}: generated doc needs generated_from or generator`);}
 
-        for (const match of content.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
-            const target = match[1].split("#")[0].split("?")[0];
-            if (!target || /^(?:https?:|mailto:|#)/i.test(match[1])) {continue;}
-            const resolved = path.resolve(path.dirname(file), decodeURIComponent(target));
-            if (!fs.existsSync(resolved)) {errors.push(`${rel}: broken link '${match[1]}'`);}
+        const linkableContent = stripCodeBlocks(content);
+        const headingCache = new Map();
+        const getSlugs = (mdPath) => {
+            if (!headingCache.has(mdPath)) {
+                headingCache.set(mdPath, extractHeadingSlugs(fs.readFileSync(mdPath, "utf8")));
+            }
+            return headingCache.get(mdPath);
+        };
+        for (const match of linkableContent.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
+            const rawLink = match[1];
+            if (/^(?:https?:|mailto:)/i.test(rawLink)) {continue;}
+            const [pathPart, fragmentPart] = rawLink.split("#");
+            const target = (pathPart || "").split("?")[0];
+            const resolved = target
+                ? path.resolve(path.dirname(file), decodeURIComponent(target))
+                : file;
+            if (!fs.existsSync(resolved)) {
+                errors.push(`${rel}: broken link '${rawLink}'`);
+                continue;
+            }
+            if (fragmentPart && resolved.endsWith(".md")) {
+                const anchor = decodeURIComponent(fragmentPart).toLowerCase();
+                if (!getSlugs(resolved).has(anchor)) {
+                    warnings.push(`${rel}: broken anchor '#${fragmentPart}' in '${rawLink}'`);
+                }
+            }
         }
     }
+    return files;
 }
 
 function catalogFiles() {
@@ -333,16 +462,21 @@ function parseRegistry() {
     return registry;
 }
 
-function buildRoadmapMarkdown(registry, { implemented, scoped, pct }) {
+export function buildRoadmapMarkdown(registry, { implemented, scoped, pct }) {
     const byStatus = status => registry.deliverables.filter(d => d.status === status).length;
+    const baseStatuses = ["implemented", "partial", "planned", "exploratory"];
+    const extraStatuses = ["in_progress", "blocked", "deferred"].filter(s => byStatus(s) > 0);
+    const shownStatuses = [...baseStatuses, ...extraStatuses];
+    const formatHeader = s => s.split("_").map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+    const statusBreakdown = shownStatuses.map(s => `${byStatus(s)} ${s}`).join(", ");
     const lines = [
         "<!-- GENERATED:ROADMAP-SUMMARY:START -->",
         "<!-- generator: tools/check-docs.mjs — Do not edit manually (DOC-007) -->",
         "",
-        `Progress: **${implemented}/${scoped}** scoped deliverables implemented (**${pct}%**) across **${registry.features.length}** capabilities (${byStatus("implemented")} implemented, ${byStatus("partial")} partial, ${byStatus("planned")} planned, ${byStatus("exploratory")} exploratory).`,
+        `Progress: **${implemented}/${scoped}** scoped deliverables implemented (**${pct}%**) across **${registry.features.length}** capabilities (${statusBreakdown}).`,
         "",
-        "| Domain File | Capabilities | Implemented | Partial | Planned | Exploratory |",
-        "|---|---:|---:|---:|---:|---:|"
+        `| Domain File | Capabilities | ${shownStatuses.map(formatHeader).join(" | ")} |`,
+        `|---|---:|${shownStatuses.map(() => "---:").join("|")}|`
     ];
 
     for (const file of registry.files) {
@@ -351,7 +485,7 @@ function buildRoadmapMarkdown(registry, { implemented, scoped, pct }) {
         const feats = registry.features.filter(f => f._rel === rel);
         const items = registry.deliverables.filter(d => d._rel === rel);
         const count = s => items.filter(d => d.status === s).length;
-        lines.push(`| [${name}](catalog/${name}) | ${feats.length} | ${count("implemented")} | ${count("partial")} | ${count("planned")} | ${count("exploratory")} |`);
+        lines.push(`| [${name}](catalog/${name}) | ${feats.length} | ${shownStatuses.map(count).join(" | ")} |`);
     }
 
     lines.push("", "<!-- GENERATED:ROADMAP-SUMMARY:END -->");
@@ -432,6 +566,10 @@ function validateRegistry() {
         for (const field of ["audiences", "acceptance", "evidence"]) {
             if (!Array.isArray(item[field])) {errors.push(`${label}: ${field} must be an inline list`);}
         }
+        if (item.depends_on !== undefined && !Array.isArray(item.depends_on)) {
+            errors.push(`${label}: depends_on must be an inline list`);
+            item.depends_on = [];
+        }
         if (Array.isArray(item.acceptance) && !item.acceptance.length) {errors.push(`${label}: add acceptance criteria`);}
         if (item.status === "implemented" && (!Array.isArray(item.evidence) || !item.evidence.length)) {
             errors.push(`${label}: implemented deliverable needs evidence paths`);
@@ -455,6 +593,9 @@ function validateRegistry() {
             const child = deliverableById.get(id);
             if (child && Array.isArray(feature.systems) && !feature.systems.includes(child.system)) {
                 errors.push(`${child._rel} ${child.id}: system '${child.system}' must be listed in parent ${feature.id} systems [${feature.systems.join(", ")}]`);
+            }
+            if (child && feature.status === "implemented" && child.status !== "implemented") {
+                warnings.push(`${feature._rel} ${feature.id}: marked 'implemented' while child ${child.id} is '${child.status}'`);
             }
         }
     }
@@ -480,22 +621,27 @@ function validateRegistry() {
     }
     for (const id of deliverableIds) {visit(id);}
 
-    if (process.argv.includes("--fix-evidence")) {
+    if (fixEvidenceFlag) {
         fixMovedEvidence(registry.files);
     }
     const included = registry.deliverables.filter(item => acceptedStatuses.has(item.status));
     const implemented = included.filter(item => item.status === "implemented").length;
     const pct = included.length ? Math.round(implemented * 100 / included.length) : 0;
-    const jsonMode = process.argv.includes("--json");
 
     if (jsonMode) {
         const deliverables = registry.deliverables.map(({ _file, _rel, ...rest }) => ({ file: _rel, ...rest }));
-        console.log(JSON.stringify({ progress: { implemented, scoped: included.length, pct }, deliverables }, null, 2));
+        const payload = {
+            progress: { implemented, scoped: included.length, pct },
+            features: registry.features.length,
+            narrativeEntries: seenNarrativeIds.size,
+            deliverables
+        };
+        if (warnings.length) {payload.warnings = warnings;}
+        if (errors.length) {payload.errors = errors;}
+        console.log(JSON.stringify(payload, null, 2));
         return;
     }
 
-    const markdownMode = process.argv.includes("--markdown");
-    const writeMarkdown = process.argv.includes("--write-markdown");
     const generatedMd = buildRoadmapMarkdown(registry, { implemented, scoped: included.length, pct });
     const readmePath = path.join(docsDir, "roadmap", "README.md");
     const markerPattern = /<!-- GENERATED:ROADMAP-SUMMARY:START -->[\s\S]*?<!-- GENERATED:ROADMAP-SUMMARY:END -->/;
@@ -513,7 +659,6 @@ function validateRegistry() {
         } else if (writeMarkdown) {
             fs.writeFileSync(readmePath, current.replace(markerPattern, generatedMd), "utf8");
             console.log("Updated docs/roadmap/README.md summary table.");
-            return;
         } else if (match[0].replaceAll("\r\n", "\n") !== generatedMd) {
             errors.push("docs/roadmap/README.md: generated summary is stale; run 'node tools/check-docs.mjs --write-markdown'");
         }
@@ -532,13 +677,59 @@ function validateRegistry() {
     console.log(`  total tracked: ${registry.deliverables.length}`);
 }
 
-validateDocuments();
-syncNarrativeSummary();
-validateRegistry();
-if (errors.length) {
-    console.error(`Documentation check failed (${errors.length} issue${errors.length === 1 ? "" : "s"}):`);
-    for (const error of errors) {console.error(`- ${error}`);}
-    process.exitCode = 1;
-} else if (!process.argv.includes("--json") && !process.argv.includes("--markdown")) {
-    console.log(`Documentation check passed: ${markdownFiles(docsDir).length} managed Markdown files, metadata and local links valid.`);
+function printHelp() {
+    console.log([
+        "Usage: node tools/check-docs.mjs [options]",
+        "",
+        "Options:",
+        "  --docs-only        Skip code evidence path checks",
+        "  --fix-evidence     Rewrite uniquely moved js/*.js evidence paths in catalog files",
+        "  --strict-evidence  Treat moved evidence paths as errors instead of warnings",
+        "  --write-markdown   Update generated summary tables in narrative/engine.md and roadmap/README.md",
+        "  --markdown         Print the generated roadmap summary table to stdout",
+        "  --json             Print roadmap progress, deliverables, and counts as JSON",
+        "  --help, -h         Show this help message"
+    ].join("\n"));
+}
+
+function runCli() {
+    if (args.includes("--help") || args.includes("-h")) {
+        printHelp();
+        return;
+    }
+    const unknownFlags = args.filter(arg => arg.startsWith("-") && !knownFlags.has(arg));
+    if (unknownFlags.length) {
+        console.error(`Unknown option(s): ${unknownFlags.join(", ")}`);
+        printHelp();
+        process.exitCode = 1;
+        return;
+    }
+
+    const docFiles = validateDocuments();
+    syncNarrativeSummary();
+    validateRegistry();
+    if (warnings.length && !jsonMode && !markdownMode) {
+        const movedWarnings = warnings.filter(w => w.includes("moved evidence"));
+        const otherWarnings = warnings.filter(w => !w.includes("moved evidence"));
+        if (movedWarnings.length) {
+            console.warn(`Warning: ${movedEvidence.size} moved evidence path(s) referenced (${movedWarnings.length} occurrence(s)); run 'node tools/check-docs.mjs --fix-evidence' or pass --strict-evidence to fail.`);
+        }
+        for (const warning of otherWarnings) {
+            console.warn(`Warning: ${warning}`);
+        }
+    }
+    if (errors.length) {
+        if (!jsonMode) {
+            console.error(`Documentation check failed (${errors.length} issue${errors.length === 1 ? "" : "s"}):`);
+            for (const error of errors) {console.error(`- ${error}`);}
+        }
+        process.exitCode = 1;
+    } else if (!jsonMode && !markdownMode) {
+        console.log(`Documentation check passed: ${docFiles.length} managed Markdown files, metadata and local links valid.`);
+    }
+}
+
+const isMainModule = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMainModule) {
+    runCli();
 }

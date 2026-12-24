@@ -1,26 +1,15 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
+import { ROOT_DIR } from "./shell-list.mjs";
+import { stripComments, walkJsFiles } from "./js-utils.mjs";
 
 const SUBPATH_ROOTS = {
-    "#domain/": path.resolve("js/domain"),
-    "#application/": path.resolve("js/application"),
-    "#infrastructure/": path.resolve("js/infrastructure"),
-    "#ui/": path.resolve("js/ui"),
-    "#vendor/": path.resolve("vendor"),
+    "#domain/": path.join(ROOT_DIR, "js", "domain"),
+    "#application/": path.join(ROOT_DIR, "js", "application"),
+    "#infrastructure/": path.join(ROOT_DIR, "js", "infrastructure"),
+    "#ui/": path.join(ROOT_DIR, "js", "ui"),
+    "#vendor/": path.join(ROOT_DIR, "vendor"),
 };
-
-function walk(dir) {
-    const files = [];
-    for (const entry of readdirSync(dir)) {
-        const full = path.join(dir, entry);
-        if (statSync(full).isDirectory()) {
-            files.push(...walk(full));
-        } else if (full.endsWith(".js")) {
-            files.push(full);
-        }
-    }
-    return files;
-}
 
 function resolveImportPath(fromFile, specifier) {
     if (specifier.startsWith(".")) {
@@ -39,16 +28,17 @@ function getExports(filePath, cache, visiting = new Set()) {
         return cache.get(filePath);
     }
     if (visiting.has(filePath)) {
-        return new Set();
+        return { named: new Set(), hasDefault: false };
     }
     visiting.add(filePath);
 
-    const src = readFileSync(filePath, "utf8");
-    const exports = new Set();
+    const src = stripComments(readFileSync(filePath, "utf8"));
+    const named = new Set();
+    let hasDefault = /\bexport\s+default\b/.test(src);
 
     // export function/async function/class NAME
     for (const m of src.matchAll(/\bexport\s+(?:async\s+)?(?:function|class)\s+([A-Za-z_$][\w$]*)/g)) {
-        exports.add(m[1]);
+        named.add(m[1]);
     }
 
     // export const/let/var a = ..., b = ...;
@@ -60,14 +50,14 @@ function getExports(filePath, cache, visiting = new Set()) {
             else if (ch === ")" || ch === "]" || ch === "}") { depth--; }
             if (ch === "," && depth === 0) {
                 const nameMatch = current.trim().match(/^([A-Za-z_$][\w$]*)/);
-                if (nameMatch) { exports.add(nameMatch[1]); }
+                if (nameMatch) { named.add(nameMatch[1]); }
                 current = "";
             } else {
                 current += ch;
             }
         }
         const nameMatch = current.trim().match(/^([A-Za-z_$][\w$]*)/);
-        if (nameMatch) { exports.add(nameMatch[1]); }
+        if (nameMatch) { named.add(nameMatch[1]); }
     }
 
     // export { a, b as c } [from "..."]
@@ -76,7 +66,9 @@ function getExports(filePath, cache, visiting = new Set()) {
             const trimmed = part.trim();
             if (!trimmed) { continue; }
             const asMatch = trimmed.match(/^[A-Za-z_$][\w$]*\s+as\s+([A-Za-z_$][\w$]*)$/);
-            exports.add(asMatch ? asMatch[1] : trimmed);
+            const exportedName = asMatch ? asMatch[1] : trimmed;
+            if (exportedName === "default") { hasDefault = true; }
+            else { named.add(exportedName); }
         }
     }
 
@@ -85,8 +77,8 @@ function getExports(filePath, cache, visiting = new Set()) {
         const starTarget = resolveImportPath(filePath, m[1]);
         if (starTarget) {
             try {
-                for (const name of getExports(starTarget, cache, visiting)) {
-                    exports.add(name);
+                for (const name of getExports(starTarget, cache, visiting).named) {
+                    named.add(name);
                 }
             } catch {
                 // Missing star target will be caught when imported or loaded
@@ -95,23 +87,21 @@ function getExports(filePath, cache, visiting = new Set()) {
     }
 
     visiting.delete(filePath);
-    cache.set(filePath, exports);
-    return exports;
+    const result = { named, hasDefault };
+    cache.set(filePath, result);
+    return result;
 }
 
-const jsFiles = walk(path.resolve("js"));
+const jsFiles = walkJsFiles(path.join(ROOT_DIR, "js"));
 const exportCache = new Map();
 const errors = [];
 
 for (const file of jsFiles) {
-    const src = readFileSync(file, "utf8");
-    const importRe = /\bimport\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
+    const src = stripComments(readFileSync(file, "utf8"));
 
-    for (const m of src.matchAll(importRe)) {
-        const specifiers = m[1]
-            .split(",")
-            .map(s => s.trim())
-            .filter(Boolean);
+    // Named imports: import { a, b as c } from "..."
+    for (const m of src.matchAll(/\bimport\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g)) {
+        const specifiers = m[1].split(",").map(s => s.trim()).filter(Boolean);
         const rawTarget = m[2];
         const targetPath = resolveImportPath(file, rawTarget);
         if (!targetPath) { continue; }
@@ -120,17 +110,35 @@ for (const file of jsFiles) {
         try {
             exported = getExports(targetPath, exportCache);
         } catch {
-            errors.push(`${path.relative(process.cwd(), file)}: cannot resolve "${rawTarget}"`);
+            errors.push(`${path.relative(ROOT_DIR, file)}: cannot resolve "${rawTarget}"`);
             continue;
         }
 
         for (const spec of specifiers) {
             const name = spec.split(/\s+as\s+/)[0].trim();
-            if (!exported.has(name)) {
-                errors.push(
-                    `${path.relative(process.cwd(), file)}: "${name}" is not exported by "${rawTarget}"`
-                );
+            if (!exported.named.has(name)) {
+                errors.push(`${path.relative(ROOT_DIR, file)}: "${name}" is not exported by "${rawTarget}"`);
             }
+        }
+    }
+
+    // Default imports: import Foo from "..." (or import Foo, { bar } from "...")
+    for (const m of src.matchAll(/\bimport\s+([A-Za-z_$][\w$]*)\s*(?:,\s*\{[^}]*\})?\s*from\s*["']([^"']+)["']/g)) {
+        const defaultName = m[1];
+        const rawTarget = m[2];
+        const targetPath = resolveImportPath(file, rawTarget);
+        if (!targetPath) { continue; }
+
+        let exported;
+        try {
+            exported = getExports(targetPath, exportCache);
+        } catch {
+            errors.push(`${path.relative(ROOT_DIR, file)}: cannot resolve "${rawTarget}"`);
+            continue;
+        }
+
+        if (!exported.hasDefault) {
+            errors.push(`${path.relative(ROOT_DIR, file)}: default import "${defaultName}" has no default export in "${rawTarget}"`);
         }
     }
 }
@@ -140,4 +148,4 @@ if (errors.length > 0) {
     process.exit(1);
 }
 
-console.log(`Verified named imports across ${jsFiles.length} files.`);
+console.log(`Verified named and default imports across ${jsFiles.length} files.`);

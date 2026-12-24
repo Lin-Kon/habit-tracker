@@ -7,6 +7,7 @@ import { recommendTechniques } from "./techniques.js";
 import { findRelevantKnowledge } from "./knowledge-retrieval.js";
 import { gardenProgress, gardenSeason } from "./garden.js";
 import { detectNarrativeScenario, narrativeScenarioReply } from "./narrative-mentors.js";
+import { buildMomentGuidance } from "./moment-coach.js";
 
 function toneWrap(tone, body) {
     if (tone === "strict") {
@@ -78,6 +79,23 @@ export function offlineCoachReply(prompt = "", snapshot = {}) {
         if (matches.length) {
             lines.push(`- Related saved idea: **${matches[0].item.title}**`);
         }
+    }
+
+    const moment = buildMomentGuidance({
+        prompt,
+        dateKey: snapshot.dateKey || "",
+        habits,
+        tasks,
+        goals: snapshot.goals || [],
+        promises: snapshot.promises || [],
+        moods: snapshot.moods || {},
+        knowledgeBank: knowledge,
+        settings: snapshot.settings || {},
+    });
+    if (moment.inQuietHours || moment.timeBucket === "late_night") {
+        lines.push(`- ${moment.summaryLine}`);
+    } else if (moment.uncertainties.length) {
+        lines.push(`- Check-in: ${moment.uncertainties[0]}`);
     }
 
     const techs = recommendTechniques({ struggle: prompt, limit: 2 });

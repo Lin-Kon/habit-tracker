@@ -155,27 +155,30 @@ features:
       - id: COACH-002
         title: Build moment-aware Coach guidance across Life OS domains
         system: intelligence
-        status: planned
+        status: implemented
         tier: growth
         spec: ../../features.md
         depends_on: [TODAY-003, UNDER-002, EXEC-003, INTEL-004]
         acceptance: [Use relevant current time, user-stated situation, mood/energy, schedule, goals, promises, habits, and learning context where implemented, avoid stale or infeasible suggestions, ask when uncertainty affects the choice, request confirmation before domain writes]
+        evidence: [js/domain/moment-coach.js, js/domain/coach-offline.js, js/ui/chat/coach-provider.js, js/ui/views/moment-coach-card.js, js/ui/views/view-today.js, tests/moment-coach.test.js]
       - id: COACH-003
         title: Learn a correctable support-preference model without personality testing
         system: adaptation
-        status: planned
+        status: implemented
         tier: growth
         spec: ../../behavioral-engagement.md
         depends_on: [COACH-002, MENTOR-007]
         acceptance: [Use stated preferences, explicit corrections, optional calibration questions, and response feedback as tentative local hypotheses, let users inspect/correct/reset, do not assign fixed personality types]
+        evidence: [js/domain/support-preferences.js, js/application/settings-commands.js, js/ui/chat/coach-provider.js, js/ui/views/support-preferences-card.js, js/ui/views/view-profile.js, tests/support-preferences.test.js]
       - id: COACH-004
         title: Measure mentor usefulness through local user-centered outcomes
         system: intelligence
-        status: planned
+        status: implemented
         tier: growth
         spec: ../../behavioral-engagement.md
         depends_on: [COACH-002, MENTOR-006, MENTOR-007]
         acceptance: [Attribute relevant suggestions and optional helpfulness feedback per mentor, use supported chosen-action outcomes and meaningful returns to user goals, show uncertainty, never optimize app opens/time-in-app or claim causation from weak samples]
+        evidence: [js/domain/mentor-outcomes.js, js/application/settings-commands.js, js/ui/views/mentor-outcomes-card.js, js/ui/views/view-profile.js, tests/mentor-outcomes.test.js]
       - id: GUIDE-001
         title: Filter ~50 rule-based starter habit suggestions by user profile
         system: understanding
@@ -224,17 +227,19 @@ features:
         title: Support low-pressure self-discovery experiments
         system: understanding
         audiences: [self_discovery]
-        status: planned
+        status: implemented
         tier: growth
         acceptance: [Let user define an experiment or question, record observations and review learnings without requiring a fixed life goal]
+        evidence: [js/domain/self-discovery.js, js/application/settings-commands.js, js/ui/views/discovery-card.js, js/ui/views/view-profile.js, tests/self-discovery.test.js]
       - id: DISC-002
         title: Present personal pattern observations with evidence
         system: intelligence
         audiences: [self_discovery, all_users]
-        status: planned
+        status: implemented
         tier: growth
         depends_on: [DISC-001, UNDER-001, INTEL-001]
         acceptance: [Show records supporting an observation, phrase uncertain patterns as hypotheses, let user correct or dismiss an observation]
+        evidence: [js/domain/self-discovery.js, js/application/settings-commands.js, js/ui/views/discovery-card.js, js/ui/views/view-profile.js, tests/self-discovery.test.js]
       - id: DISC-003
         title: Explore situational patterns in sleep and routines
         system: understanding

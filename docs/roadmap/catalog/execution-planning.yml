@@ -242,9 +242,10 @@ features:
         title: Reuse generic capabilities across life phases
         system: shared
         spec: ../../features.md
-        status: planned
+        status: implemented
         tier: horizon
         acceptance: [Use shared goals routines notes and review capabilities across phases, avoid maintaining separate duplicate tracker implementations]
+        evidence: [js/domain/life-phase-workspace.js, js/application/settings-commands.js, js/ui/views/life-phase-card.js, js/ui/views/view-profile.js, tests/life-phase-workspace.test.js]
   - id: DIRECTION-PLANNING
     title: Direction and planning pathway
     group: execution

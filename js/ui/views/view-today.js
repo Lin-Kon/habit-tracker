@@ -16,6 +16,7 @@ import { html } from "#ui/kit/template.js";
 import { onAction, onInput, ring } from "#ui/kit/ui-kit.js";
 import { ci, ic, row } from "./view-day.js";
 import { tasksSection } from "./tasks-card.js";
+import { momentCoachCard } from "./moment-coach-card.js";
 
 /* view-today.js: draws the Today screen from planToday() (today-logic.js).
    Order: compact hero card (progress ring, next up, optional coach link), single-row sort/filter toolbar,
@@ -139,9 +140,9 @@ export function todayListBody(plan, t = TODAY()) {
 export function todayList() {
     const t = TODAY(), p = todayPrefs(), plan = planToday({ sort: p.sort, cat: p.cat, t });
     if (!plan.all.length) {
-        return html`${todayHeader(plan.all)}${tasksSection()}`;
+        return html`${todayHeader(plan.all)}${momentCoachCard()}${tasksSection()}`;
     }
-    return html`${todayHeader(plan.all)}${todayListBody(plan, t)}`;
+    return html`${todayHeader(plan.all)}${momentCoachCard()}${todayListBody(plan, t)}`;
 }
 
 onAction("data-tsort", el => setTodaySort(el.dataset.tsort));

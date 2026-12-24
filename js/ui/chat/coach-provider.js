@@ -5,6 +5,9 @@ import { recommendTechniques } from "#domain/techniques.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 import { retrieveRelevantHistory } from "#domain/history-retrieval.js";
 import { detectNarrativeScenario, narrativeSystemHint, normalizeNarrativeState } from "#domain/narrative-mentors.js";
+import { buildMomentGuidance } from "#domain/moment-coach.js";
+import { summarizeSupportHypotheses } from "#domain/support-preferences.js";
+import { TODAY } from "#domain/time-math.js";
 import { offlineCoachReply } from "#domain/coach-offline.js";
 import { getAI } from "#application/ports.js";
 import { mentor } from "../mentor.js";
@@ -115,11 +118,28 @@ registerChatProvider({
         const narrative = normalizeNarrativeState(state.settings?.narrative);
         const scenario = detectNarrativeScenario(prompt);
         const historyEvidence = retrieveRelevantHistory(prompt, state, { vaultLocked: true, limit: 6 });
+        const dateKey = TODAY();
+        const moment = buildMomentGuidance({
+            prompt,
+            dateKey,
+            habits: state.habits,
+            tasks: state.tasks,
+            goals: state.goals,
+            promises: state.promises,
+            moods: state.moods,
+            knowledgeBank: state.knowledgeBank,
+            settings: state.settings,
+        });
         if (ctx.online === false) {
             const reply = offlineCoachReply(prompt, {
                 tone: ms.tone,
+                dateKey,
                 habits: state.habits,
                 tasks: state.tasks,
+                goals: state.goals,
+                promises: state.promises,
+                moods: state.moods,
+                settings: state.settings,
                 knowledgeBank: state.knowledgeBank,
                 garden: state.garden,
                 narrativeMode: narrative.enabled,
@@ -152,9 +172,12 @@ registerChatProvider({
         const historyHint = historyEvidence.items.length
             ? `Relevant user-approved history (cite only if helpful; locked vault notes are excluded): ${historyEvidence.items.map(it => `${it.slice}: ${it.label} — ${it.excerpt}`).join("; ")}.`
             : "";
+        const support = summarizeSupportHypotheses(state.settings?.supportPreferences);
         const systemPrompt = [
             `You are a concise personal habit coach inside a Life OS app. ${toneGuide}`,
             narrativeHint,
+            moment.promptHint,
+            support.promptHint,
             `Honesty calibration: ${Math.round(ms.honesty * 100)}% (higher = more candid, lower = gentler framing).`,
             coachContextSnapshot(),
             historyHint,

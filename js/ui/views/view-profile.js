@@ -4,6 +4,10 @@ import { onboardingBeatsCard } from "./onboarding-beats-card.js";
 import { companionUnlocksCard } from "./companion-unlocks-card.js";
 import { mentorPresenceCard } from "./mentor-presence-card.js";
 import { mentorRecommendationsCard } from "./mentor-recommendations-card.js";
+import { supportPreferencesCard } from "./support-preferences-card.js";
+import { mentorOutcomesCard } from "./mentor-outcomes-card.js";
+import { discoveryCard } from "./discovery-card.js";
+import { lifePhaseCard } from "./life-phase-card.js";
 import { getSync } from "#application/ports.js";
 import { PAL, avatarSize, fmt } from "#ui/kit/ui-kit.js";
 import { state } from "#domain/state.js";
@@ -214,7 +218,7 @@ export function profileView() {
             ${profileTab === "badges"
                 ? html`${baseProgressionCard()}${identityBadgesCard()}${badgesView()}`
                 : profileTab === "companions"
-                    ? html`${onboardingBeatsCard()}${companionUnlocksCard()}${mentorPresenceCard()}${mentorRecommendationsCard()}${mentorToneCard(undefined, { compact: true })}${mentorBoundariesCard()}${narrativeRosterCard()}${storyLibraryCard()}`
+                    ? html`${onboardingBeatsCard()}${companionUnlocksCard()}${mentorPresenceCard()}${supportPreferencesCard()}${mentorOutcomesCard()}${discoveryCard()}${lifePhaseCard()}${mentorRecommendationsCard()}${mentorToneCard(undefined, { compact: true })}${mentorBoundariesCard()}${narrativeRosterCard()}${storyLibraryCard()}`
                     : syncTabView(v, o, L)}
         </div>`;
 }

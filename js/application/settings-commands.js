@@ -18,6 +18,20 @@ import {
 } from "#domain/companion-unlocks.js";
 import { normalizePresenceState } from "#domain/mentor-presence.js";
 import { RECOMMENDATION_CATALOG, normalizeRecommendationPrefs } from "#domain/mentor-recommendations.js";
+import {
+    applySupportFeedback,
+    normalizeSupportModel,
+    overrideSupportAxis,
+    resetSupportModel,
+} from "#domain/support-preferences.js";
+import { recordMentorOutcomeEvent, resetMentorOutcomes } from "#domain/mentor-outcomes.js";
+import {
+    addExperimentObservation,
+    createExperiment,
+    deleteExperiment,
+    normalizeObservationPrefs,
+    setExperimentLearning,
+} from "#domain/self-discovery.js";
 import { TODAY, addDays, dayDiff, span } from "#domain/time-math.js";
 import { commit } from "./commit.js";
 
@@ -455,4 +469,114 @@ export function setRecommendationTopicCorrection(topic, mode) {
     state.settings.mentorRecommendations = { ...cur, boostedTopics: boosted, mutedTopics: muted };
     commit();
     return { ok: true, prefs: { ...state.settings.mentorRecommendations } };
+}
+
+/* ---- correctable local support-preference model (COACH-003) */
+export function setSupportAxisOverride(axis, choice) {
+    state.settings.supportPreferences = overrideSupportAxis(state.settings.supportPreferences, axis, choice);
+    commit();
+    return { ok: true, supportPreferences: state.settings.supportPreferences };
+}
+
+export function recordSupportFeedback(axis, delta, note = "") {
+    state.settings.supportPreferences = applySupportFeedback(state.settings.supportPreferences, {
+        axis,
+        delta,
+        source: "feedback",
+        note,
+    });
+    commit();
+    return { ok: true, supportPreferences: state.settings.supportPreferences };
+}
+
+export function answerSupportCalibration(questionId, axis, choice, delta) {
+    const updated = applySupportFeedback(state.settings.supportPreferences, {
+        axis,
+        delta,
+        source: "calibration",
+        note: choice,
+    });
+    const norm = normalizeSupportModel(updated);
+    norm.calibrationAnswers[questionId] = choice;
+    state.settings.supportPreferences = norm;
+    commit();
+    return { ok: true, supportPreferences: state.settings.supportPreferences };
+}
+
+export function resetSupportPreferences() {
+    state.settings.supportPreferences = resetSupportModel();
+    commit();
+    return { ok: true, supportPreferences: state.settings.supportPreferences };
+}
+
+/* ---- local user-centered mentor usefulness outcomes (COACH-004) */
+export function logMentorOutcome(event) {
+    state.settings.mentorOutcomes = recordMentorOutcomeEvent(state.settings.mentorOutcomes, event);
+    commit();
+    return { ok: true, mentorOutcomes: state.settings.mentorOutcomes };
+}
+
+export function resetMentorOutcomesState() {
+    state.settings.mentorOutcomes = resetMentorOutcomes();
+    commit();
+    return { ok: true, mentorOutcomes: state.settings.mentorOutcomes };
+}
+
+/* ---- self-discovery experiments (DISC-001) & pattern observations (DISC-002) */
+export function addDiscoveryExperiment(question, idea = "") {
+    const res = createExperiment(state.experiments, { question, idea });
+    if (!res.ok) { return res; }
+    state.experiments = res.list;
+    commit();
+    return { ok: true, experiment: res.experiment };
+}
+
+export function logDiscoveryObservation(experimentId, text, energy = "", date = "") {
+    const res = addExperimentObservation(state.experiments, experimentId, { text, energy, date });
+    if (!res.ok) { return res; }
+    state.experiments = res.list;
+    commit();
+    return { ok: true };
+}
+
+export function updateDiscoveryLearning(experimentId, learning, status) {
+    const res = setExperimentLearning(state.experiments, experimentId, { learning, status });
+    if (!res.ok) { return res; }
+    state.experiments = res.list;
+    commit();
+    return { ok: true };
+}
+
+export function removeDiscoveryExperiment(experimentId) {
+    state.experiments = deleteExperiment(state.experiments, experimentId);
+    commit();
+    return { ok: true };
+}
+
+export function dismissPatternObservation(obsId) {
+    const cur = normalizeObservationPrefs(state.settings.observationPrefs);
+    state.settings.observationPrefs = {
+        ...cur,
+        dismissedIds: [...new Set([...cur.dismissedIds, String(obsId || "")].filter(Boolean))],
+    };
+    commit();
+    return { ok: true };
+}
+
+export function correctPatternObservation(obsId, note) {
+    const cur = normalizeObservationPrefs(state.settings.observationPrefs);
+    const corrections = { ...cur.corrections };
+    const clean = String(note || "").trim().slice(0, 200);
+    if (clean) { corrections[obsId] = clean; }
+    else { delete corrections[obsId]; }
+    state.settings.observationPrefs = { ...cur, corrections };
+    commit();
+    return { ok: true };
+}
+
+export function restorePatternObservations() {
+    const cur = normalizeObservationPrefs(state.settings.observationPrefs);
+    state.settings.observationPrefs = { ...cur, dismissedIds: [] };
+    commit();
+    return { ok: true };
 }

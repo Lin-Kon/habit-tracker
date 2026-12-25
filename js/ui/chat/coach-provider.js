@@ -12,6 +12,7 @@ import { offlineCoachReply } from "#domain/coach-offline.js";
 import { getAI } from "#application/ports.js";
 import { recordCompanionInteraction } from "#application/settings-commands.js";
 import { mentor } from "../mentor.js";
+import { extractActionProposal, extractQueryRequest, routeLocalIntent } from "./core/chat-core.js";
 import { esc, registerChatProvider } from "./registry.js";
 
 /* coach-provider.js: AI habit coach chat provider with offline local fallback. */
@@ -62,16 +63,36 @@ function renderModelControl(ctx) {
     }).join("")}</select>`;
 }
 
+const COACH_HISTORY_KEY = "habit-tracker-v1-coach-history";
+
+function readCoachHistory() {
+    try {
+        const raw = typeof localStorage !== "undefined" ? localStorage.getItem(COACH_HISTORY_KEY) : null;
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.slice(-50) : [];
+    } catch {
+        return [];
+    }
+}
+
+function writeCoachHistory(items) {
+    try {
+        if (typeof localStorage !== "undefined") {
+            localStorage.setItem(COACH_HISTORY_KEY, JSON.stringify((items || []).slice(-50)));
+        }
+    } catch { }
+}
+
 registerChatProvider({
     kind: "coach",
-    capabilities: { streaming: true, clear: true, copy: true },
+    capabilities: { streaming: true, clear: true, copy: true, regenerate: true },
     listTargets() {
         const m = mentor();
-        return [{ kind: "coach", id: null, name: "Coach", emoji: m.emoji, color: m.color }];
+        return [{ kind: "coach", id: null, name: "Coach", emoji: m.emoji, color: "var(--moss)" }];
     },
     resolve() {
         const m = mentor();
-        return { kind: "coach", id: null, name: m.name, emoji: m.emoji, color: m.color };
+        return { kind: "coach", id: null, name: m.name, emoji: m.emoji, color: "var(--moss)" };
     },
     getStatus(_target, ctx) {
         if (ctx.online === null) { return { label: "Checking...", state: "pending" }; }
@@ -82,7 +103,13 @@ registerChatProvider({
         const m = mentor();
         return { title: `Ask ${m.name}`, subtitle: getPrivacyNote() };
     },
-    getHistory: (_target, ctx) => ctx.history,
+    getHistory(_target, ctx) {
+        if (!ctx.history.length) {
+            const saved = readCoachHistory();
+            if (saved.length) { ctx.history = saved; }
+        }
+        return ctx.history;
+    },
     getPlaceholder(target, ctx) {
         return ctx.online === false ? `Ask ${target.name} (offline backup)...` : `Message ${target.name}...`;
     },
@@ -96,7 +123,21 @@ registerChatProvider({
     },
     onClear(_target, ctx) {
         ctx.history = [];
+        writeCoachHistory([]);
         ctx.renderDialog();
+    },
+    async onRegenerate(target, ctx) {
+        if (ctx.streaming || !ctx.history.length) { return; }
+        const last = ctx.history[ctx.history.length - 1];
+        if (last?.role === "assistant") { ctx.history.pop(); }
+        const prevUser = ctx.history[ctx.history.length - 1];
+        if (prevUser?.role !== "user") {
+            ctx.renderDialog();
+            return;
+        }
+        const prompt = prevUser.content;
+        ctx.history.pop();
+        await this.send(target, prompt, ctx);
     },
     async onOpen(_target, ctx) {
         ctx.online = null;
@@ -114,7 +155,19 @@ registerChatProvider({
     },
     async send(_target, prompt, ctx) {
         if (!prompt || ctx.streaming) { return; }
-        ctx.history.push({ role: "user", content: prompt });
+        ctx.history.push({ role: "user", content: prompt, createdAt: new Date().toISOString() });
+        const localHit = await routeLocalIntent(prompt, ctx.bridge);
+        if (localHit) {
+            ctx.history.push({
+                role: "assistant",
+                content: localHit.content,
+                ...(localHit.card ? { card: localHit.card } : {}),
+                createdAt: new Date().toISOString(),
+            });
+            writeCoachHistory(ctx.history);
+            ctx.renderDialog();
+            return;
+        }
         const ms = normalizeMentorState(state.mentorState || {});
         const narrative = normalizeNarrativeState(state.settings?.narrative);
         const scenario = detectNarrativeScenario(prompt);
@@ -146,12 +199,13 @@ registerChatProvider({
                 narrativeMode: narrative.enabled,
                 narrativePersona: narrative.selectedPersona,
             });
-            ctx.history.push({ role: "assistant", content: reply, evidenceSummary: historyEvidence.evidenceSummary });
+            ctx.history.push({ role: "assistant", content: reply, evidenceSummary: historyEvidence.evidenceSummary, createdAt: new Date().toISOString() });
+            writeCoachHistory(ctx.history);
             recordCompanionInteraction(narrative.selectedPersona || "companion", 0.25);
             ctx.renderDialog();
             return;
         }
-        ctx.history.push({ role: "assistant", content: "", evidenceSummary: historyEvidence.evidenceSummary });
+        ctx.history.push({ role: "assistant", content: "", evidenceSummary: historyEvidence.evidenceSummary, createdAt: new Date().toISOString() });
         ctx.streaming = true;
         ctx.abort = new AbortController();
         ctx.renderDialog();
@@ -185,6 +239,9 @@ registerChatProvider({
             historyHint,
             techHint,
             knowledgeHint,
+            ctx.localeHint || "",
+            ctx.memory?.summarizeForPrompt?.() || "",
+            ctx.bridge?.describeCapabilities?.() || "",
             "Keep replies practical, specific to the user's habits above, and under 120 words unless asked for detail."
         ].filter(Boolean).join(" ");
 
@@ -215,8 +272,32 @@ registerChatProvider({
             });
             clearInterval(thinkTimer);
             ctx.online = true;
-            ctx.history[ctx.history.length - 1].content = reply || "I didn't get a response. Try asking again.";
-            if (reply) {
+            let rawReply = reply || "I didn't get a response. Try asking again.";
+            const queryReq = ctx.bridge ? extractQueryRequest(rawReply) : null;
+            if (queryReq) {
+                const qRes = await ctx.bridge.runQuery(queryReq.name, queryReq.params);
+                const followMessages = [
+                    ...messages,
+                    { role: "assistant", content: rawReply },
+                    { role: "user", content: `Live app data for "${queryReq.name}": ${JSON.stringify(qRes.ok ? qRes.data : { error: qRes.error })}. Now answer my original question concisely.` },
+                ];
+                const finalReply = await getAI().streamCoachChat(followMessages, {
+                    signal: ctx.abort.signal,
+                    onToken: (_delta, full) => {
+                        ctx.history[ctx.history.length - 1].content = full;
+                        ctx.updateStreamingBubble(full);
+                    },
+                });
+                rawReply = finalReply || rawReply;
+            }
+            const parsed = extractActionProposal(rawReply);
+            const lastMsg = ctx.history[ctx.history.length - 1];
+            lastMsg.content = parsed.cleanText || (parsed.proposal ? "Here's a suggested action — tap **Confirm** to save it." : rawReply);
+            if (parsed.proposal && ctx.bridge) {
+                const card = ctx.bridge.propose(parsed.proposal.type, parsed.proposal.payload, parsed.proposal);
+                if (card) { lastMsg.card = card; }
+            }
+            if (rawReply) {
                 recordCompanionInteraction(narrative.selectedPersona || "companion", 0.25);
             }
         } catch (err) {
@@ -237,6 +318,7 @@ registerChatProvider({
         } finally {
             ctx.streaming = false;
             ctx.abort = null;
+            writeCoachHistory(ctx.history);
             ctx.renderDialog();
         }
     }

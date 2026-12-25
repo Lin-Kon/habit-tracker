@@ -2,7 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
 import { homeDomainSnapshot, homeTimers } from "#domain/home-logic.js";
-import { openFriendChat } from "#ui/coach-chat.js";
+import { openFriendChat } from "#ui/chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { adaptiveDayCard } from "./mood-card.js";
 import { routineHomeCard } from "./routine-card.js";

@@ -66,7 +66,7 @@ When a cloud provider is selected, coach messages and the context supplied by th
 - App-facing provider adapter and AI operations: `js/local-ai.js`
 - Provider client and settings persistence: `vendor/@lin-kon/ai-provider/client.js`
 - Provider implementations: `vendor/@lin-kon/ai-provider/providers.js`
-- Coach context assembly and chat UI: `js/coach.js`, `js/coach-chat.js`
+- Coach context assembly and chat UI: `js/coach.js`, `js/chat.js`
 
 Provider behavior is defined by those files and tests. Recheck them when updating this document.
 

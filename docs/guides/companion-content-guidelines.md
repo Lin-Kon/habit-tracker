@@ -129,7 +129,7 @@ When generating new offline templates:
 
 ## 6. Pet Media & Animation Spec (SVG / GIF / WebP)
 
-Pet chat renders a visual stage inside `.cchat-pet-stage` and per-reply art slots (`.cchat-pet-reply-art`) inside `js/ui/coach-chat.js`.
+Pet chat renders a visual stage inside `.cchat-pet-stage` and per-reply art slots (`.cchat-pet-reply-art`) inside `js/ui/chat.js`.
 
 ### Supported species
 

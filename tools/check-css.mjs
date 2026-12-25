@@ -21,6 +21,7 @@ const LAYERS = {
     "habits.css": "components",
     "management.css": "components",
     "overlays.css": "components",
+    "chat.css": "components",
     "coach.css": "components",
     "screens.css": "screens",
     "accessibility.css": "accessibility"
@@ -145,6 +146,22 @@ if (!fs.existsSync(bundlePath)) {
     problems.push("styles/app.css: missing production bundle. Run npm run css:build.");
 } else if (fs.readFileSync(bundlePath, "utf8") !== buildCssContent()) {
     problems.push("styles/app.css: stale production bundle. Run npm run css:build.");
+}
+
+// 5. Verify index.html local dev stylesheet list matches CSS_BUILD_ORDER.
+const indexPath = path.join(ROOT_DIR, "index.html");
+if (fs.existsSync(indexPath)) {
+    const indexSrc = fs.readFileSync(indexPath, "utf8");
+    const match = indexSrc.match(/isLocal\s*\?\s*\[([^\]]+)\]/);
+    if (match) {
+        const localNames = match[1].split(",").map(s => s.trim().replace(/^["']|["']$/g, "")).filter(Boolean);
+        const expectedNames = Object.keys(LAYERS).map(f => f.replace(/\.css$/, ""));
+        const missing = expectedNames.filter(n => !localNames.includes(n));
+        const extra = localNames.filter(n => !expectedNames.includes(n));
+        if (missing.length || extra.length) {
+            problems.push(`index.html: local stylesheet list is out of sync with LAYERS (missing: ${missing.join(", ") || "none"}; extra: ${extra.join(", ") || "none"}).`);
+        }
+    }
 }
 
 if (problems.length) {

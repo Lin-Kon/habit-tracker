@@ -18,7 +18,7 @@
     (() => {
       const isLocal = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
       const styles = isLocal
-        ? ["tokens", "base", "layout", "components", "habits", "management", "overlays", "coach", "screens", "accessibility"]
+        ? ["tokens", "base", "layout", "components", "habits", "management", "overlays", "chat", "coach", "screens", "accessibility"]
         : ["app"];
       styles.forEach(name => {
         const link = document.createElement("link");

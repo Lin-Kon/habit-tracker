@@ -20,7 +20,7 @@ export function mentorCard() {
             <div class="grow"><b class="mname">${m.name}</b>
                 <p class="mmsg">${coachNote()}</p>
             </div>
-            <button type="button" class="nb mentor-chat-btn" data-coach-chat="1">Chat</button>
+            <button type="button" class="nb mentor-chat-btn" data-chat-coach="1">Chat</button>
         </section>`;
 }
 /* The persona editor, shown on the Profile screen. */

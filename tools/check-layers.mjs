@@ -24,7 +24,7 @@ const LAYER = {
     ],
     infrastructure: ["local-ai", "store", "sync-core", "vault"],
     ui: [
-        "actions", "app", "coach-chat", "goals", "insights", "main", "mentor", "nav", "template", "timers", "toast", "ui-kit", "ui",
+        "actions", "app", "chat", "goals", "insights", "main", "mentor", "nav", "template", "timers", "toast", "ui-kit", "ui",
         "view-badges", "view-calendar", "view-day", "view-goals", "view-guide", "view-guide-ob", "view-habits",
         "view-home", "view-lock", "view-plan", "view-profile", "view-reports", "view-settings", "view-today",
     ],

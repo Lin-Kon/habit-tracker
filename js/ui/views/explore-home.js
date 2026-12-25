@@ -3,7 +3,7 @@ import { getPetState } from "#domain/pets.js";
 import { COSMETIC_CATALOG, normalizeInventory } from "#domain/cosmetics.js";
 import { FRIEND_STYLE_TIPS } from "#domain/dialogue/friend-dialogue.js";
 import { dispatch } from "#application/dispatcher.js";
-import { openFriendChat, openPetChat } from "#ui/coach-chat.js";
+import { openFriendChat, openPetChat } from "#ui/chat.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";

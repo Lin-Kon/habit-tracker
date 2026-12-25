@@ -12,6 +12,7 @@ export const CSS_BUILD_ORDER = [
     "habits.css",
     "management.css",
     "overlays.css",
+    "chat.css",
     "coach.css",
     "screens.css",
     "accessibility.css",

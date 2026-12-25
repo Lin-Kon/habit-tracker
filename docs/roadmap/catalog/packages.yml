@@ -1,0 +1,58 @@
+version: 1
+defaults:
+  spec: ../../adr/0008-modular-package-incubation.md
+features:
+  - id: VENDOR-PACKAGES
+    title: Vendored @lin-kon GitHub packages (early baselines)
+    group: core
+    status: implemented
+    tier: foundation
+    purpose: Track existing vendored @lin-kon/* packages as early baselines pending a formal vendoring standard.
+    systems: [core, shared]
+    evidence: [vendor/vendor-manifest.json, package.json, tools/sync-vendor.mjs]
+    items:
+      - id: PKG-001
+        title: Maintain @lin-kon/ai-provider (early baseline vendor)
+        system: shared
+        status: implemented
+        tier: foundation
+        acceptance: [Mirrored under vendor/@lin-kon/ai-provider, tracked in vendor/vendor-manifest.json]
+        evidence: [vendor/vendor-manifest.json, package.json]
+      - id: PKG-002
+        title: Maintain @lin-kon/qr-data-share (early baseline vendor)
+        system: shared
+        status: implemented
+        tier: foundation
+        acceptance: [Mirrored under vendor/@lin-kon/qr-data-share, tracked in vendor/vendor-manifest.json]
+        evidence: [vendor/vendor-manifest.json, package.json]
+      - id: PKG-STD-001
+        title: Define formal vendoring and package maturity standard
+        system: shared
+        status: planned
+        tier: growth
+        acceptance: [Contract tests, semver/changelog rules, CSS token contract, and extraction checklist]
+        evidence: [docs/adr/0008-modular-package-incubation.md]
+
+  - id: INCUBATING-CHAT
+    title: Rich UI smart companion chatting system (incubating)
+    group: experience
+    status: implemented
+    tier: growth
+    purpose: Build a personal, home-like, locale-intelligent rich UI chat module inside Life OS before extracting it as a standalone GitHub package.
+    systems: [execution, understanding, shared]
+    evidence: [js/ui/chat/core/chat-core.js, styles/chat.css, js/ui/chat.js]
+    items:
+      - id: PKG-CHAT-001
+        title: Keep chat core zero-dependency with injected bridge, memory, and locale packs
+        system: shared
+        status: implemented
+        tier: growth
+        acceptance: [Zero host-app imports under js/ui/chat/core/, dedicated styles/chat.css, injected action bridge, conversation memory, built-in en/bn locale packs]
+        evidence: [js/ui/chat/core/chat-core.js, js/ui/chat/core/chat-actions.js, js/ui/chat/core/chat-locale.js, js/ui/chat/core/chat-memory.js, styles/chat.css]
+      - id: PKG-CHAT-002
+        title: Add downloadable central and locale intelligence packs when mature
+        system: shared
+        status: planned
+        tier: horizon
+        acceptance: [Runtime pack loader registering packs via registerLocalePack(), extracted GitHub package synced to vendor/vendor-manifest.json]
+        evidence: [js/ui/chat/core/chat-locale.js, js/ui/chat/core/README.md, docs/plans/chat-module-improvements.md]

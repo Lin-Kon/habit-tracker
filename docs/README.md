@@ -52,6 +52,9 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md) | Accepted offline-first zero-server root with opt-in cloud accounts and public habit feed decision |
 | [ADR 0006](adr/0006-cooperative-companion-and-mentor-bonding.md) | Accepted cooperative default companion, mentor bonding, and mentor-shaped exploration direction |
 | [ADR 0007](adr/0007-living-companion-home-and-meaningful-progression.md) | Accepted living home, garden, companions, meaningful progression, and fair commerce boundaries |
+| [ADR 0008](adr/0008-modular-package-incubation.md) | Accepted modular package incubation lifecycle and vendoring direction for `@lin-kon/*` packages |
+| [Chat module improvements plan](plans/chat-module-improvements.md) | Working plan for decoupling and maturing the rich UI smart companion chatting system in-repo |
+| [Vendoring standard plan](plans/vendoring-standard-plan.md) | Formal promotion gates, contract tests, and migration path for `@lin-kon/*` GitHub packages |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |
 | [Narrative engine](narrative/engine.md) | Mentor personas, character journey arcs, dark-mode story rules, and sensory concepts (draft) |
 | [Habit-type vignettes](narrative/vignettes.md) | Short character stories mapped to each habit category (draft) |

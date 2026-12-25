@@ -14,7 +14,6 @@ import "#domain/today-logic.js";
 import "#domain/badges.js";
 import "#domain/coach.js";
 import "./mentor.js";
-import "./coach-chat.js";
 import "#domain/holidays.js";
 import "#domain/sample.js";
 import "#domain/templates.js";

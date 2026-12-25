@@ -212,7 +212,7 @@ features:
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, MENTOR-002, UNDER-002]
         acceptance: [Build shared closeness and communication patterns over time while keeping philosophical foundation intact, support optional user-selectable witty dark humor alongside strict neutral and compassionate tones, adapt between candid truth and gentler framing based on user reaction]
-        evidence: [js/domain/mentor-engine.js, js/application/focus-commands.js, js/ui/views/mentor-cards.js, js/ui/coach-chat.js, tests/engines.test.js, tests/e2e/hub.spec.js]
+        evidence: [js/domain/mentor-engine.js, js/application/focus-commands.js, js/ui/views/mentor-cards.js, js/ui/chat.js, tests/engines.test.js, tests/e2e/hub.spec.js]
 
       - id: MENTOR-008
         title: Grow mentor visual presence with the user's bond
@@ -243,7 +243,7 @@ features:
         spec: ../../behavioral-engagement.md
         depends_on: [MENTOR-003, ENGAGE-013]
         acceptance: [Offer a bounded set of distinct pet and friend characters with visible personalities and cosmetic homes, support forgiving optional pet care rituals without irreversible loss or neglect punishment, keep friend recommendations grounded in user context, preserve Coach coordination and user control]
-        evidence: [js/domain/friends.js, js/domain/garden.js, js/domain/cosmetics.js, js/ui/coach-chat.js, js/ui/views/explore-home.js, tests/companion-home.test.js, tests/e2e/companion-home.spec.js]
+        evidence: [js/domain/friends.js, js/domain/garden.js, js/domain/cosmetics.js, js/ui/chat.js, js/ui/views/explore-home.js, tests/companion-home.test.js, tests/e2e/companion-home.spec.js]
 
   - id: COMMUNITY-FEED
     title: Opt-in public habit sharing and community habit feed

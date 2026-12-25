@@ -92,7 +92,7 @@ features:
         tier: growth
         depends_on: [MENTOR-001]
         acceptance: [Recommend techniques such as spaced repetition and focus methods based on user struggles, let mentors deliver tips and tricks with witty dark humor during problem-solving chats]
-        evidence: [js/domain/techniques.js, js/domain/mentor-engine.js, js/ui/views/home-cards.js, js/ui/views/view-guide.js, js/ui/coach-chat.js, tests/engines.test.js, tests/e2e/hub.spec.js]
+        evidence: [js/domain/techniques.js, js/domain/mentor-engine.js, js/ui/views/home-cards.js, js/ui/views/view-guide.js, js/ui/chat.js, tests/engines.test.js, tests/e2e/hub.spec.js]
       - id: INTEL-005
         title: Retrieve relevant Knowledge Bank ideas for Coach guidance
         system: intelligence
@@ -265,7 +265,7 @@ features:
         status: implemented
         tier: foundation
         acceptance: [Core flows remain available when AI is offline, AI requests occur only for AI-assisted features]
-        evidence: [js/infrastructure/local-ai.js, js/ui/coach-chat.js, vendor/@lin-kon/ai-provider]
+        evidence: [js/infrastructure/local-ai.js, js/ui/chat.js, vendor/@lin-kon/ai-provider]
         
       - id: AI-002
         title: Build request-specific context from relevant Life OS records
@@ -274,7 +274,7 @@ features:
         tier: foundation
         depends_on: [UNDER-001, INTEL-001]
         acceptance: [Select only context relevant to the request, identify records summarized to the model]
-        evidence: [js/domain/coach.js, js/ui/coach-chat.js]
+        evidence: [js/domain/coach.js, js/ui/chat.js]
 
       - id: AI-003
         title: Retrieve relevant history for user questions

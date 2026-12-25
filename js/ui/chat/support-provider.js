@@ -1,6 +1,3 @@
-import { safeColor } from "#domain/habits.js";
-import { toast } from "#ui/kit/toast.js";
-import { mentor } from "../mentor.js";
 import { registerChatProvider } from "./registry.js";
 
 /* support-provider.js: local-first developer feedback inbox chat provider. */
@@ -31,10 +28,10 @@ registerChatProvider({
     kind: "support",
     capabilities: { streaming: false, clear: true, copy: true },
     listTargets() {
-        return [{ kind: "support", id: "dev", name: "Developer", emoji: "🛠️", color: mentor().color }];
+        return [{ kind: "support", id: "dev", name: "Developer", emoji: "🛠️", color: "var(--mute)" }];
     },
     resolve() {
-        return { kind: "support", id: "dev", name: "Developer", emoji: "🛠️", color: safeColor(mentor().color) };
+        return { kind: "support", id: "dev", name: "Developer", emoji: "🛠️", color: "var(--mute)" };
     },
     getStatus: () => ({ label: "Local inbox · Ready to send", state: "pending" }),
     getStarters: () => SUPPORT_STARTERS,
@@ -50,14 +47,14 @@ registerChatProvider({
             ? `<button type="button" class="cchat-iconbtn" data-cc-copy-report="1" title="Copy saved feedback report">Copy report</button>`
             : "";
     },
-    bindEvents(dlg) {
+    bindEvents(dlg, _target, ctx) {
         dlg.querySelectorAll("[data-cc-copy-report]").forEach(b => b.addEventListener("click", () => {
             const notes = readSupportLog()
                 .filter(m => m.role === "user")
                 .map(m => `- ${m.content}`)
                 .join("\n");
             const report = `Life OS Feedback\n${notes}`;
-            navigator.clipboard?.writeText(report).then(() => toast("Copied feedback report."));
+            navigator.clipboard?.writeText(report).then(() => ctx.notify?.("Copied feedback report."));
         }));
     },
     onClear(_target, ctx) {

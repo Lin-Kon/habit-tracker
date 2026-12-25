@@ -43,7 +43,7 @@ This plan turns [ADR 0007](../adr/0007-living-companion-home-and-meaningful-prog
 - Fixed `knowledge/update` command to persist `tags`, `goalId`, and `taskId`.
 - Per-pet memory (`garden.petMemories[type]`) and non-decaying central `garden.petBondPoints` counter, plus `pet` action (`mood: "petting"`) and `sleeping` rest state (`js/domain/garden.js`).
 - Authored friend personalities & intent-aware deterministic replies (`js/domain/friends.js`: `curious`, `playful`, `quiet`).
-- Unified Coach, Friends, and Pet chat dialog (`js/ui/coach-chat.js`, `styles/coach.css`) with scrollable companion tabs, mobile `100dvh` sheet layout, safe-area insets, `44px` touch targets, `16px` input font, and pet SVG/GIF media slots (`.cchat-pet-stage`). Inline friend messages removed from Explore Home and Today.
+- Unified Coach, Friends, and Pet chat dialog (`js/ui/chat.js`, `styles/chat.css`) with scrollable companion tabs, mobile `100dvh` sheet layout, safe-area insets, `44px` touch targets, `16px` input font, and pet SVG/GIF media slots (`.cchat-pet-stage`). Inline friend messages removed from Explore Home and Today.
 - Deterministic offline Coach backup (`js/domain/coach-offline.js`) grounded in live local habits, tasks, Knowledge Bank, garden state, techniques, and mentor tone.
 - Content & media generation guideline for separate authoring chats: [companion-content-guidelines.md](../guides/companion-content-guidelines.md).
 - Unit tests (`tests/companion-home.test.js`, 5/5 passing) and Playwright E2E coverage (`tests/e2e/companion-home.spec.js`).

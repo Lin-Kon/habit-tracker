@@ -28,7 +28,7 @@ export const todayPrefs = () => (state.settings.today ||= { sort: "smart", cat: 
 function todayHeroTop(done, total, closure, m) {
     return html`<div class="home-hero-top">
                     <b>${done} of ${total} done</b>${closure ? html` <span class="meta">${closure}</span>` : ""}${m ? html`
-                    <button type="button" class="link home-chat-link" data-coach-chat="1" aria-label="Chat with ${m.name}">${m.emoji} 
+                    <button type="button" class="link home-chat-link" data-chat-coach="1" aria-label="Chat with ${m.name}">${m.emoji} 
                         <span class="mname">${m.name}</span>
                     </button>` : ""}
                 </div>`;

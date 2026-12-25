@@ -551,3 +551,106 @@ test("knowledge/importPack appends imported items to state.knowledgeBank", () =>
         resetDispatcher();
     }
 });
+
+test("brain integrity upgrades: re-place detach, delete cleans relatedIds, mastered preserved, clear URL clears platform, activeGoalIds forwarded, factCustomized preserved", () => {
+    reset();
+    state.knowledgeBank = [];
+    state.memoryPalaces = [];
+    state.goals = [{ id: "g-active", title: "Ship v2", status: "active", archived: false }];
+    resetDispatcher();
+    registerAllCommands();
+
+    try {
+        const a = dispatch("knowledge/create", {
+            title: "Spacing effect",
+            url: makeUrl("www.youtube.com", "/watch?v=abc"),
+            summary: "Original summary",
+            goalId: "g-active",
+        }).item;
+        assert.equal(a.platform, "youtube");
+
+        // Self-reference stripped on update
+        const b = dispatch("knowledge/create", {
+            title: "Retrieval practice",
+            summary: "Test yourself",
+            relatedIds: [a.id],
+        }).item;
+        const selfCheck = dispatch("knowledge/update", {
+            id: b.id,
+            relatedIds: [a.id, b.id],
+        });
+        assert.deepEqual(selfCheck.item.relatedIds, [a.id]);
+
+        // activeGoalIds forwarded in knowledge/findRelevant
+        const matches = dispatch("knowledge/findRelevant", { query: "spacing", limit: 3 }).matches;
+        assert.equal(matches.length, 1);
+        assert.equal(matches[0].goalAligned, true);
+
+        // Place in palace, recall 3 times to master
+        const p = dispatch("palace/create", { name: "Home" }).palace;
+        const r = dispatch("palace/addRoom", { palaceId: p.id, name: "Hall" }).room;
+        const placed1 = dispatch("knowledge/placeInPalace", {
+            id: a.id,
+            palaceId: p.id,
+            roomId: r.id,
+            anchor: "Door",
+            today: "2026-12-01",
+        });
+        for (const day of ["2026-12-01", "2026-12-02", "2026-12-05"]) {
+            dispatch("palace/recall", {
+                palaceId: p.id,
+                roomId: r.id,
+                locusId: placed1.locus.id,
+                quality: 4,
+                today: day,
+            });
+        }
+
+        // Updating a mastered item preserves list:stage:mastered and clearing URL clears platform
+        const updatedMastered = dispatch("knowledge/update", {
+            id: a.id,
+            url: "",
+            tags: ["memory"],
+        });
+        assert.equal(updatedMastered.item.url, null);
+        assert.equal(updatedMastered.item.domain, null);
+        assert.equal(updatedMastered.item.platform, null);
+        assert.equal(updatedMastered.item.autoListIds.includes("list:stage:mastered"), true);
+        assert.equal(updatedMastered.item.autoListIds.includes("list:platform:youtube"), false);
+
+        // Customizing locus fact protects it from subsequent knowledge/update overwrites
+        dispatch("palace/updateLocus", {
+            palaceId: p.id,
+            roomId: r.id,
+            locusId: placed1.locus.id,
+            fact: "My custom spatial fact",
+        });
+        dispatch("knowledge/update", {
+            id: a.id,
+            summary: "New knowledge summary",
+        });
+        const locusAfterSync = state.memoryPalaces[0].rooms[0].loci.find(l => l.id === placed1.locus.id);
+        assert.equal(locusAfterSync.fact, "My custom spatial fact");
+        assert.equal(locusAfterSync.factCustomized, true);
+
+        // Re-placing item detaches old locus knowledgeId
+        const placed2 = dispatch("knowledge/placeInPalace", {
+            id: a.id,
+            palaceId: p.id,
+            roomId: r.id,
+            anchor: "Desk",
+            today: "2026-12-06",
+        });
+        const oldLocus = state.memoryPalaces[0].rooms[0].loci.find(l => l.id === placed1.locus.id);
+        const newLocus = state.memoryPalaces[0].rooms[0].loci.find(l => l.id === placed2.locus.id);
+        assert.equal(oldLocus.knowledgeId, null);
+        assert.equal(newLocus.knowledgeId, a.id);
+
+        // Deleting item cleans up relatedIds references on other items
+        dispatch("knowledge/delete", { id: a.id });
+        const bAfterDelete = state.knowledgeBank.find(entry => entry.id === b.id);
+        assert.deepEqual(bAfterDelete.relatedIds, []);
+    } finally {
+        resetDispatcher();
+    }
+});

@@ -397,6 +397,22 @@ function sceneInspector(selected, today, palaceId, roomProps = []) {
       </div>`;
 }
 
+function scenePropPosForm(activePalace, selectedProp) {
+    if (!selectedProp) { return ""; }
+    return html`
+      <form id="mps-prop-pos-form" class="mp-prop-editor" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${selectedProp.roomId}" data-mps-prop-id="${selectedProp.id}">
+        <small class="meta">Position <b>${selectedProp.label}</b> (${selectedProp.roomName}):</small>
+        <label for="mps-prop-x">X
+          <input id="mps-prop-x" name="x" type="number" min="${PROP_BOUNDS.minX}" max="${PROP_BOUNDS.maxX}" step="1" value="${Math.round(selectedProp.x)}" required />
+        </label>
+        <label for="mps-prop-y">Y
+          <input id="mps-prop-y" name="y" type="number" min="${PROP_BOUNDS.minY}" max="${PROP_BOUNDS.maxY}" step="1" value="${Math.round(selectedProp.y)}" required />
+        </label>
+        <button type="submit" class="btn primary">Move</button>
+        <button type="button" class="btn" data-mps-sel-prop="">Done</button>
+      </form>`;
+}
+
 function sceneDecorateBar(activePalace, targetRoom, activeProps, selectedProp) {
     if (!targetRoom) { return ""; }
     return html`
@@ -414,18 +430,7 @@ function sceneDecorateBar(activePalace, targetRoom, activeProps, selectedProp) {
           <button type="button" class="mp-prop-chip" aria-label="Remove ${prop.label}" title="Remove ${prop.label}" data-mps-rm-prop="${prop.id}" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${prop.roomId}">×</button>
         </span>`)}
       </div>` : ""}
-      ${selectedProp ? html`
-      <form id="mps-prop-pos-form" class="mp-prop-editor" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${selectedProp.roomId}" data-mps-prop-id="${selectedProp.id}">
-        <small class="meta">Position <b>${selectedProp.label}</b> (${selectedProp.roomName}):</small>
-        <label for="mps-prop-x">X
-          <input id="mps-prop-x" name="x" type="number" min="${PROP_BOUNDS.minX}" max="${PROP_BOUNDS.maxX}" step="1" value="${Math.round(selectedProp.x)}" required />
-        </label>
-        <label for="mps-prop-y">Y
-          <input id="mps-prop-y" name="y" type="number" min="${PROP_BOUNDS.minY}" max="${PROP_BOUNDS.maxY}" step="1" value="${Math.round(selectedProp.y)}" required />
-        </label>
-        <button type="submit" class="btn primary">Move</button>
-        <button type="button" class="btn" data-mps-sel-prop="">Done</button>
-      </form>` : ""}`;
+      ${scenePropPosForm(activePalace, selectedProp)}`;
 }
 
 function sceneRoomTabs(rooms, activeRoomFilter) {

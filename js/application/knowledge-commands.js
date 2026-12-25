@@ -30,6 +30,14 @@ import { registerCommand } from "./dispatcher.js";
 /* knowledge-commands.js: application-layer commands for the Knowledge Bank, Memory Palace, and techniques.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
 
+function isMasteredInPalace(link) {
+    if (!link || !link.palaceId || !link.roomId || !link.locusId) { return false; }
+    const palace = (state.memoryPalaces || []).find(p => p && p.id === link.palaceId);
+    const room = (palace?.rooms || []).find(r => r && r.id === link.roomId);
+    const locus = (room?.loci || []).find(l => l && l.id === link.locusId);
+    return Boolean(locus && (locus.reps || 0) >= 3);
+}
+
 function syncLocusFromKnowledge(item) {
     const link = item?.palaceLink;
     if (!link || !link.palaceId || !link.roomId || !link.locusId) { return; }
@@ -43,7 +51,11 @@ function syncLocusFromKnowledge(item) {
             ...r,
             loci: (r.loci || []).map(l => {
                 if (l.id !== link.locusId) { return l; }
-                return { ...l, fact: nextFact, knowledgeId: item.id };
+                return {
+                    ...l,
+                    ...(l.factCustomized ? {} : { fact: nextFact }),
+                    knowledgeId: item.id,
+                };
             }),
         };
     });
@@ -78,13 +90,21 @@ function detachKnowledgeLinksForLoci(locusIds) {
 }
 
 export function registerKnowledgeCommands() {
-    registerCommand("knowledge/findRelevant", payload => ({
-        ok: true,
-        skipCommit: true,
-        matches: findRelevantKnowledge(state.knowledgeBank, payload?.query, payload?.limit, {
-            dismissedIds: payload?.dismissedIds,
-        }),
-    }));
+    registerCommand("knowledge/findRelevant", payload => {
+        const activeGoalIds = new Set(
+            (state.goals || [])
+                .filter(g => g && !g.archived && g.status !== "done")
+                .map(g => g.id)
+        );
+        return {
+            ok: true,
+            skipCommit: true,
+            matches: findRelevantKnowledge(state.knowledgeBank, payload?.query, payload?.limit, {
+                dismissedIds: payload?.dismissedIds,
+                activeGoalIds: payload?.activeGoalIds ?? activeGoalIds,
+            }),
+        };
+    });
     registerCommand("knowledge/create", (payload, ctx) => {
         const res = createKnowledgeItem(payload);
         if (!res.ok) { return res; }
@@ -109,6 +129,9 @@ export function registerKnowledgeCommands() {
         const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
         if (!item) { return { ok: false, error: "Knowledge item not found." }; }
         if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        if (item.palaceLink) {
+            detachLocusForKnowledge(item.palaceLink, { removeLocus: false });
+        }
         const res = addLocus(state.memoryPalaces[pIdx], payload.roomId, {
             anchor: payload.anchor || item.title,
             cue: payload.cue || item.summary,
@@ -159,7 +182,7 @@ export function registerKnowledgeCommands() {
             ? payload.tags.map(t => String(t).trim()).filter(Boolean)
             : current.tags;
         const relatedIds = Array.isArray(payload?.relatedIds)
-            ? [...new Set(payload.relatedIds.map(v => String(v).trim()).filter(Boolean))]
+            ? [...new Set(payload.relatedIds.map(v => String(v).trim()).filter(v => v && v !== current.id))]
             : (current.relatedIds || []);
         const listIds = Array.isArray(payload?.listIds)
             ? [...new Set(payload.listIds.map(v => String(v).trim()).filter(Boolean))]
@@ -184,7 +207,7 @@ export function registerKnowledgeCommands() {
             domain: hasUrl ? (linkMeta ? linkMeta.domain : null) : (linkMeta ? linkMeta.domain : (current.domain || null)),
             platform: payload?.platform
                 ? String(payload.platform).trim().toLowerCase()
-                : (linkMeta ? linkMeta.platform : (current.platform || null)),
+                : (hasUrl ? (linkMeta ? linkMeta.platform : null) : (linkMeta ? linkMeta.platform : (current.platform || null))),
             publishedAt: payload && Object.prototype.hasOwnProperty.call(payload, "publishedAt")
                 ? normalizePublishedDate(payload.publishedAt)
                 : (current.publishedAt || null),
@@ -198,7 +221,7 @@ export function registerKnowledgeCommands() {
             updatedAt: new Date().toISOString(),
         };
         if (autoListEnabled) {
-            nextItem.autoListIds = deriveAutoListIds(nextItem);
+            nextItem.autoListIds = deriveAutoListIds(nextItem, { mastered: isMasteredInPalace(nextItem.palaceLink) });
         } else if (payload && Object.prototype.hasOwnProperty.call(payload, "autoListIds") && Array.isArray(payload.autoListIds)) {
             nextItem.autoListIds = [...new Set(payload.autoListIds.map(v => String(v || "").trim()).filter(Boolean))];
         }
@@ -214,6 +237,10 @@ export function registerKnowledgeCommands() {
         if (item.palaceLink) {
             detachLocusForKnowledge(item.palaceLink, { removeLocus: Boolean(payload?.removeLocus) });
         }
+        state.knowledgeBank = state.knowledgeBank.map(entry => {
+            if (!entry || !Array.isArray(entry.relatedIds) || !entry.relatedIds.includes(item.id)) { return entry; }
+            return { ...entry, relatedIds: entry.relatedIds.filter(refId => refId !== item.id) };
+        });
         ctx.emit("knowledge/deleted", item);
         return { ok: true, item };
     });

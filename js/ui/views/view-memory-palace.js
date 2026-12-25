@@ -32,6 +32,7 @@ const uiState = {
   tourActive: false,
   tourIndex: 0,
   editingLocusId: null,
+  showAllDue: false,
 };
 
 function reportResult(res, okMsg) {
@@ -99,13 +100,18 @@ function palaceTourCard(tourItem, totalCount) {
 
 function palaceRecallQueue(dueLoci) {
   if (!dueLoci.length) { return ""; }
+  const hasMore = dueLoci.length > 3;
+  const shown = uiState.showAllDue || !hasMore ? dueLoci : dueLoci.slice(0, 3);
   return html`
         <div class="los-card mp-queue">
           <div class="mp-head">
             <h3>Active Recall Queue (${dueLoci.length})</h3>
-            <small class="meta">Tap to reveal, then rate recall</small>
+            <div class="mp-controls">
+              <small class="meta">Tap to reveal, then rate recall</small>
+              ${hasMore ? html`<button type="button" class="nb" data-mp-due-all aria-pressed="${String(Boolean(uiState.showAllDue))}">${uiState.showAllDue ? "Show top 3" : `Show all (${dueLoci.length})`}</button>` : ""}
+            </div>
           </div>
-          ${dueLoci.slice(0, 3).map(item => {
+          ${shown.map(item => {
     const isRevealed = uiState.revealedLoci.has(item.locus.id);
     return html`
               <div class="mp-queue-item">
@@ -392,6 +398,11 @@ onAction("data-mp-select-palace", el => {
 
 onAction("data-mp-filter", el => {
   uiState.filter = el.dataset.mpFilter || "all";
+  render();
+});
+
+onAction("data-mp-due-all", () => {
+  uiState.showAllDue = !uiState.showAllDue;
   render();
 });
 

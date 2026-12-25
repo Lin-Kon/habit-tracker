@@ -26,6 +26,11 @@ function formatSmartListLabel(id) {
     const p = id.slice("list:platform:".length);
     return p.charAt(0).toUpperCase() + p.slice(1);
   }
+  if (id.startsWith("list:goal:")) {
+    const goalId = id.slice("list:goal:".length);
+    const goal = (state.goals || []).find(g => g && g.id === goalId);
+    return `Goal: ${goal ? (goal.title || goal.name || goalId) : goalId}`;
+  }
   return id;
 }
 
@@ -42,9 +47,13 @@ function collectManualLists(items) {
 
 function collectSmartLists(items) {
   const ids = new Set();
+  const activeGoalIds = new Set((state.goals || []).filter(g => g && !g.archived).map(g => g.id));
   for (const item of Array.isArray(items) ? items : []) {
     for (const id of Array.isArray(item?.autoListIds) ? item.autoListIds : []) {
-      if (id && (SMART_LIST_LABELS[id] || id.startsWith("list:platform:"))) {
+      if (!id) { continue; }
+      if (SMART_LIST_LABELS[id] || id.startsWith("list:platform:")) {
+        ids.add(id);
+      } else if (id.startsWith("list:goal:") && activeGoalIds.has(id.slice("list:goal:".length))) {
         ids.add(id);
       }
     }
@@ -90,7 +99,7 @@ function itemMetaSummary(item) {
 function listFilterPills(lists, smartLists, activeList, activeSmartList) {
   if (!lists.length && !smartLists.length) { return ""; }
   return html`
-    <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
+    <div class="row wrap kb-chip-row">
       <button type="button" class="nb${!activeList && !activeSmartList ? " primary" : ""}" data-kb-list="">All</button>
       ${smartLists.map(id => html`
       <button type="button" class="nb${activeSmartList === id ? " primary" : ""}" data-kb-smart-list="${id}">${formatSmartListLabel(id)}</button>`)}
@@ -103,18 +112,28 @@ function knowledgeCreateForm(urlPreview) {
   return html`
     <form id="knowledge-create-form" class="reflection-form">
       <input id="kb-create-url" name="url" type="url" placeholder="Paste web link (optional — YouTube, Wiki, article…)" aria-label="Web link URL">
-      <div id="kb-url-preview" class="row wrap" style="gap:6px;align-items:center"${urlPreview ? "" : " hidden"}>
+      <div id="kb-url-preview" class="row wrap kb-check-row"${urlPreview ? "" : " hidden"}>
         ${urlPreview ? html`
         <span class="los-badge los-badge-active">${urlPreview.platform}</span>
         <span class="los-badge">${urlPreview.domain}</span>
         <small class="meta">Suggested title: <b>${urlPreview.suggestedTitle}</b></small>` : ""}
       </div>
-      <input name="title" placeholder="Title (auto-filled from link if left blank)" aria-label="Knowledge title">
+      <div class="row wrap kb-inline-row">
+        <select name="kind" aria-label="Item kind">
+          <option value="">Auto kind</option>
+          <option value="idea">Idea</option>
+          <option value="link">Link</option>
+          <option value="thought">Thought</option>
+          <option value="topic">Topic</option>
+        </select>
+        <input name="title" class="kb-search-input" placeholder="Title (auto-filled from link if left blank)" aria-label="Knowledge title">
+      </div>
       <textarea name="summary" rows="2" placeholder="What does it mean to you? (1–2 line overview)" aria-label="Knowledge summary"></textarea>
+      <input name="tags" placeholder="Tags, comma-separated (optional)" aria-label="Knowledge tags">
       <input name="lists" placeholder="Add to manual list(s), comma-separated (optional)" aria-label="Manual lists">
-      <div class="row wrap" style="gap:8px;align-items:center">
+      <div class="row wrap kb-inline-row">
         <input name="publishedAt" type="date" aria-label="Publication date (optional)">
-        <label class="row" style="gap:6px;align-items:center">
+        <label class="row kb-check-row">
           <input name="autoListEnabled" type="checkbox" checked>
           <span class="meta">Auto-add to smart lists</span>
         </label>
@@ -126,10 +145,10 @@ function knowledgeCreateForm(urlPreview) {
 function manualListsEditor(item, allLists) {
   const assigned = new Set(Array.isArray(item.listIds) ? item.listIds : []);
   return html`
-      <div class="row wrap" style="gap:6px;align-items:center">
+      <div class="row wrap kb-check-row">
         <small class="meta">Lists:</small>
         ${allLists.map(name => html`
-        <label class="los-badge" style="display:inline-flex;gap:4px;align-items:center">
+        <label class="los-badge kb-check-badge">
           <input type="checkbox" name="listId" value="${name}"${assigned.has(name) ? " checked" : ""}>
           <span>${name}</span>
         </label>`)}
@@ -141,11 +160,14 @@ function relatedItemsEditor(item, allItems) {
   const others = allItems.filter(entry => entry && entry.id !== item.id);
   if (!others.length) { return ""; }
   const linked = new Set(Array.isArray(item.relatedIds) ? item.relatedIds : []);
+  const linkedItems = others.filter(entry => linked.has(entry.id));
+  const unlinkedItems = others.filter(entry => !linked.has(entry.id)).slice(0, 12);
+  const displayed = [...linkedItems, ...unlinkedItems];
   return html`
-      <div class="row wrap" style="gap:6px;align-items:center">
+      <div class="row wrap kb-check-row">
         <small class="meta">Related ideas:</small>
-        ${others.slice(0, 12).map(other => html`
-        <label class="los-badge" style="display:inline-flex;gap:4px;align-items:center">
+        ${displayed.map(other => html`
+        <label class="los-badge kb-check-badge">
           <input type="checkbox" name="relatedId" value="${other.id}"${linked.has(other.id) ? " checked" : ""}>
           <span>${other.title}</span>
         </label>`)}
@@ -182,7 +204,7 @@ export function knowledgeBankCard() {
           <h3>Knowledge Bank</h3>
           <p class="muted">Keep ideas, thoughts, and web links you want to remember or apply.</p>
         </div>
-        <div class="row wrap" style="gap:6px;align-items:center">
+        <div class="row wrap kb-check-row">
           <span class="los-badge">${items.length} saved</span>
           <button type="button" class="nb" data-kb-new-toggle>${vs.showForm ? "Cancel" : "+ Save idea"}</button>
         </div>
@@ -190,8 +212,8 @@ export function knowledgeBankCard() {
       ${vs.showForm ? knowledgeCreateForm(vs.urlPreview) : ""}
       ${listFilterPills(allLists, smartLists, activeList, activeSmartList)}
       ${showControls ? html`
-      <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
-        <input id="kb-search-input" type="search" value="${vs.query || ""}" placeholder="Filter ideas, links, platforms…" aria-label="Filter knowledge ideas" style="flex:1;min-width:140px">
+      <div class="row wrap kb-search-row">
+        <input id="kb-search-input" class="kb-search-input" type="search" value="${vs.query || ""}" placeholder="Filter ideas, links, platforms…" aria-label="Filter knowledge ideas">
         ${q ? html`<button type="button" class="nb" data-kb-search-clear>Clear</button>` : ""}
         ${hasMore ? html`<button type="button" class="nb" data-kb-show-all aria-pressed="${String(Boolean(vs.showAll))}">${vs.showAll ? `Show latest ${KB_LIMIT}` : `Show all (${filtered.length})`}</button>` : ""}
       </div>` : ""}
@@ -206,6 +228,7 @@ export function knowledgeBankCard() {
         </div>
         <div class="row wrap">
           <button type="button" class="nb" data-knowledge-edit="${item.id}">${vs.editId === item.id ? "Close" : "Edit"}</button>
+          ${item.taskId ? "" : html`<button type="button" class="nb" data-knowledge-to-task="${item.id}">To task</button>`}
           <button type="button" class="nb" data-knowledge-apply="${item.id}">Mark applied</button>
           <button type="button" class="nb" data-knowledge-delete="${item.id}">Delete</button>
         </div>
@@ -236,13 +259,13 @@ export function knowledgeEditCard() {
         <textarea name="summary" rows="2" aria-label="Edit knowledge summary">${item.summary || ""}</textarea>
         <textarea name="notes" rows="2" placeholder="Private notes (optional)" aria-label="Edit notes">${item.notes || ""}</textarea>
         <input name="source" value="${item.source || ""}" placeholder="Source (optional)" aria-label="Edit source">
-        <div class="row wrap" style="gap:8px;align-items:center">
+        <div class="row wrap kb-inline-row">
           <input name="publishedAt" type="date" value="${item.publishedAt || ""}" aria-label="Edit publication date">
           <select name="visibility" aria-label="Visibility">
             <option value="private"${item.visibility !== "shareable" ? " selected" : ""}>Private</option>
             <option value="shareable"${item.visibility === "shareable" ? " selected" : ""}>Shareable (Topic Pack)</option>
           </select>
-          <label class="row" style="gap:6px;align-items:center">
+          <label class="row kb-check-row">
             <input name="autoListEnabled" type="checkbox"${item.autoListEnabled !== false ? " checked" : ""}>
             <span class="meta">Auto smart lists</span>
           </label>
@@ -273,7 +296,7 @@ export function knowledgeEditCard() {
       </form>
       ${applicationsHistory(item)}
       ${item.palaceLink ? html`
-      <div class="row wrap" style="gap:8px;margin-top:8px">
+      <div class="row wrap kb-palace-actions">
         <button type="button" class="btn" data-view="palace" data-knowledge-open-palace="${item.id}">Open Memory Palace</button>
         <button type="button" class="nb" data-knowledge-unplace="${item.id}">Unlink from Palace</button>
       </div>` : ""}
@@ -325,11 +348,15 @@ onSubmit("knowledge-create-form", async form => {
     const url = String(fd.get("url") || "").trim();
     const rawTitle = String(fd.get("title") || "").trim();
     const parsed = url ? parseLinkMetadata(url) : null;
+    const kind = String(fd.get("kind") || "").trim() || undefined;
+    const tags = parseListInput(fd.get("tags"));
     const listIds = parseListInput(fd.get("lists"));
     const res = await dispatch("knowledge/create", {
+      kind,
       title: rawTitle || parsed?.suggestedTitle || "",
       url: url || null,
       summary: fd.get("summary"),
+      tags,
       listIds,
       publishedAt: String(fd.get("publishedAt") || "") || null,
       autoListEnabled: fd.get("autoListEnabled") === "on",
@@ -440,6 +467,30 @@ onAction("data-knowledge-apply", async el => {
   });
 });
 
+onAction("data-knowledge-to-task", async el => {
+  const id = el.dataset.knowledgeToTask;
+  const item = (state.knowledgeBank || []).find(entry => entry && entry.id === id);
+  if (!item) { return; }
+  await runBusy(el, async () => {
+    const taskRes = await dispatch("tasks/create", {
+      title: item.title,
+      notes: item.summary || item.notes || "",
+      goalId: item.goalId || null,
+    });
+    if (!taskRes?.ok) {
+      toast(taskRes?.error || "Could not create task.", false, { tone: "err" });
+      return;
+    }
+    const updRes = await dispatch("knowledge/update", { id: item.id, taskId: taskRes.task.id });
+    if (updRes?.ok) {
+      toast("Task created and linked.", false, { tone: "ok" });
+      render();
+    } else if (updRes?.error) {
+      toast(updRes.error, false, { tone: "err" });
+    }
+  });
+});
+
 if (typeof document !== "undefined" && !document.documentElement.dataset.kbSearchBound) {
   document.documentElement.dataset.kbSearchBound = "1";
   document.addEventListener("input", e => {
@@ -451,7 +502,22 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.kbSearc
       const previewEl = document.getElementById("kb-url-preview");
       if (previewEl) {
         previewEl.hidden = !parsed;
-        previewEl.textContent = parsed ? `${parsed.platform} · ${parsed.domain} — Suggested title: ${parsed.suggestedTitle}` : "";
+        previewEl.textContent = "";
+        if (parsed) {
+          const platformBadge = document.createElement("span");
+          platformBadge.className = "los-badge los-badge-active";
+          platformBadge.textContent = parsed.platform;
+          const domainBadge = document.createElement("span");
+          domainBadge.className = "los-badge";
+          domainBadge.textContent = parsed.domain;
+          const hint = document.createElement("small");
+          hint.className = "meta";
+          hint.append("Suggested title: ");
+          const b = document.createElement("b");
+          b.textContent = parsed.suggestedTitle;
+          hint.append(b);
+          previewEl.append(platformBadge, domainBadge, hint);
+        }
       }
       return;
     }

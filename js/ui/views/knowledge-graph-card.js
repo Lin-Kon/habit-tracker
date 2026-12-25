@@ -7,6 +7,7 @@ import { ds } from "#domain/dates.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* knowledge-graph-card.js: Lightweight zero-dependency inline SVG connected graph,
@@ -21,7 +22,7 @@ const NODE_COLORS = {
     thought: "var(--moss)",
 };
 
-const graphUi = () => getViewState("knowledgeGraph", { topicFilter: "", showImport: false });
+const graphUi = () => getViewState("knowledgeGraph", { topicFilter: "", showImport: false, showFocusDetails: false });
 
 function computeRadialLayout(nodes, width = 360, height = 240) {
     const cx = width / 2;
@@ -99,7 +100,7 @@ function graphHeader(stats) {
 function graphTopicPills(topicClusters, activeTopic, totalItems) {
     if (!topicClusters.length) { return ""; }
     return html`
-      <div class="row wrap" style="gap:6px;margin:8px 0">
+      <div class="row wrap kg-topics">
         <button type="button" class="nb${!activeTopic ? " primary" : ""}" data-kg-topic="">All (${totalItems})</button>
         ${topicClusters.slice(0, 8).map(cluster => html`
         <button type="button" class="nb${activeTopic === cluster.tag ? " primary" : ""}" data-kg-topic="${cluster.tag}">${cluster.tag} (${cluster.count})</button>`)}
@@ -142,7 +143,7 @@ function graphSvg(nodes, edges) {
             const fill = NODE_COLORS[node.type] || "var(--indigo)";
             const radius = Math.min(18, Math.max(7, Math.round(7 + Math.sqrt(node.weight || 1) * 2.5)));
             return html`
-        <g role="button" tabindex="0" style="cursor:pointer" aria-label="Open ${node.type} ${node.label}" data-kg-node-type="${node.type}" data-kg-node-id="${node.id}" data-kg-node-label="${node.label}">
+        <g class="kg-node-btn" role="button" tabindex="0" aria-label="Open ${node.type} ${node.label}" data-kg-node-type="${node.type}" data-kg-node-id="${node.id}" data-kg-node-label="${node.label}">
           <circle cx="${pos.x}" cy="${pos.y}" r="${radius}" fill="${fill}" opacity="0.88" />
           <text x="${pos.x}" y="${pos.y + radius + 11}" text-anchor="middle" font-size="9" fill="var(--ink)">${truncateLabel(node.label)}</text>
         </g>`;
@@ -152,7 +153,7 @@ function graphSvg(nodes, edges) {
 
 function graphEdgeLegend(truncated, totalNodes) {
     return html`
-      <div class="row wrap" style="gap:8px;align-items:center;margin-top:4px">
+      <div class="row wrap kg-legend">
         <small class="meta">Edges: <b>—</b> tag / related · <b>···</b> goal · <b>- -</b> palace</small>
         ${truncated ? html`<small class="meta">Showing top ${MAX_GRAPH_NODES} of ${totalNodes} nodes — filter by topic to focus</small>` : ""}
       </div>`;
@@ -161,22 +162,54 @@ function graphEdgeLegend(truncated, totalNodes) {
 function topicPackImportForm(showImport) {
     if (!showImport) { return ""; }
     return html`
-      <form id="kg-import-form" class="reflection-form" style="margin-top:8px">
+      <form id="kg-import-form" class="reflection-form kg-import-form">
         <textarea name="rawPack" rows="3" placeholder="Paste Topic Pack JSON…" aria-label="Topic Pack JSON" required></textarea>
-        <div class="row wrap" style="gap:6px">
+        <div class="row wrap kg-focus-bar-empty">
           <button type="submit" class="nb primary">Import</button>
           <button type="button" class="nb" data-kg-import-toggle>Cancel</button>
         </div>
       </form>`;
 }
 
-function graphFocusBar({ focus, mindAction, activeTopic, shareableCount, showImport }) {
+function focusDetailsPanel(focus, showFocusDetails) {
+    if (!showFocusDetails) { return ""; }
+    return html`
+      <div class="knowledge-recall" aria-label="Focus profile details">
+        ${focus.topThemes.length ? html`
+        <div class="row wrap kb-check-row">
+          <small class="meta">Themes:</small>
+          ${focus.topThemes.map(t => html`
+          <span class="los-badge"><b>${t.tag}</b> · ${t.count} saved${t.applied ? ` · ${t.applied} applied` : ""}</span>`)}
+        </div>` : ""}
+        ${focus.preferredPlatforms.length ? html`
+        <div class="row wrap kb-check-row">
+          <small class="meta">Platforms:</small>
+          ${focus.preferredPlatforms.map(p => html`
+          <span class="los-badge"><b>${p.platform}</b> · ${p.saved} saved${p.applied ? ` · ${p.applied} applied` : ""}</span>`)}
+        </div>` : ""}
+        ${focus.unanchoredGoalIdeas.length ? html`
+        <div class="row wrap kb-check-row">
+          <small class="meta">Unanchored goal ideas:</small>
+          ${focus.unanchoredGoalIdeas.map(item => html`
+          <button type="button" class="nb" data-kg-focus-idea="${item.id}">${item.title}</button>`)}
+        </div>` : ""}
+        ${focus.masteredUnusedIdeas.length ? html`
+        <div class="row wrap kb-check-row">
+          <small class="meta">Mastered, not yet applied:</small>
+          ${focus.masteredUnusedIdeas.map(item => html`
+          <button type="button" class="nb" data-kg-focus-idea="${item.id}">${item.title}</button>`)}
+        </div>` : ""}
+        <small class="meta">${focus.inspectableNote}</small>
+      </div>`;
+}
+
+function graphFocusBar({ focus, mindAction, activeTopic, shareableCount, showImport, showFocusDetails }) {
     const activePct = Math.round((focus.buildVsCollectRatio || 0) * 100);
     const actionPct = Math.round((mindAction.limbs.actionRate || 0) * 100);
     const balanceLabel = BALANCE_LABELS[mindAction.balance] || "Balanced";
     const exportLabel = activeTopic ? `Export "${activeTopic}" pack` : `Export Topic Pack (${shareableCount})`;
     return html`
-      <div class="row wrap" style="gap:6px;margin-top:8px;align-items:center">
+      <div class="row wrap kg-focus-bar">
         <span class="los-badge${mindAction.balance === "aligned" ? " los-badge-active" : ""}">Brain ↔ Limbs: <b>${balanceLabel}</b></span>
         <span class="los-badge">Active use: <b>${activePct}%</b></span>
         <span class="los-badge">Action rate: <b>${actionPct}%</b></span>
@@ -186,6 +219,7 @@ function graphFocusBar({ focus, mindAction, activeTopic, shareableCount, showImp
         <button type="button" class="los-badge los-badge-warn" data-kg-focus-idea="${focus.unanchoredGoalIdeas[0].id}" title="Open unanchored goal idea">${focus.unanchoredGoalIdeas.length} goal idea${focus.unanchoredGoalIdeas.length > 1 ? "s" : ""} unanchored</button>` : ""}
         ${focus.masteredUnusedIdeas.length ? html`
         <button type="button" class="los-badge los-badge-warn" data-kg-focus-idea="${focus.masteredUnusedIdeas[0].id}" title="Open mastered unused idea">${focus.masteredUnusedIdeas.length} mastered unused</button>` : ""}
+        <button type="button" class="nb" data-kg-focus-toggle aria-pressed="${String(Boolean(showFocusDetails))}">${showFocusDetails ? "Hide focus" : "Focus details"}</button>
         <button type="button" class="nb" data-kg-export-pack>${exportLabel}</button>
         <button type="button" class="nb" data-kg-import-toggle>${showImport ? "Close Import" : "Import Topic Pack"}</button>
       </div>
@@ -215,7 +249,7 @@ export function knowledgeGraphCard() {
     <div class="los-card" aria-label="Knowledge Graph Overview">
       ${graphHeader(graph.stats)}
       <p class="muted">Save an idea or paste a web link in your Knowledge Bank to grow your Connected Brain graph.</p>
-      <div class="row wrap" style="gap:6px;margin-top:6px;align-items:center">
+      <div class="row wrap kg-focus-bar kg-focus-bar-empty">
         <span class="los-badge">Brain ↔ Limbs: <b>${BALANCE_LABELS[mindAction.balance] || "Resting"}</b></span>
         <span class="los-badge">Action rate: <b>${Math.round((mindAction.limbs.actionRate || 0) * 100)}%</b></span>
         <button type="button" class="nb" data-kg-import-toggle>${vs.showImport ? "Close Import" : "Import Topic Pack"}</button>
@@ -235,7 +269,8 @@ export function knowledgeGraphCard() {
       ${graphTopicPills(graph.topicClusters, vs.topicFilter, graph.stats.totalItems)}
       ${graphSvg(capped.nodes, capped.edges)}
       ${graphEdgeLegend(capped.truncated, graph.nodes.length)}
-      ${graphFocusBar({ focus, mindAction, activeTopic: vs.topicFilter, shareableCount, showImport: vs.showImport })}
+      ${graphFocusBar({ focus, mindAction, activeTopic: vs.topicFilter, shareableCount, showImport: vs.showImport, showFocusDetails: vs.showFocusDetails })}
+      ${focusDetailsPanel(focus, vs.showFocusDetails)}
       ${topicPackImportForm(vs.showImport)}
       <p class="muted">${mindAction.summary}</p>
       <p class="meta">${mindAction.inspectableNote}</p>
@@ -262,7 +297,8 @@ function handleGraphNodeActivate(el) {
         return;
     }
     if (type === "goal") {
-        toast(`Goal node: ${label}`, false, { tone: "info" });
+        navigateTo("goals", { push: true });
+        toast(`Opened Goals for "${label}".`, false, { tone: "info" });
         return;
     }
     getViewState("knowledge", { editId: null }).editId = id;
@@ -319,11 +355,17 @@ onAction("data-kg-import-toggle", () => {
     render();
 });
 
+onAction("data-kg-focus-toggle", () => {
+    const vs = graphUi();
+    vs.showFocusDetails = !vs.showFocusDetails;
+    render();
+});
+
 onSubmit("kg-import-form", async form => {
     const rawPack = String(new FormData(form).get("rawPack") || "");
     const res = dispatch("knowledge/importPack", { rawPack });
     if (!res?.ok) {
-        toast(res?.error || "Could not import Topic Pack.", false, { tone: "error" });
+        toast(res?.error || "Could not import Topic Pack.", false, { tone: "err" });
         return;
     }
     const skipped = res.skippedDuplicates || 0;

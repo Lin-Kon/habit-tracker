@@ -40,8 +40,8 @@ function normalizeProps(props) {
             id: p.id || `prop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             kind: String(p.kind).trim().toLowerCase(),
             label: String(p.label || p.kind).trim(),
-            x: Math.min(365, Math.max(35, Number(p.x) || 200)),
-            y: Math.min(165, Math.max(42, Number(p.y) || 120)),
+            x: clampPropCoord(p.x, PROP_BOUNDS.minX, PROP_BOUNDS.maxX, 200),
+            y: clampPropCoord(p.y, PROP_BOUNDS.minY, PROP_BOUNDS.maxY, 120),
         }));
 }
 
@@ -349,11 +349,13 @@ export function updateLocus(palace, roomId, locusId, patch = {}) {
             const nextY = patch.y !== undefined
                 ? (patch.y === null || patch.y === "" ? null : clampPropCoord(patch.y, PROP_BOUNDS.minY, PROP_BOUNDS.maxY, l.y ?? null))
                 : (l.y ?? null);
+            const factChanged = patch.fact !== undefined && nextFact !== l.fact;
             updatedLocus = {
                 ...l,
                 anchor: nextAnchor,
                 cue: patch.cue !== undefined ? String(patch.cue).trim() : (l.cue || ""),
                 fact: nextFact,
+                ...(factChanged ? { factCustomized: true } : {}),
                 propId: nextPropId,
                 x: nextX,
                 y: nextY,

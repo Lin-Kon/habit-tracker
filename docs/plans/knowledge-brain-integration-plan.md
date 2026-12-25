@@ -100,11 +100,11 @@ This working plan extends [ADR 0007](../adr/0007-living-companion-home-and-meani
 - Refactored `propInnerGraphic` into `PROP_RENDERERS` lookup map and extracted `scenePinForm`, `sceneRecallBox`, `sceneRoomTabs`, `sceneHotspotPin`, and `palaceLocusRow` to clear renderer-complexity warnings in `palace-scene.js` and `view-memory-palace.js`.
 - Room accent colors are persisted on room objects as `room.color` via `palace/setRoomColor`.
 
-### Phase 4 — Bidirectional Sharing & Topic Packs (JSON Implemented; QR Deferred)
+### Phase 4 — Knowledge Portability (Topic Packs JSON)
 - Export one topic + its `visibility: "shareable"` links and edges (stripping private `notes`, `applications[]`, `goalId`, and `palaceLink`) as JSON via `buildTopicPack` (`js/domain/knowledge-export.js`).
 - Added `TOPIC_PACK_FORMAT`, `parseTopicPack`, and `importTopicPack` with fresh ID generation, `relatedIds` remapping, duplicate-URL detection, and `visibility: "private"` default.
 - Wired `knowledge/importPack` command (`js/application/knowledge-commands.js`) emitting `knowledge/packImported`, and added JSON import UI (`#kg-import-form`, `data-kg-import-toggle`) in `js/ui/views/knowledge-graph-card.js`.
-- Optional QR export/import via `@lin-kon/qr-data-share` and public forum/backend remain deferred until needed.
+- Note: QR transport (`@lin-kon/qr-data-share`) is an app-level toolkit outside the brain domain and is intentionally not tracked as a brain phase.
 
 ## Invariants
 

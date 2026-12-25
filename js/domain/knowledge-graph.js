@@ -58,6 +58,7 @@ export function buildKnowledgeGraph({
         })
         : items;
 
+    const visibleIds = new Set(visibleItems.map(item => item.id));
     const nodes = [];
     const nodeIds = new Set();
     const edges = [];
@@ -102,7 +103,7 @@ export function buildKnowledgeGraph({
         }
 
         for (const relId of Array.isArray(item.relatedIds) ? item.relatedIds : []) {
-            if (visibleItems.some(other => other.id === relId)) {
+            if (visibleIds.has(relId)) {
                 addEdge(edges, edgeSet, item.id, relId, "related");
             }
         }

@@ -135,8 +135,9 @@ export function createKnowledgeItem(input = {}, now = new Date().toISOString()) 
     const kind = VALID_KINDS.has(input.kind) ? input.kind : (linkMeta ? "link" : "idea");
     const visibility = VALID_VISIBILITY.has(input.visibility) ? input.visibility : "private";
     const applications = Array.isArray(input.applications) ? input.applications : [];
+    const itemId = input.id || id();
     const baseItem = {
-        id: input.id || id(),
+        id: itemId,
         kind,
         title,
         summary: String(input.summary || "").trim(),
@@ -147,7 +148,7 @@ export function createKnowledgeItem(input = {}, now = new Date().toISOString()) 
         domain: linkMeta ? linkMeta.domain : null,
         publishedAt: normalizePublishedDate(input.publishedAt),
         tags: normalizeStringList(input.tags),
-        relatedIds: normalizeStringList(input.relatedIds),
+        relatedIds: normalizeStringList(input.relatedIds).filter(refId => refId !== itemId),
         listIds: normalizeStringList(input.listIds),
         autoListEnabled: input.autoListEnabled !== false,
         autoListIds: [],

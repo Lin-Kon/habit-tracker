@@ -1,9 +1,10 @@
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
-import { state } from "#domain/state.js";
+import { state, getViewState } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onInput, onSubmit, render, ring } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
+import { knowledgeGraphCard } from "./knowledge-graph-card.js";
 
 /* view-memory-palace.js: Interactive Spatial Memory Palace & Active-Recall Studio (MEM-001).
    Reads ONLY via buildLifeOsViewModel() and writes ONLY via dispatch(). */
@@ -18,6 +19,8 @@ const ROOM_ACCENTS = {
 
 const SENSORY_CHANNELS = ["👁️ Visual", "🔊 Sound", "👃 Smell", "✋ Touch", "⚡ Motion"];
 
+const palaceVs = () => getViewState("palace", { selectedPalaceId: null, highlightLocusId: null });
+
 const uiState = {
   selectedPalaceId: null,
   revealedLoci: new Set(),
@@ -25,7 +28,6 @@ const uiState = {
   searchQuery: "",
   tourActive: false,
   tourIndex: 0,
-  roomColors: new Map(),
 };
 
 function reportResult(res, okMsg) {
@@ -142,11 +144,10 @@ function palaceKnowledgeCard(knowledge, palaces) {
           ${knowledge.slice(0, 8).map(item => html`
           <form class="kb-place-form row wrap" data-kb-id="${item.id}">
             <b>${item.title}</b>
-            <select name="palaceId" aria-label="Choose palace">${populated.map(p => html`
-              <option value="${p.id}">${p.name}</option>`)}
-            </select>
-            <select name="roomId" aria-label="Choose room">${populated.flatMap(p => (p.rooms || []).map(room => html`
-              <option value="${room.id}">${p.name} · ${room.name}</option>`))}
+            <select name="target" aria-label="Choose palace and room">${populated.map(p => html`
+              <optgroup label="${p.name}">${(p.rooms || []).map(room => html`
+                <option value="${p.id}::${room.id}">${p.name} · ${room.name}</option>`)}
+              </optgroup>`)}
             </select>
             <button type="submit" class="btn primary">Place for recall</button>
           </form>`)}
@@ -155,8 +156,9 @@ function palaceKnowledgeCard(knowledge, palaces) {
 
 function palaceRoomCard(activePalace, room, today) {
   const q = uiState.searchQuery.trim().toLowerCase();
-  const accentKey = uiState.roomColors.get(room.id) || "indigo";
+  const accentKey = room.color || "indigo";
   const accentColor = ROOM_ACCENTS[accentKey] || ROOM_ACCENTS.indigo;
+  const highlightId = palaceVs().highlightLocusId;
   const loci = (room.loci || []).filter(l => {
     if (uiState.filter === "due" && l.nextReview && l.nextReview > today) { return false; }
     if (uiState.filter === "mastered" && (l.reps || 0) < 3) { return false; }
@@ -169,7 +171,7 @@ function palaceRoomCard(activePalace, room, today) {
                     <h4>${room.name}</h4>
                     <div class="mp-swatches">
                       ${Object.keys(ROOM_ACCENTS).map(c => html`
-                        <button type="button" class="mp-swatch" title="${c}" aria-label="Room color ${c}" aria-pressed="${String(accentKey === c)}" data-mp-room-color="${room.id}" data-mp-color-val="${c}" style="--c:${ROOM_ACCENTS[c]}"></button>`)}
+                        <button type="button" class="mp-swatch" title="${c}" aria-label="Room color ${c}" aria-pressed="${String(accentKey === c)}" data-mp-room-color="${room.id}" data-mp-palace-color="${activePalace.id}" data-mp-color-val="${c}" style="--c:${ROOM_ACCENTS[c]}"></button>`)}
                       <span class="los-badge">${(room.loci || []).length}</span>
                     </div>
                   </div>
@@ -185,8 +187,8 @@ function palaceRoomCard(activePalace, room, today) {
                     <button type="submit" class="btn primary">Attach Locus</button>
                   </form>
                   ${loci.map(l => html`
-                    <div class="mp-locus-item">
-                      <div><b>${l.anchor}:</b> ${l.fact}</div>
+                    <div class="mp-locus-item"${highlightId === l.id ? ` data-highlighted="true"` : ""}>
+                      <div><b>${l.anchor}:</b> ${l.fact}${l.knowledgeId ? html` <span class="los-badge">Linked idea</span>` : ""}</div>
                       ${l.cue ? html`<div class="muted"><i>${l.cue}</i></div>` : ""}
                       <small class="meta">Reps: ${l.reps || 0} · Ease: ${l.ease || 2.5} · Next: ${l.nextReview || "today"}</small>
                     </div>`)}
@@ -226,6 +228,11 @@ export function memoryPalaceView() {
   const palaces = vm.palaces || [];
   const dueLoci = vm.dueLoci || [];
 
+  const linkedPalaceId = palaceVs().selectedPalaceId;
+  if (linkedPalaceId) {
+    uiState.selectedPalaceId = linkedPalaceId;
+    palaceVs().selectedPalaceId = null;
+  }
   const activePalace = palaces.find(p => p.id === uiState.selectedPalaceId) || palaces[0] || null;
   const knowledge = (state.knowledgeBank || []).filter(item => !item.palaceLink);
   const allLoci = activePalace
@@ -257,6 +264,7 @@ export function memoryPalaceView() {
       ${palaceTourCard(tourItem, allLoci.length)}
       ${palaceRecallQueue(dueLoci)}
       ${palaceBar}
+      ${knowledgeGraphCard()}
       ${palaceKnowledgeCard(knowledge, palaces)}
       ${activePalaceCard(activePalace, allLoci, masteredCount, vm.today)}
     </section>`;
@@ -301,7 +309,9 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.mpLocus
     if (form && form.classList && form.classList.contains("kb-place-form")) {
       e.preventDefault();
       const fd = new FormData(form);
-      const res = await dispatch("knowledge/placeInPalace", { id: form.dataset.kbId, palaceId: String(fd.get("palaceId") || ""), roomId: String(fd.get("roomId") || "") });
+      const target = String(fd.get("target") || "");
+      const [palaceId = "", roomId = ""] = target.split("::");
+      const res = await dispatch("knowledge/placeInPalace", { id: form.dataset.kbId, palaceId, roomId });
       reportResult(res, "Saved idea placed in Memory Palace.");
       if (res && res.ok) { render(); }
       return;
@@ -336,9 +346,13 @@ onAction("data-mp-filter", el => {
   render();
 });
 
-onAction("data-mp-room-color", el => {
-  uiState.roomColors.set(el.dataset.mpRoomColor, el.dataset.mpColorVal);
-  render();
+onAction("data-mp-room-color", async el => {
+  const res = await dispatch("palace/setRoomColor", {
+    palaceId: el.dataset.mpPalaceColor,
+    roomId: el.dataset.mpRoomColor,
+    color: el.dataset.mpColorVal,
+  });
+  if (res && res.ok) { render(); }
 });
 
 onAction("data-mp-tour", el => {

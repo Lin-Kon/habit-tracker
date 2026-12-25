@@ -36,6 +36,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
 | [Target architecture plan](plans/life-os-architecture-plan.md) | Draft vertical-slice target architecture, domain engines, and phased migration plan |
+| [Knowledge Brain integration plan](plans/knowledge-brain-integration-plan.md) | Working plan unifying Knowledge Bank, Memory Palace, web link capture, manual/auto lists, SVG graph visuals, and Coach Focus Profile |
 | [Optional cloud accounts plan](plans/optional-cloud-accounts-plan.md) | Draft implementation blueprint, state slice boundaries, and adapter ports for ADR 0005 |
 | [Phase 3 modularization plan](plans/phase3-modularization-plan.md) | Working plan for splitting `view-lifeos.js`, `life-os-commands.js`, and scaling IndexedDB persistence |
 | [CSS system standard](standards/css.md) | Authoritative CSS ownership, primitives, cascade, responsive, motion, and accessibility rules |

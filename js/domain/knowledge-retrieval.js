@@ -6,6 +6,8 @@ const SEARCH_FIELDS = [
     ["summary", item => item.summary],
     ["notes", item => item.notes],
     ["source", item => item.source],
+    ["platform", item => item.platform],
+    ["domain", item => item.domain],
     ["tags", item => (Array.isArray(item.tags) ? item.tags.join(" ") : "")],
 ];
 
@@ -20,6 +22,9 @@ export function findRelevantKnowledge(items = [], query = "", limit = 3, options
     const dismissed = options?.dismissedIds instanceof Set
         ? options.dismissedIds
         : new Set(Array.isArray(options?.dismissedIds) ? options.dismissedIds : []);
+    const activeGoalIds = options?.activeGoalIds instanceof Set
+        ? options.activeGoalIds
+        : new Set(Array.isArray(options?.activeGoalIds) ? options.activeGoalIds : []);
     const safeItems = Array.isArray(items) ? items : [];
     const maxItems = Math.max(1, Number(limit) || 3);
 
@@ -38,10 +43,18 @@ export function findRelevantKnowledge(items = [], query = "", limit = 3, options
                 }
             }
             const termScore = matchedTerms.size;
-            const applied = Boolean(item.appliedAt);
+            const appCount = Array.isArray(item.applications) ? item.applications.length : (item.appliedAt ? 1 : 0);
+            const applied = appCount > 0 || Boolean(item.appliedAt);
+            const recallCount = Math.max(0, Number(item.recallCount) || 0);
+            const goalAligned = Boolean(item.goalId && activeGoalIds.has(item.goalId));
+
+            const evidenceBoost = (applied ? Math.min(3, Math.max(1, appCount)) : 0)
+                + (recallCount > 0 ? 1 : 0)
+                + (goalAligned ? 1 : 0);
+
             const score = terms.length === 0
-                ? (applied ? 1 : 0)
-                : (termScore > 0 ? termScore * 2 + (applied ? 1 : 0) : 0);
+                ? (applied ? Math.min(3, Math.max(1, appCount)) : 0)
+                : (termScore > 0 ? termScore * 2 + evidenceBoost : 0);
 
             const parts = [];
             if (matchedFields.length) {
@@ -50,9 +63,15 @@ export function findRelevantKnowledge(items = [], query = "", limit = 3, options
             if (applied) {
                 parts.push(matchedFields.length ? "you have applied this before" : "You have applied this before");
             }
+            if (recallCount > 0 && matchedFields.length) {
+                parts.push(`recalled ${recallCount}×`);
+            }
+            if (goalAligned && matchedFields.length) {
+                parts.push("linked to an active goal");
+            }
             const reason = parts.length ? `${parts.join("; ")}.` : "Saved for future review.";
 
-            return { item, score, matchedFields, applied, reason };
+            return { item, score, matchedFields, applied, recallCount, goalAligned, reason };
         })
         .filter(entry => entry.score > 0)
         .sort((a, b) => b.score - a.score || (b.applied ? 1 : 0) - (a.applied ? 1 : 0))

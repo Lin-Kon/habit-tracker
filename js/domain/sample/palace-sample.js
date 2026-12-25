@@ -11,12 +11,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                 {
                     id: "rm_sample_door",
                     name: "Front Porch & Door",
+                    color: "amber",
                     loci: [
                         {
                             id: "loc_sample_1",
                             anchor: "Brass Doorknob",
                             cue: "👁️ A glowing neon key spinning mid-air and shooting sparks when touched",
                             fact: "SM-2 spaced repetition: quality < 3 resets reps to 0 and interval to 1 day; quality >= 3 scales interval by ease factor.",
+                            knowledgeId: null,
                             intervalDays: 1,
                             ease: 2.5,
                             reps: 0,
@@ -29,6 +31,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             anchor: "Coir Welcome Mat",
                             cue: "✋ Warm golden sand pouring upward from the bristles into your shoes",
                             fact: "Minimum Viable Floor: logging even 1–2 reps or 2 minutes on rough days preserves habit identity without breaking continuity.",
+                            knowledgeId: "kb_sample_min_viable",
                             intervalDays: 1,
                             ease: 2.36,
                             reps: 1,
@@ -41,12 +44,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                 {
                     id: "rm_sample_study",
                     name: "Study Desk",
+                    color: "indigo",
                     loci: [
                         {
                             id: "loc_sample_3",
                             anchor: "Green Banker's Lamp",
                             cue: "🔊 Vibrating and humming like a giant brass tuning fork on the oak desk",
                             fact: "Dependency rule: domain -> application -> infrastructure -> ui (domain stays pure JS with zero DOM or browser APIs).",
+                            knowledgeId: null,
                             intervalDays: 3,
                             ease: 2.6,
                             reps: 2,
@@ -59,6 +64,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             anchor: "Wall Bookshelf",
                             cue: "📚 Leather-bound books flapping like birds and dropping bookmarks like feathers",
                             fact: "Active Recall + Spacing: closing notes to retrieve an answer strengthens memory traces far more than passive re-reading.",
+                            knowledgeId: "kb_sample_active_recall",
                             intervalDays: 8,
                             ease: 2.7,
                             reps: 3,
@@ -71,6 +77,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             anchor: "Fountain Pen Tray",
                             cue: "🖋️ Ink bottles bubbling like miniature volcanoes and writing formulas in the air",
                             fact: "Feynman Technique: explain a concept in plain language, spot gaps where you hesitate, then return to the source.",
+                            knowledgeId: null,
                             intervalDays: 6,
                             ease: 2.5,
                             reps: 2,
@@ -83,12 +90,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                 {
                     id: "rm_sample_kitchen",
                     name: "Kitchen Counter",
+                    color: "emerald",
                     loci: [
                         {
                             id: "loc_sample_6",
                             anchor: "Whistling Kettle",
                             cue: "👃 Sharp smell of roasted coffee beans erupting from the spout in purple steam",
                             fact: "If-Then Implementation Intention: 'After [existing daily anchor], I will do [tiny 2-minute step].'",
+                            knowledgeId: "kb_sample_if_then",
                             intervalDays: 14,
                             ease: 2.8,
                             reps: 4,
@@ -101,6 +110,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             anchor: "Spice Rack",
                             cue: "🌶️ Glass jars ringing like church bells every time a timer finishes",
                             fact: "Pomodoro + Buffer Rule: leave 15–20% slack in daily time blocks so one overrun does not collapse the schedule.",
+                            knowledgeId: null,
                             intervalDays: 4,
                             ease: 2.46,
                             reps: 2,
@@ -121,12 +131,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                 {
                     id: "rm_sample_foyer",
                     name: "Marble Entrance",
+                    color: "pink",
                     loci: [
                         {
                             id: "loc_sample_8",
                             anchor: "Stone Lion Statue",
                             cue: "🦁 Roaring Shakespearean sonnets while juggling flaming fountain pens",
                             fact: "Subjunctive mood: use 'were' instead of 'was' for hypothetical or contrary-to-fact wishes (e.g., 'If I were you').",
+                            knowledgeId: "kb_sample_subjunctive",
                             intervalDays: 1,
                             ease: 2.5,
                             reps: 0,
@@ -139,6 +151,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             anchor: "Grandfather Clock",
                             cue: "⏰ Pendulum swinging a giant silver semicolon back and forth",
                             fact: "Semicolon usage: joins two closely related independent clauses without a coordinating conjunction.",
+                            knowledgeId: null,
                             intervalDays: 3,
                             ease: 2.5,
                             reps: 2,
@@ -151,12 +164,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                 {
                     id: "rm_sample_archive",
                     name: "Mezzanine Reading Gallery",
+                    color: "indigo",
                     loci: [
                         {
                             id: "loc_sample_10",
                             anchor: "Stained-Glass Rose Window",
                             cue: "🌈 Colored light beams projecting timelines of Romantic and Victorian poets onto the floor",
                             fact: "Lyrical Ballads (1798) by Wordsworth and Coleridge marks the conventional start of English Romanticism.",
+                            knowledgeId: null,
                             intervalDays: 7,
                             ease: 2.6,
                             reps: 3,
@@ -169,6 +184,7 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                             anchor: "Brass Ladder on Rails",
                             cue: "🪜 Sliding across towering shelves at lightning speed whenever a modifier dangles",
                             fact: "Dangling modifier: place the participial phrase immediately next to the noun performing the action.",
+                            knowledgeId: null,
                             intervalDays: 2,
                             ease: 2.36,
                             reps: 1,
@@ -189,12 +205,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                 {
                     id: "rm_sample_atrium",
                     name: "Glass Fern Atrium",
+                    color: "moss",
                     loci: [
                         {
                             id: "loc_sample_12",
                             anchor: "Koi Pond Bridge",
                             cue: "🐟 Koi fish leaping out of the water wearing tiny stopwatches",
                             fact: "Ultradian rhythm: human focus naturally cycles in ~90-minute waves followed by a 15–20 minute recovery trough.",
+                            knowledgeId: null,
                             intervalDays: 5,
                             ease: 2.55,
                             reps: 2,
@@ -207,12 +225,14 @@ export function makeSampleMemoryPalaces(today = TODAY()) {
                 {
                     id: "rm_sample_observatory",
                     name: "Upper Spiral Observatory",
+                    color: "amber",
                     loci: [
                         {
                             id: "loc_sample_13",
                             anchor: "Brass Astrolabe",
                             cue: "🔭 Spinning constellations that lock into place when a weekly promise is kept",
                             fact: "Evidence-gated promises: cap weekly commitments at <= 1.2x recent baseline effort to avoid all-or-nothing burnout.",
+                            knowledgeId: null,
                             intervalDays: 11,
                             ease: 2.75,
                             reps: 3,

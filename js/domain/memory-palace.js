@@ -58,6 +58,7 @@ export function addLocus(palace, roomId, {
     anchor,
     cue,
     fact,
+    knowledgeId = null,
     today = new Date().toISOString().slice(0, 10),
 } = {}) {
     if (!palace || !Array.isArray(palace.rooms)) {
@@ -68,10 +69,11 @@ export function addLocus(palace, roomId, {
     }
     let found = false;
     const locus = {
-        id: id || `loc_${Date.now()}`,
+        id: id || `loc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         anchor: String(anchor).trim(),
         cue: String(cue || "").trim(),
         fact: String(fact).trim(),
+        knowledgeId: knowledgeId ? String(knowledgeId).trim() : null,
         intervalDays: 1,
         ease: 2.5,
         reps: 0,

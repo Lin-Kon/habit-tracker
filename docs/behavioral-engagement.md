@@ -72,9 +72,33 @@ Assess mentor usefulness per user and context, rather than ranking characters by
 
 When a user shares a situation or question, the Coach may offer a small number of relevant techniques, conceptual frameworks, or philosophical ideas. It should state what the idea is, give a practical example, explain why it might fit the stated situation, and distinguish an established technique from a tentative interpretation. Ask before saving personal context or creating a learning item. Do not present a framework as a diagnosis or claim that one school of thought is universally effective.
 
-The Knowledge Bank is the user's collection of useful ideas and learning material, not a second journal or an unreviewable AI memory. A saved item should retain its title, concise user-editable explanation, source or provenance when known, tags, date saved, and optional links to a goal, task, interest, or situation. User-authored notes and Coach suggestions must be distinguishable. The Memory Palace can place selected items into rooms/loci and schedule active recall; it is the spatial recall and review experience, while the Knowledge Bank is the capture and organization layer. Current Memory Palace recall exists; this integrated Knowledge Bank and Coach capture loop is planned.
+The Knowledge Bank is the user's collection of useful ideas, lightweight web links, and learning material—not a second journal, a long-form note editor, or an unreviewable AI memory. A saved item should retain its title, concise user-editable overview (`summary`), optional private notes, source or canonical URL with parsed platform/domain/publication date when available, tags, manual or opt-in automatic list assignments, date saved, optional explicit graph links, and optional links to a goal, task, interest, or situation. User-authored notes and Coach suggestions must be distinguishable. The Memory Palace places selected items into rooms/loci with bidirectional links (`knowledgeId` ↔ `palaceLink`) and schedules active recall; it is the spatial recall and review experience, while the Knowledge Bank is the capture, organization, and visual overview layer. See the [Knowledge Brain integration plan](plans/knowledge-brain-integration-plan.md) for the phased data contract, connected SVG graph, and revisable Coach Focus Profile.
 
 Award learning XP only for deliberate learning actions with observable user input: completing an active-recall attempt, recording an application/reflection, or revisiting an item at a later review. Viewing, auto-saving, or repeatedly opening an item alone should not award XP. Do not remove XP for forgetting or skipping a review, and prevent repeated attempts on the same item in one session from farming rewards. Exact amounts, caps, and relationship between learning XP and mentor bond progression remain open decisions; do not imply a configured reward schedule until one is approved and implemented.
+
+### Holistic Brain ↔ Limbs Philosophy
+
+Life OS treats the user as one connected organism rather than separate productivity silos. A person is not just what they know (**Brain**) and not just what they tick off (**Limbs**)—they are the feedback loop between the two.
+
+| System | Organic Metaphor | Psychological Job |
+|---|---|---|
+| **Goals, Values, Life Phase** | **Compass / Spine** | *Direction* — who you are becoming |
+| **Knowledge Bank + Memory Palace** | **Brain** | *Cognition & Curiosity* — what you notice, connect, and retain |
+| **Habits, Tasks, Promises** | **Limbs** | *Agency & Execution* — what you actually do in the physical world |
+| **Mood, Energy, Reflections, Rough Days** | **Nervous System** | *Understanding* — honest self-observation of capacity and state |
+| **Garden & Roots** | **Living History** | *Continuity* — visible, non-punishing proof of accumulated care |
+| **Coach & Mentors** | **Conscience / Companion** | *Adaptation* — coordinating the whole system without taking away control |
+
+#### Surrogate Accomplishment vs. Grinding
+- **Thinking ahead (`thinking_heavy`):** Saving links, organizing graphs, or reading notes creates *surrogate accomplishment*—the feeling of progress without testing an idea in real life. The Coach responds by inviting one small experiment, not guilt.
+- **Acting ahead (`acting_heavy`):** Executing habits, tasks, and promises without reflection produces momentum but risks burning out or losing lessons that work. The Coach suggests capturing one short takeaway.
+- **Aligned (`aligned`):** Learning feeds action, and verified action (`applications[]`) feeds learning.
+- **Resting (`resting`):** Light activity on both sides is treated as recovery or low-capacity presence, never failure.
+
+#### Closed Feedback Cycle
+**Direction (Goals) → Brain (Capture & Recall) → Limbs (Habits, Tasks, Promises) → Evidence (Completions & `applications[]`) → Nervous System (Mood, Energy, Reflections) → Adaptation (Coach Balance & Plan Revisions) → Continuity (Garden & Roots)**
+
+Tracked locally by `js/domain/mind-action-alignment.js` and surfaced through `js/domain/moment-coach.js` and the Connected Brain view. All balance signals are tentative, inspectable, and never fixed personality labels.
 
 ### Living garden progression (Planned)
 

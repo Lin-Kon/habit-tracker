@@ -1,28 +1,108 @@
 import { state, getViewState } from "#domain/state.js";
 import { ds } from "#domain/dates.js";
 import { formatDate } from "#domain/time-math.js";
+import { parseLinkMetadata } from "#domain/knowledge-bank.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
 
-/* knowledge-cards.js: Knowledge Bank create, search/filter, show-all toggle, list, apply, delete, and edit cards. */
+/* knowledge-cards.js: Knowledge Bank create (with link metadata parsing), search/filter,
+   manual list create/assign, show-all toggle, apply, unplace, delete, and edit cards. */
 const KB_LIMIT = 5;
-const kbUi = () => getViewState("knowledge", { showForm: false, editId: null, query: "", showAll: false });
+const kbUi = () => getViewState("knowledge", { showForm: false, editId: null, query: "", activeList: "", showAll: false });
 
-function matchesQuery(item, q) {
+function collectManualLists(items) {
+  const names = new Set();
+  for (const item of Array.isArray(items) ? items : []) {
+    for (const id of Array.isArray(item?.listIds) ? item.listIds : []) {
+      const clean = String(id || "").trim();
+      if (clean) { names.add(clean); }
+    }
+  }
+  return [...names].sort((a, b) => a.localeCompare(b));
+}
+
+function parseListInput(raw) {
+  return [...new Set(String(raw || "").split(",").map(v => v.trim()).filter(Boolean))];
+}
+
+function matchesQuery(item, q, activeList) {
+  if (activeList) {
+    const ids = Array.isArray(item.listIds) ? item.listIds : [];
+    if (!ids.includes(activeList)) { return false; }
+  }
   if (!q) { return true; }
   const tags = Array.isArray(item.tags) ? item.tags.join(" ") : "";
-  const haystack = `${item.title || ""} ${item.summary || ""} ${item.notes || ""} ${item.source || ""} ${tags}`.toLowerCase();
+  const lists = [...(Array.isArray(item.listIds) ? item.listIds : []), ...(Array.isArray(item.autoListIds) ? item.autoListIds : [])].join(" ");
+  const haystack = `${item.title || ""} ${item.summary || ""} ${item.notes || ""} ${item.source || ""} ${item.platform || ""} ${item.domain || ""} ${tags} ${lists}`.toLowerCase();
   return haystack.includes(q);
+}
+
+function itemMetaSummary(item) {
+  const parts = [];
+  if (item.platform) { parts.push(item.platform); }
+  if (item.publishedAt) { parts.push(item.publishedAt); }
+  if (Array.isArray(item.listIds) && item.listIds.length) { parts.push(`Lists: ${item.listIds.join(", ")}`); }
+  if (item.recallCount > 0) { parts.push(`Recalled ${item.recallCount}×`); }
+  const appCount = Array.isArray(item.applications) ? item.applications.length : (item.appliedAt ? 1 : 0);
+  if (appCount > 0) {
+    parts.push(`Applied ${appCount}×${item.appliedAt ? ` (${formatDate(ds(new Date(item.appliedAt)))})` : ""}`);
+  }
+  if (item.palaceLink) { parts.push("In Memory Palace"); }
+  return parts.join(" · ");
+}
+
+function listFilterPills(lists, activeList) {
+  if (!lists.length) { return ""; }
+  return html`
+    <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
+      <button type="button" class="nb${!activeList ? " primary" : ""}" data-kb-list="">All lists</button>
+      ${lists.map(name => html`
+      <button type="button" class="nb${activeList === name ? " primary" : ""}" data-kb-list="${name}">${name}</button>`)}
+    </div>`;
+}
+
+function knowledgeCreateForm() {
+  return html`
+    <form id="knowledge-create-form" class="reflection-form">
+      <input name="url" type="url" placeholder="Paste web link (optional — YouTube, Wiki, article…)" aria-label="Web link URL">
+      <input name="title" placeholder="Title (auto-filled from link if left blank)" aria-label="Knowledge title">
+      <textarea name="summary" rows="2" placeholder="What does it mean to you? (1–2 line overview)" aria-label="Knowledge summary"></textarea>
+      <input name="lists" placeholder="Add to manual list(s), comma-separated (optional)" aria-label="Manual lists">
+      <div class="row wrap" style="gap:8px;align-items:center">
+        <input name="publishedAt" type="date" aria-label="Publication date (optional)">
+        <label class="row" style="gap:6px;align-items:center">
+          <input name="autoListEnabled" type="checkbox" checked>
+          <span class="meta">Auto-add to smart lists</span>
+        </label>
+      </div>
+      <button type="submit" class="btn primary">Save idea</button>
+    </form>`;
+}
+
+function manualListsEditor(item, allLists) {
+  const assigned = new Set(Array.isArray(item.listIds) ? item.listIds : []);
+  return html`
+      <div class="row wrap" style="gap:6px;align-items:center">
+        <small class="meta">Lists:</small>
+        ${allLists.map(name => html`
+        <label class="los-badge" style="display:inline-flex;gap:4px;align-items:center">
+          <input type="checkbox" name="listId" value="${name}"${assigned.has(name) ? " checked" : ""}>
+          <span>${name}</span>
+        </label>`)}
+      </div>
+      <input name="newList" placeholder="New list name (comma-separated to create multiple)" aria-label="New manual list">`;
 }
 
 export function knowledgeBankCard() {
   const vs = kbUi();
   const items = state.knowledgeBank || [];
+  const allLists = collectManualLists(items);
   const q = String(vs.query || "").trim().toLowerCase();
-  const filtered = items.slice().reverse().filter(item => item && matchesQuery(item, q));
+  const activeList = allLists.includes(vs.activeList) ? vs.activeList : "";
+  const filtered = items.slice().reverse().filter(item => item && matchesQuery(item, q, activeList));
   const hasMore = filtered.length > KB_LIMIT;
   const visible = vs.showAll || !hasMore ? filtered : filtered.slice(0, KB_LIMIT);
   const showControls = items.length > KB_LIMIT || Boolean(q);
@@ -31,51 +111,47 @@ export function knowledgeBankCard() {
       <div class="los-card-head">
         <div>
           <h3>Knowledge Bank</h3>
-          <p class="muted">Keep ideas you want to remember or apply.</p>
+          <p class="muted">Keep ideas, thoughts, and web links you want to remember or apply.</p>
         </div>
         <div class="row wrap" style="gap:6px;align-items:center">
-        <span class="los-badge">${items.length} saved</span>
-        <button type="button" class="nb" data-kb-new-toggle>${vs.showForm ? "Cancel" : "+ Save idea"}</button>
+          <span class="los-badge">${items.length} saved</span>
+          <button type="button" class="nb" data-kb-new-toggle>${vs.showForm ? "Cancel" : "+ Save idea"}</button>
+        </div>
       </div>
-    </div>
-    ${vs.showForm ? html`
-    <form id="knowledge-create-form" class="reflection-form">
-      <input name="title" required placeholder="Idea, technique, or principle" aria-label="Knowledge title">
-      <textarea name="summary" rows="2" placeholder="What does it mean to you?" aria-label="Knowledge summary"></textarea>
-      <button type="submit" class="btn primary">Save idea</button>
-    </form>` : ""}
-    ${showControls ? html`
-    <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
-      <input id="kb-search-input" type="search" value="${vs.query || ""}" placeholder="Filter ideas…" aria-label="Filter knowledge ideas" style="flex:1;min-width:140px">
-      ${q ? html`
-      <button type="button" class="nb" data-kb-search-clear>Clear</button>` : ""}
-      ${hasMore ? html`
-      <button type="button" class="nb" data-kb-show-all aria-pressed="${String(Boolean(vs.showAll))}">${vs.showAll ? `Show latest ${KB_LIMIT}` : `Show all (${filtered.length})`}</button>` : ""}
-    </div>` : ""}${visible.length ? visible.map(item => html`
-    <div class="knowledge-item">
-      <div>
-        <b>${item.title}</b>
-        <p class="muted">${item.summary || item.notes || "No summary yet."}</p>
-        ${item.appliedAt ? html`
-        <small class="meta">Applied ${formatDate(ds(new Date(item.appliedAt)))}</small>` : ""}
-        ${item.palaceLink ? html`
-        <small class="meta"> · Placed in Memory Palace</small>` : ""}
-      </div>
-      <div class="row wrap">
-        <button type="button" class="nb" data-knowledge-edit="${item.id}">${vs.editId === item.id ? "Close" : "Edit"}</button>
-        <button type="button" class="nb" data-knowledge-apply="${item.id}">Mark applied</button>
-        <button type="button" class="nb" data-knowledge-delete="${item.id}">Delete</button>
-      </div>
-    </div>`) : (q ? html`
-    <p class="hint">No matching ideas.</p>` : "")}
-  </section>`;
+      ${vs.showForm ? knowledgeCreateForm() : ""}
+      ${listFilterPills(allLists, activeList)}
+      ${showControls ? html`
+      <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
+        <input id="kb-search-input" type="search" value="${vs.query || ""}" placeholder="Filter ideas, links, platforms…" aria-label="Filter knowledge ideas" style="flex:1;min-width:140px">
+        ${q ? html`<button type="button" class="nb" data-kb-search-clear>Clear</button>` : ""}
+        ${hasMore ? html`<button type="button" class="nb" data-kb-show-all aria-pressed="${String(Boolean(vs.showAll))}">${vs.showAll ? `Show latest ${KB_LIMIT}` : `Show all (${filtered.length})`}</button>` : ""}
+      </div>` : ""}
+      ${visible.length ? visible.map(item => {
+    const metaText = itemMetaSummary(item);
+    return html`
+      <div class="knowledge-item">
+        <div>
+          <b>${item.title}</b>
+          <p class="muted">${item.summary || item.notes || (item.domain ? `Saved from ${item.domain}` : "No summary yet.")}</p>
+          ${metaText ? html`<small class="meta">${metaText}</small>` : ""}
+        </div>
+        <div class="row wrap">
+          <button type="button" class="nb" data-knowledge-edit="${item.id}">${vs.editId === item.id ? "Close" : "Edit"}</button>
+          <button type="button" class="nb" data-knowledge-apply="${item.id}">Mark applied</button>
+          <button type="button" class="nb" data-knowledge-delete="${item.id}">Delete</button>
+        </div>
+      </div>`;
+  }) : (q || activeList ? html`<p class="hint">No matching ideas.</p>` : "")}
+    </section>`;
 }
 
 export function knowledgeEditCard() {
   const vs = kbUi();
   if (!vs.editId) { return ""; }
-  const item = (state.knowledgeBank || []).find(entry => entry && entry.id === vs.editId);
+  const items = state.knowledgeBank || [];
+  const item = items.find(entry => entry && entry.id === vs.editId);
   if (!item) { vs.editId = null; return ""; }
+  const allLists = collectManualLists(items);
   const tagsText = Array.isArray(item.tags) ? item.tags.join(", ") : "";
   const goals = (state.goals || []).filter(g => !g.archived);
   const tasks = (state.tasks || []).filter(t => t && t.status === "open");
@@ -87,10 +163,19 @@ export function knowledgeEditCard() {
       </div>
       <form id="knowledge-edit-form" class="reflection-form" data-knowledge-id="${item.id}">
         <input name="title" value="${item.title}" required aria-label="Edit knowledge title">
+        <input name="url" type="url" value="${item.url || ""}" placeholder="Web link URL (optional)" aria-label="Edit web link URL">
         <textarea name="summary" rows="2" aria-label="Edit knowledge summary">${item.summary || ""}</textarea>
-        <textarea name="notes" rows="2" placeholder="Notes (optional)" aria-label="Edit notes">${item.notes || ""}</textarea>
+        <textarea name="notes" rows="2" placeholder="Private notes (optional)" aria-label="Edit notes">${item.notes || ""}</textarea>
         <input name="source" value="${item.source || ""}" placeholder="Source (optional)" aria-label="Edit source">
+        <div class="row wrap" style="gap:8px;align-items:center">
+          <input name="publishedAt" type="date" value="${item.publishedAt || ""}" aria-label="Edit publication date">
+          <select name="visibility" aria-label="Visibility">
+            <option value="private"${item.visibility !== "shareable" ? " selected" : ""}>Private</option>
+            <option value="shareable"${item.visibility === "shareable" ? " selected" : ""}>Shareable (Topic Pack)</option>
+          </select>
+        </div>
         <input name="tags" value="${tagsText}" placeholder="Tags, comma-separated" aria-label="Edit tags">
+        ${manualListsEditor(item, allLists)}
         ${goals.length || tasks.length ? html`
         <div class="row wrap">
           ${goals.length ? html`
@@ -109,7 +194,10 @@ export function knowledgeEditCard() {
         <button type="submit" class="btn">Save changes</button>
       </form>
       ${item.palaceLink ? html`
-      <button type="button" class="btn" data-view="palace">Open Memory Palace</button>` : ""}
+      <div class="row wrap" style="gap:8px;margin-top:8px">
+        <button type="button" class="btn" data-view="palace" data-knowledge-open-palace="${item.id}">Open Memory Palace</button>
+        <button type="button" class="nb" data-knowledge-unplace="${item.id}">Unlink from Palace</button>
+      </div>` : ""}
     </section>`;
 }
 
@@ -118,14 +206,17 @@ onAction("data-kb-new-toggle", () => {
   vs.showForm = !vs.showForm;
   render();
 });
+onAction("data-kb-list", el => {
+  kbUi().activeList = el.dataset.kbList || "";
+  render();
+});
 onAction("data-kb-show-all", () => {
   const vs = kbUi();
   vs.showAll = !vs.showAll;
   render();
 });
 onAction("data-kb-search-clear", () => {
-  const vs = kbUi();
-  vs.query = "";
+  kbUi().query = "";
   render();
 });
 onAction("data-knowledge-edit", el => {
@@ -142,9 +233,27 @@ onAction("data-knowledge-edit-cancel", () => {
 onSubmit("knowledge-create-form", async form => {
   await runBusy(form, async () => {
     const fd = new FormData(form);
-    const res = await dispatch("knowledge/create", { title: fd.get("title"), summary: fd.get("summary"), origin: "user" });
-    if (res?.ok) { kbUi().showForm = false; toast("Idea saved.", false, { tone: "ok" }); form.reset(); render(); }
-    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+    const url = String(fd.get("url") || "").trim();
+    const rawTitle = String(fd.get("title") || "").trim();
+    const parsed = url ? parseLinkMetadata(url) : null;
+    const listIds = parseListInput(fd.get("lists"));
+    const res = await dispatch("knowledge/create", {
+      title: rawTitle || parsed?.suggestedTitle || "",
+      url: url || null,
+      summary: fd.get("summary"),
+      listIds,
+      publishedAt: String(fd.get("publishedAt") || "") || null,
+      autoListEnabled: fd.get("autoListEnabled") === "on",
+      origin: "user",
+    });
+    if (res?.ok) {
+      kbUi().showForm = false;
+      toast(res.item?.platform ? `Saved ${res.item.platform} link.` : "Idea saved.", false, { tone: "ok" });
+      form.reset();
+      render();
+    } else if (res?.error) {
+      toast(res.error, false, { tone: "err" });
+    }
   });
 });
 
@@ -152,10 +261,42 @@ onSubmit("knowledge-edit-form", async form => {
   await runBusy(form, async () => {
     const fd = new FormData(form);
     const tags = String(fd.get("tags") || "").split(",").map(t => t.trim()).filter(Boolean);
+    const checkedLists = fd.getAll("listId").map(v => String(v || "").trim()).filter(Boolean);
+    const newLists = parseListInput(fd.get("newList"));
+    const listIds = [...new Set([...checkedLists, ...newLists])];
     const goalId = String(fd.get("goalId") || "") || null;
     const taskId = String(fd.get("taskId") || "") || null;
-    const res = await dispatch("knowledge/update", { id: form.dataset.knowledgeId, title: fd.get("title"), summary: fd.get("summary"), notes: fd.get("notes"), source: fd.get("source"), tags, goalId, taskId });
+    const res = await dispatch("knowledge/update", {
+      id: form.dataset.knowledgeId,
+      title: fd.get("title"),
+      url: String(fd.get("url") || "").trim() || null,
+      summary: fd.get("summary"),
+      notes: fd.get("notes"),
+      source: fd.get("source"),
+      publishedAt: String(fd.get("publishedAt") || "") || null,
+      visibility: String(fd.get("visibility") || "private"),
+      tags,
+      listIds,
+      goalId,
+      taskId,
+    });
     if (res?.ok) { kbUi().editId = null; toast("Idea updated.", false, { tone: "ok" }); render(); }
+    else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
+});
+
+onAction("data-knowledge-open-palace", el => {
+  const item = (state.knowledgeBank || []).find(entry => entry && entry.id === el.dataset.knowledgeOpenPalace);
+  if (!item?.palaceLink) { return; }
+  const pvs = getViewState("palace", { selectedPalaceId: null, highlightLocusId: null });
+  pvs.selectedPalaceId = item.palaceLink.palaceId;
+  pvs.highlightLocusId = item.palaceLink.locusId;
+});
+
+onAction("data-knowledge-unplace", async el => {
+  await runBusy(el, async () => {
+    const res = await dispatch("knowledge/unplaceFromPalace", { id: el.dataset.knowledgeUnplace, removeLocus: false });
+    if (res?.ok) { toast("Unlinked from Memory Palace.", false, { tone: "info" }); render(); }
     else if (res?.error) { toast(res.error, false, { tone: "err" }); }
   });
 });

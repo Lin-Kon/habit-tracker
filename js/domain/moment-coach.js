@@ -4,6 +4,8 @@
    infeasible suggestions, surfaces clarifying questions when uncertainty matters, and flags
    every domain-write suggestion as requiring explicit user confirmation. Pure domain module. */
 
+import { buildMindActionOverview } from "./mind-action-alignment.js";
+
 export function classifyTimeBucket(hour = 12) {
     const h = Math.max(0, Math.min(23, Math.floor(Number(hour) || 0)));
     if (h >= 5 && h < 11) { return "morning"; }
@@ -69,6 +71,7 @@ export function buildMomentGuidance({
     promises = [],
     moods = {},
     knowledgeBank = [],
+    memoryPalaces = [],
     settings = {},
 } = {}) {
     const d = now instanceof Date ? now : new Date(now);
@@ -211,8 +214,20 @@ export function buildMomentGuidance({
                 ? `Grounded in ${signalsUsed.slice(0, 3).join(", ")}.`
                 : "Clear moment — no urgent actions detected.";
 
+    const mindAction = buildMindActionOverview({
+        knowledgeBank,
+        memoryPalaces,
+        goals,
+        habits,
+        tasks,
+        promises,
+        dateKey,
+    });
+    signalsUsed.push(`balance:${mindAction.balance}`);
+
     const promptHint = [
         `Moment context (${signalsUsed.join(", ")}).`,
+        `Brain vs Limbs: ${mindAction.summary}`,
         isWindDown ? "Avoid pushing strenuous tasks during quiet hours or late night." : "",
         uncertainties.length ? `Ask briefly if helpful: ${uncertainties[0]}` : "",
         "Always ask for explicit user confirmation before making or changing habits, tasks, goals, or promises.",
@@ -226,6 +241,7 @@ export function buildMomentGuidance({
         energyLevel,
         lifePhase,
         signalsUsed,
+        mindAction,
         suggestions: suggestions.slice(0, 4),
         uncertainties,
         confirmationRequired,

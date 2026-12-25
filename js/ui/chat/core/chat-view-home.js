@@ -11,8 +11,8 @@ export function parseMs(value) {
 
 export function plainPreview(text, audio) {
     const clean = String(text || "")
-        .replace(/```[\s\S]*?```/g, "[code]")
-        .replace(/[*_`~#>]/g, "")
+        .replace(/\x60\x60\x60[\s\S]*?\x60\x60\x60/g, "[code]")
+        .replace(/[*_\x60~#>]/g, "")
         .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
         .replace(/\s+/g, " ")
         .trim();

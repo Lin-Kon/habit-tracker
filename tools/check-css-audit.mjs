@@ -83,20 +83,29 @@ export function auditStylesDirectory(stylesDir, workspaceDir = ROOT_DIR) {
     const files = fs.readdirSync(stylesDir).filter((file) => file.endsWith(".css") && file !== "app.css");
     const sourceFiles = [];
 
+    const SKIP_DIRS = new Set(["node_modules", ".git", "vendor", "_site", "test-results", "playwright-report", ".context-out"]);
+    const seenFiles = new Set();
+
     function walk(directory) {
         if (!fs.existsSync(directory)) {return;}
         for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-            const full = path.join(directory, entry.name);
-            if (entry.isDirectory()) {walk(full);}
-            else if (/\.(js|html)$/i.test(entry.name)) {sourceFiles.push(full);}
+            if (entry.isDirectory()) {
+                if (!SKIP_DIRS.has(entry.name)) {
+                    walk(path.join(directory, entry.name));
+                }
+            } else if (/\.(js|html)$/i.test(entry.name)) {
+                const full = path.join(directory, entry.name);
+                if (!seenFiles.has(full)) {
+                    seenFiles.add(full);
+                    sourceFiles.push(full);
+                }
+            }
         }
     }
 
-    walk(path.join(workspaceDir, "js"));
     walk(workspaceDir);
 
     const source = sourceFiles
-        .filter((file) => !file.includes(`${path.sep}node_modules${path.sep}`))
         .map((file) => fs.readFileSync(file, "utf8"))
         .join("\n");
 
@@ -117,12 +126,14 @@ export function auditStylesDirectory(stylesDir, workspaceDir = ROOT_DIR) {
             comment.replace(/[^\r\n]/g, " "));
         totalBytes += bytes;
 
+        const lineStarts = buildLineStarts(stripped);
         let rules = 0;
         let declarations = 0;
         for (const match of stripped.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
             const selectorBlock = match[1].trim().replace(/\s+/g, " ");
             if (!selectorBlock || /^@/.test(selectorBlock) || selectorBlock.includes("@")) {continue;}
             rules += 1;
+            const line = lineFromOffset(lineStarts, match.index);
 
             const properties = getRuleProperties(match[2]);
             declarations += [...properties.values()].reduce((count, values) => count + values.length, 0);
@@ -131,7 +142,7 @@ export function auditStylesDirectory(stylesDir, workspaceDir = ROOT_DIR) {
                 const locations = blockSignatures.get(signature) || [];
                 locations.push({
                     file,
-                    line: getLineNumber(stripped, match.index),
+                    line,
                     selector: selectorBlock,
                 });
                 blockSignatures.set(signature, locations);
@@ -141,7 +152,7 @@ export function auditStylesDirectory(stylesDir, workspaceDir = ROOT_DIR) {
                 if (values.length > 1 && new Set(values).size === 1) {
                     duplicateProperties.push({
                         file,
-                        line: getLineNumber(stripped, match.index),
+                        line,
                         property,
                         values,
                     });
@@ -152,19 +163,19 @@ export function auditStylesDirectory(stylesDir, workspaceDir = ROOT_DIR) {
                 const selector = rawSelector.trim();
                 if (!selector) {continue;}
                 const locations = selectorLocations.get(selector) || [];
-                locations.push({ file, line: getLineNumber(stripped, match.index) });
+                locations.push({ file, line });
                 selectorLocations.set(selector, locations);
 
                 const score = specificity(selector);
                 if (compareSpecificity(score, CSS_AUDIT_LIMITS.maxSpecificity) > 0) {
-                    specificityRisks.push({ file, line: getLineNumber(stripped, match.index), selector, score });
+                    specificityRisks.push({ file, line, selector, score });
                 }
 
                 const combinators = (selector.match(/[>+~]/g) || []).length;
                 if (combinators > CSS_AUDIT_LIMITS.maxCombinators) {
                     selectorDepthRisks.push({
                         file,
-                        line: getLineNumber(stripped, match.index),
+                        line,
                         selector,
                         combinators,
                     });
@@ -180,16 +191,21 @@ export function auditStylesDirectory(stylesDir, workspaceDir = ROOT_DIR) {
         .map(([selector, locations]) => ({ selector, locations }))
         .sort((a, b) => b.locations.length - a.locations.length);
 
+    const hasDynamicHvMode = source.includes("hv-${hv.mode}");
+    const classRefCache = new Map();
     const likelyOrphans = [];
     for (const [selector, locations] of selectorLocations) {
         const classes = [...selector.matchAll(/\.([A-Za-z][A-Za-z0-9_-]*)/g)]
             .map((match) => match[1]);
         for (const name of new Set(classes)) {
-            const dynamicHvClass = (name === "hv-cards" || name === "hv-compact")
-                && source.includes("hv-${hv.mode}");
-            const dynamicHvListClass = name === "hv-list"
-                && source.includes("hv-${hv.mode}");
-            if (!dynamicHvClass && !dynamicHvListClass && !hasClassReference(source, name)) {
+            const dynamicHvClass = (name === "hv-cards" || name === "hv-compact" || name === "hv-list") && hasDynamicHvMode;
+            if (dynamicHvClass) {continue;}
+            let referenced = classRefCache.get(name);
+            if (referenced === undefined) {
+                referenced = source.includes(name);
+                classRefCache.set(name, referenced);
+            }
+            if (!referenced) {
                 likelyOrphans.push({ name, locations });
             }
         }
@@ -210,8 +226,23 @@ export function auditStylesDirectory(stylesDir, workspaceDir = ROOT_DIR) {
     };
 }
 
-function getLineNumber(css, index = 0) {
-    return css.slice(0, index).split(/\r?\n/).length;
+function buildLineStarts(text) {
+    const starts = [0];
+    for (let i = 0; i < text.length; i += 1) {
+        if (text.charCodeAt(i) === 10) {starts.push(i + 1);}
+    }
+    return starts;
+}
+
+function lineFromOffset(starts, offset) {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo <= hi) {
+        const mid = (lo + hi) >> 1;
+        if (starts[mid] <= offset) {lo = mid + 1;}
+        else {hi = mid - 1;}
+    }
+    return hi + 1;
 }
 
 function printReport(report) {

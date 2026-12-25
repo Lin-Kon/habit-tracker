@@ -5,7 +5,7 @@ features:
   - id: VENDOR-PACKAGES
     title: Vendored @lin-kon GitHub packages (early baselines)
     group: core
-    status: implemented
+    status: partial
     tier: foundation
     purpose: Track existing vendored @lin-kon/* packages as early baselines pending a formal vendoring standard.
     systems: [core, shared]
@@ -36,7 +36,7 @@ features:
   - id: INCUBATING-CHAT
     title: Rich UI smart companion chatting system (incubating)
     group: experience
-    status: implemented
+    status: partial
     tier: growth
     purpose: Build a personal, home-like, locale-intelligent rich UI chat module inside Life OS before extracting it as a standalone GitHub package.
     systems: [execution, understanding, shared]

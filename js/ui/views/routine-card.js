@@ -7,7 +7,7 @@ import { onAction, onSubmit, openSec, render, runBusy } from "#ui/kit/ui-kit.js"
 import { toast } from "#ui/kit/toast.js";
 
 /* routine-card.js: Settings editor for daily routine blocks and Home setup/suggestions card.
-   Uses data-view="set" to open Settings and formatTime() to respect 12h/24h preference. */
+   Uses view-first rows so edit forms only open when the user chooses to edit a block. */
 
 const KIND_LABELS = {
     fixed: "Fixed",
@@ -19,52 +19,85 @@ const KIND_LABELS = {
 
 const fmtRange = (start, end) => formatTimeRange(start, end);
 
-function editableBlockRow(b) {
-    return html`<div class="gcard routine-row">
-        <div class="row wrap" style="justify-content:space-between;align-items:center;margin-bottom:6px">
-            <span><b>${b.label}</b> · ${fmtRange(b.start, b.end)} <span class="meta">(${KIND_LABELS[b.kind] || b.kind})</span></span>
-            <button type="button" class="nb" data-routine-del="${b.id}" aria-label="Remove ${b.label}">Remove</button>
+let editingBlockId = null;
+let addingBlock = false;
+
+function routineEditForm(b) {
+    return html`<form class="routine-edit-form" data-routine-edit="${b.id}" style="margin-top:8px">
+        <div class="row wrap">
+            <input name="label" value="${b.label}" required aria-label="Block name">
+            <select name="kind" aria-label="Block type">${BLOCK_KINDS.map(k => html`<option value="${k}"${b.kind === k ? " selected" : ""}>${KIND_LABELS[k] || k}</option>`)}</select>
         </div>
-        <form class="routine-edit-form" data-routine-edit="${b.id}">
-            <div class="row wrap">
-                <input name="label" value="${b.label}" required aria-label="Block name">
-                <select name="kind" aria-label="Block type">${BLOCK_KINDS.map(k => html`<option value="${k}"${b.kind === k ? " selected" : ""}>${KIND_LABELS[k] || k}</option>`)}</select>
+        <div class="cols" style="margin-top:6px">
+            <div><label class="note">Start</label><input name="start" type="time" value="${b.start}" required></div>
+            <div><label class="note">End</label><input name="end" type="time" value="${b.end}" required></div>
+        </div>
+        <div class="row wrap" style="margin-top:10px;gap:8px;justify-content:flex-end">
+            <button type="button" class="nb" data-routine-cancel-edit>Cancel</button>
+            <button type="submit" class="btn primary">Save</button>
+        </div>
+    </form>`;
+}
+
+function routineBlockRow(b) {
+    const isEditing = editingBlockId === b.id;
+    return html`<div class="gcard routine-row" style="margin-bottom:8px;${isEditing ? "border-color:var(--moss)" : ""}">
+        <div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px">
+            <div style="min-width:0;flex:1">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <b>${b.label}</b>
+                    <span class="los-badge">${KIND_LABELS[b.kind] || b.kind}</span>
+                </div>
+                <div class="meta" style="margin-top:2px">${fmtRange(b.start, b.end)}</div>
             </div>
-            <div class="cols" style="margin-top:4px">
-                <div><label class="note">Start</label><input name="start" type="time" value="${b.start}" required></div>
-                <div><label class="note">End</label><input name="end" type="time" value="${b.end}" required></div>
+            <div class="row" style="gap:6px;flex-shrink:0">
+                ${isEditing
+                    ? ""
+                    : html`<button type="button" class="nb" data-routine-start-edit="${b.id}" aria-label="Edit ${b.label}">Edit</button>`}
+                <button type="button" class="nb" data-routine-del="${b.id}" aria-label="Remove ${b.label}">Remove</button>
             </div>
-            <button type="submit" class="nb" style="margin-top:6px">Update time</button>
-        </form>
+        </div>
+        ${isEditing ? routineEditForm(b) : ""}
     </div>`;
+}
+
+function routineAddForm(showCancel) {
+    return html`<form id="routine-add-form" class="gcard reflection-form" style="margin-top:8px">
+        <div class="row wrap">
+            <input name="label" required placeholder="Block name (e.g. School, Hangout)" aria-label="Block name">
+            <select name="kind" aria-label="Block type">${BLOCK_KINDS.map(k => html`<option value="${k}">${KIND_LABELS[k] || k}</option>`)}</select>
+        </div>
+        <div class="cols">
+            <div><label class="note" for="rt-start">Start</label><input id="rt-start" name="start" type="time" value="08:00" required></div>
+            <div><label class="note" for="rt-end">End</label><input id="rt-end" name="end" type="time" value="14:00" required></div>
+        </div>
+        <div class="row wrap" style="gap:8px;justify-content:flex-end">
+            ${showCancel ? html`<button type="button" class="nb" data-routine-cancel-add>Cancel</button>` : ""}
+            <button type="submit" class="btn primary">Add block</button>
+        </div>
+    </form>`;
 }
 
 export function routineSettingsCard() {
     const r = normalizeRoutineState(state.routine);
+    const hasBlocks = r.blocks.length > 0;
+    const showAddForm = !hasBlocks || addingBlock;
     return html`
         <p class="note">Add the times you're usually busy (school, classes, work, commute, or hangout). The scheduler uses your wake/bedtime plus these blocks to find open time.</p>
-        <div class="row wrap" style="margin-bottom:8px">
-            <span class="meta">Load default preset:</span>
+        <div class="row wrap" style="margin-bottom:10px;align-items:center;gap:6px">
+            <span class="meta">Load preset:</span>
             <button type="button" class="nb" data-routine-preset="school">School</button>
             <button type="button" class="nb" data-routine-preset="uni">College / Uni</button>
             <button type="button" class="nb" data-routine-preset="work">Work</button>
         </div>
-        ${r.blocks.length
-            ? r.blocks.map(editableBlockRow)
+        ${hasBlocks
+            ? r.blocks.map(routineBlockRow)
             : html`<p class="hint">No routine blocks yet. Pick a preset or add one below.</p>`}
-        <form id="routine-add-form" class="reflection-form" style="margin-top:8px">
-            <div class="row wrap">
-                <input name="label" required placeholder="Block name (e.g. School, Hangout)" aria-label="Block name">
-                <select name="kind" aria-label="Block type">${BLOCK_KINDS.map(k => html`<option value="${k}">${KIND_LABELS[k] || k}</option>`)}</select>
-            </div>
-            <div class="cols">
-                <div><label class="note" for="rt-start">Start</label><input id="rt-start" name="start" type="time" value="08:00" required></div>
-                <div><label class="note" for="rt-end">End</label><input id="rt-end" name="end" type="time" value="14:00" required></div>
-            </div>
-            <button type="submit" class="btn">Add block</button>
-        </form>
-        <div style="margin-top:10px">
-            <label class="note" for="rt-buf">Transition buffer (${r.bufferPct}% of open time kept free)</label>
+        ${showAddForm
+            ? routineAddForm(hasBlocks)
+            : html`<div style="margin-top:8px"><button type="button" class="btn" data-routine-start-add>+ Add block</button></div>`}
+        <div style="margin-top:12px">
+            <label class="note" for="rt-buf" id="rt-buf-label">Transition buffer (${r.bufferPct}% of open time kept free)</label>
             <input id="rt-buf" type="range" min="0" max="40" step="5" value="${r.bufferPct}">
         </div>
     `;
@@ -142,9 +175,25 @@ if (typeof document !== "undefined") {
                     end: fd.get("end"),
                 },
             });
-            if (res?.ok) { toast("Routine time updated.", false, { tone: "ok" }); render(); }
-            else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+            if (res?.ok) {
+                editingBlockId = null;
+                if (res.warning) {
+                    toast(`Routine block updated. ${res.warning}`, false, { tone: "warn", duration: 5000 });
+                } else {
+                    toast("Routine block updated.", false, { tone: "ok" });
+                }
+                render();
+            } else if (res?.error) {
+                toast(res.error, false, { tone: "err" });
+            }
         });
+    });
+    document.addEventListener("input", e => {
+        const el = e.target;
+        if (el && el.id === "rt-buf") {
+            const lbl = document.getElementById("rt-buf-label");
+            if (lbl) { lbl.textContent = `Transition buffer (${el.value}% of open time kept free)`; }
+        }
     });
     document.addEventListener("change", async e => {
         const el = e.target;
@@ -165,15 +214,52 @@ onSubmit("routine-add-form", async form => {
             start: fd.get("start"),
             end: fd.get("end"),
         });
-        if (res?.ok) { toast("Routine block added.", false, { tone: "ok" }); form.reset(); render(); }
-        else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+        if (res?.ok) {
+            addingBlock = false;
+            if (res.warning) {
+                toast(`Routine block added. ${res.warning}`, false, { tone: "warn", duration: 5000 });
+            } else {
+                toast("Routine block added.", false, { tone: "ok" });
+            }
+            form.reset();
+            render();
+        } else if (res?.error) {
+            toast(res.error, false, { tone: "err" });
+        }
     });
+});
+
+onAction("data-routine-start-edit", el => {
+    editingBlockId = el.dataset.routineStartEdit;
+    addingBlock = false;
+    render();
+});
+
+onAction("data-routine-cancel-edit", () => {
+    editingBlockId = null;
+    render();
+});
+
+onAction("data-routine-start-add", () => {
+    addingBlock = true;
+    editingBlockId = null;
+    render();
+});
+
+onAction("data-routine-cancel-add", () => {
+    addingBlock = false;
+    render();
 });
 
 onAction("data-routine-del", async el => {
     await runBusy(el, async () => {
-        const res = await dispatch("routine/removeBlock", { id: el.dataset.routineDel });
-        if (res?.ok) { toast("Block removed.", false, { tone: "warn" }); render(); }
+        const id = el.dataset.routineDel;
+        const res = await dispatch("routine/removeBlock", { id });
+        if (res?.ok) {
+            if (editingBlockId === id) { editingBlockId = null; }
+            toast("Block removed.", false, { tone: "warn" });
+            render();
+        }
     });
 });
 
@@ -182,8 +268,10 @@ onAction("data-routine-preset", async el => {
         const role = el.dataset.routinePreset;
         const res = await dispatch("routine/applyPreset", { role });
         if (res?.ok) {
+            editingBlockId = null;
+            addingBlock = false;
             openSec.routine = true;
-            toast("Default routine loaded. You can adjust the times below.", false, { tone: "ok" });
+            toast("Default routine loaded. Click Edit on any block to adjust it.", false, { tone: "ok" });
             render();
         }
     });

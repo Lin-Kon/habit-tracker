@@ -56,6 +56,32 @@ function targetKey(target) {
     return `${target?.kind || "coach"}:${target?.id ?? ""}`;
 }
 
+function renderListenBtnHtml(on) {
+    return `${on ? ICONS.stop : ICONS.volume}<span>${on ? "Stop" : "Listen"}</span>`;
+}
+
+function renderCopyBtnHtml(copied) {
+    return `${copied ? ICONS.check : ICONS.copy}<span>${copied ? "Copied" : "Copy"}</span>`;
+}
+
+function renderComposerHintHtml(enterToSend) {
+    const text = enterToSend
+        ? "<span>Enter</span> send · <span>Shift + Enter</span> newline"
+        : "<span>Ctrl/Cmd + Enter</span> send";
+    return `<div class="cchat-hint" aria-hidden="true">${text}</div>`;
+}
+
+function renderConfirmCardHtml({ title, message, cancelLabel, confirmLabel, tone }) {
+    return `<div class="cchat-confirm-card">
+                <h3>${esc(title)}</h3>
+                <p>${esc(message)}</p>
+                <div class="cchat-confirm-acts">
+                    <button type="button" class="cchat-chip" data-cc-cfm-cancel="1">${esc(cancelLabel)}</button>
+                    <button type="button" class="cchat-confirm-ok${tone === "danger" ? " danger" : ""}" data-cc-cfm-ok="1">${esc(confirmLabel)}</button>
+                </div>
+            </div>`;
+}
+
 export function createChatShell(options = {}) {
     const {
         registry = defaultRegistry,
@@ -145,7 +171,7 @@ export function createChatShell(options = {}) {
             btn.title = on ? "Stop listening" : "Listen to reply";
             btn.setAttribute("aria-label", btn.title);
             // html-safe: static SVG icon + fixed label
-            btn.innerHTML = `${on ? ICONS.stop : ICONS.volume}<span>${on ? "Stop" : "Listen"}</span>`;
+            btn.innerHTML = renderListenBtnHtml(on);
         });
     }
 
@@ -201,14 +227,7 @@ export function createChatShell(options = {}) {
             backdrop.setAttribute("role", "alertdialog");
             backdrop.setAttribute("aria-modal", "true");
             // html-safe: all interpolated fields escaped via esc()
-            backdrop.innerHTML = `<div class="cchat-confirm-card">
-                <h3>${esc(title)}</h3>
-                <p>${esc(message)}</p>
-                <div class="cchat-confirm-acts">
-                    <button type="button" class="cchat-chip" data-cc-cfm-cancel="1">${esc(cancelLabel)}</button>
-                    <button type="button" class="cchat-confirm-ok${tone === "danger" ? " danger" : ""}" data-cc-cfm-ok="1">${esc(confirmLabel)}</button>
-                </div>
-            </div>`;
+            backdrop.innerHTML = renderConfirmCardHtml({ title, message, cancelLabel, confirmLabel, tone });
             const finish = ok => { backdrop.remove(); resolve(ok); };
             backdrop.addEventListener("click", e => { if (e.target === backdrop) { finish(false); } });
             backdrop.querySelector("[data-cc-cfm-cancel]")?.addEventListener("click", () => finish(false));
@@ -387,9 +406,8 @@ export function createChatShell(options = {}) {
             const formEl = dlgEl?.querySelector("#cchatForm");
             if (!formEl) { renderDialog(); return; }
             const isStreaming = Boolean(provider.capabilities?.streaming) && state.streaming;
-            const hintHtml = settings.read().enterToSend ? `<span>Enter</span> send · <span>Shift + Enter</span> newline` : `<span>Ctrl/Cmd + Enter</span> send`;
             // html-safe: renderComposerHtml escapes all provider strings via esc()
-            formEl.innerHTML = `${renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec })}<div class="cchat-hint" aria-hidden="true">${hintHtml}</div>`;
+            formEl.innerHTML = `${renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec })}${renderComposerHintHtml(settings.read().enterToSend)}`;
             bindComposerControls(formEl, { provider, target, ctx, key });
         };
 
@@ -526,9 +544,13 @@ export function createChatShell(options = {}) {
             if (!text) { return; }
             navigator.clipboard?.writeText(text).then(() => {
                 // html-safe: static SVG icon + fixed label
-                b.innerHTML = `${ICONS.check}<span>Copied</span>`;
+                b.innerHTML = renderCopyBtnHtml(true);
                 b.classList.add("copied");
-                setTimeout(() => { b.innerHTML = `${ICONS.copy}<span>Copy</span>`; b.classList.remove("copied"); }, 1400);
+                setTimeout(() => {
+                    // html-safe: static SVG icon + fixed label
+                    b.innerHTML = renderCopyBtnHtml(false);
+                    b.classList.remove("copied");
+                }, 1400);
                 notify("Copied reply.");
             }).catch(() => notify("Could not copy reply.", { tone: "warn" }));
         }));

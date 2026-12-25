@@ -107,103 +107,59 @@ export function renderComposerHtml({ provider, target, ctx, isStreaming, recordi
     </div>`;
 }
 
-export function renderThreadBody({
-    provider,
-    target,
-    ctx,
-    displayHistory,
-    caps,
-    accentColor,
-    prefs,
-    isStreamingState,
-    reducedMotion,
-    prevCount,
-    activeUnseenIdx,
-    speakingIdx,
-    formatTime,
-}) {
-    const customBody = typeof provider.renderCustomBody === "function"
-        ? provider.renderCustomBody(target, ctx)
-        : null;
-    if (customBody !== null) { return { html: customBody, typewriterIdx: -1, typewriterText: "" }; }
+function renderMessageText(msg, { isUser, isTyping }) {
+    if (isTyping) { return `<span class="cchat-tw" data-cc-tw="1"></span>`; }
+    if (isUser) { return msg.content ? `<p>${esc(msg.content)}</p>` : ""; }
+    if (msg.content) { return formatReply(msg.content); }
+    return (msg.audio || msg.card) ? "" : `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span>`;
+}
 
-    if (displayHistory.length) {
-        let typewriterIdx = -1;
-        let typewriterText = "";
-        const lastIdx = displayHistory.length - 1;
-        const lastMsg = displayHistory[lastIdx];
-        const shouldTypewrite = prefs.typingEffect
-            && !reducedMotion
-            && !isStreamingState
-            && lastIdx >= prevCount
-            && lastMsg?.role === "assistant"
-            && Boolean(lastMsg.content);
+function renderThreadMessage(msg, i, state) {
+    const { displayHistory, lastIdx, caps, target, prefs, isStreamingState, prevCount, activeUnseenIdx, speakingIdx, formatTime, typewriterIdx } = state;
+    const isUser = msg.role === "user";
+    const isLast = i === lastIdx;
+    const isLastStreaming = Boolean(caps.streaming) && !isUser && isStreamingState && isLast;
+    const isTyping = i === typewriterIdx;
+    const isNew = !isLastStreaming && !isTyping && i >= prevCount;
+    const group = getGroupPosition(displayHistory, i);
+    const showAvatar = !isUser && (group === "solo" || group === "end");
+    const showMeta = !isLastStreaming && !isTyping;
+    const rawTime = msg.createdAt || msg.timestamp;
+    const timeLabel = prefs.showTimestamps && showMeta && rawTime ? formatTime(rawTime) : "";
 
-        if (shouldTypewrite) {
-            typewriterIdx = lastIdx;
-            typewriterText = lastMsg.content;
-        }
+    const mediaHtml = msg.mediaHtml ? `<div class="cchat-media">${msg.mediaHtml}</div>` : "";
+    const audioHtml = msg.audio ? renderAudioBubble(msg.audio, i) : "";
+    const cardHtml = msg.card ? renderActionCard(msg.card, i) : "";
+    const textHtml = renderMessageText(msg, { isUser, isTyping });
+    const evidenceHtml = !isUser && showMeta && msg.content && msg.evidenceSummary
+        ? `<div class="cchat-evidence">${esc(msg.evidenceSummary)}</div>`
+        : "";
+    const actsHtml = renderMessageActions({ msg, index: i, isUser, isLast, isLastStreaming: !showMeta, caps, speakingIdx });
+    const metaHtml = (actsHtml || timeLabel)
+        ? `<div class="cchat-msg-meta">${actsHtml}${timeLabel ? `<time class="cchat-time">${esc(timeLabel)}</time>` : ""}</div>`
+        : "";
+    const unseenDivider = activeUnseenIdx !== null && i === activeUnseenIdx
+        ? `<div class="cchat-unseen" id="cchatUnseen" role="separator" aria-label="Unread messages"><span>Unread messages</span></div>`
+        : "";
+    const bubbleClass = msg.audio && !msg.content ? "cchat-bubble is-audio" : "cchat-bubble";
+    const avHtml = isUser ? "" : `<span class="cchat-av${showAvatar ? "" : " ghost"}" aria-hidden="true">${showAvatar ? esc(target.emoji) : ""}</span>`;
+    const cls = `cchat-msg ${isUser ? "user" : "ai"}${!showMeta ? " streaming" : ""}${isNew ? " is-new" : ""}`;
 
-        const html = displayHistory.map((msg, i) => {
-            const isUser = msg.role === "user";
-            const isLast = i === lastIdx;
-            const isLastStreaming = Boolean(caps.streaming) && !isUser && isStreamingState && isLast;
-            const isTyping = i === typewriterIdx;
-            const isNew = !isLastStreaming && !isTyping && i >= prevCount;
-            const group = getGroupPosition(displayHistory, i);
-            const showAvatar = !isUser && (group === "solo" || group === "end");
-            const showMeta = !isLastStreaming && !isTyping;
-            const rawTime = msg.createdAt || msg.timestamp;
-            const timeLabel = prefs.showTimestamps && showMeta && rawTime ? formatTime(rawTime) : "";
-
-            const mediaHtml = msg.mediaHtml ? `<div class="cchat-media">${msg.mediaHtml}</div>` : "";
-            const audioHtml = msg.audio ? renderAudioBubble(msg.audio, i) : "";
-            const cardHtml = msg.card ? renderActionCard(msg.card, i) : "";
-            const textHtml = isTyping
-                ? `<span class="cchat-tw" data-cc-tw="1"></span>`
-                : (isUser
-                    ? (msg.content ? `<p>${esc(msg.content)}</p>` : "")
-                    : (msg.content
-                        ? formatReply(msg.content)
-                        : (msg.audio || msg.card ? "" : `<span class="cchat-dots" aria-label="Thinking"><i></i><i></i><i></i></span>`)));
-
-            const evidenceHtml = !isUser && !isLastStreaming && !isTyping && msg.content && msg.evidenceSummary
-                ? `<div class="cchat-evidence">${esc(msg.evidenceSummary)}</div>`
-                : "";
-
-            const actsHtml = renderMessageActions({
-                msg,
-                index: i,
-                isUser,
-                isLast,
-                isLastStreaming: isLastStreaming || isTyping,
-                caps,
-                speakingIdx,
-            });
-            const metaHtml = (actsHtml || timeLabel)
-                ? `<div class="cchat-msg-meta">${actsHtml}${timeLabel ? `<time class="cchat-time">${esc(timeLabel)}</time>` : ""}</div>`
-                : "";
-
-            const unseenDivider = activeUnseenIdx !== null && i === activeUnseenIdx
-                ? `<div class="cchat-unseen" id="cchatUnseen" role="separator" aria-label="Unread messages"><span>Unread messages</span></div>`
-                : "";
-
-            const bubbleClass = msg.audio && !msg.content ? "cchat-bubble is-audio" : "cchat-bubble";
-
-            return `${unseenDivider}<div class="cchat-msg ${isUser ? "user" : "ai"}${isLastStreaming || isTyping ? " streaming" : ""}${isNew ? " is-new" : ""}" data-group="${group}" data-msg-idx="${i}">
+    return `${unseenDivider}<div class="${cls}" data-group="${group}" data-msg-idx="${i}">
                 <div class="cchat-msg-row">
-                    ${isUser ? "" : `<span class="cchat-av${showAvatar ? "" : " ghost"}" aria-hidden="true">${showAvatar ? esc(target.emoji) : ""}</span>`}
+                    ${avHtml}
                     <div class="${bubbleClass}">${mediaHtml}${audioHtml}${textHtml}${cardHtml}${evidenceHtml}</div>
                 </div>
                 ${metaHtml}
             </div>`;
-        }).join("");
+}
 
-        return { html, typewriterIdx, typewriterText };
-    }
-
+function renderEmptyThread({ provider, target, ctx, accentColor }) {
     const empty = provider.getEmptyCopy(target, ctx);
     const starters = provider.getStarters(target) || [];
+    const startersHtml = starters.length
+        ? `<div class="cchat-chips" role="list" aria-label="Suggested prompts">${starters.map(q => `<button type="button" class="cchat-chip" data-cc-prompt="${esc(q)}">${esc(q)}</button>`).join("")}</div>`
+        : "";
     return {
         typewriterIdx: -1,
         typewriterText: "",
@@ -215,11 +171,45 @@ export function renderThreadBody({
                     <p>${esc(empty.subtitle)}</p>
                 </div>
             </div>
-            ${starters.length ? `<div class="cchat-chips" role="list" aria-label="Suggested prompts">
-                ${starters.map(q => `<button type="button" class="cchat-chip" data-cc-prompt="${esc(q)}">${esc(q)}</button>`).join("")}
-            </div>` : ""}
+            ${startersHtml}
         </div>`,
     };
+}
+
+export function renderThreadBody(params) {
+    const {
+        provider,
+        target,
+        ctx,
+        displayHistory,
+        accentColor,
+        prefs,
+        isStreamingState,
+        reducedMotion,
+        prevCount,
+    } = params;
+    const customBody = typeof provider.renderCustomBody === "function"
+        ? provider.renderCustomBody(target, ctx)
+        : null;
+    if (customBody !== null) { return { html: customBody, typewriterIdx: -1, typewriterText: "" }; }
+
+    if (!displayHistory.length) {
+        return renderEmptyThread({ provider, target, ctx, accentColor });
+    }
+
+    const lastIdx = displayHistory.length - 1;
+    const lastMsg = displayHistory[lastIdx];
+    const shouldTypewrite = prefs.typingEffect
+        && !reducedMotion
+        && !isStreamingState
+        && lastIdx >= prevCount
+        && lastMsg?.role === "assistant"
+        && Boolean(lastMsg.content);
+    const typewriterIdx = shouldTypewrite ? lastIdx : -1;
+    const typewriterText = shouldTypewrite ? lastMsg.content : "";
+    const msgState = { ...params, lastIdx, typewriterIdx };
+    const html = displayHistory.map((msg, i) => renderThreadMessage(msg, i, msgState)).join("");
+    return { html, typewriterIdx, typewriterText };
 }
 
 export function renderThreadShell({

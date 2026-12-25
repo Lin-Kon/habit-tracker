@@ -7,10 +7,14 @@ import { commit } from "./commit.js";
    No screen, no element, no toast: each one changes the data, commits (except deletes,
    which the UI wraps in destroy()), and returns { ok, ... }. */
 
+const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
 export function addGoal({ name, desc = "", due = "" }) {
     const trimmed = String(name || "").trim();
     if (!trimmed)
         {return { ok: false, error: "Enter a name for the goal." };}
+    if (gl().some(x => x && sameName(x.name, trimmed)))
+        {return { ok: false, error: `A goal named "${trimmed}" already exists.` };}
     const goal = {
         id: gid(),
         name: trimmed,
@@ -32,6 +36,8 @@ export function editGoal(id, { name, desc = "", due = "" }) {
     const trimmed = String(name || "").trim();
     if (!trimmed)
         {return { ok: false, error: "Enter a name for the goal." };}
+    if (gl().some(x => x && x.id !== id && sameName(x.name, trimmed)))
+        {return { ok: false, error: `A goal named "${trimmed}" already exists.` };}
     const trimmedDesc = String(desc || "").trim();
     const cleanDue = due || "";
     const change = snapshotGoalChange(goal, { name: trimmed, desc: trimmedDesc, due: cleanDue, status: goal.status });
@@ -90,6 +96,8 @@ export function addObjective(goalId, { name, mode, target, unit = "", due = "" }
     const v = validateObjective({ name, mode, target });
     if (!v.ok)
         {return v;}
+    if ((goal.obj || []).some(o => o && sameName(o.name, v.name)))
+        {return { ok: false, error: `An objective named "${v.name}" already exists in this goal.` };}
     const objective = {
         id: gid(),
         name: v.name,
@@ -115,7 +123,9 @@ export function editObjective(id, { name, mode, target, unit = "", due = "" }) {
     const v = validateObjective({ name, mode, target });
     if (!v.ok)
         {return v;}
-    const { o } = found;
+    const { g, o } = found;
+    if ((g.obj || []).some(x => x && x.id !== o.id && sameName(x.name, v.name)))
+        {return { ok: false, error: `An objective named "${v.name}" already exists in this goal.` };}
     o.name = v.name;
     o.mode = mode;
     o.due = due || "";

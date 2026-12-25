@@ -2,35 +2,31 @@ import { mentorToneCard } from "./mentor-cards.js";
 import { routineSettingsCard } from "./routine-card.js";
 import { cloudAccountSection } from "./settings-account.js";
 import { aiSection, aiStatus } from "./settings-ai.js";
+import { communityFeedCard, guidanceCirclesCard, peerDiscoveryCard } from "./social-cards.js";
 import { state } from "#domain/state.js";
 import { INTENSITY_META, INTENSITY_TIERS, getIntensityMeta, normalizeIntensity } from "#domain/intensity.js";
 import { formatTime } from "#domain/time-math.js";
 import { resetGuidanceIntensity, setAccessibility, setAvatarSize, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
-import { getVault } from "#application/ports.js";
+import { getPeerDiscovery, getVault } from "#application/ports.js";
 import { pomodoroSection } from "#ui/insights.js";
 
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, onChange, onInput, openSec, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onInput, openSec } from "#ui/kit/ui-kit.js";
 import { lockPanelHtml } from "./view-lock.js";
 
-/* Lazy-load social/community cards so Settings opens fast without upfront community code. */
-let socialMod = null;
-let socialLoading = false;
 function loadSocialCards() {
-    if (socialMod) {
-        return html`${socialMod.peerDiscoveryCard()}${socialMod.communityFeedCard()}${socialMod.guidanceCirclesCard()}`;
-    }
-    if (!socialLoading) {
-        socialLoading = true;
-        import("./social-cards.js").then(m => {
-            socialMod = m;
-            render();
-        }).catch(() => {
-            socialLoading = false;
-        });
-    }
-    return html`<p class="meta">Loading community &amp; circles…</p>`;
+    const acctOn = Boolean(state.account?.enabled);
+    const peerOptedIn = Boolean(getPeerDiscovery().isPeerOptedIn());
+    const memberCount = Array.isArray(state.circles?.members) ? state.circles.members.length : 0;
+    const circlesBadge = memberCount
+        ? `${memberCount} member${memberCount === 1 ? "" : "s"}`
+        : acctOn ? "Share · Groups" : "Share";
+    return html`
+        ${sec("peers", "Peer discovery", peerOptedIn ? "Opted in" : "Local only", peerDiscoveryCard({ embedded: true }))}
+        ${sec("feed", "Community feed", acctOn ? "Posts" : "Account required", communityFeedCard({ embedded: true }))}
+        ${sec("circles", "Guidance circles", circlesBadge, guidanceCirclesCard({ embedded: true }))}
+    `;
 }
 
 /* view-settings.js: the Settings tab (app preferences, accessibility, notifications, privacy lock, backup, testing, rules) grouped into clear sections. */
@@ -117,11 +113,6 @@ const a11ySection = () => {
             ["reduce", "Reduce motion"],
             ["full", "Allow motion"]
         ], A.motion || "auto")}</select>
-    <label class="chkrow">
-    <input type="checkbox" id="pres-pause"${state.settings.presencePaused ? " checked" : ""}>
-        Pause welcome-back prompts
-    </label>
-    <p class="hint">Hides return-after-absence banners on Home while keeping all garden, pet, and reflection history intact.</p>
     <label class="note" for="a11yt">Text size</label>
     <select id="a11yt">${opts([
             [90, "Smaller"],
@@ -166,12 +157,15 @@ const remindersSection = () => {
             <label class="note" for="qh-end">Quiet ends</label>
             <input id="qh-end" type="time" value="${qh.end || "07:00"}"${qh.enabled ? "" : " disabled"}>
         </div>
+    </div>
+    <div class="row wrap" style="margin-top:8px">
+        <button type="button" class="nb" data-qh-match-sleep>Match sleep schedule</button>
     </div>`;
 };
 
 const backupSection = () => html`
     <p class="note">Data is stored in this browser only. Export regularly. To restore or move to another device, paste an export below and choose Import. 
-    Import, sample data and clear all act at once and can be undone right after.</p>
+    Import acts at once and can be undone right after.</p>
     <textarea id="out" aria-label="Export or import data" placeholder="Export appears here. Paste an export here to import."></textarea>
     <div class="row wrap">
         <button type="button" class="btn" data-exp="json">Export JSON</button>
@@ -195,74 +189,153 @@ const guidanceIntensitySection = () => {
     <label class="chkrow">
         <input type="checkbox" id="gi-lock"${gi.locked ? " checked" : ""}> Lock intensity tier
     </label>
+    <label class="chkrow">
+        <input type="checkbox" id="pres-pause"${state.settings.presencePaused ? " checked" : ""}>
+        Pause welcome-back prompts
+    </label>
+    <p class="hint">Hides return-after-absence banners on Home while keeping all garden, pet, and reflection history intact.</p>
     <div class="row wrap">
         <button type="button" class="btn" data-gi-reset>Reset to Balanced</button>
     </div>`;
 };
 
 const testingSection = () => html`
-    <p class="note">Load sample data to explore the app, or clear everything to start fresh. Both keep a backup you can undo right after.</p>
+    <p class="note">Load sample data to explore the app. Keeps a backup you can undo right after.</p>
     <div class="row wrap">
         <button type="button" class="btn" data-sample>Load sample data</button>
+    </div>
+    <p class="note" style="margin-top:14px;color:var(--danger)"><b>Danger zone</b> — erases all local habits, logs, and settings (keeps an undo backup).</p>
+    <div class="row wrap">
         <button type="button" class="btn btn-danger" data-clear>Clear all data</button>
     </div>`;
 
 const rulesSection = () => html`
     <ul class="nl">
-        <li>A habit has a start date and appears for 66 days. You can add another 66 days at any time. 
-            Nothing is shown or counted before the start date or after the window ends.</li>
-        <li>The start date is chosen once when a habit is added, from 7 days before to 7 days after today, and can’t be changed afterwards.</li>
-        <li>The calendar and Log browse up to 3 months ahead and back to one month before your earliest record.</li>
-        <li>You cannot log future days.</li>
-        <li>Skipped days are not counted for or against you and do not break streaks.</li>
-        <li>Sub-habits belong to one group and one level only. A group never counts twice in totals.</li>
-        <li>Several sessions a day work for yes/no and number habits, not for time-of-day habits.</li>
-        <li>Reminders only fire while the app is open.</li>
-        <li>Guidance is general and rule-based. It is not medical, legal or financial advice.</li>
-        <li>Only one timer runs at a time; starting another pauses the first. A timer keeps counting while the app is closed, 
-            so pause or fix the entry if you forgot.</li>
-        <li>Timer entries keep their start times for 30 days by default (7 to 90 on Today). Older ones are merged into daily totals.</li>
-        <li>Data lives in this browser. Export to keep a copy.</li>
+        <li><b>Habits &amp; 66-day windows:</b> Each habit has a start date (chosen once at creation, from 7 days before to 7 days after today) and runs for 66 days. You can extend by another 66 days at any time; nothing is shown or counted outside the window.</li>
+        <li><b>Logging &amp; calendar:</b> Browse up to 3 months ahead and back to one month before your earliest record. Future days cannot be logged, and skipped days do not break streaks.</li>
+        <li><b>Groups &amp; sessions:</b> Sub-habits belong to one group and one level only (groups never double-count in totals). Multiple sessions a day work for yes/no and number habits, not time-of-day habits.</li>
+        <li><b>Unique names:</b> Names are case-insensitive and trimmed. Duplicates are blocked for habits, routine blocks, goals, objectives (per goal), open tasks, subtasks (per task), and active promises. Personal likings allow duplicates (e.g., movies or songs).</li>
+        <li><b>Daily routine:</b> Overlapping routine blocks are allowed but show a warning naming the conflicting block(s). The transition buffer keeps 0%–40% of open time free.</li>
+        <li><b>Timers:</b> Only one timer runs at a time; starting another pauses the first. Timers keep counting while the app is closed, so pause or edit if you forgot. Detailed start times are kept for 30 days by default (7 to 90, configurable in Settings → Pomodoro); older entries merge into daily totals.</li>
+        <li><b>Notifications &amp; quiet hours:</b> Browser notifications only fire while this app is open. Quiet hours defer habit and sleep reminders during your chosen rest window.</li>
+        <li><b>Guidance &amp; AI:</b> Guidance is general and rule-based (with optional Local AI). It is not medical, legal, or financial advice.</li>
+        <li><b>Privacy &amp; data:</b> Data lives in this browser by default unless you opt in to cloud sync. Optional private reflections lock stays local. Export regularly to keep a backup.</li>
     </ul>`;
 
 export function settingsView() {
     const A = state.settings.a11y || {};
     const ACCENT_NAMES = { ocean: "Ocean", plum: "Plum", terracotta: "Terracotta", slate: "Slate" };
+    const THEME_NAMES = { light: "Light", dark: "Dark", hud: "HUD" };
+    const SURFACE_NAMES = { glass: "Glass", hardware: "Hardware" };
     const a11yBadge = [
-        A.theme === "light" ? "Light" :
-            A.theme === "dark" ? "Dark" : "",
+        THEME_NAMES[A.theme],
+        SURFACE_NAMES[A.surface],
         ACCENT_NAMES[A.accent], A.contrast
         && "High contrast", (A.text && +A.text !== 100)
         && (A.text + "%"), A.dyslexic
         && "Dyslexic font"].filter(Boolean).join(" · ") || "Standard";
     const { vaultLocked, vaultOn } = getVault();
     const lockBadge = !vaultOn() ? "Off" : vaultLocked() ? "Locked" : "Unlocked";
-    const prefBadge = (WEEK_NAMES[state.settings.weekStart] || "Sat") + " · " + formatTime(String(state.settings.rollover).padStart(2, "0") + ":00");
+    const S = state.settings.sleep || { start: "01:00", end: "09:00", on: true };
+    const prefBadge = [
+        WEEK_NAMES[state.settings.weekStart] || "Sat",
+        state.settings.timeFormat === "24h" ? "24h" : "12h",
+        formatTime(String(state.settings.rollover).padStart(2, "0") + ":00"),
+        S.on === false && "Sleep off",
+    ].filter(Boolean).join(" · ");
+    const qh = state.settings.quietHours;
+    const remBadge = [
+        state.settings.notify ? "On" : "Off",
+        qh?.enabled && `Quiet ${formatTime(qh.start || "22:00")}–${formatTime(qh.end || "07:00")}`,
+    ].filter(Boolean).join(" · ");
     const routineCount = Array.isArray(state.routine?.blocks) ? state.routine.blocks.length : 0;
     const routineBadge = routineCount ? `${routineCount} block${routineCount === 1 ? "" : "s"}` : "Not set";
+    const ms = state.mentorState || {};
+    const TONE_NAMES = { compassionate: "Compassionate", neutral: "Neutral", strict: "Strict", dark_humor: "Dark humor" };
+    const mentorBadge = [
+        TONE_NAMES[ms.tone] || "Compassionate",
+        Number.isFinite(ms.honesty) && `${Math.round(ms.honesty * 100)}% honest`,
+    ].filter(Boolean).join(" · ");
     const gi = normalizeIntensity(state.settings);
     const giBadge = getIntensityMeta(gi.tier).label + (gi.locked ? " · Locked" : "");
     return html`<div class="set-page">
-        <h2 class="set-group">App &amp; Display</h2>
-        ${sec("pref", "Week & day rollover", prefBadge, prefsSection())}
+        <div class="row" style="margin-bottom:10px;gap:8px;align-items:center">
+            <input id="set-filter" type="search" placeholder="Filter settings (e.g. sleep, theme, backup, AI)…" aria-label="Filter settings" autocomplete="off" style="flex:1;min-width:0">
+            <button type="button" class="nb" data-set-toggle-all style="flex-shrink:0">Expand all</button>
+        </div>
+        <h2 class="set-group">Schedule &amp; Display</h2>
+        ${sec("pref", "Schedule, sleep & formats", prefBadge, prefsSection())}
         ${sec("routine", "Daily routine", routineBadge, routineSettingsCard())}
         ${pomodoroSection()}
-        ${sec("a11y", "Accessibility & display", a11yBadge, a11ySection())}
-        ${sec("rem", "Notifications", state.settings.notify ? "On" : "Off", remindersSection())}
-        ${sec("ai", "Local AI", aiStatus(), aiSection())}
-        <h2 class="set-group">Mentor &amp; Community</h2>
+        ${sec("a11y", "Appearance & accessibility", a11yBadge, a11ySection())}
+        ${sec("rem", "Notifications & quiet hours", remBadge, remindersSection())}
+        <h2 class="set-group">Coaching, AI &amp; Community</h2>
         ${sec("intensity", "Guidance intensity", giBadge, guidanceIntensitySection())}
-        ${mentorToneCard()}
+        ${sec("ai", "Local AI", aiStatus(), aiSection())}
+        ${sec("mentor", "Mentor tone & honesty", mentorBadge, mentorToneCard())}
         ${loadSocialCards()}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? "Opted In" : "Offline Root", cloudAccountSection())}
         ${sec("bak", "Backup & restore", "JSON / CSV", backupSection())}
-        ${sec("test", "Testing & reset", "", testingSection())}
+        ${sec("test", "Testing & reset", "Sample · Clear", testingSection())}
         <h2 class="set-group">About</h2>
-        ${sec("rules", "Rules & limits", "", rulesSection())}
+        ${sec("rules", "Rules & limits", "9 rules", rulesSection())}
+        <p id="set-filter-empty" class="hint" hidden>No settings match that search.</p>
     </div>`;
 }
+
+if (typeof document !== "undefined") {
+    document.addEventListener("input", e => {
+        const input = e.target;
+        if (!input || input.id !== "set-filter") { return; }
+        const page = input.closest(".set-page");
+        if (!page) { return; }
+        const q = input.value.trim().toLowerCase();
+        const items = [...page.querySelectorAll(":scope > details[data-sec]")];
+        let visibleCount = 0;
+        for (const el of items) {
+            const match = !q || el.textContent.toLowerCase().includes(q);
+            el.hidden = !match;
+            if (match) { visibleCount += 1; }
+        }
+        for (const h of page.querySelectorAll(".set-group")) {
+            let hasVisible = false;
+            let cur = h.nextElementSibling;
+            while (cur && !cur.classList.contains("set-group")) {
+                if (cur.matches("details[data-sec]") && !cur.hidden) { hasVisible = true; break; }
+                cur = cur.nextElementSibling;
+            }
+            h.hidden = !hasVisible;
+        }
+        const empty = page.querySelector("#set-filter-empty");
+        if (empty) { empty.hidden = visibleCount > 0; }
+    });
+}
+
+onAction("data-set-toggle-all", el => {
+    const page = el.closest(".set-page");
+    if (!page) { return; }
+    const sections = [...page.querySelectorAll(":scope > details[data-sec]")].filter(d => !d.hidden);
+    const shouldOpen = sections.some(d => !d.open);
+    for (const d of sections) {
+        d.open = shouldOpen;
+        if (d.dataset.sec) { openSec[d.dataset.sec] = shouldOpen; }
+    }
+    el.textContent = shouldOpen ? "Collapse all" : "Expand all";
+});
+
+onAction("data-open-sec", el => {
+    const id = el.dataset.openSec;
+    if (!id) { return; }
+    openSec[id] = true;
+    const target = document.querySelector(`details[data-sec="${id}"]`);
+    if (target) {
+        target.hidden = false;
+        target.open = true;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+});
 
 /* ---- notifications: ask for permission, or turn them off */
 onAction("data-notify", () => {
@@ -286,8 +359,8 @@ onInput("wk", el => { setWeekend(el.value); savedPref("Weekend updated."); });
 onInput("ro", el => { setRollover(el.value); savedPref("Day rollover updated."); });
 onInput("tfmt", el => { setTimeFormat(el.value); savedPref("Time format updated."); });
 onInput("dfmt", el => { setDateFormat(el.value); savedPref("Date format updated."); });
-onInput("slpStart", el => { setSleep("start", el.value); savedPref("Sleep schedule saved."); });
-onInput("slpEnd", el => { setSleep("end", el.value); savedPref("Sleep schedule saved."); });
+onChange("slpStart", el => { setSleep("start", el.value); savedPref("Sleep schedule saved."); });
+onChange("slpEnd", el => { setSleep("end", el.value); savedPref("Sleep schedule saved."); });
 onInput("slpOn", el => { setSleep("on", el.checked); savedPref(el.checked ? "Sleep schedule enabled." : "Sleep schedule disabled."); });
 onInput("a11yav", el => { setAvatarSize(el.value); savedPref("Avatar size updated."); });
 onInput("kd", el => {
@@ -299,6 +372,13 @@ onInput("kd", el => {
 onChange("qh-on", el => { setQuietHours("enabled", el.checked); savedPref(el.checked ? "Quiet hours enabled." : "Quiet hours disabled."); });
 onChange("qh-start", el => { setQuietHours("start", el.value); savedPref("Quiet hours saved."); });
 onChange("qh-end", el => { setQuietHours("end", el.value); savedPref("Quiet hours saved."); });
+onAction("data-qh-match-sleep", () => {
+    const S = state.settings.sleep || { start: "01:00", end: "09:00" };
+    setQuietHours("start", S.start || "01:00");
+    setQuietHours("end", S.end || "09:00");
+    setQuietHours("enabled", true);
+    savedPref("Quiet hours matched to sleep schedule.");
+});
 onChange("pres-pause", el => { setPresencePaused(el.checked); savedPref(el.checked ? "Presence paused." : "Presence resumed."); });
 onChange("gi-tier", el => {
     const r = setGuidanceIntensity(el.value);

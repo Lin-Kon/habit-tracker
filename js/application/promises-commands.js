@@ -1,6 +1,6 @@
 import { state } from "#domain/state.js";
 import { buildAdaptiveSchedule } from "#domain/scheduler.js";
-import { getRoutinePreset, normalizeRoutineBlock, normalizeRoutineState, routineToBaseline } from "#domain/routine.js";
+import { findDuplicateRoutineBlock, findOverlappingRoutineBlocks, formatOverlapWarning, getRoutinePreset, normalizeRoutineBlock, normalizeRoutineState, routineToBaseline } from "#domain/routine.js";
 import { createPromise, evaluatePromise, isCooldownActive } from "#domain/promises.js";
 import { addLiking, logMoodEntry, removeLiking } from "#domain/mood.js";
 import { enqueueNotification } from "#domain/focus.js";
@@ -11,10 +11,15 @@ import { registerCommand } from "./dispatcher.js";
 /* promises-commands.js: application-layer commands for promises, cooldowns, mood, likings, scheduler, and tasks.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
 
+const sameName = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
 export function registerPromisesCommands() {
     registerCommand("tasks/create", (payload, ctx) => {
         const res = createTask(payload);
         if (!res.ok) { return res; }
+        if (state.tasks.some(t => t && t.status === "open" && sameName(t.title, res.task.title))) {
+            return { ok: false, error: `An open task named "${res.task.title}" already exists.` };
+        }
         state.tasks.push(res.task);
         ctx.emit("task/created", res.task);
         return { ok: true, task: res.task };
@@ -24,6 +29,9 @@ export function registerPromisesCommands() {
         if (idx < 0) { return { ok: false, error: "Task not found." }; }
         const res = updateTask(state.tasks[idx], payload?.patch || payload);
         if (!res.ok) { return res; }
+        if (res.task.status === "open" && state.tasks.some((t, i) => i !== idx && t && t.status === "open" && sameName(t.title, res.task.title))) {
+            return { ok: false, error: `An open task named "${res.task.title}" already exists.` };
+        }
         state.tasks[idx] = res.task;
         ctx.emit("task/updated", res.task);
         return { ok: true, task: res.task };
@@ -47,6 +55,10 @@ export function registerPromisesCommands() {
     registerCommand("tasks/subtask/add", (payload, ctx) => {
         const idx = state.tasks.findIndex(t => t && t.id === payload?.taskId);
         if (idx < 0) { return { ok: false, error: "Task not found." }; }
+        const existingSubs = Array.isArray(state.tasks[idx].subtasks) ? state.tasks[idx].subtasks : [];
+        if (existingSubs.some(s => s && sameName(s.title, payload?.title))) {
+            return { ok: false, error: `A subtask named "${String(payload?.title || "").trim()}" already exists.` };
+        }
         const res = addSubtask(state.tasks[idx], payload?.title);
         if (!res.ok) { return res; }
         state.tasks[idx] = res.task;
@@ -75,9 +87,16 @@ export function registerPromisesCommands() {
         const norm = normalizeRoutineState(state.routine);
         const block = normalizeRoutineBlock(payload);
         if (!block) { return { ok: false, error: "Label, start, and end time are required." }; }
+        if (findDuplicateRoutineBlock(norm.blocks, block.label)) {
+            return { ok: false, error: `A routine block named "${block.label}" already exists.` };
+        }
+        const overlaps = findOverlappingRoutineBlocks(norm.blocks, block);
+        const warning = formatOverlapWarning(overlaps);
         state.routine = { ...norm, blocks: [...norm.blocks, block] };
         ctx.emit("routine/updated", state.routine);
-        return { ok: true, routine: state.routine, block };
+        return warning
+            ? { ok: true, routine: state.routine, block, overlaps, warning }
+            : { ok: true, routine: state.routine, block, overlaps };
     });
     registerCommand("routine/updateBlock", (payload, ctx) => {
         const norm = normalizeRoutineState(state.routine);
@@ -85,11 +104,18 @@ export function registerPromisesCommands() {
         if (idx < 0) { return { ok: false, error: "Routine block not found." }; }
         const merged = normalizeRoutineBlock({ ...norm.blocks[idx], ...(payload?.patch || payload), id: norm.blocks[idx].id });
         if (!merged) { return { ok: false, error: "Invalid routine block values." }; }
+        if (findDuplicateRoutineBlock(norm.blocks, merged.label, merged.id)) {
+            return { ok: false, error: `A routine block named "${merged.label}" already exists.` };
+        }
+        const overlaps = findOverlappingRoutineBlocks(norm.blocks, merged, merged.id);
+        const warning = formatOverlapWarning(overlaps);
         const blocks = norm.blocks.slice();
         blocks[idx] = merged;
         state.routine = { ...norm, blocks };
         ctx.emit("routine/updated", state.routine);
-        return { ok: true, routine: state.routine, block: merged };
+        return warning
+            ? { ok: true, routine: state.routine, block: merged, overlaps, warning }
+            : { ok: true, routine: state.routine, block: merged, overlaps };
     });
     registerCommand("routine/removeBlock", (payload, ctx) => {
         const norm = normalizeRoutineState(state.routine);
@@ -157,6 +183,9 @@ export function registerPromisesCommands() {
     registerCommand("promises/create", (payload, ctx) => {
         const res = createPromise(payload);
         if (!res.ok) { return res; }
+        if (state.promises.some(p => p && p.status === "active" && sameName(p.title, res.promise.title))) {
+            return { ok: false, error: `An active promise named "${res.promise.title}" already exists.` };
+        }
         state.promises.push(res.promise);
         ctx.emit("promise/created", res.promise);
         return { ok: true, promise: res.promise };

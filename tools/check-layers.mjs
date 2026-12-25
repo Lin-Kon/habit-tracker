@@ -134,6 +134,7 @@ for (const k of KNOWN) {
 
 /* Inside the inner layers there is no screen and no browser, in the code or at import time. */
 const BROWSER = /(?<![\w$.])(document|window|localStorage|sessionStorage|navigator|indexedDB|Notification|RTCPeerConnection|requestAnimationFrame|innerHTML|querySelector\w*|addEventListener)\b/;
+const filesToLoad = [];
 for (const file of files.filter(f => ["domain", "application"].includes(layerOf[f]))) {
     const m = moduleName(file);
     const hit = strip(readFileSync(path.join(ROOT_DIR, file), "utf8")).split("\n").findIndex(l => BROWSER.test(l));
@@ -141,10 +142,30 @@ for (const file of files.filter(f => ["domain", "application"].includes(layerOf[
         problems.push(`${m} (${layerOf[file]}) uses the browser at ${file} line ${hit + 1}.`);
     }
     if (!KNOWN.includes(`${m} uses the browser`) && !KNOWN.includes(`${m} needs a browser to load`)) {
-        const fileUrl = pathToFileURL(path.join(ROOT_DIR, file)).href;
-        const r = spawnSync(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(fileUrl)})`], { encoding: "utf8" });
-        if (r.status !== 0) {
-            problems.push(`${m} (${layerOf[file]}) does not load in plain Node: ${(r.stderr.match(/\w*Error[^\n]*/) || ["error"])[0]}`);
+        filesToLoad.push({ file, m, layer: layerOf[file], url: pathToFileURL(path.join(ROOT_DIR, file)).href });
+    }
+}
+
+if (filesToLoad.length > 0) {
+    const loaderScript = `
+        const entries = JSON.parse(process.argv[1]);
+        const failures = [];
+        for (const entry of entries) {
+            try {
+                await import(entry.url);
+            } catch (err) {
+                const msg = (err && (err.stack || err.message || String(err))).match(/\\w*Error[^\\n]*/)?.[0] || "error";
+                failures.push({ m: entry.m, layer: entry.layer, msg });
+            }
+        }
+        process.stdout.write(JSON.stringify(failures));
+    `;
+    const r = spawnSync(process.execPath, ["--input-type=module", "-e", loaderScript, JSON.stringify(filesToLoad)], { encoding: "utf8" });
+    if (r.status !== 0) {
+        problems.push(`Plain Node import check failed: ${(r.stderr.match(/\w*Error[^\n]*/) || ["error"])[0]}`);
+    } else if (r.stdout) {
+        for (const f of JSON.parse(r.stdout)) {
+            problems.push(`${f.m} (${f.layer}) does not load in plain Node: ${f.msg}`);
         }
     }
 }

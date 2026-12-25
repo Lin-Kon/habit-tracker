@@ -61,6 +61,45 @@ export function normalizeRoutineState(raw) {
     };
 }
 
+const normKey = value => String(value || "").trim().toLowerCase();
+
+export function findDuplicateRoutineBlock(blocks = [], label, excludeId = null) {
+    const key = normKey(label);
+    if (!key) { return null; }
+    return (Array.isArray(blocks) ? blocks : []).find(
+        b => b && b.id !== excludeId && normKey(b.label) === key
+    ) || null;
+}
+
+const toIntervals = (start, end) => {
+    const s = toMinutes(start);
+    const e = toMinutes(end);
+    if (s === null || e === null) { return []; }
+    if (e > s) { return [[s, e]]; }
+    if (e < s) { return [[s, 1440], [0, e]]; } // overnight block
+    return [[s, s + 1]];
+};
+
+export function findOverlappingRoutineBlocks(blocks = [], candidate, excludeId = null) {
+    if (!candidate) { return []; }
+    const candDays = new Set(Array.isArray(candidate.days) && candidate.days.length ? candidate.days : DEFAULT_DAYS);
+    const candRanges = toIntervals(candidate.start, candidate.end);
+    if (!candRanges.length) { return []; }
+    return (Array.isArray(blocks) ? blocks : []).filter(b => {
+        if (!b || b.id === excludeId) { return false; }
+        const bDays = Array.isArray(b.days) && b.days.length ? b.days : DEFAULT_DAYS;
+        if (!bDays.some(d => candDays.has(d))) { return false; }
+        const bRanges = toIntervals(b.start, b.end);
+        return candRanges.some(([as, ae]) => bRanges.some(([bs, be]) => as < be && bs < ae));
+    });
+}
+
+export function formatOverlapWarning(overlaps = []) {
+    if (!Array.isArray(overlaps) || !overlaps.length) { return ""; }
+    const names = overlaps.map(b => `${b.label} (${formatTimeRange(b.start, b.end)})`).join(", ");
+    return `Time overlaps with: ${names}.`;
+}
+
 /**
  * Starter routine presets keyed by profile role (matches coach-catalog ROLES).
  * Returns draft blocks the user can review and accept — never written silently.

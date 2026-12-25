@@ -126,21 +126,25 @@ test("the mentor can be renamed and recoloured from Profile", async ({ page }) =
     await expect(page.locator(".mname")).toHaveText("Big Sis");
 });
 
-test("the app works offline after the first visit", async ({ page, context }) => {
-    await page.goto("/");
-    // Wait until sw.js finishes install (all 82 SHELL files cached) and activates:
-    await page.evaluate(async () => {
-        await navigator.serviceWorker.ready;
-        if (!navigator.serviceWorker.controller) {
-            await new Promise(resolve => {
-                navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
-            });
-        }
+test.describe("offline support", () => {
+    test.use({ serviceWorkers: "allow" });
+
+    test("the app works offline after the first visit", async ({ page, context }) => {
+        await page.goto("/");
+        // Wait until sw.js finishes install (all 82 SHELL files cached) and activates:
+        await page.evaluate(async () => {
+            await navigator.serviceWorker.ready;
+            if (!navigator.serviceWorker.controller) {
+                await new Promise(resolve => {
+                    navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true });
+                });
+            }
+        });
+        await context.setOffline(true);
+        await page.reload();
+        await expect(page.locator(".home-hero")).toBeVisible();
+        await context.setOffline(false);
     });
-    await context.setOffline(true);
-    await page.reload();
-    await expect(page.locator(".home-hero")).toBeVisible();
-    await context.setOffline(false);
 });
 // npx playwright test tests/e2e/smoke.spec.js:120 --project=phone-chromium --trace on
 test("header date, More submenu, quick-adjust timer chips, and Make main switch work", async ({ page }) => {

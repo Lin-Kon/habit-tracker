@@ -21,7 +21,7 @@ function formatInline(escaped) {
         return `@@CCHAT_TOK_${idx}@@`;
     };
 
-    let out = escaped.replace(/`([^`]+)`/g, (_m, code) => stash(`<code>${code}</code>`));
+    let out = escaped.replace(/\x60([^\x60]+)\x60/g, (_m, code) => stash(`<code>${code}</code>`));
 
     out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, url) => {
         const raw = url.replace(/&amp;/g, "&");

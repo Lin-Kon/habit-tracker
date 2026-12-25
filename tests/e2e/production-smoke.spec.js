@@ -30,7 +30,7 @@ test("app boots cleanly with no uncaught errors, failed requests, or bad JS MIME
     });
 
     await page.goto("/");
-    await page.waitForLoadState("networkidle");
+    await expect(page.locator("body")).toBeVisible();
 
     // Verify IndexedDB is usable.
     const idbOk = await page.evaluate(() => new Promise(resolve => {
@@ -50,35 +50,39 @@ test("app boots cleanly with no uncaught errors, failed requests, or bad JS MIME
     expect(badResponses, `Bad HTTP/MIME responses: ${badResponses.join("; ")}`).toEqual([]);
 });
 
-test("service worker registers, precaches assets, and supports offline reload", async ({ page, context }) => {
-    await page.goto("/");
+test.describe("service worker", () => {
+    test.use({ serviceWorkers: "allow" });
 
-    const swState = await page.evaluate(async () => {
-        if (!("serviceWorker" in navigator)) {return { supported: false };}
-        const reg = await navigator.serviceWorker.ready;
-        const keys = await caches.keys();
-        const cachedUrls = [];
-        for (const key of keys) {
-            const cache = await caches.open(key);
-            const reqs = await cache.keys();
-            cachedUrls.push(...reqs.map(r => new URL(r.url).pathname));
-        }
-        return {
-            supported: true,
-            active: Boolean(reg.active),
-            keys,
-            cachedUrls
-        };
+    test("service worker registers, precaches assets, and supports offline reload", async ({ page, context }) => {
+        await page.goto("/");
+
+        const swState = await page.evaluate(async () => {
+            if (!("serviceWorker" in navigator)) {return { supported: false };}
+            const reg = await navigator.serviceWorker.ready;
+            const keys = await caches.keys();
+            const cachedUrls = [];
+            for (const key of keys) {
+                const cache = await caches.open(key);
+                const reqs = await cache.keys();
+                cachedUrls.push(...reqs.map(r => new URL(r.url).pathname));
+            }
+            return {
+                supported: true,
+                active: Boolean(reg.active),
+                keys,
+                cachedUrls
+            };
+        });
+
+        expect(swState.supported).toBe(true);
+        expect(swState.active).toBe(true);
+        expect(swState.keys.length).toBeGreaterThan(0);
+        expect(swState.cachedUrls.some(u => u.endsWith("/vendor/@lin-kon/qr-data-share/qr.js"))).toBe(true);
+
+        // Verify offline reload works from precache.
+        await context.setOffline(true);
+        await page.reload({ waitUntil: "domcontentloaded" });
+        await expect(page.locator("body")).toBeVisible();
+        await context.setOffline(false);
     });
-
-    expect(swState.supported).toBe(true);
-    expect(swState.active).toBe(true);
-    expect(swState.keys.length).toBeGreaterThan(0);
-    expect(swState.cachedUrls.some(u => u.endsWith("/vendor/@lin-kon/qr-data-share/qr.js"))).toBe(true);
-
-    // Verify offline reload works from precache.
-    await context.setOffline(true);
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(page.locator("body")).toBeVisible();
-    await context.setOffline(false);
 });

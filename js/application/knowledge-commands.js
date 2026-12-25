@@ -1,5 +1,19 @@
 import { state } from "#domain/state.js";
-import { addLocus, addRoom, createPalace, recordRecall } from "#domain/memory-palace.js";
+import {
+    addLocus,
+    addRoom,
+    addRoomProp,
+    createPalace,
+    deleteLocus,
+    deleteRoom,
+    recordRecall,
+    removeRoomProp,
+    updateLocus,
+    updatePalaceMeta,
+    updateRoomProp,
+} from "#domain/memory-palace.js";
+import { importPalacePack } from "#domain/palace-share.js";
+import { importTopicPack } from "#domain/knowledge-export.js";
 import { recommendTechniques } from "#domain/techniques.js";
 import {
     createKnowledgeItem,
@@ -51,6 +65,18 @@ function detachLocusForKnowledge(link, { removeLocus = false } = {}) {
     state.memoryPalaces[pIdx] = { ...palace, rooms };
 }
 
+function detachKnowledgeLinksForLoci(locusIds) {
+    if (!locusIds || !locusIds.size) { return; }
+    state.knowledgeBank = (state.knowledgeBank || []).map(item => {
+        if (!item?.palaceLink || !locusIds.has(item.palaceLink.locusId)) { return item; }
+        const nextItem = { ...item, palaceLink: null, updatedAt: new Date().toISOString() };
+        if (nextItem.autoListEnabled !== false) {
+            nextItem.autoListIds = deriveAutoListIds(nextItem);
+        }
+        return nextItem;
+    });
+}
+
 export function registerKnowledgeCommands() {
     registerCommand("knowledge/findRelevant", payload => ({
         ok: true,
@@ -97,7 +123,9 @@ export function registerKnowledgeCommands() {
             palaceLink: { palaceId: payload.palaceId, roomId: payload.roomId, locusId: res.locus.id },
             updatedAt: new Date().toISOString(),
         };
-        nextItem.autoListIds = deriveAutoListIds(nextItem);
+        if (nextItem.autoListEnabled !== false) {
+            nextItem.autoListIds = deriveAutoListIds(nextItem);
+        }
         state.knowledgeBank = state.knowledgeBank.map(entry => entry.id === item.id ? nextItem : entry);
         ctx.emit("knowledge/placedInPalace", { item: nextItem, locus: res.locus });
         return { ok: true, item: nextItem, locus: res.locus };
@@ -111,7 +139,9 @@ export function registerKnowledgeCommands() {
             detachLocusForKnowledge(prevLink, { removeLocus: Boolean(payload?.removeLocus) });
         }
         const nextItem = { ...current, palaceLink: null, updatedAt: new Date().toISOString() };
-        nextItem.autoListIds = deriveAutoListIds(nextItem);
+        if (nextItem.autoListEnabled !== false) {
+            nextItem.autoListIds = deriveAutoListIds(nextItem);
+        }
         state.knowledgeBank[idx] = nextItem;
         ctx.emit("knowledge/unplacedFromPalace", { item: nextItem, prevLink });
         return { ok: true, item: nextItem };
@@ -140,6 +170,9 @@ export function registerKnowledgeCommands() {
         const taskId = payload && Object.prototype.hasOwnProperty.call(payload, "taskId")
             ? (payload.taskId || null)
             : (current.taskId || null);
+        const autoListEnabled = payload && Object.prototype.hasOwnProperty.call(payload, "autoListEnabled")
+            ? Boolean(payload.autoListEnabled)
+            : current.autoListEnabled !== false;
         const nextItem = {
             ...current,
             kind: payload?.kind || current.kind || (linkMeta || current.url ? "link" : "idea"),
@@ -159,12 +192,15 @@ export function registerKnowledgeCommands() {
             tags,
             relatedIds,
             listIds,
+            autoListEnabled,
             goalId,
             taskId,
             updatedAt: new Date().toISOString(),
         };
-        if (payload?.autoListEnabled !== false) {
+        if (autoListEnabled) {
             nextItem.autoListIds = deriveAutoListIds(nextItem);
+        } else if (payload && Object.prototype.hasOwnProperty.call(payload, "autoListIds") && Array.isArray(payload.autoListIds)) {
+            nextItem.autoListIds = [...new Set(payload.autoListIds.map(v => String(v || "").trim()).filter(Boolean))];
         }
         state.knowledgeBank[idx] = nextItem;
         syncLocusFromKnowledge(nextItem);
@@ -180,6 +216,16 @@ export function registerKnowledgeCommands() {
         }
         ctx.emit("knowledge/deleted", item);
         return { ok: true, item };
+    });
+    registerCommand("knowledge/importPack", (payload, ctx) => {
+        const res = importTopicPack(payload?.rawPack, {
+            existingItems: state.knowledgeBank,
+            now: payload?.now,
+        });
+        if (!res.ok) { return res; }
+        state.knowledgeBank.push(...res.items);
+        ctx.emit("knowledge/packImported", { topic: res.topic, count: res.items.length, skippedDuplicates: res.skippedDuplicates });
+        return res;
     });
     registerCommand("palace/create", (payload, ctx) => {
         const res = createPalace(payload);
@@ -257,6 +303,103 @@ export function registerKnowledgeCommands() {
         state.garden = recordGardenCare(state.garden, "nutrients", 1, "Completed a Memory Palace recall");
         ctx.emit("palace/recalled", { palaceId: payload.palaceId, locus: updatedLocus });
         return { ok: true, locus: updatedLocus };
+    });
+    registerCommand("palace/updateMeta", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = updatePalaceMeta(state.memoryPalaces[pIdx], payload);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/metaUpdated", res.palace);
+        return { ok: true, palace: res.palace };
+    });
+    registerCommand("palace/addProp", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = addRoomProp(state.memoryPalaces[pIdx], payload.roomId, payload);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/propAdded", { palaceId: payload.palaceId, roomId: payload.roomId, prop: res.prop });
+        return { ok: true, prop: res.prop };
+    });
+    registerCommand("palace/updateProp", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = updateRoomProp(state.memoryPalaces[pIdx], payload.roomId, payload.propId, {
+            x: payload.x,
+            y: payload.y,
+            label: payload.label,
+        });
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/propUpdated", { palaceId: payload.palaceId, roomId: payload.roomId, prop: res.prop });
+        return { ok: true, prop: res.prop };
+    });
+    registerCommand("palace/removeProp", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = removeRoomProp(state.memoryPalaces[pIdx], payload.roomId, payload.propId);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/propRemoved", { palaceId: payload.palaceId, roomId: payload.roomId, propId: payload.propId });
+        return { ok: true };
+    });
+    registerCommand("palace/importPack", (payload, ctx) => {
+        const res = importPalacePack(payload?.rawPack, { today: payload?.today });
+        if (!res.ok) { return res; }
+        state.memoryPalaces.push(res.palace);
+        ctx.emit("palace/imported", res.palace);
+        return { ok: true, palace: res.palace };
+    });
+    registerCommand("palace/updateLocus", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = updateLocus(state.memoryPalaces[pIdx], payload.roomId, payload.locusId, {
+            anchor: payload.anchor,
+            cue: payload.cue,
+            fact: payload.fact,
+            propId: payload.propId,
+            x: payload.x,
+            y: payload.y,
+        });
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/locusUpdated", { palaceId: payload.palaceId, roomId: payload.roomId, locus: res.locus });
+        return { ok: true, locus: res.locus };
+    });
+    registerCommand("palace/deleteLocus", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = deleteLocus(state.memoryPalaces[pIdx], payload.roomId, payload.locusId);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        detachKnowledgeLinksForLoci(new Set([payload.locusId]));
+        ctx.emit("palace/locusDeleted", { palaceId: payload.palaceId, roomId: payload.roomId, locusId: payload.locusId });
+        return { ok: true, locus: res.locus };
+    });
+    registerCommand("palace/deleteRoom", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = deleteRoom(state.memoryPalaces[pIdx], payload.roomId);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        detachKnowledgeLinksForLoci(new Set((res.room.loci || []).map(l => l.id)));
+        ctx.emit("palace/roomDeleted", { palaceId: payload.palaceId, roomId: payload.roomId });
+        return { ok: true, room: res.room };
+    });
+    registerCommand("palace/deletePalace", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const [removed] = state.memoryPalaces.splice(pIdx, 1);
+        const locusIds = new Set();
+        for (const room of removed?.rooms || []) {
+            for (const locus of room?.loci || []) {
+                if (locus?.id) { locusIds.add(locus.id); }
+            }
+        }
+        detachKnowledgeLinksForLoci(locusIds);
+        ctx.emit("palace/deleted", { palaceId: payload.palaceId });
+        return { ok: true, palace: removed };
     });
     registerCommand("techniques/recommend", payload => ({
         ok: true,

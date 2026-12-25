@@ -14,6 +14,7 @@ export const CSS_BUILD_ORDER = [
     "overlays.css",
     "chat.css",
     "coach.css",
+    "brain.css",
     "screens.css",
     "accessibility.css",
 ];

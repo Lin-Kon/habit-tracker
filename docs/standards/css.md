@@ -27,7 +27,7 @@ The cascade order is `@layer tokens, base, layout, components, screens, accessib
 | `screens` | `styles/screens.css` | Screen composition, placement, sizing, and screen-specific responsive layout. |
 | `accessibility` | `styles/accessibility.css` | Text scale, contrast, patterns, dyslexia font, reduced motion, and print overrides. |
 
-Inspected registered stylesheet inventory: `tokens.css`, `base.css`, `layout.css`, `components.css`, `habits.css`, `management.css`, `overlays.css`, `coach.css`, `screens.css`, and `accessibility.css` (10 files). Per-file and total budgets currently enforced by `tools/check-css.mjs` are 50 KB and 180 KB. Confirm the live audit output before relying on current sizes.
+Inspected registered stylesheet inventory: `tokens.css`, `base.css`, `layout.css`, `components.css`, `habits.css`, `management.css`, `overlays.css`, `chat.css`, `coach.css`, `brain.css`, `screens.css`, and `accessibility.css` (12 files). Per-file and total budgets currently enforced by `tools/check-css.mjs` are 50 KB and 180 KB. Confirm the live audit output before relying on current sizes.
 
 Canonical component ownership:
 
@@ -38,8 +38,9 @@ Canonical component ownership:
 | `management.css` | Profile, avatar, category, management forms, reorder controls. |
 | `overlays.css` | Sync sheet, media, adjustment controls, snackbars. |
 | `coach.css` | Mentor chat, AI controls, chat bubbles, model controls. |
+| `brain.css` | Knowledge Bank, Connected Brain graph, Brain ↔ Limbs meter, Memory Palace studio and animated scenes. |
 | `layout.css` | Persistent app shell and navigation positioning. |
-| `screens.css` | Today, Plan, Calendar, Habits, Reports, Life OS, Memory Palace, Settings composition. |
+| `screens.css` | Today, Plan, Calendar, Habits, Reports, Life OS, Settings composition. |
 
 One primitive has one canonical owner. Add variants beside that primitive. Screen CSS may place, size, or compose existing components but must not redefine their shared base appearance. Search templates and dynamic class strings before removing a selector.
 

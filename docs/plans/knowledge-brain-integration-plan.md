@@ -77,33 +77,39 @@ This working plan extends [ADR 0007](../adr/0007-living-companion-home-and-meani
 
 ## Phased implementation
 
-### Phase 1 — Unified Data Contract, Link Parser & Wiring Fixes
-- Extend `js/domain/knowledge-bank.js` with `parseLinkMetadata(rawUrl)`, `detectPlatform(url)`, `applications[]` history, `kind`/`url`/`platform`/`domain`/`publishedAt`/`relatedIds`/`listIds`/`visibility`, and smart list helpers.
-- Add `knowledgeId` to `js/domain/memory-palace.js` and sync `knowledge/update`, `knowledge/delete`, and `palace/recall` in `js/application/knowledge-commands.js`.
-- Add `knowledge/unplaceFromPalace` command.
-- Fix `palaceKnowledgeCard` room selector bug in `js/ui/views/view-memory-palace.js` so rooms are filtered strictly by selected `palaceId` (or grouped `<optgroup>` with `palaceId::roomId`).
-- Add paste/input URL detection in `knowledge-cards.js` so pasting a link auto-fills `platform`, `domain`, and attempts best-effort metadata extraction (`title`, `publishedAt`) without blocking offline save.
-- Add unit tests covering bidirectional sync, `applications[]`, URL platform detection, and auto-list assignment.
+### Phase 1 — Unified Data Contract, Link Parser & Integrity Fixes (Implemented)
+- Extended `js/domain/knowledge-bank.js` with `parseLinkMetadata(rawUrl)`, `detectPlatform(url)`, `applications[]` history, `kind`/`url`/`platform`/`domain`/`publishedAt`/`relatedIds`/`listIds`/`visibility`, and smart list helpers.
+- Persisted `autoListEnabled` on knowledge items and respected it across `knowledge/update`, `knowledge/placeInPalace`, `knowledge/unplaceFromPalace`, `recordApplication()`, and `recordKnowledgeRecall()`.
+- Added `knowledgeId` to `js/domain/memory-palace.js` and synced `knowledge/update`, `knowledge/delete`, and `palace/recall` in `js/application/knowledge-commands.js`.
+- Added `knowledge/unplaceFromPalace`, `palace/updateProp` (SVG drag, arrow-key nudge, and X/Y coordinate inputs), `palace/updateLocus`, `palace/deleteLocus`, `palace/deleteRoom`, and `palace/deletePalace` with `knowledgeId`/`palaceLink` detachment.
+- Refined `js/domain/mind-action-alignment.js` so `brainActive` requires active engagement (`brain.activeCount > 0`) rather than passive unread saves.
+- Removed duplicate legacy `los-*` palace handlers from `js/ui/views/view-memory-palace.js`.
+- Added unit tests covering bidirectional sync, `applications[]`, URL platform detection, `autoListEnabled` persistence, `brainActive` semantics, prop repositioning, and palace CRUD.
 
-### Phase 2 — Connected Graph & Visual Overview
+### Phase 2 — Closing the Capture → Link → Apply Loop (Implemented)
 - Pure layout/graph builder module (`js/domain/knowledge-graph.js`) emitting nodes (`topic`, `idea`, `link`, `goal`, `room`) and edges (`related`, `tag`, `goal`, `palace`, `list`).
-- Zero-dependency inline SVG connected graph & topic bubble cluster view inside the Knowledge/Palace workspace.
-- Deep-link navigation between a Knowledge Bank item and its exact Palace room/locus.
-- Persist `roomColors` on room objects in `state.memoryPalaces`.
+- Live URL paste preview (`#kb-create-url` → `#kb-url-preview`) in `js/ui/views/knowledge-cards.js` before saving.
+- `relatedIds` checkbox linker, `autoListEnabled` toggle in `knowledgeEditCard()`, and smart-list filter pills (`collectSmartLists`, `data-kb-smart-list`) in `js/ui/views/knowledge-cards.js`.
+- `#knowledge-apply-form` application note prompt and compact `applicationsHistory()` list (latest 5) in `js/ui/views/knowledge-cards.js`.
+- Clickable nudge buttons (`data-kg-focus-idea`) for `unanchoredGoalIdeas` and `masteredUnusedIdeas` in `js/ui/views/knowledge-graph-card.js`.
 
-### Phase 3 — Adaptive Focus Profile & Coach Integration
-- Upgrade `js/domain/knowledge-retrieval.js` to weight active Goal/Task links, SM-2 recall state, and `applications.length` recency.
-- Add a pure Focus & Curiosity Profile selector (`topThemes`, `buildVsCollectRatio`, `preferredPlatforms`, `goalAlignmentGaps`) that stays inspectable, editable, and resettable.
-- Surface gentle Coach nudges for unanchored Goal-linked ideas and mastered-but-unused loci.
+### Phase 3 — Spatial & Visual Depth (Implemented)
+- Upgraded `js/domain/knowledge-retrieval.js` to weight active Goal/Task links, SM-2 recall state, and `applications.length` recency.
+- Made **Connected Brain** SVG nodes clickable and keyboard-activatable (`data-kg-node-type`, `data-kg-node-id`, `data-kg-node-label`), added `graphEdgeLegend()`, and capped graphs at `MAX_GRAPH_NODES = 18`.
+- Enabled loci in `js/domain/memory-palace.js` and `js/ui/views/palace-scene.js` to pin to a placed furniture prop (`propId`) or carry clamped `x`/`y` coordinates (`#mps-locus-pin-form`), cleaning up dangling `l.propId` on `removeRoomProp()`.
+- Refactored `propInnerGraphic` into `PROP_RENDERERS` lookup map and extracted `scenePinForm`, `sceneRecallBox`, `sceneRoomTabs`, `sceneHotspotPin`, and `palaceLocusRow` to clear renderer-complexity warnings in `palace-scene.js` and `view-memory-palace.js`.
+- Room accent colors are persisted on room objects as `room.color` via `palace/setRoomColor`.
 
-### Phase 4 — Shareable Topic Packs & Community Readiness
-- Export one topic + its `visibility: "shareable"` links and edges (stripping private `notes` and `applications[]`) as JSON or QR via `@lin-kon/qr-data-share`.
-- Defer public forum/backend until the local research-graph workflow is proven.
+### Phase 4 — Bidirectional Sharing & Topic Packs (JSON Implemented; QR Deferred)
+- Export one topic + its `visibility: "shareable"` links and edges (stripping private `notes`, `applications[]`, `goalId`, and `palaceLink`) as JSON via `buildTopicPack` (`js/domain/knowledge-export.js`).
+- Added `TOPIC_PACK_FORMAT`, `parseTopicPack`, and `importTopicPack` with fresh ID generation, `relatedIds` remapping, duplicate-URL detection, and `visibility: "private"` default.
+- Wired `knowledge/importPack` command (`js/application/knowledge-commands.js`) emitting `knowledge/packImported`, and added JSON import UI (`#kg-import-form`, `data-kg-import-toggle`) in `js/ui/views/knowledge-graph-card.js`.
+- Optional QR export/import via `@lin-kon/qr-data-share` and public forum/backend remain deferred until needed.
 
 ## Invariants
 
 - Core capture, lists, graph rendering, and Memory Palace recall work 100% offline with zero required backend.
 - Link metadata fetching is strictly best-effort and never blocks saving or leaks private notes.
-- Passive link saves earn zero XP/garden nutrients; only active recall and verified applications count as evidence.
+- Passive link saves earn zero XP/garden nutrients and do not trigger `thinking_heavy` in Brain ↔ Limbs balance; only active recall and verified applications count as evidence.
 - Coach focus signals are tentative, inspectable, and never converted into fixed personality labels.
 - **Brain ↔ Limbs holistic tracking:** Knowledge Bank and Memory Palace represent the user's *brain* (thinking, learning, collecting), while completed habits, tasks, and promises represent the user's *limbs* (execution). The Coach tracks both via `js/domain/mind-action-alignment.js` to surface the gap between what a user thinks about and what they actually act on—without shaming or fixed labels.

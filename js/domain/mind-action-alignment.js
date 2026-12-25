@@ -69,7 +69,7 @@ export function buildMindActionOverview({
         ? Number((limbsCompletedSignals / limbsTotalSignals).toFixed(2))
         : 0;
 
-    const brainActive = brain.totalItems > 0;
+    const brainActive = brain.activeCount > 0;
     const limbsActive = limbsCompletedSignals > 0;
     const balance = classifyBalance(brainActive, limbsActive);
 

@@ -11,7 +11,23 @@ import { toast } from "#ui/kit/toast.js";
 /* knowledge-cards.js: Knowledge Bank create (with link metadata parsing), search/filter,
    manual list create/assign, show-all toggle, apply, unplace, delete, and edit cards. */
 const KB_LIMIT = 5;
-const kbUi = () => getViewState("knowledge", { showForm: false, editId: null, query: "", activeList: "", showAll: false });
+const kbUi = () => getViewState("knowledge", { showForm: false, editId: null, query: "", activeList: "", activeSmartList: "", showAll: false, urlPreview: null });
+
+const SMART_LIST_LABELS = {
+  "list:stage:inbox": "Inbox",
+  "list:stage:memorizing": "Memorizing",
+  "list:stage:mastered": "Mastered",
+  "list:stage:proven": "Proven",
+};
+
+function formatSmartListLabel(id) {
+  if (SMART_LIST_LABELS[id]) { return SMART_LIST_LABELS[id]; }
+  if (id.startsWith("list:platform:")) {
+    const p = id.slice("list:platform:".length);
+    return p.charAt(0).toUpperCase() + p.slice(1);
+  }
+  return id;
+}
 
 function collectManualLists(items) {
   const names = new Set();
@@ -24,14 +40,30 @@ function collectManualLists(items) {
   return [...names].sort((a, b) => a.localeCompare(b));
 }
 
+function collectSmartLists(items) {
+  const ids = new Set();
+  for (const item of Array.isArray(items) ? items : []) {
+    for (const id of Array.isArray(item?.autoListIds) ? item.autoListIds : []) {
+      if (id && (SMART_LIST_LABELS[id] || id.startsWith("list:platform:"))) {
+        ids.add(id);
+      }
+    }
+  }
+  return [...ids].sort((a, b) => formatSmartListLabel(a).localeCompare(formatSmartListLabel(b)));
+}
+
 function parseListInput(raw) {
   return [...new Set(String(raw || "").split(",").map(v => v.trim()).filter(Boolean))];
 }
 
-function matchesQuery(item, q, activeList) {
+function matchesQuery(item, q, activeList, activeSmartList) {
   if (activeList) {
     const ids = Array.isArray(item.listIds) ? item.listIds : [];
     if (!ids.includes(activeList)) { return false; }
+  }
+  if (activeSmartList) {
+    const autoIds = Array.isArray(item.autoListIds) ? item.autoListIds : [];
+    if (!autoIds.includes(activeSmartList)) { return false; }
   }
   if (!q) { return true; }
   const tags = Array.isArray(item.tags) ? item.tags.join(" ") : "";
@@ -45,6 +77,7 @@ function itemMetaSummary(item) {
   if (item.platform) { parts.push(item.platform); }
   if (item.publishedAt) { parts.push(item.publishedAt); }
   if (Array.isArray(item.listIds) && item.listIds.length) { parts.push(`Lists: ${item.listIds.join(", ")}`); }
+  if (Array.isArray(item.relatedIds) && item.relatedIds.length) { parts.push(`Linked: ${item.relatedIds.length}`); }
   if (item.recallCount > 0) { parts.push(`Recalled ${item.recallCount}×`); }
   const appCount = Array.isArray(item.applications) ? item.applications.length : (item.appliedAt ? 1 : 0);
   if (appCount > 0) {
@@ -54,20 +87,28 @@ function itemMetaSummary(item) {
   return parts.join(" · ");
 }
 
-function listFilterPills(lists, activeList) {
-  if (!lists.length) { return ""; }
+function listFilterPills(lists, smartLists, activeList, activeSmartList) {
+  if (!lists.length && !smartLists.length) { return ""; }
   return html`
     <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
-      <button type="button" class="nb${!activeList ? " primary" : ""}" data-kb-list="">All lists</button>
+      <button type="button" class="nb${!activeList && !activeSmartList ? " primary" : ""}" data-kb-list="">All</button>
+      ${smartLists.map(id => html`
+      <button type="button" class="nb${activeSmartList === id ? " primary" : ""}" data-kb-smart-list="${id}">${formatSmartListLabel(id)}</button>`)}
       ${lists.map(name => html`
       <button type="button" class="nb${activeList === name ? " primary" : ""}" data-kb-list="${name}">${name}</button>`)}
     </div>`;
 }
 
-function knowledgeCreateForm() {
+function knowledgeCreateForm(urlPreview) {
   return html`
     <form id="knowledge-create-form" class="reflection-form">
-      <input name="url" type="url" placeholder="Paste web link (optional — YouTube, Wiki, article…)" aria-label="Web link URL">
+      <input id="kb-create-url" name="url" type="url" placeholder="Paste web link (optional — YouTube, Wiki, article…)" aria-label="Web link URL">
+      <div id="kb-url-preview" class="row wrap" style="gap:6px;align-items:center"${urlPreview ? "" : " hidden"}>
+        ${urlPreview ? html`
+        <span class="los-badge los-badge-active">${urlPreview.platform}</span>
+        <span class="los-badge">${urlPreview.domain}</span>
+        <small class="meta">Suggested title: <b>${urlPreview.suggestedTitle}</b></small>` : ""}
+      </div>
       <input name="title" placeholder="Title (auto-filled from link if left blank)" aria-label="Knowledge title">
       <textarea name="summary" rows="2" placeholder="What does it mean to you? (1–2 line overview)" aria-label="Knowledge summary"></textarea>
       <input name="lists" placeholder="Add to manual list(s), comma-separated (optional)" aria-label="Manual lists">
@@ -96,13 +137,41 @@ function manualListsEditor(item, allLists) {
       <input name="newList" placeholder="New list name (comma-separated to create multiple)" aria-label="New manual list">`;
 }
 
+function relatedItemsEditor(item, allItems) {
+  const others = allItems.filter(entry => entry && entry.id !== item.id);
+  if (!others.length) { return ""; }
+  const linked = new Set(Array.isArray(item.relatedIds) ? item.relatedIds : []);
+  return html`
+      <div class="row wrap" style="gap:6px;align-items:center">
+        <small class="meta">Related ideas:</small>
+        ${others.slice(0, 12).map(other => html`
+        <label class="los-badge" style="display:inline-flex;gap:4px;align-items:center">
+          <input type="checkbox" name="relatedId" value="${other.id}"${linked.has(other.id) ? " checked" : ""}>
+          <span>${other.title}</span>
+        </label>`)}
+      </div>`;
+}
+
+function applicationsHistory(item) {
+  const apps = Array.isArray(item.applications) ? item.applications : [];
+  if (!apps.length) { return ""; }
+  return html`
+      <div class="knowledge-recall">
+        <small class="meta">Application history (${apps.length})</small>
+        ${apps.slice().reverse().slice(0, 5).map(entry => html`
+        <small class="muted">${entry.at ? formatDate(ds(new Date(entry.at))) : "Logged"} — ${entry.note || "Applied"}</small>`)}
+      </div>`;
+}
+
 export function knowledgeBankCard() {
   const vs = kbUi();
   const items = state.knowledgeBank || [];
   const allLists = collectManualLists(items);
+  const smartLists = collectSmartLists(items);
   const q = String(vs.query || "").trim().toLowerCase();
   const activeList = allLists.includes(vs.activeList) ? vs.activeList : "";
-  const filtered = items.slice().reverse().filter(item => item && matchesQuery(item, q, activeList));
+  const activeSmartList = smartLists.includes(vs.activeSmartList) ? vs.activeSmartList : "";
+  const filtered = items.slice().reverse().filter(item => item && matchesQuery(item, q, activeList, activeSmartList));
   const hasMore = filtered.length > KB_LIMIT;
   const visible = vs.showAll || !hasMore ? filtered : filtered.slice(0, KB_LIMIT);
   const showControls = items.length > KB_LIMIT || Boolean(q);
@@ -118,8 +187,8 @@ export function knowledgeBankCard() {
           <button type="button" class="nb" data-kb-new-toggle>${vs.showForm ? "Cancel" : "+ Save idea"}</button>
         </div>
       </div>
-      ${vs.showForm ? knowledgeCreateForm() : ""}
-      ${listFilterPills(allLists, activeList)}
+      ${vs.showForm ? knowledgeCreateForm(vs.urlPreview) : ""}
+      ${listFilterPills(allLists, smartLists, activeList, activeSmartList)}
       ${showControls ? html`
       <div class="row wrap" style="gap:6px;align-items:center;margin-bottom:8px">
         <input id="kb-search-input" type="search" value="${vs.query || ""}" placeholder="Filter ideas, links, platforms…" aria-label="Filter knowledge ideas" style="flex:1;min-width:140px">
@@ -141,7 +210,7 @@ export function knowledgeBankCard() {
           <button type="button" class="nb" data-knowledge-delete="${item.id}">Delete</button>
         </div>
       </div>`;
-  }) : (q || activeList ? html`<p class="hint">No matching ideas.</p>` : "")}
+  }) : (q || activeList || activeSmartList ? html`<p class="hint">No matching ideas.</p>` : "")}
     </section>`;
 }
 
@@ -173,9 +242,14 @@ export function knowledgeEditCard() {
             <option value="private"${item.visibility !== "shareable" ? " selected" : ""}>Private</option>
             <option value="shareable"${item.visibility === "shareable" ? " selected" : ""}>Shareable (Topic Pack)</option>
           </select>
+          <label class="row" style="gap:6px;align-items:center">
+            <input name="autoListEnabled" type="checkbox"${item.autoListEnabled !== false ? " checked" : ""}>
+            <span class="meta">Auto smart lists</span>
+          </label>
         </div>
         <input name="tags" value="${tagsText}" placeholder="Tags, comma-separated" aria-label="Edit tags">
         ${manualListsEditor(item, allLists)}
+        ${relatedItemsEditor(item, items)}
         ${goals.length || tasks.length ? html`
         <div class="row wrap">
           ${goals.length ? html`
@@ -193,6 +267,11 @@ export function knowledgeEditCard() {
         </div>` : ""}
         <button type="submit" class="btn">Save changes</button>
       </form>
+      <form id="knowledge-apply-form" class="reflection-form" data-knowledge-id="${item.id}">
+        <input name="note" placeholder="Log how you applied this idea…" aria-label="Application note">
+        <button type="submit" class="btn primary">Log application</button>
+      </form>
+      ${applicationsHistory(item)}
       ${item.palaceLink ? html`
       <div class="row wrap" style="gap:8px;margin-top:8px">
         <button type="button" class="btn" data-view="palace" data-knowledge-open-palace="${item.id}">Open Memory Palace</button>
@@ -204,10 +283,20 @@ export function knowledgeEditCard() {
 onAction("data-kb-new-toggle", () => {
   const vs = kbUi();
   vs.showForm = !vs.showForm;
+  if (!vs.showForm) { vs.urlPreview = null; }
   render();
 });
 onAction("data-kb-list", el => {
-  kbUi().activeList = el.dataset.kbList || "";
+  const vs = kbUi();
+  vs.activeList = el.dataset.kbList || "";
+  vs.activeSmartList = "";
+  render();
+});
+onAction("data-kb-smart-list", el => {
+  const vs = kbUi();
+  const next = el.dataset.kbSmartList || "";
+  vs.activeSmartList = vs.activeSmartList === next ? "" : next;
+  vs.activeList = "";
   render();
 });
 onAction("data-kb-show-all", () => {
@@ -248,6 +337,7 @@ onSubmit("knowledge-create-form", async form => {
     });
     if (res?.ok) {
       kbUi().showForm = false;
+      kbUi().urlPreview = null;
       toast(res.item?.platform ? `Saved ${res.item.platform} link.` : "Idea saved.", false, { tone: "ok" });
       form.reset();
       render();
@@ -264,6 +354,7 @@ onSubmit("knowledge-edit-form", async form => {
     const checkedLists = fd.getAll("listId").map(v => String(v || "").trim()).filter(Boolean);
     const newLists = parseListInput(fd.get("newList"));
     const listIds = [...new Set([...checkedLists, ...newLists])];
+    const relatedIds = fd.getAll("relatedId").map(v => String(v || "").trim()).filter(Boolean);
     const goalId = String(fd.get("goalId") || "") || null;
     const taskId = String(fd.get("taskId") || "") || null;
     const res = await dispatch("knowledge/update", {
@@ -275,13 +366,33 @@ onSubmit("knowledge-edit-form", async form => {
       source: fd.get("source"),
       publishedAt: String(fd.get("publishedAt") || "") || null,
       visibility: String(fd.get("visibility") || "private"),
+      autoListEnabled: fd.get("autoListEnabled") === "on",
       tags,
       listIds,
+      relatedIds,
       goalId,
       taskId,
     });
     if (res?.ok) { kbUi().editId = null; toast("Idea updated.", false, { tone: "ok" }); render(); }
     else if (res?.error) { toast(res.error, false, { tone: "err" }); }
+  });
+});
+
+onSubmit("knowledge-apply-form", async form => {
+  await runBusy(form, async () => {
+    const fd = new FormData(form);
+    const note = String(fd.get("note") || "").trim() || "Applied";
+    const res = await dispatch("knowledge/recordApplication", {
+      id: form.dataset.knowledgeId,
+      note,
+    });
+    if (res?.ok) {
+      form.reset();
+      toast("Application logged.", false, { tone: "ok" });
+      render();
+    } else if (res?.error) {
+      toast(res.error, false, { tone: "err" });
+    }
   });
 });
 
@@ -323,7 +434,7 @@ onAction("data-knowledge-delete", async el => {
 
 onAction("data-knowledge-apply", async el => {
   await runBusy(el, async () => {
-    const res = await dispatch("knowledge/recordApplication", { id: el.dataset.knowledgeApply, note: "Applied from Today" });
+    const res = await dispatch("knowledge/recordApplication", { id: el.dataset.knowledgeApply, note: "Applied" });
     if (res?.ok) { toast("Application recorded.", false, { tone: "ok" }); render(); }
     else if (res?.error) { toast(res.error, false, { tone: "err" }); }
   });
@@ -333,7 +444,18 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.kbSearc
   document.documentElement.dataset.kbSearchBound = "1";
   document.addEventListener("input", e => {
     const el = e.target;
-    if (!el || el.id !== "kb-search-input") { return; }
+    if (!el) { return; }
+    if (el.id === "kb-create-url") {
+      const parsed = parseLinkMetadata(el.value);
+      kbUi().urlPreview = parsed;
+      const previewEl = document.getElementById("kb-url-preview");
+      if (previewEl) {
+        previewEl.hidden = !parsed;
+        previewEl.textContent = parsed ? `${parsed.platform} · ${parsed.domain} — Suggested title: ${parsed.suggestedTitle}` : "";
+      }
+      return;
+    }
+    if (el.id !== "kb-search-input") { return; }
     const start = el.selectionStart;
     const end = el.selectionEnd;
     kbUi().query = el.value;

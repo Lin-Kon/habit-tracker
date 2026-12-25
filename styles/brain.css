@@ -1,0 +1,419 @@
+/* brain.css: Knowledge Bank, Connected Brain graph, Brain <-> Limbs meter, and Memory Palace studio & animated scenes. */
+@layer components {
+
+    /* ---- Memory Palace Studio (MEM-001) */
+    .los-palace {
+        display: grid;
+        gap: 12px;
+    }
+
+    .los-palace>.los-card {
+        margin-bottom: 0;
+    }
+
+    .mp-hero {
+        border-color: color-mix(in srgb, var(--indigo) 35%, var(--line));
+        background: color-mix(in srgb, var(--indigo) 5%, var(--card));
+    }
+
+    .mp-queue {
+        border-left: 4px solid var(--indigo);
+    }
+
+    .mp-tour {
+        border: 1.5px solid var(--indigo);
+        background: color-mix(in srgb, var(--indigo) 6%, var(--card));
+    }
+
+    .mp-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .mp-head-id {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .mp-controls {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .mp-search {
+        width: 150px;
+        flex: none;
+    }
+
+    .mp-queue-item {
+        border-top: 1px solid var(--line);
+        padding: 10px 0 4px;
+        display: grid;
+        gap: 8px;
+    }
+
+    .mp-reveal-box {
+        padding: 10px 12px;
+        border: 1px solid color-mix(in srgb, var(--indigo) 30%, var(--line));
+        border-radius: var(--r-lg);
+        background: var(--bg);
+        display: grid;
+        gap: 8px;
+    }
+
+    .mp-rooms {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 12px;
+    }
+
+    .mp-room {
+        display: grid;
+        gap: 8px;
+        align-content: start;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-top: 4px solid var(--c, var(--indigo));
+        border-radius: var(--r-xl);
+        background: var(--bg);
+    }
+
+    .mp-room-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .mp-room-head h4 {
+        margin: 0;
+        font-size: .98rem;
+    }
+
+    .mp-scene-wrap {
+        display: grid;
+        gap: 10px;
+    }
+
+    .mp-scene-svg {
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        border-radius: var(--r-xl);
+        background: var(--bg);
+        overflow: hidden;
+    }
+
+    .mp-scene-inspector {
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--bg);
+        display: grid;
+        gap: 8px;
+    }
+
+    .mp-hotspot {
+        cursor: pointer;
+    }
+
+    .mp-hotspot-ring {
+        fill: color-mix(in srgb, var(--indigo) 20%, transparent);
+        stroke: var(--indigo);
+        stroke-width: 1.5;
+        animation: mp-breathe 2.6s ease-in-out infinite;
+    }
+
+    .mp-hotspot-dot {
+        fill: var(--indigo);
+        stroke: var(--card);
+        stroke-width: 2;
+    }
+
+    .mp-hotspot-due .mp-hotspot-ring {
+        fill: color-mix(in srgb, var(--amber) 24%, transparent);
+        stroke: var(--amber);
+    }
+
+    .mp-hotspot-due .mp-hotspot-dot {
+        fill: var(--amber);
+    }
+
+    .mp-hotspot-mastered .mp-hotspot-ring {
+        fill: color-mix(in srgb, var(--emerald) 24%, transparent);
+        stroke: var(--emerald);
+    }
+
+    .mp-hotspot-mastered .mp-hotspot-dot {
+        fill: var(--emerald);
+    }
+
+    .mp-hotspot-active .mp-hotspot-ring {
+        stroke-width: 2.5;
+    }
+
+    .mp-glow {
+        animation: mp-glow-soft 4.2s ease-in-out infinite;
+    }
+
+    .mp-float {
+        animation: mp-float-y 3.4s ease-in-out infinite;
+    }
+
+    .mp-steam {
+        animation: mp-steam-rise 2.8s ease-in-out infinite;
+    }
+
+    .mp-pulse {
+        animation: mp-breathe 3.6s ease-in-out infinite;
+    }
+
+    .mp-spin {
+        animation: mp-rotate-slow 18s linear infinite;
+    }
+
+    .mp-sway {
+        transform-origin: 94px 148px;
+        animation: mp-sway-gentle 4.5s ease-in-out infinite;
+    }
+
+    @keyframes mp-breathe {
+        0%, 100% { opacity: 0.55; }
+        50% { opacity: 1; }
+    }
+
+    @keyframes mp-glow-soft {
+        0%, 100% { opacity: 0.78; }
+        50% { opacity: 1; }
+    }
+
+    @keyframes mp-float-y {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-2.5px); }
+    }
+
+    @keyframes mp-steam-rise {
+        0% { transform: translateY(2px); opacity: 0.2; }
+        50% { opacity: 0.85; }
+        100% { transform: translateY(-5px); opacity: 0; }
+    }
+
+    @keyframes mp-rotate-slow {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    @keyframes mp-sway-gentle {
+        0%, 100% { transform: rotate(-2deg); }
+        50% { transform: rotate(2deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .mp-hotspot-ring, .mp-glow, .mp-float, .mp-steam, .mp-pulse, .mp-spin, .mp-sway {
+            animation: none;
+        }
+    }
+
+    .mp-swatches {
+        display: flex;
+        gap: 5px;
+        align-items: center;
+    }
+
+    .mp-swatch {
+        width: 14px;
+        height: 14px;
+        padding: 0;
+        border: 1px solid transparent;
+        border-radius: 50%;
+        background: var(--c, var(--indigo));
+    }
+
+    .mp-swatch[aria-pressed="true"] {
+        border-color: var(--ink);
+        box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--ink);
+    }
+
+    .mp-locus-form {
+        display: grid;
+        gap: 6px;
+    }
+
+    .mp-locus-row {
+        display: flex;
+        gap: 6px;
+    }
+
+    .mp-locus-row select {
+        width: 118px;
+        flex: none;
+    }
+
+    .mp-locus-row input {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .mp-locus-item {
+        border-top: 1px solid var(--line);
+        padding: 8px 0 2px;
+        font-size: .9rem;
+        display: grid;
+        gap: 2px;
+    }
+
+    /* ---- Knowledge Bank */
+    .knowledge-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .knowledge-item p {
+        margin: 2px 0;
+    }
+
+    .knowledge-recall {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+        display: grid;
+        gap: 3px;
+    }
+
+    .knowledge-match {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+    }
+
+    .knowledge-match .meta {
+        display: block;
+    }
+
+    .kb-place-form {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 8px 0;
+        border-top: 1px solid var(--line);
+    }
+
+    .kb-place-form b {
+        min-width: 10rem;
+    }
+
+    @media (max-width: 640px) {
+        .kb-place-form {
+            align-items: stretch;
+            flex-direction: column;
+        }
+
+        .kb-place-form b {
+            min-width: 0;
+        }
+    }
+
+    /* ---- Nostalgia Scene Tabs, Props & Creator Sharing */
+    .mp-scene-rooms {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .mp-room-tab {
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--ink);
+        font-size: .82rem;
+        cursor: pointer;
+    }
+
+    .mp-room-tab.on, .mp-prop-chip.on {
+        border-color: var(--indigo);
+        background: color-mix(in srgb, var(--indigo) 14%, var(--card));
+        font-weight: 600;
+    }
+
+    .mp-prop-bar {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .mp-prop-chip {
+        padding: 3px 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--bg);
+        color: var(--ink);
+        font-size: .78rem;
+        cursor: pointer;
+    }
+
+    .mp-prop { cursor: grab; touch-action: none; }
+    .mp-prop-dragging { cursor: grabbing; opacity: .9; }
+    .mp-prop-hit { fill: transparent; }
+    .mp-prop-ring { fill: color-mix(in srgb, var(--indigo) 14%, transparent); stroke: var(--indigo); stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .mp-prop-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); }
+    .mp-prop-editor label { display: inline-flex; align-items: center; gap: 4px; font-size: .82rem; color: var(--mute); }
+    .mp-prop-editor input[type="number"] { width: 68px; padding: 4px 6px; font-size: .82rem; }
+
+    .mp-creator-badge {
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--line));
+        background: color-mix(in srgb, var(--amber) 14%, var(--card));
+        color: var(--ink);
+        font-size: .78rem;
+        font-weight: 600;
+    }
+
+    .mp-watermark {
+        font-size: 9px;
+        fill: var(--mute);
+        opacity: 0.78;
+    }
+
+    .mp-share-grid {
+        display: grid;
+        gap: 10px;
+        border-left: 4px solid var(--amber);
+    }
+
+    .mp-attribution-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        padding: 10px 12px;
+        border: 1px solid color-mix(in srgb, var(--amber) 35%, var(--line));
+        border-radius: var(--r-lg);
+        background: color-mix(in srgb, var(--amber) 9%, var(--card));
+    }
+
+    .mp-story-form {
+        display: grid;
+        gap: 8px;
+    }
+
+    .mp-story-form textarea {
+        resize: vertical;
+        min-height: 64px;
+    }
+}

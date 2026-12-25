@@ -68,7 +68,7 @@ Assess mentor usefulness per user and context, rather than ranking characters by
 
 “Return” means resuming a user-valued action or direction after a pause, not merely reopening the app. A mentor can be judged useful when the user feels understood, has a clearer choice, or makes progress on a self-chosen aim—even if the user then leaves the app.
 
-### Coach-guided learning and Knowledge Bank (Planned)
+### Coach-guided learning and Knowledge Bank
 
 When a user shares a situation or question, the Coach may offer a small number of relevant techniques, conceptual frameworks, or philosophical ideas. It should state what the idea is, give a practical example, explain why it might fit the stated situation, and distinguish an established technique from a tentative interpretation. Ask before saving personal context or creating a learning item. Do not present a framework as a diagnosis or claim that one school of thought is universally effective.
 
@@ -90,7 +90,7 @@ Life OS treats the user as one connected organism rather than separate productiv
 | **Coach & Mentors** | **Conscience / Companion** | *Adaptation* — coordinating the whole system without taking away control |
 
 #### Surrogate Accomplishment vs. Grinding
-- **Thinking ahead (`thinking_heavy`):** Saving links, organizing graphs, or reading notes creates *surrogate accomplishment*—the feeling of progress without testing an idea in real life. The Coach responds by inviting one small experiment, not guilt.
+- **Thinking ahead (`thinking_heavy`):** Triggered only by *active* Brain engagement (`brain.activeCount > 0`, i.e. recalled or applied ideas) without corresponding execution signals—never by passive unread saves. The Coach responds by inviting one small experiment, not guilt.
 - **Acting ahead (`acting_heavy`):** Executing habits, tasks, and promises without reflection produces momentum but risks burning out or losing lessons that work. The Coach suggests capturing one short takeaway.
 - **Aligned (`aligned`):** Learning feeds action, and verified action (`applications[]`) feeds learning.
 - **Resting (`resting`):** Light activity on both sides is treated as recovery or low-capacity presence, never failure.

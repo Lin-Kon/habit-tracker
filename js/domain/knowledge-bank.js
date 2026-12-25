@@ -149,6 +149,7 @@ export function createKnowledgeItem(input = {}, now = new Date().toISOString()) 
         tags: normalizeStringList(input.tags),
         relatedIds: normalizeStringList(input.relatedIds),
         listIds: normalizeStringList(input.listIds),
+        autoListEnabled: input.autoListEnabled !== false,
         autoListIds: [],
         visibility,
         origin: input.origin === "coach" ? "coach" : "user",
@@ -164,8 +165,7 @@ export function createKnowledgeItem(input = {}, now = new Date().toISOString()) 
         appliedAt: input.appliedAt || (applications.length ? applications[applications.length - 1].at : null),
         applicationNote: String(input.applicationNote || "").trim(),
     };
-    const autoListEnabled = input.autoListEnabled !== false;
-    baseItem.autoListIds = autoListEnabled ? deriveAutoListIds(baseItem) : normalizeStringList(input.autoListIds);
+    baseItem.autoListIds = baseItem.autoListEnabled ? deriveAutoListIds(baseItem) : normalizeStringList(input.autoListIds);
     return { ok: true, item: baseItem };
 }
 
@@ -186,7 +186,7 @@ export function recordApplication(item, note = "", now = new Date().toISOString(
         applicationNote: cleanNote,
         updatedAt: now,
     };
-    nextItem.autoListIds = deriveAutoListIds(nextItem);
+    nextItem.autoListIds = item.autoListEnabled === false ? (Array.isArray(item.autoListIds) ? item.autoListIds : []) : deriveAutoListIds(nextItem);
     return { ok: true, item: nextItem, application: entry };
 }
 
@@ -202,6 +202,6 @@ export function recordKnowledgeRecall(item, quality, now = new Date().toISOStrin
         lastRecallQuality: Number.isFinite(Number(quality)) ? Math.min(5, Math.max(0, Math.round(Number(quality)))) : null,
         updatedAt: now,
     };
-    nextItem.autoListIds = deriveAutoListIds(nextItem, { mastered });
+    nextItem.autoListIds = item.autoListEnabled === false ? (Array.isArray(item.autoListIds) ? item.autoListIds : []) : deriveAutoListIds(nextItem, { mastered });
     return { ok: true, item: nextItem };
 }

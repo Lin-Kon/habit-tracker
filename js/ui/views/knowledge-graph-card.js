@@ -4,12 +4,13 @@ import { buildKnowledgeFocusProfile } from "#domain/knowledge-focus.js";
 import { buildMindActionOverview } from "#domain/mind-action-alignment.js";
 import { buildTopicPack } from "#domain/knowledge-export.js";
 import { ds } from "#domain/dates.js";
+import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, render } from "#ui/kit/ui-kit.js";
+import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* knowledge-graph-card.js: Lightweight zero-dependency inline SVG connected graph,
-   topic cluster overview, inspectable Focus Profile, and Topic Pack JSON export. */
+   topic cluster overview, inspectable Focus Profile, and Topic Pack JSON export/import. */
 
 const NODE_COLORS = {
     topic: "var(--indigo)",
@@ -20,7 +21,7 @@ const NODE_COLORS = {
     thought: "var(--moss)",
 };
 
-const graphUi = () => getViewState("knowledgeGraph", { topicFilter: "" });
+const graphUi = () => getViewState("knowledgeGraph", { topicFilter: "", showImport: false });
 
 function computeRadialLayout(nodes, width = 360, height = 240) {
     const cx = width / 2;
@@ -105,6 +106,23 @@ function graphTopicPills(topicClusters, activeTopic, totalItems) {
       </div>`;
 }
 
+const MAX_GRAPH_NODES = 18;
+
+function capGraph(nodes, edges) {
+    if (nodes.length <= MAX_GRAPH_NODES) {
+        return { nodes, edges, truncated: false };
+    }
+    const kept = [...nodes]
+        .sort((a, b) => (b.weight || 1) - (a.weight || 1))
+        .slice(0, MAX_GRAPH_NODES);
+    const keptIds = new Set(kept.map(n => n.id));
+    return {
+        nodes: kept,
+        edges: edges.filter(e => keptIds.has(e.source) && keptIds.has(e.target)),
+        truncated: true,
+    };
+}
+
 function graphSvg(nodes, edges) {
     const width = 360;
     const height = 240;
@@ -124,7 +142,7 @@ function graphSvg(nodes, edges) {
             const fill = NODE_COLORS[node.type] || "var(--indigo)";
             const radius = Math.min(18, Math.max(7, Math.round(7 + Math.sqrt(node.weight || 1) * 2.5)));
             return html`
-        <g>
+        <g role="button" tabindex="0" style="cursor:pointer" aria-label="Open ${node.type} ${node.label}" data-kg-node-type="${node.type}" data-kg-node-id="${node.id}" data-kg-node-label="${node.label}">
           <circle cx="${pos.x}" cy="${pos.y}" r="${radius}" fill="${fill}" opacity="0.88" />
           <text x="${pos.x}" y="${pos.y + radius + 11}" text-anchor="middle" font-size="9" fill="var(--ink)">${truncateLabel(node.label)}</text>
         </g>`;
@@ -132,7 +150,27 @@ function graphSvg(nodes, edges) {
       </svg>`;
 }
 
-function graphFocusBar({ focus, mindAction, activeTopic, shareableCount }) {
+function graphEdgeLegend(truncated, totalNodes) {
+    return html`
+      <div class="row wrap" style="gap:8px;align-items:center;margin-top:4px">
+        <small class="meta">Edges: <b>—</b> tag / related · <b>···</b> goal · <b>- -</b> palace</small>
+        ${truncated ? html`<small class="meta">Showing top ${MAX_GRAPH_NODES} of ${totalNodes} nodes — filter by topic to focus</small>` : ""}
+      </div>`;
+}
+
+function topicPackImportForm(showImport) {
+    if (!showImport) { return ""; }
+    return html`
+      <form id="kg-import-form" class="reflection-form" style="margin-top:8px">
+        <textarea name="rawPack" rows="3" placeholder="Paste Topic Pack JSON…" aria-label="Topic Pack JSON" required></textarea>
+        <div class="row wrap" style="gap:6px">
+          <button type="submit" class="nb primary">Import</button>
+          <button type="button" class="nb" data-kg-import-toggle>Cancel</button>
+        </div>
+      </form>`;
+}
+
+function graphFocusBar({ focus, mindAction, activeTopic, shareableCount, showImport }) {
     const activePct = Math.round((focus.buildVsCollectRatio || 0) * 100);
     const actionPct = Math.round((mindAction.limbs.actionRate || 0) * 100);
     const balanceLabel = BALANCE_LABELS[mindAction.balance] || "Balanced";
@@ -145,10 +183,11 @@ function graphFocusBar({ focus, mindAction, activeTopic, shareableCount }) {
         ${focus.topThemes.slice(0, 3).map(t => html`
         <span class="los-badge">Focus: <b>${t.tag}</b></span>`)}
         ${focus.unanchoredGoalIdeas.length ? html`
-        <span class="los-badge los-badge-warn">${focus.unanchoredGoalIdeas.length} goal idea${focus.unanchoredGoalIdeas.length > 1 ? "s" : ""} unanchored</span>` : ""}
+        <button type="button" class="los-badge los-badge-warn" data-kg-focus-idea="${focus.unanchoredGoalIdeas[0].id}" title="Open unanchored goal idea">${focus.unanchoredGoalIdeas.length} goal idea${focus.unanchoredGoalIdeas.length > 1 ? "s" : ""} unanchored</button>` : ""}
         ${focus.masteredUnusedIdeas.length ? html`
-        <span class="los-badge los-badge-warn">${focus.masteredUnusedIdeas.length} mastered unused</span>` : ""}
+        <button type="button" class="los-badge los-badge-warn" data-kg-focus-idea="${focus.masteredUnusedIdeas[0].id}" title="Open mastered unused idea">${focus.masteredUnusedIdeas.length} mastered unused</button>` : ""}
         <button type="button" class="nb" data-kg-export-pack>${exportLabel}</button>
+        <button type="button" class="nb" data-kg-import-toggle>${showImport ? "Close Import" : "Import Topic Pack"}</button>
       </div>
       <div class="los-bar" aria-label="Action rate progress">
         <div class="los-bar-fill" style="width:${actionPct}%"></div>
@@ -179,27 +218,83 @@ export function knowledgeGraphCard() {
       <div class="row wrap" style="gap:6px;margin-top:6px;align-items:center">
         <span class="los-badge">Brain ↔ Limbs: <b>${BALANCE_LABELS[mindAction.balance] || "Resting"}</b></span>
         <span class="los-badge">Action rate: <b>${Math.round((mindAction.limbs.actionRate || 0) * 100)}%</b></span>
+        <button type="button" class="nb" data-kg-import-toggle>${vs.showImport ? "Close Import" : "Import Topic Pack"}</button>
       </div>
+      ${topicPackImportForm(vs.showImport)}
       <p class="meta">${mindAction.summary}</p>
     </div>`;
     }
 
     const focus = buildKnowledgeFocusProfile({ knowledgeBank, goals, memoryPalaces });
     const shareableCount = knowledgeBank.filter(i => i && i.visibility === "shareable").length;
+    const capped = capGraph(graph.nodes, graph.edges);
 
     return html`
     <div class="los-card" aria-label="Knowledge Graph Overview">
       ${graphHeader(graph.stats)}
       ${graphTopicPills(graph.topicClusters, vs.topicFilter, graph.stats.totalItems)}
-      ${graphSvg(graph.nodes, graph.edges)}
-      ${graphFocusBar({ focus, mindAction, activeTopic: vs.topicFilter, shareableCount })}
+      ${graphSvg(capped.nodes, capped.edges)}
+      ${graphEdgeLegend(capped.truncated, graph.nodes.length)}
+      ${graphFocusBar({ focus, mindAction, activeTopic: vs.topicFilter, shareableCount, showImport: vs.showImport })}
+      ${topicPackImportForm(vs.showImport)}
       <p class="muted">${mindAction.summary}</p>
       <p class="meta">${mindAction.inspectableNote}</p>
     </div>`;
 }
 
+function handleGraphNodeActivate(el) {
+    const type = el.dataset.kgNodeType || "";
+    const id = el.dataset.kgNodeId || "";
+    const label = el.dataset.kgNodeLabel || "";
+    if (!id) { return; }
+    if (type === "topic") {
+        const tag = id.replace(/^topic:/, "");
+        const vs = graphUi();
+        vs.topicFilter = vs.topicFilter === tag ? "" : tag;
+        render();
+        return;
+    }
+    if (type === "room") {
+        const roomId = id.replace(/^room:/, "");
+        getViewState("palaceScene", { roomFilter: "all" }).roomFilter = roomId;
+        toast(`Filtered scene to ${label}.`, false, { tone: "info" });
+        render();
+        return;
+    }
+    if (type === "goal") {
+        toast(`Goal node: ${label}`, false, { tone: "info" });
+        return;
+    }
+    getViewState("knowledge", { editId: null }).editId = id;
+    toast(`Opened "${label}" in editor.`, false, { tone: "info" });
+    render();
+}
+
 onAction("data-kg-topic", el => {
     graphUi().topicFilter = el.dataset.kgTopic || "";
+    render();
+});
+
+onAction("data-kg-node-id", el => {
+    handleGraphNodeActivate(el);
+});
+
+if (typeof document !== "undefined" && !document.documentElement.dataset.kgNodeKeyBound) {
+    document.documentElement.dataset.kgNodeKeyBound = "1";
+    document.addEventListener("keydown", e => {
+        if (e.key !== "Enter" && e.key !== " ") { return; }
+        const el = e.target?.closest?.("[data-kg-node-id]");
+        if (!el) { return; }
+        e.preventDefault();
+        handleGraphNodeActivate(el);
+    });
+}
+
+onAction("data-kg-focus-idea", el => {
+    const id = el.dataset.kgFocusIdea;
+    if (!id) { return; }
+    getViewState("knowledge", { editId: null }).editId = id;
+    toast("Opened idea for review.", false, { tone: "info" });
     render();
 });
 
@@ -216,4 +311,27 @@ onAction("data-kg-export-pack", () => {
     const slug = (pack.topic || "topic-pack").replace(/[^a-z0-9-]+/gi, "-").toLowerCase();
     downloadJsonFile(`life-os-topic-pack-${slug}.json`, pack);
     toast(`Exported ${pack.count} shareable item${pack.count > 1 ? "s" : ""}.`, false, { tone: "ok" });
+});
+
+onAction("data-kg-import-toggle", () => {
+    const vs = graphUi();
+    vs.showImport = !vs.showImport;
+    render();
+});
+
+onSubmit("kg-import-form", async form => {
+    const rawPack = String(new FormData(form).get("rawPack") || "");
+    const res = dispatch("knowledge/importPack", { rawPack });
+    if (!res?.ok) {
+        toast(res?.error || "Could not import Topic Pack.", false, { tone: "error" });
+        return;
+    }
+    const skipped = res.skippedDuplicates || 0;
+    const count = res.items.length;
+    const msg = skipped > 0
+        ? `Imported ${count} item${count === 1 ? "" : "s"} (${skipped} duplicate${skipped === 1 ? "" : "s"} skipped).`
+        : `Imported ${count} item${count === 1 ? "" : "s"}.`;
+    toast(msg, false, { tone: "ok" });
+    graphUi().showImport = false;
+    render();
 });

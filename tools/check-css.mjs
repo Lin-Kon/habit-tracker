@@ -23,6 +23,7 @@ const LAYERS = {
     "overlays.css": "components",
     "chat.css": "components",
     "coach.css": "components",
+    "brain.css": "components",
     "screens.css": "screens",
     "accessibility.css": "accessibility"
 };

@@ -14,7 +14,7 @@ import {
 import { buildKnowledgeGraph, getKnowledgeStage } from "#domain/knowledge-graph.js";
 import { buildKnowledgeFocusProfile } from "#domain/knowledge-focus.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
-import { buildTopicPack } from "#domain/knowledge-export.js";
+import { buildTopicPack, importTopicPack, parseTopicPack, TOPIC_PACK_FORMAT } from "#domain/knowledge-export.js";
 import { buildMindActionOverview } from "#domain/mind-action-alignment.js";
 import { reset } from "./helpers.js";
 
@@ -67,7 +67,10 @@ test("createKnowledgeItem auto-parses links and assigns opt-in auto lists", () =
         title: "Custom note",
         autoListEnabled: false,
     }, "2026-12-25T10:00:00Z");
+    assert.equal(manualOnly.item.autoListEnabled, false);
     assert.deepEqual(manualOnly.item.autoListIds, []);
+    const appliedManual = recordApplication(manualOnly.item, "Tried once", "2026-12-26T10:00:00Z");
+    assert.deepEqual(appliedManual.item.autoListIds, []);
 
     const applied = recordApplication(res.item, "Used for exam prep", "2026-12-26T10:00:00Z", { taskId: "t1" });
     assert.equal(applied.item.applications.length, 1);
@@ -292,10 +295,27 @@ test("buildTopicPack exports only shareable items and strips private fields", ()
 });
 
 test("buildMindActionOverview compares Brain (knowledge) vs Limbs (habits, tasks, promises) and detects goal gaps", () => {
+    const passiveIdea = createKnowledgeItem({
+        id: "b0",
+        title: "Unread bookmark",
+        goalId: "g-sleep",
+    }).item;
+    const passiveOnly = buildMindActionOverview({
+        knowledgeBank: [passiveIdea],
+        goals: [{ id: "g-sleep", title: "Better sleep" }],
+        habits: [],
+        tasks: [],
+        promises: [],
+        dateKey: "2026-12-25",
+    });
+    assert.equal(passiveOnly.balance, "resting");
+    assert.equal(passiveOnly.goalGaps[0].kind, "idea_without_action");
+
     const ideaForGoal = createKnowledgeItem({
         id: "b1",
         title: "Sleep hygiene guide",
         goalId: "g-sleep",
+        recallCount: 1,
     }).item;
 
     const thinkingHeavy = buildMindActionOverview({
@@ -336,4 +356,198 @@ test("buildMindActionOverview compares Brain (knowledge) vs Limbs (habits, tasks
 
     const resting = buildMindActionOverview({});
     assert.equal(resting.balance, "resting");
+});
+
+test("palace updateLocus, deleteLocus, deleteRoom, and deletePalace maintain linked knowledge integrity", () => {
+    reset();
+    state.knowledgeBank = [];
+    state.memoryPalaces = [];
+    resetDispatcher();
+    registerAllCommands();
+
+    try {
+        const p1 = dispatch("palace/create", { name: "Home", theme: "home" }).palace;
+        const r1 = dispatch("palace/addRoom", { palaceId: p1.id, name: "Desk" }).room;
+        const r2 = dispatch("palace/addRoom", { palaceId: p1.id, name: "Kitchen" }).room;
+        const k1 = dispatch("knowledge/create", { title: "Opt-out note", autoListEnabled: false }).item;
+        const k2 = dispatch("knowledge/create", { title: "Kettle cue" }).item;
+
+        const placed1 = dispatch("knowledge/placeInPalace", { id: k1.id, palaceId: p1.id, roomId: r1.id, anchor: "Lamp" });
+        const placed2 = dispatch("knowledge/placeInPalace", { id: k2.id, palaceId: p1.id, roomId: r2.id, anchor: "Kettle" });
+        assert.deepEqual(placed1.item.autoListIds, []);
+
+        const updK1 = dispatch("knowledge/update", { id: k1.id, summary: "Updated summary" });
+        assert.equal(updK1.item.autoListEnabled, false);
+        assert.deepEqual(updK1.item.autoListIds, []);
+
+        const updLocus = dispatch("palace/updateLocus", {
+            palaceId: p1.id,
+            roomId: r1.id,
+            locusId: placed1.locus.id,
+            anchor: "Brass Lamp",
+            cue: "Warm glow",
+            fact: "Updated fact",
+        });
+        assert.equal(updLocus.ok, true);
+        assert.equal(updLocus.locus.anchor, "Brass Lamp");
+
+        const delLocus = dispatch("palace/deleteLocus", { palaceId: p1.id, roomId: r1.id, locusId: placed1.locus.id });
+        assert.equal(delLocus.ok, true);
+        assert.equal(state.knowledgeBank.find(i => i.id === k1.id).palaceLink, null);
+
+        const delRoom = dispatch("palace/deleteRoom", { palaceId: p1.id, roomId: r2.id });
+        assert.equal(delRoom.ok, true);
+        assert.equal(state.knowledgeBank.find(i => i.id === k2.id).palaceLink, null);
+        assert.equal(placed2.ok, true);
+
+        const delPalace = dispatch("palace/deletePalace", { palaceId: p1.id });
+        assert.equal(delPalace.ok, true);
+        assert.equal(state.memoryPalaces.length, 0);
+    } finally {
+        resetDispatcher();
+    }
+});
+
+test("loci support propId pinning, clamped x/y coordinates, and cleanup on prop removal", () => {
+    reset();
+    state.knowledgeBank = [];
+    state.memoryPalaces = [];
+    resetDispatcher();
+    registerAllCommands();
+
+    try {
+        const p = dispatch("palace/create", { name: "Pin Studio", theme: "home" }).palace;
+        const r = dispatch("palace/addRoom", { palaceId: p.id, name: "Desk" }).room;
+        const prop = dispatch("palace/addProp", {
+            palaceId: p.id,
+            roomId: r.id,
+            kind: "lamp",
+            label: "Lamp",
+            x: 150,
+            y: 120,
+        }).prop;
+        const loc = dispatch("palace/addLocus", {
+            palaceId: p.id,
+            roomId: r.id,
+            anchor: "Shade",
+            fact: "Use warm light",
+            propId: prop.id,
+        }).locus;
+        assert.equal(loc.propId, prop.id);
+        assert.equal(loc.x, null);
+        assert.equal(loc.y, null);
+
+        const positioned = dispatch("palace/updateLocus", {
+            palaceId: p.id,
+            roomId: r.id,
+            locusId: loc.id,
+            x: 999,
+            y: 10,
+        });
+        assert.equal(positioned.ok, true);
+        assert.equal(positioned.locus.x, 365);
+        assert.equal(positioned.locus.y, 54);
+        assert.equal(positioned.locus.propId, prop.id);
+
+        const cleared = dispatch("palace/removeProp", {
+            palaceId: p.id,
+            roomId: r.id,
+            propId: prop.id,
+        });
+        assert.equal(cleared.ok, true);
+        assert.equal(state.memoryPalaces[0].rooms[0].loci[0].propId, null);
+    } finally {
+        resetDispatcher();
+    }
+});
+
+test("parseTopicPack validates format and importTopicPack remaps IDs and skips duplicate URLs", () => {
+    assert.equal(parseTopicPack("").ok, false);
+    assert.equal(parseTopicPack("not-json").ok, false);
+    assert.equal(parseTopicPack({ format: "other", items: [] }).ok, false);
+    assert.equal(parseTopicPack({ format: TOPIC_PACK_FORMAT }).ok, false);
+
+    const existing = createKnowledgeItem({
+        id: "local-dup",
+        title: "Existing Loci",
+        url: makeUrl("en.wikipedia.org", "/wiki/Method_of_loci/"),
+    }).item;
+
+    const packJson = JSON.stringify({
+        format: TOPIC_PACK_FORMAT,
+        version: 1,
+        topic: "memory",
+        items: [
+            {
+                id: "ext-dup",
+                kind: "link",
+                title: "Dup Loci",
+                url: makeUrl("EN.WIKIPEDIA.ORG", "/wiki/Method_of_loci"),
+                tags: ["memory"],
+                relatedIds: ["ext-1"],
+            },
+            {
+                id: "ext-1",
+                kind: "idea",
+                title: "Chunking",
+                summary: "Group facts into meaningful units",
+                tags: ["memory"],
+                relatedIds: ["ext-2", "ext-dup"],
+            },
+            {
+                id: "ext-2",
+                kind: "idea",
+                title: "Dual coding",
+                summary: "Pair words with imagery",
+                tags: ["memory"],
+                relatedIds: ["ext-1"],
+            },
+        ],
+    });
+
+    const res = importTopicPack(packJson, { existingItems: [existing], now: "2026-12-25T15:00:00Z" });
+    assert.equal(res.ok, true);
+    assert.equal(res.topic, "memory");
+    assert.equal(res.skippedDuplicates, 1);
+    assert.equal(res.items.length, 2);
+
+    const [chunking, dualCoding] = res.items;
+    assert.notEqual(chunking.id, "ext-1");
+    assert.notEqual(dualCoding.id, "ext-2");
+    assert.equal(chunking.visibility, "private");
+    assert.equal(dualCoding.visibility, "private");
+    assert.deepEqual(chunking.relatedIds, [dualCoding.id]);
+    assert.deepEqual(dualCoding.relatedIds, [chunking.id]);
+});
+
+test("knowledge/importPack appends imported items to state.knowledgeBank", () => {
+    reset();
+    state.knowledgeBank = [];
+    state.memoryPalaces = [];
+    resetDispatcher();
+    registerAllCommands();
+
+    try {
+        dispatch("knowledge/create", {
+            title: "Already saved",
+            url: makeUrl("example.org", "/guide"),
+        });
+        const rawPack = JSON.stringify({
+            format: TOPIC_PACK_FORMAT,
+            topic: "focus",
+            items: [
+                { id: "p1", title: "Dup guide", url: makeUrl("example.org", "/guide/") },
+                { id: "p2", title: "Deep work block", summary: "90-min sprint", tags: ["focus"] },
+            ],
+        });
+        const res = dispatch("knowledge/importPack", { rawPack });
+        assert.equal(res.ok, true);
+        assert.equal(res.skippedDuplicates, 1);
+        assert.equal(res.items.length, 1);
+        assert.equal(state.knowledgeBank.length, 2);
+        assert.equal(state.knowledgeBank[1].title, "Deep work block");
+        assert.equal(state.knowledgeBank[1].visibility, "private");
+    } finally {
+        resetDispatcher();
+    }
 });

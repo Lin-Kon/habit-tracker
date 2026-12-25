@@ -1273,7 +1273,7 @@
         gap: 10px;
     }
 
-    /* Living garden, pet, and Knowledge Bank placement controls. */
+    /* Living garden and pet controls. */
     .garden-card {
         border-left: 4px solid var(--moss);
     }
@@ -1367,39 +1367,6 @@
         min-width: 12rem;
     }
 
-    .knowledge-item {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        align-items: flex-start;
-        padding: 9px 0;
-        border-top: 1px solid var(--line);
-    }
-
-    .knowledge-item p {
-        margin: 2px 0;
-    }
-
-    .knowledge-recall {
-        margin-top: 10px;
-        padding-top: 8px;
-        border-top: 1px solid var(--line);
-        display: grid;
-        gap: 3px;
-    }
-
-    .knowledge-match {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 8px;
-        padding: 6px 0;
-    }
-
-    .knowledge-match .meta {
-        display: block;
-    }
-
     .friend-transcript {
         padding: 12px;
     }
@@ -1484,29 +1451,6 @@
             gap: 6px;
             align-items: center;
             flex-wrap: wrap;
-        }
-
-        .kb-place-form {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            padding: 8px 0;
-            border-top: 1px solid var(--line);
-        }
-
-        .kb-place-form b {
-            min-width: 10rem;
-        }
-
-        @media (max-width: 640px) {
-            .kb-place-form {
-                align-items: stretch;
-                flex-direction: column;
-            }
-
-            .kb-place-form b {
-                min-width: 0;
-            }
         }
     }
 }

@@ -13,6 +13,7 @@
   <meta name="theme-color" content="#2d5a3d">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Life OS">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'">
 
   <script>
     (() => {
@@ -38,8 +39,6 @@
       </div>
       <span class="hdr-date" id="hdr-date"></span>
       <div class="navbtns">
-        <!-- <button id="back" data-history="back" class="nb" disabled aria-label="Back">‹ Back</button>
-        <button id="fwd" data-history="fwd" class="nb" disabled aria-label="Forward">Forward ›</button> -->
         <button id="notif-btn" class="nb notif-btn" data-notif-toggle="1" aria-label="Notifications" aria-expanded="false" aria-controls="notif-panel">🔔<span id="notif-badge" class="notif-badge" aria-live="polite" hidden>0</span></button>
         <button id="settings-btn" class="nb" data-view="set" aria-label="Settings">⚙️</button>
         <button id="avatar" class="avbtn" data-view="prof" aria-label="Profile and sync"></button>

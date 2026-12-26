@@ -7,7 +7,7 @@ export const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const parse = s => { const [a, b, c] = s.split("-").map(Number); return new Date(a, b - 1, c); };
 export const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ds(d); };
 export const TODAY = () => ds(new Date());
-export const dayDiff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+export const dayDiff = (a, b) => Math.round((parse(b).getTime() - parse(a).getTime()) / 864e5);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const fmt = (s, o) => parse(s).toLocaleDateString(undefined, o);
 export const span = (a, b) => { const r = []; for (let d = a; d <= b; d = addDays(d, 1)) { r.push(d); } return r; };
@@ -60,6 +60,7 @@ export function formatTimeRange(start, end, mode = state.settings?.timeFormat ||
 /* Format a "YYYY-MM-DD" date string using the user's short/long preference. */
 export function formatDate(iso, style = state.settings?.dateFormat || "short") {
     if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) { return iso || ""; }
+    /** @type {Intl.DateTimeFormatOptions} */
     const opts = style === "long"
         ? { weekday: "long", year: "numeric", month: "long", day: "numeric" }
         : { month: "short", day: "numeric" };

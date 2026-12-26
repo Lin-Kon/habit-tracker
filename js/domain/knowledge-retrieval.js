@@ -1,6 +1,7 @@
 /* knowledge-retrieval.js: Rank saved Knowledge Bank items for Coach guidance.
    Pure, read-only domain module — never writes tasks, plans, or learning records. */
 
+/** @type {Array<[string, (item: any) => string]>} */
 const SEARCH_FIELDS = [
     ["title", item => item.title],
     ["summary", item => item.summary],

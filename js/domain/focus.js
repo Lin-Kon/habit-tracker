@@ -68,6 +68,9 @@ export function pruneNotifications(notifications = [], {
 /**
  * Enqueue a notification, automatically deferring it if Focus Mode silences it,
  * and pruning history to the latest 50 items / 30 days.
+ * @param {any[]} [notifications]
+ * @param {any} [focusMode]
+ * @param {{ id?: string, title?: string, body?: string, priority?: string, kind?: string, actionView?: string, at?: string }} [opts]
  */
 export function enqueueNotification(notifications = [], focusMode = DEFAULT_FOCUS_STATE, {
     id,

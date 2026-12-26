@@ -127,6 +127,7 @@ export function resetSupportModel() {
     return normalizeSupportModel({});
 }
 
+/** @param {any} rawModel @param {{ axis?: string, delta?: number, source?: string, note?: string }} [opts] */
 export function applySupportFeedback(rawModel, { axis, delta = 0, source = "feedback", note = "" } = {}) {
     const model = normalizeSupportModel(rawModel);
     if (!AXIS_BY_ID[axis]) { return model; }

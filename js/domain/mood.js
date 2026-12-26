@@ -76,6 +76,8 @@ export function summarizeMood(entries = [], days = 7) {
 
 /**
  * Add or update a personal liking (interests, comforts, rewards, songs, places).
+ * @param {any[]} [likings]
+ * @param {{ id?: string, category?: string, label?: string, weight?: number }} [opts]
  */
 export function addLiking(likings = [], { id, category = "general", label, weight = 1 } = {}) {
     if (!label || typeof label !== "string" || !label.trim()) {

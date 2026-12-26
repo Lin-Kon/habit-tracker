@@ -138,6 +138,7 @@ function normalizeAttribution(attr) {
 
 /**
  * Create a new memory palace with optional starter rooms, nostalgia story, and creator attribution.
+ * @param {any} [opts]
  */
 export function createPalace({
     id,
@@ -251,6 +252,8 @@ export function updatePalaceMeta(palace, patch = {}) {
 
 /**
  * Add a room (e.g. "Front Door", "Kitchen", "Study") to a palace.
+ * @param {any} palace
+ * @param {any} [opts]
  */
 export function addRoom(palace, { id, name, color } = {}) {
     if (!palace || typeof palace !== "object") {
@@ -275,6 +278,9 @@ export function addRoom(palace, { id, name, color } = {}) {
 
 /**
  * Add a decorative/nostalgic furniture prop into a room scene.
+ * @param {any} palace
+ * @param {string} roomId
+ * @param {any} [opts]
  */
 export function addRoomProp(palace, roomId, { id, kind, label, x, y } = {}) {
     if (!palace || !Array.isArray(palace.rooms)) {
@@ -359,6 +365,9 @@ export function removeRoomProp(palace, roomId, propId) {
 
 /**
  * Anchor a vivid cue at a specific locus inside a room.
+ * @param {any} palace
+ * @param {string} roomId
+ * @param {any} [opts]
  */
 export function addLocus(palace, roomId, {
     id,

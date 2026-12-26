@@ -125,7 +125,8 @@ export function buildBackupPayload(srcState, {
     };
 
     if (acct.shareSlices.habits) {
-        payload.slices.habits = shared.habits.map(h => {
+        const allHabits = Array.isArray(srcState?.habits) ? srcState.habits.filter(Boolean) : [];
+        payload.slices.habits = allHabits.map(h => {
             const copy = { ...h };
             if (vaultLocked) {
                 delete copy.notes;
@@ -222,6 +223,7 @@ export function buildPublicHabitSnapshot(habit, { handle = null, streak = 0 } = 
     };
 }
 
+/** @param {any} item @param {{ id?: string, created?: string }} [opts] */
 export function cloneCommunityHabitTemplate(item, { id, created } = {}) {
     if (!item || typeof item !== "object" || typeof item.name !== "string" || !item.name.trim()) {
         return { ok: false, error: "Invalid community habit template." };
@@ -256,6 +258,7 @@ export function cloneCommunityHabitTemplate(item, { id, created } = {}) {
 
 export const CIRCLE_RELATIONSHIPS = Object.freeze(["friend", "partner", "parent", "child", "cousin", "sibling", "mentor"]);
 
+/** @param {{ name?: string, relationship?: string, handle?: string | null, notes?: string, id?: string }} [opts] */
 export function createCircleInviteEntry({ name, relationship = "friend", handle = null, notes = "", id } = {}) {
     const cleanName = typeof name === "string" ? name.trim().slice(0, 40) : "";
     if (!cleanName) {
@@ -277,6 +280,7 @@ export function createCircleInviteEntry({ name, relationship = "friend", handle 
     return { ok: true, member: entry };
 }
 
+/** @param {{ habit?: any, handle?: string | null, note?: string }} [opts] */
 export function buildVoluntaryCheckIn({ habit, handle = null, note = "" } = {}) {
     if (!habit || typeof habit !== "object") {
         return { ok: false, error: "Select a habit to share a check-in for." };

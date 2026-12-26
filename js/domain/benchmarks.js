@@ -11,6 +11,7 @@ function toUtcMs(isoDate) {
 /**
  * Format an opt-in anonymized cohort percentile when backed by a real sample meeting MIN_COHORT_SIZE.
  * Returns null whenever offline, unverified, or sampleSize < MIN_COHORT_SIZE.
+ * @param {{ percentile?: number, sampleSize?: number, scope?: string, locale?: string | null }} [opts]
  */
 export function formatCohortPercentile({ percentile, sampleSize, scope = "global", locale = null } = {}) {
     const n = Math.floor(Number(sampleSize) || 0);
@@ -31,6 +32,7 @@ export function formatCohortPercentile({ percentile, sampleSize, scope = "global
 /**
  * Summarize a user's own recent completion pace against their previous equal-length window.
  * Works 100% offline with zero external cohort data.
+ * @param {{ completedDates?: string[], todayIso?: string, windowDays?: number }} [opts]
  */
 export function summarizePersonalPace({ completedDates = [], todayIso, windowDays = 30 } = {}) {
     const todayMs = toUtcMs(todayIso);

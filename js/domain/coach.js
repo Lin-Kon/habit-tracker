@@ -14,7 +14,7 @@ export { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS
    Static catalogs live in coach-catalog.js. */
 
 export function phaseInfo(p) { const r = ROLES.find(x => x[0] === p.role); return { title: r ? r[1] : "Where you are", text: [PHASE[p.role], AGETXT[p.age]].filter(Boolean).join(" ") || "Tell me a little about your life and I will tailor the suggestions." }; }
-export const wisdomToday = () => WISDOM[Math.floor(parse(TODAY()) / 864e5) % WISDOM.length];
+export const wisdomToday = () => WISDOM[Math.floor(Number(parse(TODAY())) / 864e5) % WISDOM.length];
 
 export const elig = (s, p) => (!s.a || !p.age || s.a.includes(p.age)) && (!s.r || !p.role || s.r.includes(p.role)) && (!s.k || !p.kids || s.k.includes(p.kids)) && (!s.l || !p.rel || s.l.includes(p.rel));
 export function buildPlan(p) {

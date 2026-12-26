@@ -7,7 +7,7 @@ import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { adaptiveDayCard } from "./mood-card.js";
 import { routineHomeCard } from "./routine-card.js";
 import { exploreHomeView } from "./explore-home.js";
-import { gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard, welcomeReturnCard } from "./home-cards.js";
+import { gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard, welcomeReturnCard, hasActiveReflectionUi } from "./home-cards.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
 import { planToday } from "#domain/today-logic.js";
 import { mmss, stillTimingDue, orphDue } from "#domain/timer-logic.js";
@@ -79,8 +79,8 @@ export function homeView() {
         ? ((approvedPlan.goalIds || []).length + (approvedPlan.taskIds || []).length + (approvedPlan.habitIds || []).length + (approvedPlan.knowledgeIds || []).length)
         : 0;
     const focusBanner = approvedPlan
-        ? html`<div class="los-card los-focus-plan" aria-label="Active plan focus" style="padding:10px 14px;margin-top:8px">
-            <div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px">
+        ? html`<div class="los-card los-focus-plan" aria-label="Active plan focus">
+            <div class="row wrap los-focus-plan-row">
                 <span class="meta"><b>${approvedPlan.period} focus:</b> ${approvedPlan.title}${approvedCount ? ` · ${approvedCount} linked` : ""}</span>
                 <span class="los-badge los-badge-active">Approved</span>
             </div>
@@ -105,14 +105,44 @@ export function homeView() {
         ${routineHomeCard(los)}
         <div class="today-primary">
             ${todayListBody(plan, t)}
-            ${gardenCard()}
-            ${gardenMetricsCard()}
-            ${periodReflectionCard()}
-            ${reflectionSuggestionActions()}
-            ${periodPlanCard()}
-            ${knowledgeBankCard()}
-            ${knowledgeEditCard()}
+            ${homeSecondarySystems()}
         </div>
+    </div>`;
+}
+
+/* Zone 3 secondary life systems folded by default to keep Today calm (Phase 3A). */
+function homeSecondarySystems() {
+    const gardenStage = Number(state.garden?.stage) || 1;
+    const reflCount = (state.periodReflections || []).length;
+    const planCount = (state.periodPlans || []).length;
+    const kbCount = (state.knowledgeBank || []).length;
+    const editCardHtml = knowledgeEditCard();
+    const gardenOpen = openSec["home-garden"] === true;
+    const reflectOpen = openSec["home-reflect"] === true || hasActiveReflectionUi();
+    const brainOpen = openSec["home-brain"] === true || Boolean(editCardHtml);
+    return html`<div class="today-secondary" aria-label="More life systems">
+        <details class="today-disclosure" data-sec="home-garden"${gardenOpen ? " open" : ""}>
+            <summary><span>Garden</span><span class="los-badge">Stage ${gardenStage}</span></summary>
+            <div class="today-disclosure-body">
+                ${gardenCard()}
+                ${gardenMetricsCard()}
+            </div>
+        </details>
+        <details class="today-disclosure" data-sec="home-reflect"${reflectOpen ? " open" : ""}>
+            <summary><span>Reflect &amp; Plan</span><span class="los-badge">${reflCount} refl · ${planCount} plan</span></summary>
+            <div class="today-disclosure-body">
+                ${periodReflectionCard()}
+                ${reflectionSuggestionActions()}
+                ${periodPlanCard()}
+            </div>
+        </details>
+        <details class="today-disclosure" data-sec="home-brain"${brainOpen ? " open" : ""}>
+            <summary><span>Brain</span><span class="los-badge">${kbCount} ideas</span></summary>
+            <div class="today-disclosure-body">
+                ${knowledgeBankCard()}
+                ${editCardHtml}
+            </div>
+        </details>
     </div>`;
 }
 
@@ -167,7 +197,7 @@ export const timeOptions = list => list.slice().sort(byName).map(x => html`<opti
 /* nothing is running: slim quick-start timer strip with recent chips and a dropdown */
 export function readyCard(T) {
     const r = T.ready;
-    const isOpen = openSec.qtimer !== false;
+    const isOpen = openSec.qtimer === true;
     return html`<section class="hcard home-ready" style="--c:var(--moss)">
     <details class="home-ready-disclosure" data-sec="qtimer"${isOpen ? " open" : ""}>
       <summary class="home-ready-head">

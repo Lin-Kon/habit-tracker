@@ -52,7 +52,9 @@ export const INTENSITY_META = {
     },
 };
 
-/** Normalize a settings object into a safe guidance intensity state. */
+/** Normalize a settings object into a safe guidance intensity state.
+ * @param {any} [settings]
+ */
 export function normalizeIntensity(settings = {}) {
     const raw = settings && typeof settings === "object" ? settings.guidanceIntensity : null;
     const tier = raw && INTENSITY_TIERS.includes(raw.tier) ? raw.tier : DEFAULT_INTENSITY;

@@ -61,6 +61,7 @@ function isHabitDoneOn(habit, dateKey) {
     return Boolean(v);
 }
 
+/** @param {any} [opts] */
 export function buildMomentGuidance({
     prompt = "",
     now = new Date(),

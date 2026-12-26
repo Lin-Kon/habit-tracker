@@ -27,6 +27,7 @@ export function defaultRoutineState() {
     };
 }
 
+/** @param {any} [block] */
 export function normalizeRoutineBlock(block = {}) {
     if (!block || typeof block !== "object") { return null; }
     const label = String(block.label || "").trim();

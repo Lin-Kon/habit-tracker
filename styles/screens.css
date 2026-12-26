@@ -1489,6 +1489,52 @@
         margin: 0;
     }
 
+    .los-focus-plan {
+        padding: 10px 14px;
+        margin-top: 8px;
+    }
+
+    .los-focus-plan-row {
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .today-secondary {
+        display: grid;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .today-disclosure {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--r-xl);
+        padding: 10px 14px;
+    }
+
+    .today-disclosure>summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+    }
+
+    .today-disclosure>summary::-webkit-details-marker,
+    .today-disclosure>summary::marker {
+        display: none;
+        content: "";
+    }
+
+    .today-disclosure-body {
+        display: grid;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
     /* Base Quick Timer disclosure layout */
     .home-ready-disclosure {
         margin: 0;

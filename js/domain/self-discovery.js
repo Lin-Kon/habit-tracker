@@ -34,6 +34,7 @@ export function normalizeExperiments(raw) {
         }));
 }
 
+/** @param {any} rawList @param {{ question?: string, idea?: string }} [opts] */
 export function createExperiment(rawList, { question, idea = "" } = {}) {
     const q = String(question || "").trim();
     if (!q) { return { ok: false, error: "Enter a question or curiosity to explore.", list: normalizeExperiments(rawList) }; }
@@ -50,6 +51,7 @@ export function createExperiment(rawList, { question, idea = "" } = {}) {
     return { ok: true, experiment: exp, list: [exp, ...list] };
 }
 
+/** @param {any} rawList @param {string} experimentId @param {{ text?: string, energy?: string, date?: string }} [opts] */
 export function addExperimentObservation(rawList, experimentId, { text, energy = "", date = "" } = {}) {
     const clean = String(text || "").trim();
     if (!clean) { return { ok: false, error: "Write a brief observation first.", list: normalizeExperiments(rawList) }; }
@@ -71,6 +73,7 @@ export function addExperimentObservation(rawList, experimentId, { text, energy =
     return { ok: true, list: next };
 }
 
+/** @param {any} rawList @param {string} experimentId @param {{ learning?: string, status?: string }} [opts] */
 export function setExperimentLearning(rawList, experimentId, { learning, status } = {}) {
     const list = normalizeExperiments(rawList);
     let found = false;
@@ -105,6 +108,7 @@ export function normalizeObservationPrefs(raw) {
     return { dismissedIds, corrections };
 }
 
+/** @param {any} [appState] @param {any} [rawPrefs] */
 export function derivePatternObservations(appState = {}, rawPrefs = {}) {
     const st = appState && typeof appState === "object" ? appState : {};
     const prefs = normalizeObservationPrefs(rawPrefs);

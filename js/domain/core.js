@@ -64,7 +64,7 @@ function hoistLegacySlices() {
 }
 
 export function norm() {
-    state.account = normalizeAccountState(state.account);
+    state.account = /** @type {any} */ (normalizeAccountState(state.account));
     state.circles = normalizeCirclesState(state.circles);
     hoistLegacySlices();
     DOMAIN_MAP_SLICES.forEach(k => { state[k] = state[k] && typeof state[k] === "object" && !Array.isArray(state[k]) ? state[k] : {}; });
@@ -96,7 +96,7 @@ export function norm() {
     if (typeof state.settings.presencePaused !== "boolean") {
         state.settings.presencePaused = false;
     }
-    state.settings.place = state.settings.place || {};
+    state.settings.place = /** @type {any} */ (state.settings.place || {});
     state.settings.holOff = state.settings.holOff || {};
     state.settings.holOverride = state.settings.holOverride || {};
     state.settings.grace = state.settings.grace || { max: 6, days: {} };
@@ -132,6 +132,7 @@ export function norm() {
 }
 
 /* How the data reaches the disk is not the rules' business: whoever starts the app plugs a function in (app.js does). Until then, saving writes nothing. */
+/** @type {(snap: any) => void} */
 let persistence = () => { };
 export const setPersistence = fn => { persistence = fn; };
 export const snapshotState = () => {

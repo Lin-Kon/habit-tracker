@@ -123,6 +123,7 @@ export const recentNoteDates = (h, n = 8) => Object.keys(h.notes).sort().reverse
 
 /* The summary cards for a scope. S is the scope, L its habits, per the stats for each habit over the range. */
 export function reportCards(S, L, one, per, dn, el) {
+    /** @type {Array<[string | number, string]>} */
     const cards = [[pct(dn, el) + "%", "Completion"], [dn + " of " + el, "Habit-days done"]];
     if (one) {
         const U = isWeekly(one) ? "weeks" : "days";

@@ -838,6 +838,11 @@
         align-items: center;
     }
 
+    .welcome-return-actions {
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
     .badge,
     .los-badge {
         display: inline-flex;

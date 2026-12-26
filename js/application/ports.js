@@ -48,7 +48,6 @@ let _vault = {
     reflSet: () => {},
     rehydratePlain: async () => ({ ok: false, locked: false, decryptErrors: 0 }),
     vaultClearPlain: () => {},
-    vaultKey: () => null,
     vaultLock: () => {},
     vaultLocked: () => false,
     vaultNewRecovery: async () => "",

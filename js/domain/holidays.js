@@ -56,7 +56,7 @@ export function presetDate(code, h, y) { const o = (state.settings.holOverride |
 export function holMap(y) {
     if (holCache[y])
         {return holCache[y];}
-    const m = {}, p = state.settings.place || {}, codes = [["cur", p.country]];
+    const m = {}, /** @type {any} */ p = state.settings.place || {}, codes = [["cur", p.country]];
     if (p.home && p.home !== p.country)
         {codes.push(["home", p.home]);}
     codes.forEach(([src, code]) => {

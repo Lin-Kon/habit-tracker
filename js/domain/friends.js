@@ -25,6 +25,7 @@ function pickVariant(list, seed = 0, recentLines = []) {
     return list[start];
 }
 
+/** @param {any} [context] */
 function resolveContext(context = {}) {
     if (!context || typeof context !== "object") { return { petName: "", stageLabel: "" }; }
     const garden = context.garden && typeof context.garden === "object" ? context.garden : null;

@@ -5,6 +5,7 @@ const id = () => `knowledge-${Date.now().toString(36)}-${Math.random().toString(
 const VALID_KINDS = new Set(["idea", "link", "thought", "topic"]);
 const VALID_VISIBILITY = new Set(["private", "shareable"]);
 
+/** @type {Array<[string, (host: string) => boolean]>} */
 const PLATFORM_RULES = [
     ["youtube", host => host === "youtube.com" || host === "youtu.be" || host.endsWith(".youtube.com")],
     ["wikipedia", host => host === "wikipedia.org" || host.endsWith(".wikipedia.org")],

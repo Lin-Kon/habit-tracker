@@ -36,7 +36,8 @@ test("Going to sleep auto-pauses active timer, logs sleep on wake, and shows Sle
 
     await page.goto("/");
 
-    // Start a habit timer on Today
+    // Expand Quick timer (folded by default) and start a habit timer on Today
+    await page.locator('[data-sec="qtimer"] > summary').click();
     await page.locator('.qchip', { hasText: "Deep Work" }).first().click();
     await expect(page.locator("[data-xend]")).toBeVisible();
 

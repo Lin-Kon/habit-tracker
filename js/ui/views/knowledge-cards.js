@@ -250,6 +250,25 @@ export function knowledgeBankCard() {
     </section>`;
 }
 
+function knowledgeLinksRow(item, goals, tasks) {
+  if (!goals.length && !tasks.length) { return ""; }
+  return html`
+    <div class="row wrap">
+      ${goals.length ? html`
+      <select name="goalId" aria-label="Link goal">
+        <option value="">No linked goal</option>
+        ${goals.map(g => html`
+        <option value="${g.id}"${item.goalId === g.id ? " selected" : ""}>Goal: ${g.title || g.name || g.id}</option>`)}
+      </select>` : ""}
+      ${tasks.length ? html`
+      <select name="taskId" aria-label="Link task">
+        <option value="">No linked task</option>
+        ${tasks.map(t => html`
+        <option value="${t.id}"${item.taskId === t.id ? " selected" : ""}>Task: ${t.title || t.id}</option>`)}
+      </select>` : ""}
+    </div>`;
+}
+
 export function knowledgeEditCard() {
   const vs = kbUi();
   if (!vs.editId) { return ""; }
@@ -288,21 +307,7 @@ export function knowledgeEditCard() {
         <input name="tags" value="${tagsText}" placeholder="Tags, comma-separated" aria-label="Edit tags">
         ${manualListsEditor(item, allLists)}
         ${relatedItemsEditor(item, items)}
-        ${goals.length || tasks.length ? html`
-        <div class="row wrap">
-          ${goals.length ? html`
-          <select name="goalId" aria-label="Link goal">
-            <option value="">No linked goal</option>
-            ${goals.map(g => html`
-            <option value="${g.id}"${item.goalId === g.id ? " selected" : ""}>Goal: ${g.title || g.name || g.id}</option>`)}
-          </select>` : ""}
-          ${tasks.length ? html`
-          <select name="taskId" aria-label="Link task">
-            <option value="">No linked task</option>
-            ${tasks.map(t => html`
-            <option value="${t.id}"${item.taskId === t.id ? " selected" : ""}>Task: ${t.title || t.id}</option>`)}
-          </select>` : ""}
-        </div>` : ""}
+        ${knowledgeLinksRow(item, goals, tasks)}
         <button type="submit" class="btn">Save changes</button>
       </form>
       <form id="knowledge-apply-form" class="reflection-form" data-knowledge-id="${item.id}">

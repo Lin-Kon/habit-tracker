@@ -34,6 +34,7 @@ const steps = docsOnly
         ["Inline HTML checks", "node", ["tools/check-html.mjs"]],
         ["Sample coverage", "node", ["tools/check-sample.mjs"]],
         ["Docs & links", "node", ["tools/check-docs.mjs"]],
+        ["Domain types", "node", ["node_modules/typescript/bin/tsc", "-p", "tsconfig.domain.json", "--pretty", "false"]],
         ["ESLint", "node", ["node_modules/eslint/bin/eslint.js", "--cache", "--cache-location", ".eslintcache", "."]],
         ["Unit tests", "node", ["--test", "--test-concurrency=4", "tests/*.test.js"]],
     ];

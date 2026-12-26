@@ -89,6 +89,7 @@ export const NARRATIVE_MENTORS = {
 
 export const NARRATIVE_MENTOR_IDS = Object.keys(NARRATIVE_MENTORS);
 
+/** @type {Array<[string, RegExp]>} */
 const SCENARIO_PATTERNS = [
     ["relapse", /\b(relaps|binge|spiral|broke my streak|fell off|backslide|addict)\b/i],
     ["burnout", /\b(burn\s?out|burnout|exhaust|drained|overwhelm|on fumes|no energy|too tired)\b/i],

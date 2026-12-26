@@ -47,6 +47,9 @@ function recentMissedCount(habit, day) {
 /**
  * Compute a habit's living momentum state and earned streak shields for `day`.
  * Pure and safe for unit tests via optional overrides.
+ * @param {any} habit
+ * @param {string} day
+ * @param {{ settings?: any, streakDays?: number, doneToday?: boolean, skippedToday?: boolean, missedCount?: number }} [opts]
  */
 export function habitVitality(habit, day, {
     settings = {},

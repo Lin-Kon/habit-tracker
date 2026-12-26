@@ -418,6 +418,68 @@
         }
     }
 
+    /* Quick actions command palette (Ctrl/Cmd+K) */
+    .los-palette-backdrop {
+        align-items: flex-start;
+        padding-top: min(14vh, 110px);
+    }
+
+    .los-palette-card {
+        width: min(520px, calc(100vw - 28px));
+        display: grid;
+        gap: 10px;
+    }
+
+    .los-palette-input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        color: var(--ink);
+        font: inherit;
+    }
+
+    .los-palette-list {
+        display: grid;
+        gap: 4px;
+        max-height: min(52vh, 340px);
+        overflow-y: auto;
+    }
+
+    .los-palette-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 10px;
+        border: 1px solid transparent;
+        border-radius: var(--r-md);
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .los-palette-item:hover,
+    .los-palette-item.active {
+        background: var(--bg);
+        border-color: var(--line);
+    }
+
+    .los-palette-empty {
+        padding: 14px 10px;
+        text-align: center;
+    }
+
+    .los-palette-foot {
+        border-top: 1px solid var(--line);
+        padding-top: 6px;
+        text-align: right;
+    }
+
     /* Grounded completion confetti & celebration banner */
     .los-confetti-layer {
         position: fixed;

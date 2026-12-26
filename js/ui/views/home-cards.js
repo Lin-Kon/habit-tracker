@@ -14,6 +14,10 @@ export { knowledgeBankCard, knowledgeEditCard } from './knowledge-cards.js';
 
 let reflectionSuggestions = [];
 const homeCardsUi = () => getViewState('homeCards', { showReflForm: false, showPlanForm: false });
+export const hasActiveReflectionUi = () => {
+  const uiState = homeCardsUi();
+  return Boolean(uiState.showReflForm || uiState.showPlanForm || reflectionSuggestions.length > 0);
+};
 
 export function periodReflectionCard() {
   const vault = getVault();
@@ -212,7 +216,7 @@ export function welcomeReturnCard() {
         </div>
         <span class="los-badge">${absence.daysAway}d away</span>
       </div>
-      <div class="row" style="gap:8px;flex-wrap:wrap">
+      <div class="row wrap welcome-return-actions">
         ${absence.choices.map((c) => html`
         <button type="button" class="nb${c.id === 'continue' ? ' on' : ''}" data-return-choice="${c.id}" title="${c.description}">
           ${c.label}

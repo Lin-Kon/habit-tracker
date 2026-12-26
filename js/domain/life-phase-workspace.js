@@ -44,6 +44,7 @@ function matchesAny(text, keywords) {
     return keywords.some(k => hay.includes(k));
 }
 
+/** @param {any} [appState] */
 export function buildPhaseWorkspaceSummary(appState = {}) {
     const st = appState && typeof appState === "object" ? appState : {};
     const lifePhase = String(st.settings?.lifePhase || "").trim();

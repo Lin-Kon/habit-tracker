@@ -246,7 +246,7 @@ export function makeSample() {
             } else if (rnd() < p) {
                 h.done[date] = d.type === "num" ? Math.round(d.lo + rnd() * (d.hi - d.lo)) : 1;
             } else if (d.type === "num" && d.target && rnd() < 0.3) {
-                h.done[date] = Math.max(1, Math.round(d.target * (0.2 + rnd() * 0.5)));
+                h.done[date] = Math.max(1, Math.round(Number(d.target) * (0.2 + rnd() * 0.5)));
             }
             if (h.done[date] && rnd() < 0.07) {
                 h.notes[date] = notes[Math.floor(rnd() * notes.length)];

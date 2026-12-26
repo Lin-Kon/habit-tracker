@@ -67,6 +67,7 @@ export function maxAllowedPromiseTarget(history = [], opts = {}) {
 
 /**
  * Validate and create a promise gated by past logged effort.
+ * @param {any} [opts]
  */
 export function createPromise({
     id,

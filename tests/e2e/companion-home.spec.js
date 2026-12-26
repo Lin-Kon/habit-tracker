@@ -23,6 +23,7 @@ test("Explore Home supports pet choice, friend chat, reflection, and draft plann
     await expect(page.locator("#cchatLog").getByText(/helps your mind unclench|low-power cozy evening|earn a soft evening/i)).toBeVisible();
     await page.getByRole("button", { name: "Close chat" }).click();
     await page.getByRole("button", { name: "Return to Today" }).click();
+    await page.locator('[data-sec="home-reflect"] > summary').click();
     await page.locator("[data-refl-new-toggle]").click();
     await page.locator("#period-reflection-form textarea[name=text]").fill("I kept going gently.");
     await page.locator("#period-reflection-form button[type=submit]").click();
@@ -33,6 +34,7 @@ test("Explore Home supports pet choice, friend chat, reflection, and draft plann
 
 test("Knowledge Bank supports create, edit, apply, delete confirmation, and plan approval", async ({ page }) => {
     await seedAndOpen(page);
+    await page.locator('[data-sec="home-brain"] > summary').click();
     await page.locator("[data-kb-new-toggle]").click();
     await page.locator("#knowledge-create-form input[name=title]").fill("Spaced repetition");
     await page.locator("#knowledge-create-form textarea[name=summary]").fill("Review before forgetting.");
@@ -48,6 +50,7 @@ test("Knowledge Bank supports create, edit, apply, delete confirmation, and plan
     await page.getByRole("button", { name: "Mark applied" }).first().click();
     await expect(page.locator(".knowledge-bank").getByText(/Applied /)).toBeVisible();
 
+    await page.locator('[data-sec="home-reflect"] > summary').click();
     await page.locator("[data-plan-new-toggle]").click();
     await page.locator("#period-plan-form input[name=title]").fill("Gentle study week");
     await page.locator("#period-plan-form button[type=submit]").click();
@@ -85,6 +88,7 @@ test("Knowledge Bank search/filter and Show all toggle browse past 5 ideas", asy
     }));
     await seedAndOpen(page, base);
 
+    await page.locator('[data-sec="home-brain"] > summary').click();
     const kb = page.locator(".knowledge-bank");
     await expect(kb.locator(".knowledge-item")).toHaveCount(5);
     await expect(kb).not.toContainText("Deep work ritual");

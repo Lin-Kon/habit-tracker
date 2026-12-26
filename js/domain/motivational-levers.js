@@ -70,6 +70,7 @@ export function interruptForMissedDays(consecutiveMissedDays) {
 /**
  * Detect whether recent patterns indicate global burnout (shift to Supportive)
  * vs. selective avoidance on one habit (shift to Challenging).
+ * @param {{ dueCount?: number, missedCount?: number, globalDropRatio?: number, selectiveAvoidanceCount?: number }} [opts]
  */
 export function detectIntensityShift({
     dueCount = 0,

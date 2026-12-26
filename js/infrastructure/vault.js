@@ -1,5 +1,8 @@
 import { state, ui } from "#domain/state.js";
 import { save } from "#domain/core.js";
+import { toB64, fromB64, derivePbkdf2AesKey } from "./crypto-util.js";
+
+export { toB64, fromB64 };
 
 /* vault.js: passphrase lock for private text (weekly reflections and daily habit notes).
    A random data key (AES-GCM 256) encrypts the text. That key is stored twice, each time wrapped:
@@ -48,23 +51,11 @@ function visitSensitiveFields(fn) {
         if (item && typeof item === "object") { fn(item, "notes", kbNoteKey(item)); }
     }
 }
-export const toB64 = buf => {
-    const bytes = new Uint8Array(buf);
-    let bin = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    }
-    return btoa(bin);
-};
-export const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export const toHex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
 export const fromHex = s => Uint8Array.from(s.match(/../g).map(x => parseInt(x, 16)));
 export const fmtRec = h => h.match(/.{1,4}/g).join("-");
 /* ---- low-level encryption */
-export async function vaultDeriveKey(pass, salt, iter) {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-    return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
-}
+export const vaultDeriveKey = (pass, salt, iter) => derivePbkdf2AesKey(pass, salt, iter);
 export async function encBytes(key, bytes) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, bytes);

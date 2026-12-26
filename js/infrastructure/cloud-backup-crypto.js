@@ -1,33 +1,10 @@
+import { toB64, fromB64, derivePbkdf2AesKey } from "./crypto-util.js";
+
 const ITER = 210000;
 const MIN_ITER = 100000;
 const MAX_ITER = 2000000;
-// Avoids RangeError: Maximum call stack size exceeded on multi-year snapshots when spreading large Uint8Array buffers into String.fromCharCode(...).
-const toB64 = buf => {
-    const bytes = new Uint8Array(buf);
-    let bin = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) {
-        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    }
-    return btoa(bin);
-};
-const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
-async function deriveBackupKey(passphrase, salt, iterations = ITER) {
-    const base = await crypto.subtle.importKey(
-        "raw",
-        new TextEncoder().encode(passphrase),
-        "PBKDF2",
-        false,
-        ["deriveKey"]
-    );
-    return crypto.subtle.deriveKey(
-        { name: "PBKDF2", salt, iterations, hash: "SHA-256" },
-        base,
-        { name: "AES-GCM", length: 256 },
-        false,
-        ["encrypt", "decrypt"]
-    );
-}
+const deriveBackupKey = (passphrase, salt, iterations = ITER) => derivePbkdf2AesKey(passphrase, salt, iterations);
 
 export async function encryptSnapshot(payloadObj, passphrase) {
     if (!passphrase || String(passphrase).length < 8) {

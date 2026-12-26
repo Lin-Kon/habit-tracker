@@ -5,6 +5,19 @@ import { createAIProposal, resolveAIProposal } from "#domain/ai-proposals.js";
 import { dispatch, registerCommand } from "./dispatcher.js";
 
 const proposals = [];
+const MAX_RESOLVED_PROPOSALS = 50;
+
+function trimResolvedProposals() {
+    let resolvedCount = 0;
+    for (let i = proposals.length - 1; i >= 0; i--) {
+        if (proposals[i].status !== "pending") {
+            resolvedCount++;
+            if (resolvedCount > MAX_RESOLVED_PROPOSALS) {
+                proposals.splice(i, 1);
+            }
+        }
+    }
+}
 
 export function getAIProposals({ includeResolved = false } = {}) {
     return includeResolved
@@ -42,6 +55,7 @@ export function registerAIProposalCommands() {
         const resolved = resolveAIProposal(current, "approved", execResult);
         if (!resolved.ok) { return { ...resolved, skipCommit: true }; }
         proposals[idx] = resolved.proposal;
+        trimResolvedProposals();
         ctx.emit("ai/proposalApproved", { proposal: resolved.proposal, result: execResult });
         return {
             ok: Boolean(execResult?.ok !== false),
@@ -58,6 +72,7 @@ export function registerAIProposalCommands() {
         const resolved = resolveAIProposal(proposals[idx], "rejected", { rejected: true });
         if (!resolved.ok) { return { ...resolved, skipCommit: true }; }
         proposals[idx] = resolved.proposal;
+        trimResolvedProposals();
         ctx.emit("ai/proposalRejected", resolved.proposal);
         return { ok: true, skipCommit: true, proposal: resolved.proposal };
     });

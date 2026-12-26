@@ -1,4 +1,4 @@
-import { state, ui } from "#domain/state.js";
+import { state, ui, getViewState } from "#domain/state.js";
 import { openSec, norm, setPersistence } from "#domain/core.js";
 import { behindList } from "#domain/stats.js";
 import { TODAY, fmtClock, formatTime, hm2m, nowMin } from "#domain/time-math.js";
@@ -11,6 +11,7 @@ import { start } from "#application/start.js";
 import { getStore, getVault } from "#application/ports.js";
 
 import { triggerCelebration } from "#ui/kit/celebrate.js";
+import { initCommandPalette } from "#ui/kit/command-palette.js";
 import { render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { behindHtml } from "#ui/views/view-day.js";
@@ -145,13 +146,22 @@ export function resolveDeepLink(search = location.search) {
     const view = DEEP_LINK_VIEWS.has(mapped) ? mapped : null;
     const action = String(params.get("action") || "").toLowerCase();
     const focus = params.get("focus") === "1" || params.get("focus") === "true";
-    return { view, action: action === "checkin" ? "checkin" : "", focus };
+    const shareTitle = (params.get("share_title") || "").trim();
+    const shareText = (params.get("share_text") || "").trim();
+    const shareUrl = (params.get("share_url") || "").trim();
+    const share = (shareTitle || shareText || shareUrl)
+        ? { title: shareTitle, text: shareText, url: shareUrl }
+        : null;
+    return { view, action: action === "checkin" ? "checkin" : "", focus, share };
 }
 
 const deepLink = resolveDeepLink(location.search);
 export const qv = deepLink.view;
 
-if (deepLink.view) {
+if (deepLink.share) {
+    ui.view = "home";
+    openSec["home-brain"] = true;
+} else if (deepLink.view) {
     ui.view = deepLink.view;
 } else if (deepLink.action === "checkin" || deepLink.focus) {
     ui.view = "day";
@@ -160,7 +170,37 @@ registerAllCommands();
 
 onEvent("celebration/triggered", ev => triggerCelebration(ev.data));
 
+function applyShareTarget(share) {
+    const kbState = getViewState("knowledge", { showForm: false, editId: null, query: "", activeList: "", activeSmartList: "", showAll: false, urlPreview: null });
+    kbState.showForm = true;
+    openSec["home-brain"] = true;
+    render();
+    const form = document.getElementById("knowledge-create-form");
+    if (form) {
+        const urlEl = form.querySelector('[name="url"]');
+        const titleEl = form.querySelector('[name="title"]');
+        const summaryEl = form.querySelector('[name="summary"]');
+        const safeUrl = /^https?:\/\//i.test(share.url) ? share.url : "";
+        if (urlEl && safeUrl) { urlEl.value = safeUrl; }
+        if (titleEl && share.title) { titleEl.value = share.title; }
+        if (summaryEl && share.text) { summaryEl.value = share.text; }
+        form.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        (titleEl || urlEl)?.focus?.({ preventScroll: true });
+    }
+    toast("Shared content ready to save.", false, { tone: "info", duration: 2400 });
+}
+
 function applyDeepLinkAction() {
+    if (deepLink.share) {
+        applyShareTarget(deepLink.share);
+        const clean = new URL(location.href);
+        clean.searchParams.delete("share_title");
+        clean.searchParams.delete("share_text");
+        clean.searchParams.delete("share_url");
+        history.replaceState?.(null, "", clean.pathname + clean.search + clean.hash);
+        deepLink.share = null;
+        return;
+    }
     if (!deepLink.action && !deepLink.focus) { return; }
     const target = deepLink.action === "checkin"
         ? (document.getElementById("los-adaptive-day") || document.querySelector("[data-los-mood]"))
@@ -267,6 +307,7 @@ export async function boot() {
     }
 
     notifyBehind();
+    initCommandPalette();
     render();
     applyDeepLinkAction();
     if (mode !== "idb") { toast("Using older browser storage. Your data is still saved. " + err); }

@@ -104,6 +104,19 @@ test("vault toB64 encodes >100KB buffers safely without stack overflow", () => {
     assert.equal(encoded.length, 160_000);
 });
 
+test("vaultUnlock rejects out-of-bounds or invalid PBKDF2 iteration counts", async () => {
+    resetStateForTest();
+    await vaultSetup("bounded iter passphrase");
+    vaultLock();
+
+    for (const badIter of [1, 50_000, 999_999_999, NaN, "310000x"]) {
+        state.settings.vault.iter = badIter;
+        const ok = await vaultUnlock("bounded iter passphrase");
+        assert.equal(ok, false);
+        assert.equal(vaultLocked(), true);
+    }
+});
+
 test("vault v3 seals, locks, unlocks, upgrades v2 plaintext, and unseals all sensitive slices", async () => {
     resetStateForTest();
     state.moodLogs = [{ date: "2026-12-26", mood: 4, energy: 3, tags: ["calm"], note: "Secret mood note" }];

@@ -10,7 +10,7 @@ export { toB64, fromB64 };
    2) with a recovery key (16 random bytes) that the user prints and keeps.
    Either one unlocks the text. Nothing is stored in plain form. Needs https or localhost.
    Format 2. Vaults from the first version are upgraded the first time they are unlocked. */
-export const VAULT_ITER = 310000, VAULT_TEST = "lifeos-vault-check";
+export const VAULT_ITER = 310000, MIN_VAULT_ITER = 100000, MAX_VAULT_ITER = 2000000, VAULT_TEST = "lifeos-vault-check";
 export let vaultKey = null, reflPlain = {}, notePlain = {}, fieldPlain = {};
 let vaultWriteEpoch = 0;
 let lastDecryptErrors = 0;
@@ -224,13 +224,21 @@ export async function vaultSetup(pass) {
     }
     return true;
 }
+function resolveVaultIter(raw) {
+    if (raw === undefined) { return VAULT_ITER; }
+    const n = Number(raw);
+    if (!Number.isInteger(n) || n < MIN_VAULT_ITER || n > MAX_VAULT_ITER) { return null; }
+    return n;
+}
 export async function vaultUnlock(pass) {
     if (!vaultOn())
         {return false;}
     const v = state.settings.vault;
     if (v.v !== 2 && v.v !== VAULT_FORMAT_VERSION)
         {return upgradeV1(pass);}
-    const kek = await vaultDeriveKey(pass, fromB64(v.salt), v.iter || VAULT_ITER);
+    const iter = resolveVaultIter(v.iter);
+    if (iter === null) { return false; }
+    const kek = await vaultDeriveKey(pass, fromB64(v.salt), iter);
     let dk;
     try {
         dk = await unwrapDataKey(kek, v.wrapP);
@@ -258,7 +266,10 @@ export async function vaultUnlockRecovery(code) {
 }
 /* First version of the lock: the passphrase key encrypted the data directly. Read with that key, then move to format 2. */
 export async function upgradeV1(pass) {
-    const v = state.settings.vault, kek = await vaultDeriveKey(pass, fromB64(v.salt), v.iter || VAULT_ITER);
+    const v = state.settings.vault;
+    const iter = resolveVaultIter(v.iter);
+    if (iter === null) { return false; }
+    const kek = await vaultDeriveKey(pass, fromB64(v.salt), iter);
     let ok = false;
     try {
         ok = await vaultDec(kek, v.check) === VAULT_TEST;

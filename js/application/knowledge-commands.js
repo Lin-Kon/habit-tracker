@@ -27,6 +27,7 @@ import {
 import { recordGardenCare } from "#domain/garden.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 import { registerCommand } from "./dispatcher.js";
+import { getVault } from "./ports.js";
 
 /* knowledge-commands.js: application-layer commands for the Knowledge Bank, Memory Palace, and techniques.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
@@ -45,7 +46,8 @@ function syncLocusFromKnowledge(item) {
     const pIdx = state.memoryPalaces.findIndex(p => p && p.id === link.palaceId);
     if (pIdx < 0) { return; }
     const palace = state.memoryPalaces[pIdx];
-    const nextFact = item.summary || item.notes || item.title;
+    const safeNotes = typeof item.notes === "string" ? item.notes : "";
+    const nextFact = item.summary || safeNotes || item.title;
     const rooms = (palace.rooms || []).map(r => {
         if (r.id !== link.roomId) { return r; }
         return {
@@ -107,9 +109,18 @@ export function registerKnowledgeCommands() {
         };
     });
     registerCommand("knowledge/create", (payload, ctx) => {
-        const res = createKnowledgeItem(payload);
+        const vault = getVault();
+        const rawNotes = typeof payload?.notes === "string" ? payload.notes.trim() : "";
+        const sealNotes = Boolean(rawNotes && vault.vaultOn());
+        if (sealNotes && vault.vaultLocked()) {
+            return { ok: false, error: "Unlock the Vault to save private knowledge notes." };
+        }
+        const res = createKnowledgeItem(sealNotes ? { ...payload, notes: "" } : payload);
         if (!res.ok) { return res; }
         state.knowledgeBank.push(res.item);
+        if (sealNotes) {
+            vault.fieldSet(res.item, "notes", vault.kbNoteKey(res.item), rawNotes);
+        }
         ctx.emit("knowledge/created", res.item);
         return { ok: true, item: res.item };
     });
@@ -136,7 +147,7 @@ export function registerKnowledgeCommands() {
         const res = addLocus(state.memoryPalaces[pIdx], payload.roomId, {
             anchor: payload.anchor || item.title,
             cue: payload.cue || item.summary,
-            fact: item.summary || item.notes || item.title,
+            fact: item.summary || (typeof item.notes === "string" ? item.notes : "") || item.title,
             knowledgeId: item.id,
             today: payload.today,
         });
@@ -197,12 +208,20 @@ export function registerKnowledgeCommands() {
         const autoListEnabled = payload && Object.prototype.hasOwnProperty.call(payload, "autoListEnabled")
             ? Boolean(payload.autoListEnabled)
             : current.autoListEnabled !== false;
+        const vault = getVault();
+        const hasNotesPatch = Boolean(payload && Object.prototype.hasOwnProperty.call(payload, "notes"));
+        if (hasNotesPatch && vault.vaultLocked()) {
+            return { ok: false, error: "Unlock the Vault to edit private knowledge notes." };
+        }
+        const currentNotes = typeof current.notes === "string" ? current.notes : "";
+        const nextPlainNotes = hasNotesPatch ? String(payload.notes ?? "").trim() : currentNotes;
+        const sealNotes = hasNotesPatch && vault.vaultOn();
         const nextItem = {
             ...current,
             kind: payload?.kind || current.kind || (linkMeta || current.url ? "link" : "idea"),
             title,
             summary: String(payload?.summary ?? current.summary).trim(),
-            notes: String(payload?.notes ?? current.notes).trim(),
+            notes: sealNotes ? current.notes : (hasNotesPatch ? nextPlainNotes : current.notes),
             source: nextSource,
             url: hasUrl ? (linkMeta ? linkMeta.url : null) : (linkMeta ? linkMeta.url : (current.url || null)),
             domain: hasUrl ? (linkMeta ? linkMeta.domain : null) : (linkMeta ? linkMeta.domain : (current.domain || null)),
@@ -227,6 +246,9 @@ export function registerKnowledgeCommands() {
             nextItem.autoListIds = [...new Set(payload.autoListIds.map(v => String(v || "").trim()).filter(Boolean))];
         }
         state.knowledgeBank[idx] = nextItem;
+        if (sealNotes) {
+            vault.fieldSet(nextItem, "notes", vault.kbNoteKey(nextItem), nextPlainNotes);
+        }
         syncLocusFromKnowledge(nextItem);
         ctx.emit("knowledge/updated", nextItem);
         return { ok: true, item: nextItem };
@@ -328,9 +350,19 @@ export function registerKnowledgeCommands() {
                 }
             }
         }
-        state.garden = recordGardenCare(state.garden, "nutrients", 1, "Completed a Memory Palace recall");
-        ctx.emit("palace/recalled", { palaceId: payload.palaceId, locus: updatedLocus });
-        return { ok: true, locus: updatedLocus };
+        const q = Math.round(Number(payload.quality) || 0);
+        const justMastered = (updatedLocus.reps || 0) === 3 && q >= 3;
+        const care = justMastered
+            ? { kind: "nutrients", amount: 2, reason: `Mastered "${updatedLocus.anchor}" in Memory Palace`, note: "Garden nourished (+2 nutrients) — pin mastered!" }
+            : q < 3
+                ? { kind: "roots", amount: 1, reason: `Showed up for a hard recall on "${updatedLocus.anchor}"`, note: "Roots deepened (+1) — trying even when you blank builds lasting memory." }
+                : q === 3
+                    ? { kind: "water", amount: 1, reason: `Worked through a tricky recall on "${updatedLocus.anchor}"`, note: "Garden watered (+1) — effortful recall keeps memories alive." }
+                    : { kind: "nutrients", amount: 1, reason: `Strengthened "${updatedLocus.anchor}" in Memory Palace`, note: "Garden nourished (+1 nutrient) — vivid recall logged." };
+        state.garden = recordGardenCare(state.garden, care.kind, care.amount, care.reason);
+        ctx.emit("garden/grown", state.garden.history[0]);
+        ctx.emit("palace/recalled", { palaceId: payload.palaceId, locus: updatedLocus, companionNote: care.note });
+        return { ok: true, locus: updatedLocus, companionNote: care.note };
     });
     registerCommand("palace/updateMeta", (payload, ctx) => {
         const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);

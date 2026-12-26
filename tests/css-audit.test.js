@@ -8,6 +8,7 @@ import {
     hasClassReference,
     specificity,
 } from "../tools/check-css-audit.mjs";
+import { minifyCss } from "../tools/build-css.mjs";
 
 test("specificity computes id, class, attribute, pseudo, and element counts", () => {
     assert.deepEqual(specificity("#app .card[data-ready=true] button:hover"), [1, 3, 1]);
@@ -37,5 +38,16 @@ test("declaration block signatures ignore declaration order", () => {
     assert.equal(
         blockSignature("display:flex; color:var(--ink);"),
         blockSignature("color: var(--ink); display: flex"),
+    );
+});
+
+test("minifyCss preserves quoted strings, comment-like literals, and descendant pseudo-selectors", () => {
+    assert.equal(
+        minifyCss('/* head */\na :hover { content: "x : y /* keep */"; color: var(--ink); }'),
+        'a :hover{content:"x : y /* keep */";color:var(--ink)}',
+    );
+    assert.equal(
+        minifyCss(".box { margin: 10px /* gap */ 20px; }"),
+        ".box{margin:10px 20px}",
     );
 });

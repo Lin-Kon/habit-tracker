@@ -1,0 +1,107 @@
+/* pack-loader.js: Offline-first lazy loader for sample, locale, transcript, media, and
+   offline intelligence packs. Stored in a dedicated CacheStorage bucket (`lifeos-packs-v1`),
+   strictly separate from `sw.js` precache so core updates never re-download heavy packs. */
+
+import { validatePackManifest } from "#domain/pack-manifest.js";
+
+export const PACK_CACHE_NAME = "lifeos-packs-v1";
+
+function toHex(buf) {
+    return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function computeSha256Hex(bytes) {
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return toHex(digest);
+}
+
+async function openPackCache() {
+    if (typeof caches === "undefined" || typeof caches.open !== "function") {
+        return null;
+    }
+    return caches.open(PACK_CACHE_NAME);
+}
+
+/**
+ * Load a JSON pack by manifest, serving from `lifeos-packs-v1` CacheStorage when cached.
+ * Verifies SHA-256 integrity hash (when declared in the manifest) before persisting.
+ */
+export async function loadJsonPack(rawManifest, {
+    fetchImpl = (...args) => fetch(...args),
+    verifyHash = true,
+    forceRefresh = false,
+} = {}) {
+    const valid = validatePackManifest(rawManifest);
+    if (!valid.ok) { return valid; }
+    const manifest = valid.manifest;
+    const cache = await openPackCache();
+
+    if (cache && !forceRefresh) {
+        const cached = await cache.match(manifest.url);
+        if (cached) {
+            const data = await cached.json();
+            return { ok: true, source: "cache", manifest, data };
+        }
+    }
+
+    let response;
+    try {
+        response = await fetchImpl(manifest.url);
+    } catch (err) {
+        return { ok: false, offline: true, error: err?.message || "Failed to fetch pack." };
+    }
+    if (!response || !response.ok) {
+        return { ok: false, error: `Pack request failed (${response?.status || "unknown"}).` };
+    }
+
+    const buf = new Uint8Array(await response.arrayBuffer());
+    if (verifyHash && manifest.sha256) {
+        const actual = await computeSha256Hex(buf);
+        if (actual !== manifest.sha256) {
+            return { ok: false, error: "Pack integrity check failed (SHA-256 mismatch)." };
+        }
+    }
+
+    const text = new TextDecoder().decode(buf);
+    let data;
+    try {
+        data = JSON.parse(text);
+    } catch {
+        return { ok: false, error: "Pack payload is not valid JSON." };
+    }
+
+    if (cache && typeof Response === "function") {
+        await cache.put(manifest.url, new Response(text, {
+            headers: {
+                "Content-Type": "application/json",
+                "X-LifeOS-Pack-Id": manifest.id,
+                "X-LifeOS-Pack-Version": manifest.version,
+            },
+        }));
+    }
+
+    return { ok: true, source: "network", manifest, data };
+}
+
+/** List URLs of packs currently cached on this device. */
+export async function listCachedPackUrls() {
+    const cache = await openPackCache();
+    if (!cache) { return []; }
+    const reqs = await cache.keys();
+    return reqs.map(r => r.url);
+}
+
+/** Remove a single cached pack URL to reclaim storage. */
+export async function deletePack(url) {
+    const cache = await openPackCache();
+    if (!cache) { return false; }
+    return cache.delete(url);
+}
+
+/** Remove all cached packs (does not touch core app shell or user data). */
+export async function clearAllPacks() {
+    if (typeof caches === "undefined" || typeof caches.delete !== "function") {
+        return false;
+    }
+    return caches.delete(PACK_CACHE_NAME);
+}

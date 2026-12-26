@@ -1,6 +1,6 @@
 /* chat-markdown.js: zero-dependency, XSS-safe lightweight markdown formatter for chat messages. */
 
-const SAFE_URL_RE = /^(?:https?:\/\/|mailto:|\/|#)/i;
+const SAFE_URL_RE = /^(?:https?:\/\/|mailto:|\/(?!\/)|#)/i;
 
 export function esc(value) {
     return String(value ?? "").replace(/[&<>"']/g, ch => (
@@ -35,7 +35,7 @@ function formatInline(escaped) {
         .replace(/~~(.+?)~~/g, "<del>$1</del>")
         .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>");
 
-    return out.replace(/@@CCHAT_TOK_(\d+)@@/g, (_m, i) => tokens[Number(i)]);
+    return out.replace(/@@CCHAT_TOK_(\d+)@@/g, (m, i) => tokens[Number(i)] ?? m);
 }
 
 function renderBlock(block) {

@@ -1,5 +1,5 @@
 import { DOMAIN_SLICES, FEATURE_ARRAY_SLICES, FEATURE_SLICES, STATE_VERSION, state } from "#domain/state.js";
-import { migrateState, norm } from "#domain/core.js";
+import { migrateState, norm, snapshotState } from "#domain/core.js";
 import { normalizeInventory } from "#domain/cosmetics.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from "#domain/habits.js";
 import { buildSampleState, makeSampleGoals } from "#domain/sample.js";
@@ -20,35 +20,20 @@ export const csvq = s => {
     return '"' + safe.replace(/"/g, '""') + '"';
 };
 
-/** Build the canonical export payload. */
+const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function assignSafe(target, source) {
+    for (const [k, v] of Object.entries(source)) {
+        if (!DANGEROUS_KEYS.has(k)) {
+            target[k] = v;
+        }
+    }
+}
+
+/** Build the canonical export payload directly from snapshotState() so no slice is ever dropped. */
 export const exportObj = () => ({
-    v: STATE_VERSION,
+    ...snapshotState(),
     exported: new Date().toISOString(),
-    settings: state.settings,
-    cats: state.cats,
-    habits: state.habits,
-    badges: state.badges,
-    plan: state.plan,
-    reflections: state.reflections,
-    rough: state.rough,
-    rest: state.rest,
-    adjLog: state.adjLog,
-    periods: state.periods,
-    profile: state.profile,
-    moodLogs: state.moodLogs,
-    likings: state.likings,
-    promises: state.promises,
-    cooldowns: state.cooldowns,
-    memoryPalaces: state.memoryPalaces,
-    reviews: state.reviews,
-    notifications: state.notifications,
-    tasks: state.tasks,
-    focusMode: state.focusMode,
-    mentorState: state.mentorState,
-    baseProgression: state.baseProgression,
-    account: state.account,
-    circles: state.circles,
-    routine: state.routine,
 });
 
 /** Serialize the full app state as formatted JSON. */
@@ -194,7 +179,7 @@ export function importHabits(parsed) {
     const migrated = isEnvelope ? migrateState({ ...parsed, settings: nextSettings ?? {} }) : null;
     if (migrated) {
         if (nextSettings) {
-            Object.assign(state.settings, migrated.settings);
+            assignSafe(state.settings, migrated.settings);
         }
         for (const key of [...DOMAIN_SLICES, ...FEATURE_SLICES]) {
             if (migrated[key] !== undefined) {

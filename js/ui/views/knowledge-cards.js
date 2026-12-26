@@ -3,6 +3,7 @@ import { ds } from "#domain/dates.js";
 import { formatDate } from "#domain/time-math.js";
 import { parseLinkMetadata } from "#domain/knowledge-bank.js";
 import { dispatch } from "#application/dispatcher.js";
+import { getVault } from "#application/ports.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { confirmDialog } from "#ui/kit/confirm.js";
@@ -77,7 +78,9 @@ function matchesQuery(item, q, activeList, activeSmartList) {
   if (!q) { return true; }
   const tags = Array.isArray(item.tags) ? item.tags.join(" ") : "";
   const lists = [...(Array.isArray(item.listIds) ? item.listIds : []), ...(Array.isArray(item.autoListIds) ? item.autoListIds : [])].join(" ");
-  const haystack = `${item.title || ""} ${item.summary || ""} ${item.notes || ""} ${item.source || ""} ${item.platform || ""} ${item.domain || ""} ${tags} ${lists}`.toLowerCase();
+  const vault = getVault();
+  const safeNote = vault.fieldGet(item, "notes", vault.kbNoteKey(item));
+  const haystack = `${item.title || ""} ${item.summary || ""} ${safeNote} ${item.source || ""} ${item.platform || ""} ${item.domain || ""} ${tags} ${lists}`.toLowerCase();
   return haystack.includes(q);
 }
 
@@ -111,13 +114,15 @@ function listFilterPills(lists, smartLists, activeList, activeSmartList) {
 function knowledgeCreateForm(urlPreview) {
   return html`
     <form id="knowledge-create-form" class="reflection-form">
-      <input id="kb-create-url" name="url" type="url" placeholder="Paste web link (optional — YouTube, Wiki, article…)" aria-label="Web link URL">
+      <label class="note" for="kb-create-url">Web link (optional)</label>
+      <input id="kb-create-url" name="url" type="url" placeholder="Paste a link — YouTube, Wikipedia, article…">
       <div id="kb-url-preview" class="row wrap kb-check-row"${urlPreview ? "" : " hidden"}>
         ${urlPreview ? html`
         <span class="los-badge los-badge-active">${urlPreview.platform}</span>
         <span class="los-badge">${urlPreview.domain}</span>
         <small class="meta">Suggested title: <b>${urlPreview.suggestedTitle}</b></small>` : ""}
       </div>
+      <label class="note">Type &amp; title</label>
       <div class="row wrap kb-inline-row">
         <select name="kind" aria-label="Item kind">
           <option value="">Auto kind</option>
@@ -126,11 +131,15 @@ function knowledgeCreateForm(urlPreview) {
           <option value="thought">Thought</option>
           <option value="topic">Topic</option>
         </select>
-        <input name="title" class="kb-search-input" placeholder="Title (auto-filled from link if left blank)" aria-label="Knowledge title">
+        <input name="title" class="kb-search-input" placeholder="Auto-filled from link if left blank" aria-label="Knowledge title">
       </div>
-      <textarea name="summary" rows="2" placeholder="What does it mean to you? (1–2 line overview)" aria-label="Knowledge summary"></textarea>
-      <input name="tags" placeholder="Tags, comma-separated (optional)" aria-label="Knowledge tags">
-      <input name="lists" placeholder="Add to manual list(s), comma-separated (optional)" aria-label="Manual lists">
+      <label class="note">Summary (1–2 lines)</label>
+      <textarea name="summary" rows="2" placeholder="What does this mean to you?"></textarea>
+      <label class="note">Tags (optional)</label>
+      <input name="tags" placeholder="Comma-separated, e.g. memory, study">
+      <label class="note">Manual lists (optional)</label>
+      <input name="lists" placeholder="Comma-separated list names">
+      <label class="note">Published date (optional)</label>
       <div class="row wrap kb-inline-row">
         <input name="publishedAt" type="date" aria-label="Publication date (optional)">
         <label class="row kb-check-row">
@@ -202,7 +211,7 @@ export function knowledgeBankCard() {
       <div class="los-card-head">
         <div>
           <h3>Knowledge Bank</h3>
-          <p class="muted">Keep ideas, thoughts, and web links you want to remember or apply.</p>
+          <p class="muted">Save ideas, articles, or thoughts here—then anchor the best ones in your Memory Palace for spaced recall.</p>
         </div>
         <div class="row wrap kb-check-row">
           <span class="los-badge">${items.length} saved</span>
@@ -219,11 +228,15 @@ export function knowledgeBankCard() {
       </div>` : ""}
       ${visible.length ? visible.map(item => {
     const metaText = itemMetaSummary(item);
+    const vault = getVault();
+    const notePreview = vault.fieldLocked(item, "notes")
+      ? "🔒 Private note locked"
+      : vault.fieldGet(item, "notes", vault.kbNoteKey(item));
     return html`
       <div class="knowledge-item">
         <div>
           <b>${item.title}</b>
-          <p class="muted">${item.summary || item.notes || (item.domain ? `Saved from ${item.domain}` : "No summary yet.")}</p>
+          <p class="muted">${item.summary || notePreview || (item.domain ? `Saved from ${item.domain}` : "No summary yet.")}</p>
           ${metaText ? html`<small class="meta">${metaText}</small>` : ""}
         </div>
         <div class="row wrap">
@@ -257,7 +270,9 @@ export function knowledgeEditCard() {
         <input name="title" value="${item.title}" required aria-label="Edit knowledge title">
         <input name="url" type="url" value="${item.url || ""}" placeholder="Web link URL (optional)" aria-label="Edit web link URL">
         <textarea name="summary" rows="2" aria-label="Edit knowledge summary">${item.summary || ""}</textarea>
-        <textarea name="notes" rows="2" placeholder="Private notes (optional)" aria-label="Edit notes">${item.notes || ""}</textarea>
+        ${getVault().fieldLocked(item, "notes")
+          ? html`<p class="hint">🔒 Private notes are locked. Unlock the Vault to edit them.</p>`
+          : html`<textarea name="notes" rows="2" placeholder="Private notes (optional)" aria-label="Edit notes">${getVault().fieldGet(item, "notes", getVault().kbNoteKey(item))}</textarea>`}
         <input name="source" value="${item.source || ""}" placeholder="Source (optional)" aria-label="Edit source">
         <div class="row wrap kb-inline-row">
           <input name="publishedAt" type="date" value="${item.publishedAt || ""}" aria-label="Edit publication date">
@@ -389,7 +404,7 @@ onSubmit("knowledge-edit-form", async form => {
       title: fd.get("title"),
       url: String(fd.get("url") || "").trim() || null,
       summary: fd.get("summary"),
-      notes: fd.get("notes"),
+      ...(fd.has("notes") ? { notes: fd.get("notes") } : {}),
       source: fd.get("source"),
       publishedAt: String(fd.get("publishedAt") || "") || null,
       visibility: String(fd.get("visibility") || "private"),
@@ -474,7 +489,7 @@ onAction("data-knowledge-to-task", async el => {
   await runBusy(el, async () => {
     const taskRes = await dispatch("tasks/create", {
       title: item.title,
-      notes: item.summary || item.notes || "",
+      notes: item.summary || getVault().fieldGet(item, "notes", getVault().kbNoteKey(item)) || "",
       goalId: item.goalId || null,
     });
     if (!taskRes?.ok) {

@@ -1,5 +1,6 @@
 import { PAL } from "#domain/habits.js";
 import { TODAY } from "#domain/time-math.js";
+import { SYNC_FEATURE_SANITIZERS } from "./sync-feature-validate.js";
 import { vaultOn } from "./vault.js";
 
 /* sync-validate.js: field-by-field sanitizers and key regexes for incoming sync records. */
@@ -9,7 +10,7 @@ export const DATE = /^\d{4}-\d\d-\d\d$/;
 export const HEX = /^#[0-9a-fA-F]{6}$/;
 export const TIME = /^\d\d:\d\d$/;
 export const PROTO = /__proto__|constructor|prototype/;
-export const KEYRE = /^(?:[hc]\|[\w.:-]{1,40}|[dken]\|[\w.:-]{1,40}\|\d{4}-\d\d-\d\d|s\|(?:profile|periods|weekStart|weekend|rollover|keepDays|coachOn|avatarImg)|m\|(?:plan|reflections|rough|rest|badges)\|[\w.:-]{1,40}|o\|[hc]|a\|me)$/;
+export const KEYRE = /^(?:[hc]\|[\w.:-]{1,40}|[dken]\|[\w.:-]{1,40}\|\d{4}-\d\d-\d\d|s\|(?:profile|periods|weekStart|weekend|rollover|keepDays|coachOn|avatarImg|moodLogs|likings|promises|cooldowns|memoryPalaces|reviews|mentorState|baseProgression)|m\|(?:plan|reflections|rough|rest|badges)\|[\w.:-]{1,40}|o\|[hc]|a\|me)$/;
 export const num = (v, lo, hi) => typeof v === "number" && isFinite(v) && v >= lo && v <= hi;
 export const str = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
 
@@ -127,5 +128,8 @@ export function cleanValue(k, v) {
         if (n === "weekStart") { return Number.isInteger(v) && v >= 0 && v <= 6 ? v : undefined; }
         if (n === "rollover") { return Number.isInteger(v) && v >= 0 && v <= 6 ? v : undefined; }
         if (n === "keepDays") { return Number.isInteger(v) && v >= 1 && v <= 365 ? v : undefined; }
+        if (Object.hasOwn(SYNC_FEATURE_SANITIZERS, n)) {
+            return SYNC_FEATURE_SANITIZERS[n](v, { vaultActive: typeof vaultOn === "function" && vaultOn() });
+        }
     }
 }

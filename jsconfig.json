@@ -3,9 +3,17 @@
         "target": "ES2022",
         "module": "NodeNext",
         "moduleResolution": "NodeNext",
+        "paths": {
+            "#domain/*": ["./js/domain/*"],
+            "#application/*": ["./js/application/*"],
+            "#infrastructure/*": ["./js/infrastructure/*"],
+            "#ui/*": ["./js/ui/*"],
+            "#vendor/*": ["./vendor/*"]
+        },
         "checkJs": false
     },
     "include": [
+        "types/**/*.d.ts",
         "js/**/*",
         "tests/**/*",
         "tools/**/*"

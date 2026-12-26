@@ -2,6 +2,7 @@ import { state, ui, getViewState } from '#domain/state.js';
 import { TODAY } from '#domain/time-math.js';
 import { detectHomeAbsence } from '#domain/garden.js';
 import { dispatch } from '#application/dispatcher.js';
+import { getVault } from '#application/ports.js';
 import { html } from '#ui/kit/template.js';
 import { onAction, onSubmit, render, runBusy } from '#ui/kit/ui-kit.js';
 import { toast } from '#ui/kit/toast.js';
@@ -15,10 +16,14 @@ let reflectionSuggestions = [];
 const homeCardsUi = () => getViewState('homeCards', { showReflForm: false, showPlanForm: false });
 
 export function periodReflectionCard() {
+  const vault = getVault();
   const { showReflForm } = homeCardsUi();
   const reflections = state.periodReflections || [];
   const latest = reflections[0];
   const history = reflections.slice(1, 5);
+  const reflPreview = r => vault.fieldLocked(r, 'text')
+    ? '🔒 Locked reflection — unlock the Vault to read.'
+    : vault.fieldGet(r, 'text', vault.periodReflFieldKey(r, 'text'));
   return html`
     <section class="los-card period-reflection" aria-label="Reflection">
       <div class="los-card-head">
@@ -44,7 +49,7 @@ export function periodReflectionCard() {
         </div>
       </form>`: ''}
       ${latest ? html`
-      <p class="meta">Last ${latest.period} reflection: ${latest.text}</p>
+      <p class="meta">Last ${latest.period} reflection: ${reflPreview(latest)}</p>
       <div class="row wrap">
         <button type="button" class="btn" data-reflection-plan="${latest.id}">Create draft plan</button>
         <button type="button" class="btn" data-reflection-suggest="${latest.id}">Suggest next directions</button>
@@ -61,7 +66,7 @@ export function periodReflectionCard() {
           ${history.map((r) => html`
           <li class="los-list-item">
             <span class="meta">${r.period}:</span>
-            ${r.text}
+            ${reflPreview(r)}
           </li>`,)}
         </ul>
       </details>`: ''}` : !showReflForm ? html`

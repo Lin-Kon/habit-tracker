@@ -1,5 +1,5 @@
 import { state, ui } from "#domain/state.js";
-import { openSec, setPersistence } from "#domain/core.js";
+import { openSec, norm, setPersistence } from "#domain/core.js";
 import { behindList } from "#domain/stats.js";
 import { TODAY, fmtClock, formatTime, hm2m, nowMin } from "#domain/time-math.js";
 import { isQuietHoursActive } from "#domain/focus.js";
@@ -8,7 +8,7 @@ import { reorder } from "#application/habit-commands.js";
 import { dispatch, onEvent } from "#application/dispatcher.js";
 import { registerAllCommands } from "#application/register-commands.js";
 import { start } from "#application/start.js";
-import { getStore } from "#application/ports.js";
+import { getStore, getVault } from "#application/ports.js";
 
 import { triggerCelebration } from "#ui/kit/celebrate.js";
 import { render } from "#ui/kit/ui-kit.js";
@@ -184,7 +184,17 @@ function applyDeepLinkAction() {
 }
 
 export async function boot() {
-    const { askPersistent, loadStored, getStoreStatus, persistState } = getStore();
+    const {
+        askPersistent,
+        flushStore,
+        hasPendingWrites,
+        idbReadChangedSlices,
+        loadStored,
+        getStoreStatus,
+        onExternalStoreWrite,
+        onStoreConflict,
+        persistState,
+    } = getStore();
     setPersistence(persistState);   /* the rules save through this; storage is plugged in here, at the start */
     const { storeMode: mode, storeErr: err } = await start({
         load: async () => {
@@ -194,6 +204,68 @@ export async function boot() {
         persist: askPersistent
     });
     ui.storeReady = true;
+
+    const DANGEROUS_SLICE_KEYS = new Set(["__proto__", "constructor", "prototype", "v"]);
+    let tabNoticeShown = false;
+    let reconciling = false;
+
+    const isEditingField = () => {
+        const el = typeof document !== "undefined" ? document.activeElement : null;
+        return Boolean(el && (el.matches?.("input, textarea, select") || el.isContentEditable));
+    };
+
+    onExternalStoreWrite(async msg => {
+        const changed = Array.isArray(msg?.changed) ? msg.changed.filter(k => k && !DANGEROUS_SLICE_KEYS.has(k)) : [];
+        if (!changed.length || hasPendingWrites() || isEditingField() || reconciling) {
+            if (!tabNoticeShown) {
+                tabNoticeShown = true;
+                toast("Updated in another tab. Reload to get the latest changes.", false, { tone: "warn", duration: 6000 });
+            }
+            return;
+        }
+        reconciling = true;
+        try {
+            const { slices } = await idbReadChangedSlices(changed);
+            for (const [k, val] of Object.entries(slices)) {
+                if (!DANGEROUS_SLICE_KEYS.has(k)) {
+                    state[k] = val;
+                }
+            }
+            norm();
+            const vault = getVault();
+            if (vault?.isVaultUnlocked?.()) {
+                await vault.rehydratePlain();
+            }
+            render();
+            toast("Synced latest changes from another tab.", false, { tone: "info", duration: 2500 });
+        } catch {
+            if (!tabNoticeShown) {
+                tabNoticeShown = true;
+                toast("Updated in another tab. Reload to get the latest changes.", false, { tone: "warn", duration: 6000 });
+            }
+        } finally {
+            reconciling = false;
+        }
+    });
+    onStoreConflict(info => {
+        const msg = info?.overlap?.length
+            ? `Concurrent edit in another tab (${info.overlap.join(", ")}). Reload to avoid overwriting.`
+            : "Data changed in another tab. Reload to stay in sync.";
+        toast(msg, false, { tone: "warn", duration: 7000 });
+    });
+    if (typeof window !== "undefined") {
+        window.addEventListener("pagehide", () => {
+            if (hasPendingWrites()) { flushStore(); }
+        });
+        window.addEventListener("beforeunload", e => {
+            if (hasPendingWrites()) {
+                flushStore();
+                e.preventDefault();
+                e.returnValue = "";
+            }
+        });
+    }
+
     notifyBehind();
     render();
     applyDeepLinkAction();

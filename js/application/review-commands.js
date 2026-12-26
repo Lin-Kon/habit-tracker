@@ -4,25 +4,60 @@ import { recordGardenCare } from "#domain/garden.js";
 import { createPeriodReflection } from "#domain/period-reflections.js";
 import { createPeriodPlan } from "#domain/period-plans.js";
 import { registerCommand } from "./dispatcher.js";
+import { getVault } from "./ports.js";
 
 /* review-commands.js: application-layer commands for period reflections, period plans, and Wrapped reviews.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
 
 export function registerReviewCommands() {
     registerCommand("reflections/createPeriod", (payload, ctx) => {
+        const vault = getVault();
+        if (vault.vaultLocked()) {
+            return { ok: false, error: "Unlock the Vault to save a private reflection." };
+        }
         const res = createPeriodReflection(payload);
         if (!res.ok) { return res; }
-        state.periodReflections.push(res.reflection);
-        state.garden = recordGardenCare(state.garden, "roots", 1, `Recorded a ${res.reflection.period} reflection`);
-        ctx.emit("reflection/created", res.reflection);
-        return { ok: true, reflection: res.reflection };
+        const reflection = res.reflection;
+        if (vault.vaultOn()) {
+            const plain = { text: reflection.text, whatMattered: reflection.whatMattered, learned: reflection.learned };
+            reflection.text = "";
+            reflection.whatMattered = "";
+            reflection.learned = "";
+            state.periodReflections.push(reflection);
+            for (const f of ["text", "whatMattered", "learned"]) {
+                if (plain[f]) { vault.fieldSet(reflection, f, vault.periodReflFieldKey(reflection, f), plain[f]); }
+            }
+        } else {
+            state.periodReflections.push(reflection);
+        }
+        state.garden = recordGardenCare(state.garden, "roots", 1, `Recorded a ${reflection.period} reflection`);
+        ctx.emit("reflection/created", reflection);
+        return { ok: true, reflection };
     });
     registerCommand("reflections/updatePeriod", (payload, ctx) => {
+        const vault = getVault();
+        if (vault.vaultLocked()) {
+            return { ok: false, error: "Unlock the Vault to edit encrypted reflections." };
+        }
         const idx = state.periodReflections.findIndex(item => item && item.id === payload?.id);
         if (idx < 0) { return { ok: false, error: "Reflection not found." }; }
-        const text = String(payload?.text ?? state.periodReflections[idx].text).trim();
+        const cur = state.periodReflections[idx];
+        const curText = vault.fieldGet(cur, "text", vault.periodReflFieldKey(cur, "text"));
+        const curMattered = vault.fieldGet(cur, "whatMattered", vault.periodReflFieldKey(cur, "whatMattered"));
+        const curLearned = vault.fieldGet(cur, "learned", vault.periodReflFieldKey(cur, "learned"));
+        const text = String(payload?.text ?? curText).trim();
         if (!text) { return { ok: false, error: "Reflection text is required." }; }
-        state.periodReflections[idx] = { ...state.periodReflections[idx], text, whatMattered: String(payload?.whatMattered ?? state.periodReflections[idx].whatMattered).trim(), learned: String(payload?.learned ?? state.periodReflections[idx].learned).trim(), updatedAt: new Date().toISOString() };
+        const whatMattered = String(payload?.whatMattered ?? curMattered).trim();
+        const learned = String(payload?.learned ?? curLearned).trim();
+        if (vault.vaultOn()) {
+            const next = { ...cur, updatedAt: new Date().toISOString() };
+            state.periodReflections[idx] = next;
+            vault.fieldSet(next, "text", vault.periodReflFieldKey(next, "text"), text);
+            vault.fieldSet(next, "whatMattered", vault.periodReflFieldKey(next, "whatMattered"), whatMattered);
+            vault.fieldSet(next, "learned", vault.periodReflFieldKey(next, "learned"), learned);
+        } else {
+            state.periodReflections[idx] = { ...cur, text, whatMattered, learned, updatedAt: new Date().toISOString() };
+        }
         ctx.emit("reflection/updated", state.periodReflections[idx]);
         return { ok: true, reflection: state.periodReflections[idx] };
     });
@@ -40,20 +75,26 @@ export function registerReviewCommands() {
         return { ok: true, plan: res.plan };
     });
     registerCommand("plans/createFromReflection", (payload, ctx) => {
+        const vault = getVault();
         const reflection = state.periodReflections.find(item => item && item.id === payload?.reflectionId);
         if (!reflection) { return { ok: false, error: "Reflection not found." }; }
-        const res = createPeriodPlan({ period: reflection.period, periodKey: reflection.periodKey, title: `Next ${reflection.period} direction`, notes: reflection.next || reflection.learned || reflection.whatMattered || "Review this reflection and choose a next direction." });
+        const learned = vault.fieldGet(reflection, "learned", vault.periodReflFieldKey(reflection, "learned"));
+        const whatMattered = vault.fieldGet(reflection, "whatMattered", vault.periodReflFieldKey(reflection, "whatMattered"));
+        const res = createPeriodPlan({ period: reflection.period, periodKey: reflection.periodKey, title: `Next ${reflection.period} direction`, notes: reflection.next || learned || whatMattered || "Review this reflection and choose a next direction." });
         state.periodPlans.push(res.plan);
         ctx.emit("plan/periodCreatedFromReflection", { plan: res.plan, reflection });
         return { ok: true, plan: res.plan, reflection };
     });
     registerCommand("plans/suggestRevision", payload => {
+        const vault = getVault();
         const reflection = state.periodReflections.find(item => item && item.id === payload?.reflectionId);
         if (!reflection) { return { ok: false, error: "Reflection not found." }; }
+        const learned = vault.fieldGet(reflection, "learned", vault.periodReflFieldKey(reflection, "learned"));
+        const whatMattered = vault.fieldGet(reflection, "whatMattered", vault.periodReflFieldKey(reflection, "whatMattered"));
         const suggestions = [];
-        if (reflection.learned) { suggestions.push({ kind: "learning", text: `Carry this learning into your next ${reflection.period} plan: ${reflection.learned}` }); }
+        if (learned) { suggestions.push({ kind: "learning", text: `Carry this learning into your next ${reflection.period} plan: ${learned}` }); }
         if (reflection.next) { suggestions.push({ kind: "direction", text: `Consider making this the next ${reflection.period} direction: ${reflection.next}` }); }
-        if (reflection.whatMattered) { suggestions.push({ kind: "continuity", text: `Keep space for what mattered: ${reflection.whatMattered}` }); }
+        if (whatMattered) { suggestions.push({ kind: "continuity", text: `Keep space for what mattered: ${whatMattered}` }); }
         if (!suggestions.length) { suggestions.push({ kind: "review", text: "Review the reflection and choose one small direction to carry forward." }); }
         return { ok: true, skipCommit: true, reflection, suggestions };
     });

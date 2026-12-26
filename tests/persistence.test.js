@@ -121,7 +121,9 @@ test("idbWriteSlices writes only changed slices, skips unchanged commits, and de
             fake.ops.puts.sort(),
             ["state:__manifest", "state:habits", "state:logs", "state:settings"]
         );
-        assert.deepEqual(fake.rows.get("state:__manifest"), { v: 7, keys: ["habits", "settings", "logs"] });
+        assert.equal(fake.rows.get("state:__manifest").v, 7);
+        assert.deepEqual(fake.rows.get("state:__manifest").keys, ["habits", "settings", "logs"]);
+        assert.equal(fake.rows.get("state:__manifest").rev, 1);
 
         // Unchanged commit should not open a write transaction or put any keys.
         fake.ops.puts.length = 0;
@@ -137,7 +139,9 @@ test("idbWriteSlices writes only changed slices, skips unchanged commits, and de
         assert.deepEqual(fake.ops.puts.sort(), ["state:__manifest", "state:settings"]);
         assert.deepEqual(fake.ops.deletes, ["state:logs"]);
         assert.equal(fake.rows.has("state:logs"), false);
-        assert.deepEqual(fake.rows.get("state:__manifest"), { v: 7, keys: ["habits", "settings"] });
+        assert.equal(fake.rows.get("state:__manifest").v, 7);
+        assert.deepEqual(fake.rows.get("state:__manifest").keys, ["habits", "settings"]);
+        assert.equal(fake.rows.get("state:__manifest").rev, 2);
     });
 });
 
@@ -193,5 +197,88 @@ test("loadStored falls back to localStorage and records storeErr when IndexedDB 
         const status = store.getStoreStatus();
         assert.equal(status.storeMode, "local");
         assert.match(status.storeErr, /IndexedDB is not available/i);
+    });
+});
+
+test("store exposes flushStore and onExternalStoreWrite for cross-tab write notices", async () => {
+    const channels = [];
+    const prevBC = Object.getOwnPropertyDescriptor(globalThis, "BroadcastChannel");
+    class FakeBroadcastChannel {
+        constructor(name) {
+            this.name = name;
+            this.onmessage = null;
+            channels.push(this);
+        }
+        postMessage(data) {
+            for (const ch of channels) {
+                if (ch.name === this.name && ch.onmessage) {
+                    ch.onmessage({ data });
+                }
+            }
+        }
+    }
+    Object.defineProperty(globalThis, "BroadcastChannel", { value: FakeBroadcastChannel, configurable: true, writable: true });
+    try {
+        const store = await importFreshStore("broadcast-write");
+        const events = [];
+        const off = store.onExternalStoreWrite(msg => events.push(msg));
+        assert.equal(typeof store.flushStore, "function");
+        await store.flushStore();
+
+        const otherTab = new FakeBroadcastChannel(store.STORE_CHANNEL_NAME);
+        otherTab.postMessage({ type: "store-write", sender: "other-tab", at: 123, changed: ["habits"], removed: [] });
+        assert.equal(events.length, 1);
+        assert.deepEqual(events[0].changed, ["habits"]);
+
+        off();
+        otherTab.postMessage({ type: "store-write", sender: "other-tab", at: 456, changed: ["plan"], removed: [] });
+        assert.equal(events.length, 1);
+    } finally {
+        if (prevBC) { Object.defineProperty(globalThis, "BroadcastChannel", prevBC); } else { delete globalThis.BroadcastChannel; }
+    }
+});
+
+test("idbWriteSlices detects concurrent external writes, preserves disjoint keys, and reports overlap", async () => {
+    const fake = createFakeIdb();
+    const ls = createFakeLocalStorage();
+    await withStorageEnv({ indexedDB: fake.indexedDB, localStorage: ls }, async () => {
+        const store = await importFreshStore("conflict-guard");
+        await store.idbWriteSlices({ v: 7, habits: [H({ id: "h1" })], settings: { theme: "light" } });
+        assert.equal(store.getStoreRev(), 1);
+
+        // Simulate another tab writing a newer revision touching "tasks" and "settings".
+        fake.rows.set("state:tasks", [{ id: "t_remote" }]);
+        fake.rows.set("state:__manifest", {
+            v: 7,
+            rev: 5,
+            keys: ["habits", "settings", "tasks"],
+            lastChanged: ["tasks", "settings"],
+            writer: "other-tab-id",
+        });
+
+        const conflicts = [];
+        const off = store.onStoreConflict(c => conflicts.push(c));
+        const res = await store.idbWriteSlices({ v: 7, habits: [H({ id: "h1" })], settings: { theme: "dark" } });
+        off();
+
+        assert.equal(res.wrote, true);
+        assert.equal(res.rev, 6);
+        assert.equal(conflicts.length, 1);
+        assert.equal(conflicts[0].localRev, 1);
+        assert.equal(conflicts[0].remoteRev, 5);
+        assert.deepEqual(conflicts[0].overlap, ["settings"]);
+        // Disjoint slice added by the other tab MUST remain in manifest.
+        assert.ok(fake.rows.get("state:__manifest").keys.includes("tasks"));
+        assert.equal(fake.rows.has("state:tasks"), true);
+        assert.equal(store.hasPendingWrites(), false);
+
+        // idbReadChangedSlices loads only requested keys and advances local revision cache.
+        fake.rows.set("state:tasks", [{ id: "t_remote_v2" }]);
+        fake.rows.set("state:__manifest", { v: 7, rev: 9, keys: ["habits", "settings", "tasks"], lastChanged: ["tasks"], writer: "other" });
+        const reloaded = await store.idbReadChangedSlices(["tasks"]);
+        assert.equal(reloaded.rev, 9);
+        assert.deepEqual(Object.keys(reloaded.slices), ["tasks"]);
+        assert.deepEqual(reloaded.slices.tasks, [{ id: "t_remote_v2" }]);
+        assert.equal(store.getStoreRev(), 9);
     });
 });

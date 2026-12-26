@@ -7,7 +7,13 @@ let _store = {
     kvGet: async () => null,
     kvPut: async () => {},
     askPersistent: () => {},
+    flushStore: async () => {},
+    getStoreRev: () => 0,
+    hasPendingWrites: () => false,
+    idbReadChangedSlices: async () => ({ rev: 0, slices: {} }),
     loadStored: async () => null,
+    onExternalStoreWrite: () => () => {},
+    onStoreConflict: () => () => {},
     persistState: () => {},
     getStoreMode: () => "idb",
     getStoreErr: () => "",
@@ -18,20 +24,36 @@ let _store = {
 
 let _vault = {
     armIdle: () => {},
+    fieldGet: (obj, field) => (obj && typeof obj[field] === "string" ? obj[field] : ""),
+    fieldLocked: () => false,
+    fieldSet: async (obj, field, _key, value) => {
+        if (!obj || typeof obj !== "object") { return false; }
+        obj[field] = value === null || value === undefined ? "" : String(value);
+        return true;
+    },
     fmtRec: s => String(s || ""),
+    friendMsgKey: m => `fmsg|${m?.id || ""}|text`,
+    getVaultDecryptErrors: () => 0,
+    getVaultKey: () => null,
     idleMins: () => 0,
+    isVaultUnlocked: () => false,
+    kbNoteKey: k => `kb|${k?.id || ""}|notes`,
+    moodNoteKey: m => `mood|${m?.date || ""}|note`,
     noteGet: () => "",
     noteLocked: () => false,
     noteSet: () => {},
     onLocked: () => {},
+    periodReflFieldKey: (r, f) => `prefl|${r?.id || ""}|${f}`,
     reflGet: () => "",
     reflSet: () => {},
+    rehydratePlain: async () => ({ ok: false, locked: false, decryptErrors: 0 }),
     vaultClearPlain: () => {},
     vaultKey: () => null,
     vaultLock: () => {},
     vaultLocked: () => false,
     vaultNewRecovery: async () => "",
     vaultOff: async () => {},
+    vaultOffAsync: async () => ({ ok: false, media: null }),
     vaultOn: () => false,
     vaultRekey: async () => {},
     vaultSetup: async () => {},
@@ -77,13 +99,32 @@ let _peerDiscovery = {
     setPeerOptIn: () => {},
 };
 
+let _media = {
+    acquireMediaUrl: async () => null,
+    deleteMedia: async () => {},
+    estimateMediaQuota: async () => ({ usage: 0, quota: 0 }),
+    getMediaBlob: async () => null,
+    getMediaMeta: async () => null,
+    getRawMediaBlob: async () => null,
+    listAllMediaMeta: async () => [],
+    listMediaByOwner: async () => [],
+    putMedia: async () => null,
+    putRawEncryptedMedia: async () => null,
+    releaseMediaOwner: async () => ({ deleted: false, remainingOwners: 0 }),
+    releaseMediaUrl: () => {},
+    revokeAllMediaUrls: () => {},
+    sealAllPrivateMedia: async () => ({ sealed: 0, failed: 0, errors: [] }),
+    unsealAllPrivateMedia: async () => ({ unsealed: 0, failed: 0, errors: [] }),
+};
+
 /** Register infrastructure adapters at app startup (composition root). */
-export function registerInfra({ store, vault, sync, ai, peerDiscovery } = {}) {
+export function registerInfra({ store, vault, sync, ai, peerDiscovery, media } = {}) {
     if (store) { _store = { ..._store, ...store }; }
     if (vault) { _vault = { ..._vault, ...vault }; }
     if (sync) { _sync = { ..._sync, ...sync }; }
     if (ai) { _ai = { ..._ai, ...ai }; }
     if (peerDiscovery) { _peerDiscovery = { ..._peerDiscovery, ...peerDiscovery }; }
+    if (media) { _media = { ..._media, ...media }; }
 }
 
 export const getStore = () => _store;
@@ -91,6 +132,7 @@ export const getVault = () => _vault;
 export const getSync = () => _sync;
 export const getAI = () => _ai;
 export const getPeerDiscovery = () => _peerDiscovery;
+export const getMedia = () => _media;
 
 let cloudPort = null;
 export function registerCloud(adapter) { cloudPort = adapter; }

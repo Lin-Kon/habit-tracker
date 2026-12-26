@@ -29,3 +29,19 @@ test("a listener may stop listening while a commit is being announced", () => {
     commit();
     assert.equal(calls, 1);
 });
+
+test("a throwing listener does not prevent subsequent listeners from firing", () => {
+    let ranAfter = false;
+    const prevErr = console.error;
+    console.error = () => {};
+    const stopBad = onCommit(() => { throw new Error("boom"); });
+    const stopGood = onCommit(() => { ranAfter = true; });
+    try {
+        commit();
+        assert.equal(ranAfter, true);
+    } finally {
+        stopBad();
+        stopGood();
+        console.error = prevErr;
+    }
+});

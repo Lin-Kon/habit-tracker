@@ -76,6 +76,8 @@ export async function restoreBackup() {
     ui.vaultRecovery = "";
     state.habits = s.habits;
     state.cats = s.cats;
+    if (Array.isArray(s.moodLogs)) { state.moodLogs = s.moodLogs; }
+    if (s.reflections && typeof s.reflections === "object") { state.reflections = s.reflections; }
     delete state.settings.vault;
     Object.assign(state.settings, s.settings);
     norm();
@@ -176,6 +178,8 @@ onAction("data-undo", () => {
     ui.vaultRecovery = "";
     state.habits = s.habits;
     state.cats = s.cats;
+    if (Array.isArray(s.moodLogs)) { state.moodLogs = s.moodLogs; }
+    if (s.reflections && typeof s.reflections === "object") { state.reflections = s.reflections; }
     delete state.settings.vault;
     Object.assign(state.settings, s.settings);
     getVault().vaultLock();

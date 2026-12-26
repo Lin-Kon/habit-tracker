@@ -27,7 +27,7 @@ The cascade order is `@layer tokens, base, layout, components, screens, accessib
 | `screens` | `styles/screens.css` | Screen composition, placement, sizing, and screen-specific responsive layout. |
 | `accessibility` | `styles/accessibility.css` | Text scale, contrast, patterns, dyslexia font, reduced motion, and print overrides. |
 
-Inspected registered stylesheet inventory: `tokens.css`, `base.css`, `layout.css`, `components.css`, `habits.css`, `management.css`, `overlays.css`, `chat.css`, `coach.css`, `brain.css`, `screens.css`, and `accessibility.css` (12 files). Per-file and total budgets currently enforced by `tools/check-css.mjs` are 50 KB and 180 KB. Confirm the live audit output before relying on current sizes.
+Inspected registered stylesheet inventory: `tokens.css`, `base.css`, `layout.css`, `components.css`, `habits.css`, `management.css`, `overlays.css`, `chat.css`, `coach.css`, `brain.css`, `screens.css`, and `accessibility.css` (12 files). Per-file and total budgets currently enforced by `tools/check-css.mjs` are 50 KB (`50_000` bytes) and 240 KB (`240_000` bytes). Confirm the live audit output before relying on current sizes.
 
 Canonical component ownership:
 

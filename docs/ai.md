@@ -62,11 +62,12 @@ When a cloud provider is selected, coach messages and the context supplied by th
 
 ## Implementation references
 
-- Provider selection and Settings UI: `js/view-settings.js`
-- App-facing provider adapter and AI operations: `js/local-ai.js`
+- Provider selection and Settings UI: `js/ui/views/settings-ai.js`, `js/ui/views/view-settings.js`
+- App-facing provider adapter and AI operations: `js/infrastructure/local-ai.js`
 - Provider client and settings persistence: `vendor/@lin-kon/ai-provider/client.js`
 - Provider implementations: `vendor/@lin-kon/ai-provider/providers.js`
-- Coach context assembly and chat UI: `js/coach.js`, `js/chat.js`
+- Coach context assembly and chat UI: `js/domain/coach.js`, `js/ui/chat.js`
+- Optional Cloudflare Worker proxy: `worker/proxy.js` (allowlists `gemma-4-31b-it` and `gemma-4-27b-it`; supports optional `PROXY_AUTH_TOKEN` Bearer authentication)
 
 Provider behavior is defined by those files and tests. Recheck them when updating this document.
 

@@ -22,6 +22,16 @@ export function orchestrateStartup({ infra, boot, initPlugins } = {}) {
     };
 }
 
+const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function assignSafe(target, source) {
+    for (const [k, v] of Object.entries(source)) {
+        if (!DANGEROUS_KEYS.has(k)) {
+            target[k] = v;
+        }
+    }
+}
+
 export async function start({ load, persist } = {}) {
     const res = load ? await load() : {};
     const raw = res && "data" in res ? res.data : res;
@@ -31,8 +41,8 @@ export async function start({ load, persist } = {}) {
     if (data) {
         const a = Array.isArray(data) ? data : data.habits;
         state.habits = Array.isArray(a) ? a : [];
-        if (data.settings)
-            {Object.assign(state.settings, data.settings);}
+        if (data.settings && typeof data.settings === "object" && !Array.isArray(data.settings))
+            {assignSafe(state.settings, data.settings);}
         if (Array.isArray(data.cats))
             {state.cats = data.cats;}
         for (const key of [...DOMAIN_SLICES, ...FEATURE_SLICES]) {

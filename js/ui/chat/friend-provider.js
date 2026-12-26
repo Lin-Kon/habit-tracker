@@ -1,6 +1,7 @@
 import { state } from "#domain/state.js";
 import { FRIEND_STYLE_TIPS } from "#domain/dialogue/friend-dialogue.js";
 import { dispatch } from "#application/dispatcher.js";
+import { getVault } from "#application/ports.js";
 import { mentor } from "../mentor.js";
 import { esc, registerChatProvider } from "./registry.js";
 
@@ -55,11 +56,14 @@ registerChatProvider({
         subtitle: FRIEND_STYLE_TIPS[target.meta.style] || target.meta.line || "No agenda. Say whatever feels natural."
     }),
     getHistory(target) {
+        const vault = getVault();
         const base = (state.friendMessages || [])
             .filter(msg => msg.friendId === target.id)
             .map(msg => ({
                 role: msg.from === "user" ? "user" : "assistant",
-                content: msg.text,
+                content: vault.fieldLocked(msg, "text")
+                    ? "🔒 Locked message — unlock the Vault to read."
+                    : vault.fieldGet(msg, "text", vault.friendMsgKey(msg)),
                 createdAt: msg.at || null,
             }));
         const ideas = friendIdeasById.get(target.id) || [];

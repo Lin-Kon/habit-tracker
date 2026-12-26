@@ -51,8 +51,35 @@ export const unb64u = s => {
     return u;
 };
 
-export const pipeBytes = async (bytes, T) =>
-    new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new T("gzip"))).arrayBuffer());
+export const MAX_UNPACK_BYTES = 2_000_000;
+
+export async function pipeBytes(bytes, T, maxBytes = MAX_UNPACK_BYTES) {
+    const stream = new Blob([bytes]).stream().pipeThrough(new T("gzip"));
+    const reader = stream.getReader();
+    const chunks = [];
+    let total = 0;
+    try {
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) { break; }
+            total += value.byteLength;
+            if (maxBytes && total > maxBytes) {
+                await reader.cancel();
+                throw new Error("The sync code expands beyond the allowed size limit.");
+            }
+            chunks.push(value);
+        }
+    } finally {
+        reader.releaseLock();
+    }
+    const out = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+        out.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return out;
+}
 
 /* Text form of a packet: "z" + compressed (or "r" + raw when the browser cannot compress) + base64url. */
 export async function syncPack(pkt) {
@@ -152,7 +179,7 @@ export function frameAssembler() {
             const sid = m[1], i = +m[2], n = +m[3], chk = m[4];
             if (!n || n > 2000 || i >= n) { return { bad: "notframe" }; }
             if (!cur || cur.sid !== sid) { cur = { sid, n, chk, parts: {}, got: 0 }; }
-            if (n !== cur.n) { return { bad: "notframe" }; }
+            if (n !== cur.n || chk !== cur.chk) { return { bad: "notframe" }; }
             let fresh = false;
             if (cur.parts[i] === undefined) {
                 cur.parts[i] = m[5];

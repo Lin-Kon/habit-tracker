@@ -19,16 +19,77 @@ export const CSS_BUILD_ORDER = [
     "accessibility.css",
 ];
 
+export function minifyCss(source) {
+    let out = "";
+    let i = 0;
+    let quote = null;
+    let pendingSpace = false;
+    const len = source.length;
+    const NO_SPACE_BEFORE = new Set(["{", "}", ";", ","]);
+    const NO_SPACE_AFTER = new Set(["{", "}", ";", ",", ":"]);
+
+    while (i < len) {
+        const ch = source[i];
+        const next = source[i + 1];
+
+        if (quote) {
+            out += ch;
+            if (ch === "\\" && i + 1 < len) {
+                out += source[i + 1];
+                i += 2;
+                continue;
+            }
+            if (ch === quote) { quote = null; }
+            i += 1;
+            continue;
+        }
+
+        if (ch === "/" && next === "*") {
+            i += 2;
+            while (i < len && !(source[i] === "*" && source[i + 1] === "/")) { i += 1; }
+            i += 2;
+            pendingSpace = out.length > 0;
+            continue;
+        }
+
+        if (ch === '"' || ch === "'") {
+            if (pendingSpace && out.length > 0 && !NO_SPACE_AFTER.has(out[out.length - 1])) {
+                out += " ";
+            }
+            pendingSpace = false;
+            quote = ch;
+            out += ch;
+            i += 1;
+            continue;
+        }
+
+        if (/\s/.test(ch)) {
+            pendingSpace = out.length > 0;
+            i += 1;
+            continue;
+        }
+
+        if (ch === "}" && out.endsWith(";")) {
+            out = out.slice(0, -1);
+        }
+
+        // Preserve space before ":" so descendant pseudo-selectors like "a :hover" keep their meaning.
+        if (pendingSpace && out.length > 0 && !NO_SPACE_BEFORE.has(ch) && !NO_SPACE_AFTER.has(out[out.length - 1])) {
+            out += " ";
+        }
+        pendingSpace = false;
+        out += ch;
+        i += 1;
+    }
+
+    return out.trim();
+}
+
 export function buildCssContent() {
     const stylesDir = path.join(ROOT_DIR, "styles");
     return CSS_BUILD_ORDER.map((file) => {
         const source = fs.readFileSync(path.join(stylesDir, file), "utf8");
-        return source
-            .replace(/\/\*[\s\S]*?\*\//g, "")
-            .replace(/\s+/g, " ")
-            .replace(/\s*([{}:;,])\s*/g, "$1")
-            .replace(/;}/g, "}")
-            .trim();
+        return minifyCss(source);
     }).join("\n") + "\n";
 }
 

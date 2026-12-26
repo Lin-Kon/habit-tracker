@@ -3,6 +3,7 @@ import { persist } from "#domain/core.js";
 import { PAL } from "#domain/habits.js";
 
 import { KEY } from "./store.js";
+import { vaultOn } from "./vault.js";
 import {
     CODE_PREFIX,
     aesKey,
@@ -91,7 +92,7 @@ export {
    Everything that arrives is checked and rebuilt field by field (cleanHabit, cleanValue in sync-validate.js). If you add a field to a habit, add it to cleanHabit,
    or it will not travel. Habit and category names are unique: see dedupeNames(). */
 export const SYNC_KEY = KEY + "-sync", DEV_KEY = KEY + "-device", BASE_T = 1, TOMB_DAYS = 180;
-const SYNC_FEATURES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression"];
+export const SYNC_FEATURES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression"];
 const TOP_LEVEL_SYNC = new Set([...DOMAIN_SLICES, ...FEATURE_SLICES]);
 export const SYNC_SET = ["profile", "periods", "weekStart", "weekend", "rollover", "keepDays", "coachOn", "avatarImg", ...SYNC_FEATURES];
 export const SYNC_MAP = ["plan", "reflections", "rough", "rest", "badges"];
@@ -148,7 +149,16 @@ export function syncFlat() {
     F["o|h"] = state.habits.map(h => h.id);
     F["o|c"] = state.cats.map(c => c.id);
     const sliceOf = k => TOP_LEVEL_SYNC.has(k) ? state : state.settings;
-    SYNC_SET.forEach(k => { const src = sliceOf(k); if (src[k] !== undefined && src[k] !== null) { F["s|" + k] = src[k]; } });
+    SYNC_SET.forEach(k => {
+        const src = sliceOf(k);
+        if (src[k] === undefined || src[k] === null) { return; }
+        // Never emit mood note plaintext or Vault blobs in peer sync packets when Vault is enabled.
+        if (k === "moodLogs" && vaultOn() && Array.isArray(src[k])) {
+            F["s|moodLogs"] = src[k].map(e => (e && typeof e === "object" ? { ...e, note: "" } : e));
+            return;
+        }
+        F["s|" + k] = src[k];
+    });
     SYNC_MAP.forEach(m => { const o = sliceOf(m)[m]; if (isObj(o)) { Object.keys(o).forEach(k => { F["m|" + m + "|" + k] = o[k]; }); } });
     if (state.settings.account) { F["a|me"] = state.settings.account; }
     return F;
@@ -221,7 +231,12 @@ export async function syncPayloadFor(target) {
     return syncPack(syncPacket());
 }
 
-export const forgetDevice = id => { delete DEVICE.devices[id]; saveDevice(); };
+export const forgetDevice = id => {
+    const dev = DEVICE.devices[id];
+    if (dev && dev.secret) { delete keyCache[dev.secret]; }
+    delete DEVICE.devices[id];
+    saveDevice();
+};
 export const deviceList = () => Object.values(DEVICE.devices).sort((a, b) => ((b.last && b.last.at) || 0) - ((a.last && a.last.at) || 0));
 
 /* ---- merging (implemented in sync-merge.js) */

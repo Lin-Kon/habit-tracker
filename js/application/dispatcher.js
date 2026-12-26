@@ -112,6 +112,11 @@ export function dispatch(command, payloadArg) {
     };
 
     const result = handler(cmd.payload, ctx);
+    // Async handlers return a Promise and own their own commit() once resolved,
+    // preventing premature saves/re-renders with stale in-flight state.
+    if (result && typeof result.then === "function") {
+        return { ok: true, result, events: pendingEvents };
+    }
     if (result && typeof result === "object" && result.ok === false) {
         return {
             ...result,

@@ -7,6 +7,7 @@ import { enqueueNotification } from "#domain/focus.js";
 import { addSubtask, createTask, removeSubtask, toggleSubtask, updateTask } from "#domain/tasks.js";
 import { recordGardenCare } from "#domain/garden.js";
 import { registerCommand } from "./dispatcher.js";
+import { getVault } from "./ports.js";
 
 /* promises-commands.js: application-layer commands for promises, cooldowns, mood, likings, scheduler, and tasks.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
@@ -161,8 +162,18 @@ export function registerPromisesCommands() {
         };
     });
     registerCommand("mood/log", (payload, ctx) => {
-        const res = logMoodEntry(state.moodLogs, payload);
+        const vault = getVault();
+        const incomingNote = typeof payload?.note === "string" ? payload.note.trim() : "";
+        const sealNote = Boolean(incomingNote && vault.vaultOn());
+        if (sealNote && vault.vaultLocked()) {
+            return { ok: false, error: "Unlock the Vault to save a private mood note." };
+        }
+        const safePayload = sealNote ? { ...payload, note: "" } : payload;
+        const res = logMoodEntry(state.moodLogs, safePayload);
         state.moodLogs = res.entries;
+        if (sealNote) {
+            vault.fieldSet(res.entry, "note", vault.moodNoteKey(res.entry), incomingNote);
+        }
         ctx.emit("mood/logged", res.entry);
         return { ok: true, entry: res.entry };
     });

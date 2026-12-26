@@ -31,7 +31,7 @@ App data is held in the shared mutable `state` object from `js/domain/state.js` 
 | `infrastructure` | Storage, AI provider access, encryption, and sync adapters | `store.js`, `local-ai.js`, `vault.js`, `sync-core.js`, `peer-discovery.js` |
 | `ui` | Browser rendering, event handling, navigation, and screen modules | `ui.js`, `view-*.js`, `home-cards.js`, `plan-cards.js`, `mentor-cards.js`, `social-cards.js`, `view-memory-palace.js`, `chat.js`, `app.js`, `kit/celebrate.js` |
 
-The source checker currently lists 17 domain modules, 5 application modules, 4 infrastructure modules, and the UI modules in its mapping, with zero `KNOWN_VIEW_CORE` exceptions (all views route through `*-logic.js` view-models rather than importing `core.js` directly). Update that checker when files move or are added; do not use older layer diagrams in archived context documents as the current definition.
+The architecture currently spans `js/domain/` (82 modules), `js/application/` (24 modules), `js/infrastructure/` (10 modules), and `js/ui/` (85 modules) under `tools/check-layers.mjs` (plus `js/shared/` if present), with zero `KNOWN` layer violations. Update that checker when files move or are added; do not use older layer diagrams in archived context documents as the current definition.
 
 ## State change flow
 
@@ -41,7 +41,7 @@ The state object is mutable. The architecture checker enforces imports and other
 
 ## AI and other optional integrations
 
-`js/local-ai.js` is the app-facing adapter to the separately vendored provider package. Coach chat is opened from the UI and receives context assembled by `coachContextSnapshot()` in `js/coach.js`. AI calls happen through the selected provider. The product requirement is that core use does not require these calls; see [AI integration](ai.md) for current provider gaps and [the product direction](product.md) for intent.
+`js/infrastructure/local-ai.js` is the app-facing adapter to the separately vendored provider package. Coach chat is opened from the UI and receives context assembled by `coachContextSnapshot()` in `js/domain/coach.js`. AI calls happen through the selected provider. The product requirement is that core use does not require these calls; see [AI integration](ai.md) for current provider gaps and [the product direction](product.md) for intent.
 
 The target product separates the **Core Engine** (data and rules), an **Intelligence Layer** (context building, memory retrieval, tool execution, and response generation), and an **AI Provider Layer** (cloud, custom API, or local model). Only the provider adapter and narrower coach context path are established in current code; the full intelligence layer remains a target. AI initiated writes must use normal core commands and require explicit user approval before execution.
 

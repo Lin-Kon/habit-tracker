@@ -28,13 +28,17 @@ export function logMoodEntry(entries = [], {
     const checkIns = recordCheckIn
         ? [...prevCheckIns, { at, mood: clampScale(mood), energy: clampScale(energy), tags: tagsList }].slice(-20)
         : prevCheckIns;
+    const cleanNote = note ? String(note).trim() : "";
+    const preservedNote = existing?.note && typeof existing.note === "object"
+        ? existing.note
+        : String(existing?.note || "").trim();
     const entry = {
         date,
         at: recordCheckIn ? at : (existing?.at || at),
         mood: recordCheckIn ? clampScale(mood) : (existing?.mood ?? clampScale(mood)),
         energy: recordCheckIn ? clampScale(energy) : (existing?.energy ?? clampScale(energy)),
         tags: tagsList,
-        note: note ? String(note).trim() : String(existing?.note || "").trim(),
+        note: cleanNote || preservedNote,
         checkIns,
     };
     const next = Array.isArray(entries) ? entries.filter(e => e && e.date !== date) : [];

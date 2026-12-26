@@ -102,7 +102,7 @@ export function norm() {
     state.settings.grace = state.settings.grace || { max: 6, days: {} };
     if (!Array.isArray(state.settings.weekend)) { state.settings.weekend = new Array(5, 6); }
     fixPeriods();
-    if (typeof state.settings.rollover !== "number") { state.settings.rollover = 4; }
+    if (typeof state.settings.rollover !== "number" || !Number.isFinite(state.settings.rollover)) { state.settings.rollover = 4; }
     if (!["12h", "24h"].includes(state.settings.timeFormat)) { state.settings.timeFormat = "12h"; }
     if (!["short", "long"].includes(state.settings.dateFormat)) { state.settings.dateFormat = "short"; }
     if (!["small", "medium", "large"].includes(state.settings.avatarSize)) { state.settings.avatarSize = "medium"; }
@@ -125,7 +125,7 @@ export function norm() {
             if (!state.cats.some(c => c.id === h.cat)) { h.cat = state.cats[state.cats.length - 1].id; }
         });
     }
-    if (typeof state.settings.keepDays !== "number") { state.settings.keepDays = 30; }
+    if (typeof state.settings.keepDays !== "number" || !Number.isFinite(state.settings.keepDays)) { state.settings.keepDays = 30; }
     if (state.settings.run && !state.habits.some(h => h.id === state.settings.run.id)) { state.settings.run = null; }
     compactEntries();
     normHooks.forEach(fn => fn());

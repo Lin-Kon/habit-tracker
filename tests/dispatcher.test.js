@@ -149,3 +149,29 @@ test("registerAllCommands exposes both Life OS and legacy command modules", () =
     }
     resetDispatcher();
 });
+
+test("dispatcher skips synchronous commit for async Promise-returning handlers", async () => {
+    resetDispatcher();
+    let persisted = 0;
+    let emitted = 0;
+    setPersistence(() => { persisted++; });
+    const unsub = onEvent("async/done", () => { emitted++; });
+
+    registerCommand("async/job", async (_payload, ctx) => {
+        ctx.emit("async/done", {});
+        await Promise.resolve();
+        return { ok: true, value: 42 };
+    });
+
+    const res = dispatch("async/job");
+    assert.equal(res.ok, true);
+    assert.equal(typeof res.result.then, "function");
+    assert.equal(persisted, 0);
+    assert.equal(emitted, 0);
+
+    const resolved = await res.result;
+    assert.equal(resolved.value, 42);
+    unsub();
+    setPersistence(() => { });
+    resetDispatcher();
+});

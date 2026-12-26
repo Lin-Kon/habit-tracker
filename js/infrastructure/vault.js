@@ -8,14 +8,54 @@ import { save } from "#domain/core.js";
    Either one unlocks the text. Nothing is stored in plain form. Needs https or localhost.
    Format 2. Vaults from the first version are upgraded the first time they are unlocked. */
 export const VAULT_ITER = 310000, VAULT_TEST = "lifeos-vault-check";
-export let vaultKey = null, reflPlain = {}, notePlain = {};
+export let vaultKey = null, reflPlain = {}, notePlain = {}, fieldPlain = {};
 let vaultWriteEpoch = 0;
-const reflVersions = new Map(), noteVersions = new Map();
+let lastDecryptErrors = 0;
+let mediaMigrator = null;
+/** Register optional binary media encrypt/decrypt migrators for Vault setup/off. */
+export function registerMediaMigrator(migrator) {
+    mediaMigrator = migrator && typeof migrator === "object" ? migrator : null;
+}
+const reflVersions = new Map(), noteVersions = new Map(), fieldVersions = new Map();
 export const vaultOn = () => !!(state.settings.vault && state.settings.vault.check);
 export const vaultLocked = () => vaultOn() && !vaultKey;
+export const isVaultUnlocked = () => vaultOn() && !!vaultKey;
+export const getVaultKey = () => vaultKey;
+export const getVaultDecryptErrors = () => lastDecryptErrors;
 export const isEnc = v => !!v && typeof v === "object";
 export const nkey = (h, d) => h.id + "|" + d;
-export const toB64 = buf => { let s = ""; new Uint8Array(buf).forEach(b => { s += String.fromCharCode(b); }); return btoa(s); };
+export const moodNoteKey = m => `mood|${m.date}|note`;
+export const periodReflFieldKey = (r, f) => `prefl|${r.id}|${f}`;
+export const friendMsgKey = m => `fmsg|${m.id}|text`;
+export const kbNoteKey = k => `kb|${k.id}|notes`;
+const PERIOD_REFL_FIELDS = ["text", "whatMattered", "learned"];
+export const VAULT_FORMAT_VERSION = 3;
+
+function visitSensitiveFields(fn) {
+    for (const m of (state.moodLogs || [])) {
+        if (m && typeof m === "object") { fn(m, "note", moodNoteKey(m)); }
+    }
+    for (const r of (state.periodReflections || [])) {
+        if (!r || typeof r !== "object") { continue; }
+        for (const f of PERIOD_REFL_FIELDS) {
+            fn(r, f, periodReflFieldKey(r, f));
+        }
+    }
+    for (const msg of (state.friendMessages || [])) {
+        if (msg && typeof msg === "object") { fn(msg, "text", friendMsgKey(msg)); }
+    }
+    for (const item of (state.knowledgeBank || [])) {
+        if (item && typeof item === "object") { fn(item, "notes", kbNoteKey(item)); }
+    }
+}
+export const toB64 = buf => {
+    const bytes = new Uint8Array(buf);
+    let bin = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+};
 export const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 export const toHex = buf => Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
 export const fromHex = s => Uint8Array.from(s.match(/../g).map(x => parseInt(x, 16)));
@@ -49,7 +89,7 @@ export async function recoveryWrap(dk) {
     return { code: toHex(rb), wrap: await wrapDataKey(rk, dk) };
 }
 /* Encrypt every private text under the data key; keep plain copies in memory while unlocked. */
-export async function sealAll(dk, pr, pn) {
+export async function sealAll(dk, pr, pn, pf = null) {
     const r = {};
     for (const k of Object.keys(pr))
         {r[k] = await vaultEnc(dk, pr[k]);}
@@ -65,10 +105,89 @@ export async function sealAll(dk, pr, pn) {
             else
                 {delete h.notes[d];}
         }}
+    const fp = {};
+    const targets = [];
+    visitSensitiveFields((obj, field, key) => targets.push({ obj, field, key }));
+    for (const { obj, field, key } of targets) {
+        const cur = obj[field];
+        const txt = isEnc(cur) ? (pf ? pf[key] : fieldPlain[key]) : cur;
+        if (typeof txt === "string" && txt) {
+            obj[field] = await vaultEnc(dk, txt);
+            fp[key] = txt;
+        } else if (!isEnc(cur)) {
+            obj[field] = "";
+        }
+    }
     vaultKey = dk;
     reflPlain = pr;
     notePlain = np;
+    fieldPlain = fp;
 }
+/* Shared decryption hydration helper used by both openWith() and cross-tab rehydratePlain(). */
+async function hydratePlainCaches(dk) {
+    reflPlain = {};
+    notePlain = {};
+    fieldPlain = {};
+    lastDecryptErrors = 0;
+    for (const k of Object.keys(state.reflections || {})) {
+        try {
+            reflPlain[k] = await vaultDec(dk, state.reflections[k]);
+        }
+        catch (e) { lastDecryptErrors++; }
+    }
+    for (const h of state.habits)
+        {for (const d of Object.keys(h.notes || {})) {
+            if (isEnc(h.notes[d])) {
+                try {
+                    notePlain[nkey(h, d)] = await vaultDec(dk, h.notes[d]);
+                }
+                catch (e) { lastDecryptErrors++; }
+            }
+        }}
+    const fieldTargets = [];
+    visitSensitiveFields((obj, field, key) => fieldTargets.push({ obj, field, key }));
+    let sealedPending = false;
+    for (const { obj, field, key } of fieldTargets) {
+        const cur = obj[field];
+        if (isEnc(cur)) {
+            try {
+                fieldPlain[key] = await vaultDec(dk, cur);
+            }
+            catch (e) { lastDecryptErrors++; }
+        } else if (typeof cur === "string" && cur) {
+            fieldPlain[key] = cur;
+            sealedPending = true;
+        }
+    }
+    return { fieldTargets, sealedPending };
+}
+
+/* Re-decrypt in-memory plaintext caches after external cross-tab slice reload.
+   If the remote vault header no longer matches the active data key, lock fail-closed. */
+export async function rehydratePlain() {
+    if (!vaultKey) { return { ok: false, locked: true, decryptErrors: 0 }; }
+    const dk = vaultKey;
+    if (!vaultOn()) {
+        vaultLock();
+        return { ok: false, locked: true, decryptErrors: 0 };
+    }
+    let checkOk = false;
+    try {
+        checkOk = await vaultDec(dk, state.settings.vault.check) === VAULT_TEST;
+    } catch { /* key mismatch or tampered header */ }
+    if (!checkOk) {
+        vaultLock();
+        lockListeners.forEach(fn => fn());
+        return { ok: false, locked: true, decryptErrors: 1 };
+    }
+    vaultWriteEpoch++;
+    reflVersions.clear();
+    noteVersions.clear();
+    fieldVersions.clear();
+    await hydratePlainCaches(dk);
+    return { ok: true, locked: false, decryptErrors: lastDecryptErrors };
+}
+
 /* Checks the data key against the test value, then loads plain copies. */
 export async function openWith(dk) {
     let ok = false;
@@ -79,23 +198,18 @@ export async function openWith(dk) {
     if (!ok)
         {return false;}
     vaultKey = dk;
-    reflPlain = {};
-    notePlain = {};
-    for (const k of Object.keys(state.reflections || {})) {
-        try {
-            reflPlain[k] = await vaultDec(dk, state.reflections[k]);
-        }
-        catch (e) { }
-    }
-    for (const h of state.habits)
-        {for (const d of Object.keys(h.notes || {})) {
-            if (isEnc(h.notes[d])) {
-                try {
-                    notePlain[nkey(h, d)] = await vaultDec(dk, h.notes[d]);
-                }
-                catch (e) { }
+    const { fieldTargets, sealedPending } = await hydratePlainCaches(dk);
+    // Idempotent v2 -> v3 upgrade: seal any plaintext sensitive fields added before v3.
+    if (sealedPending || state.settings.vault.v < VAULT_FORMAT_VERSION) {
+        for (const { obj, field, key } of fieldTargets) {
+            const cur = obj[field];
+            if (!isEnc(cur) && typeof cur === "string" && cur) {
+                obj[field] = await vaultEnc(dk, cur);
             }
-        }}
+        }
+        state.settings.vault.v = VAULT_FORMAT_VERSION;
+        save();
+    }
     return true;
 }
 /* ---- setup, unlock, upgrade */
@@ -106,17 +220,24 @@ export async function vaultSetup(pass) {
     const pn = {};
     state.habits.forEach(h => Object.keys(h.notes || {}).forEach(d => { if (!isEnc(h.notes[d]))
         {pn[nkey(h, d)] = h.notes[d];} }));
-    await sealAll(dk, pr, pn);
-    state.settings.vault = { v: 2, iter: VAULT_ITER, salt: pw.salt, check: await vaultEnc(dk, VAULT_TEST), wrapP: pw.wrap, wrapR: rc.wrap };
+    const pf = {};
+    visitSensitiveFields((obj, field, key) => {
+        if (!isEnc(obj[field]) && typeof obj[field] === "string" && obj[field]) { pf[key] = obj[field]; }
+    });
+    await sealAll(dk, pr, pn, pf);
+    state.settings.vault = { v: VAULT_FORMAT_VERSION, iter: VAULT_ITER, salt: pw.salt, check: await vaultEnc(dk, VAULT_TEST), wrapP: pw.wrap, wrapR: rc.wrap };
     ui.vaultRecovery = rc.code;
     save();
+    if (mediaMigrator && typeof mediaMigrator.seal === "function") {
+        try { await mediaMigrator.seal(dk); } catch { /* media migration errors must not abort vault setup */ }
+    }
     return true;
 }
 export async function vaultUnlock(pass) {
     if (!vaultOn())
         {return false;}
     const v = state.settings.vault;
-    if (v.v !== 2)
+    if (v.v !== 2 && v.v !== VAULT_FORMAT_VERSION)
         {return upgradeV1(pass);}
     const kek = await vaultDeriveKey(pass, fromB64(v.salt), v.iter || VAULT_ITER);
     let dk;
@@ -129,7 +250,7 @@ export async function vaultUnlock(pass) {
     return openWith(dk);
 }
 export async function vaultUnlockRecovery(code) {
-    if (!vaultOn() || state.settings.vault.v !== 2)
+    if (!vaultOn() || (state.settings.vault.v !== 2 && state.settings.vault.v !== VAULT_FORMAT_VERSION))
         {return false;}
     const hex = String(code).toLowerCase().replace(/[^0-9a-f]/g, "");
     if (hex.length !== 32)
@@ -170,11 +291,18 @@ export async function upgradeV1(pass) {
                 catch (e) { }
             }
         }}
+    const pf = {};
+    visitSensitiveFields((obj, field, key) => {
+        if (!isEnc(obj[field]) && typeof obj[field] === "string" && obj[field]) { pf[key] = obj[field]; }
+    });
     const dk = await newDataKey(), pw = await passWrap(pass, dk), rc = await recoveryWrap(dk);
-    await sealAll(dk, pr, pn);
-    state.settings.vault = { v: 2, iter: VAULT_ITER, salt: pw.salt, check: await vaultEnc(dk, VAULT_TEST), wrapP: pw.wrap, wrapR: rc.wrap };
+    await sealAll(dk, pr, pn, pf);
+    state.settings.vault = { v: VAULT_FORMAT_VERSION, iter: VAULT_ITER, salt: pw.salt, check: await vaultEnc(dk, VAULT_TEST), wrapP: pw.wrap, wrapR: rc.wrap };
     ui.vaultRecovery = rc.code;
     save();
+    if (mediaMigrator && typeof mediaMigrator.seal === "function") {
+        try { await mediaMigrator.seal(dk); } catch { /* media migration errors must not abort vault setup */ }
+    }
     return true;
 }
 /* ---- changing keys, locking, turning off */
@@ -204,18 +332,20 @@ export function vaultClearPlain() {
     vaultWriteEpoch++;
     reflVersions.clear();
     noteVersions.clear();
+    fieldVersions.clear();
     reflPlain = {};
     notePlain = {};
+    fieldPlain = {};
 }
 /* Lock the vault by clearing cached plaintext and discarding the data key. */
 export function vaultLock() {
     vaultClearPlain();
+    lastDecryptErrors = 0;
     vaultKey = null;
 }
 /* Turns the lock off, storing everything as plain text again. Only possible while unlocked. */
-export function vaultOff() {
-    if (!vaultKey)
-        {return false;}
+function finalizeVaultOff() {
+    if (!vaultKey) { return false; }
     const r = {};
     Object.keys(reflPlain).forEach(k => { r[k] = reflPlain[k]; });
     state.reflections = r;
@@ -229,11 +359,38 @@ export function vaultOff() {
                     {delete h.notes[d];}
             }
         }}
+    visitSensitiveFields((obj, field, key) => {
+        if (isEnc(obj[field])) {
+            obj[field] = fieldPlain[key] || "";
+        }
+    });
     delete state.settings.vault;
     ui.vaultRecovery = "";
     vaultLock();
     save();
     return true;
+}
+
+export function vaultOff() {
+    if (!vaultKey) { return false; }
+    const dk = vaultKey;
+    const ok = finalizeVaultOff();
+    if (ok && mediaMigrator && typeof mediaMigrator.unseal === "function") {
+        Promise.resolve(mediaMigrator.unseal(dk)).catch(() => { /* keep vault off even if media unseal warns */ });
+    }
+    return ok;
+}
+
+/** Async variant of vaultOff() that awaits binary media decryption once before returning. */
+export async function vaultOffAsync() {
+    if (!vaultKey) { return { ok: false, media: null }; }
+    const dk = vaultKey;
+    let mediaResult = null;
+    if (mediaMigrator && typeof mediaMigrator.unseal === "function") {
+        mediaResult = await mediaMigrator.unseal(dk);
+    }
+    const ok = finalizeVaultOff();
+    return { ok, media: mediaResult };
 }
 /* ---- reading and writing private text */
 export const reflGet = k => vaultOn() ? (vaultKey ? (reflPlain[k] || "") : "") : ((state.reflections && state.reflections[k]) || "");
@@ -292,6 +449,38 @@ export async function noteSet(h, d, v) {
         delete notePlain[k];
         delete h.notes[d];
     }
+    return true;
+}
+export function fieldGet(obj, field, key) {
+    if (!obj || typeof obj !== "object") { return ""; }
+    const v = obj[field];
+    if (!v) { return ""; }
+    if (isEnc(v)) { return vaultKey ? (fieldPlain[key] || "") : ""; }
+    return typeof v === "string" ? v : "";
+}
+export const fieldLocked = (obj, field) => isEnc(obj && obj[field]) && !vaultKey;
+export async function fieldSet(obj, field, key, value) {
+    if (!obj || typeof obj !== "object") { return false; }
+    const txt = value === null || value === undefined ? "" : String(value);
+    if (!vaultOn()) {
+        obj[field] = txt;
+        return true;
+    }
+    if (!vaultKey) { return false; }
+    const dk = vaultKey, epoch = vaultWriteEpoch, version = (fieldVersions.get(key) || 0) + 1;
+    fieldVersions.set(key, version);
+    if (txt) {
+        fieldPlain[key] = txt;
+        const enc = await vaultEnc(dk, txt);
+        if (epoch !== vaultWriteEpoch || vaultKey !== dk || fieldVersions.get(key) !== version) {
+            return true;
+        }
+        obj[field] = enc;
+    } else {
+        delete fieldPlain[key];
+        obj[field] = "";
+    }
+    save();
     return true;
 }
 /* ---- Settings panel */

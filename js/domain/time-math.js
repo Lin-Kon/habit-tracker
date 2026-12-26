@@ -23,7 +23,7 @@ export const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n
 /* Times before the "new day starts at" hour (default 04:00) count as late night of the SAME log day, i.e. after 24:00.
    So a 01:30 bedtime logged on Monday is later than 23:00 on Monday; Tuesday's 22:00 is logged on Tuesday. */
 export const tmin = v => { const [a, b] = v.split(":").map(Number), m = a * 60 + b; return m < state.settings.rollover * 60 ? m + 1440 : m; };
-export const tstr = m => { m = Math.round(m) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
+export const tstr = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); };
 
 export const wdOrder = () => [0, 1, 2, 3, 4, 5, 6].map(i => (i + state.settings.weekStart) % 7);
 export const weekStartOf = d => addDays(d, -((parse(d).getDay() - state.settings.weekStart + 7) % 7));
@@ -44,7 +44,7 @@ export function formatTime(hhmm, mode = state.settings?.timeFormat || "12h", { c
     const m = hhmm.trim().match(/^(\d{1,2}):(\d{2})$/);
     if (!m) { return hhmm; }
     const h = Number(m[1]), min = m[2];
-    if (h < 0 || h > 23) { return hhmm; }
+    if (h < 0 || h > 23 || Number(min) > 59) { return hhmm; }
     if (mode === "24h") { return `${pad2(h)}:${min}`; }
     let suffix = h >= 12 ? "PM" : "AM";
     if (lowercase) { suffix = suffix.toLowerCase(); }

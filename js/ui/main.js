@@ -15,7 +15,6 @@ import "#domain/badges.js";
 import "#domain/coach.js";
 import "./mentor.js";
 import "#domain/holidays.js";
-import "#domain/sample.js";
 import "#domain/templates.js";
 import "./timers.js";
 import "#infrastructure/cloud-adapter.js";
@@ -60,6 +59,8 @@ import * as store from "#infrastructure/store.js";
 import * as vault from "#infrastructure/vault.js";
 import * as localAI from "#infrastructure/local-ai.js";
 import * as peerDiscovery from "#infrastructure/peer-discovery.js";
+import * as mediaStore from "#infrastructure/media-store.js";
+import { createOpfsBackend } from "#infrastructure/media-pipeline.js";
 import { orchestrateStartup } from "#application/start.js";
 import { commit } from "#application/commit.js";
 import { boot } from "./app.js";
@@ -91,8 +92,20 @@ function initPlugins() {
     });
 }
 
+const opfsBackend = createOpfsBackend();
+if (opfsBackend) {
+    mediaStore.registerOpfsBackend(opfsBackend);
+}
+vault.onLocked(() => {
+    mediaStore.revokeAllMediaUrls();
+});
+vault.registerMediaMigrator({
+    seal: dk => mediaStore.sealAllPrivateMedia(dk),
+    unseal: dk => mediaStore.unsealAllPrivateMedia(dk),
+});
+
 orchestrateStartup({
-    infra: { store, vault, sync: syncCore, ai: localAI, peerDiscovery },
+    infra: { store, vault, sync: syncCore, ai: localAI, peerDiscovery, media: mediaStore },
     boot,
     initPlugins,
 });

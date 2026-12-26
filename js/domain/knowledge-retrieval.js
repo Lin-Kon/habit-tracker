@@ -4,7 +4,7 @@
 const SEARCH_FIELDS = [
     ["title", item => item.title],
     ["summary", item => item.summary],
-    ["notes", item => item.notes],
+    ["notes", item => (typeof item.notes === "string" ? item.notes : "")],
     ["source", item => item.source],
     ["platform", item => item.platform],
     ["domain", item => item.domain],

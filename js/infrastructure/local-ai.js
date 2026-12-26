@@ -158,24 +158,40 @@ Output ONLY valid JSON, no markdown or explanation.`,
     );
 
     const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
-    const parsed = JSON.parse(cleaned);
+    let parsed;
+    try {
+        parsed = JSON.parse(cleaned);
+    } catch {
+        // Local 7B models occasionally wrap JSON in a brief sentence; extract the outer object.
+        const start = cleaned.indexOf("{");
+        const end = cleaned.lastIndexOf("}");
+        if (start < 0 || end <= start) { throw new Error("AI returned invalid JSON for habit prompt."); }
+        parsed = JSON.parse(cleaned.slice(start, end + 1));
+    }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("AI returned an unexpected habit format.");
+    }
     const type = ["yes", "num", "time", "group"].includes(parsed.type) ? parsed.type : "yes";
     const by = ["morning", "afternoon", "evening", "night"].includes(parsed.by) ? parsed.by : "";
     const fr = /^(d|wd|w[1-7])$/.test(String(parsed.fr || "")) ? parsed.fr : "d";
     const slots = Array.isArray(parsed.slots) ? parsed.slots.map(s => String(s).trim()).filter(Boolean).slice(0, 6) : [];
+    const numTarget = Number.isFinite(Number(parsed.target)) ? Math.max(0, Number(parsed.target)) : 0;
+    const rawTime = String(parsed.target || "").trim();
+    const timeTarget = /^\d{2}:\d{2}$/.test(rawTime) ? rawTime : "";
+    const numTiny = Number.isFinite(Number(parsed.tiny)) ? Math.max(0, Number(parsed.tiny)) : 0;
 
     return {
         name: String(parsed.name || input).trim().slice(0, 60),
         cat: String(parsed.cat || "").trim(),
         type,
-        target: type === "num" ? (Number(parsed.target) || 0) : type === "time" ? String(parsed.target || "") : 0,
+        target: type === "num" ? numTarget : type === "time" ? timeTarget : 0,
         unit: type === "num" ? String(parsed.unit || "").trim().slice(0, 14) : "",
         fr,
         by,
         timer: Boolean(parsed.timer),
         bg: Boolean(parsed.bg),
         slots,
-        tiny: type === "num" ? (Number(parsed.tiny) || 0) : 0
+        tiny: type === "num" ? numTiny : 0
     };
 }
 

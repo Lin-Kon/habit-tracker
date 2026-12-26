@@ -4,6 +4,7 @@ import { careForPet, selectPet, proactivePetMessage } from "#domain/pets.js";
 import { greetAsFriend, recommendAsFriend, replyAsFriend } from "#domain/friends.js";
 import { COSMETIC_CATALOG, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
 import { registerCommand } from "./dispatcher.js";
+import { getVault } from "./ports.js";
 
 /* garden-commands.js: application-layer commands for the garden, pets, friends, and cosmetics.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
@@ -60,19 +61,31 @@ export function registerGardenCommands() {
         return { ok: true, friend };
     });
     registerCommand("friends/chat", (payload, ctx) => {
+        const vault = getVault();
+        if (vault.vaultLocked()) {
+            return { ok: false, error: "Unlock the Vault to send private companion messages." };
+        }
         const friend = state.friends.find(entry => entry && entry.id === payload?.id);
         const text = String(payload?.text || "").trim();
         if (!friend || !text) { return { ok: false, error: "A friend and message are required." }; }
 
         const friendHistory = (state.friendMessages || []).filter(m => m.friendId === friend.id);
-        const recentReplies = friendHistory.filter(m => m.from === "friend").slice(-2).map(m => m.text);
+        const recentReplies = friendHistory
+            .filter(m => m.from === "friend")
+            .slice(-2)
+            .map(m => vault.fieldGet(m, "text", vault.friendMsgKey(m)));
         const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies, { garden: state.garden });
 
         const now = new Date().toISOString();
-        const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text, at: now };
-        const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: replyText, intent, at: new Date().toISOString() };
+        const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text: vault.vaultOn() ? "" : text, at: now };
+        const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: vault.vaultOn() ? "" : replyText, intent, at: new Date().toISOString() };
         state.friendMessages.push(message, reply);
-        state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: reply.text } : entry);
+        if (vault.vaultOn()) {
+            vault.fieldSet(message, "text", vault.friendMsgKey(message), text);
+            vault.fieldSet(reply, "text", vault.friendMsgKey(reply), replyText);
+        } else {
+            state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: replyText } : entry);
+        }
         ctx.emit("friend/messageSent", message);
         ctx.emit("friend/messageReceived", reply);
         return { ok: true, message, reply };

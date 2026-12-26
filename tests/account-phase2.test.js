@@ -81,6 +81,36 @@ test("buildBackupPayload respects shareSlices and strips locked vault notes/refl
     assert.deepEqual(unlockedPayload.slices.reflections, { "2026-12-20": "Locked journal entry" });
 });
 
+test("buildBackupPayload decrypts portable Vault blobs when unlocked and drops unresolved blobs", () => {
+    const src = {
+        account: {
+            enabled: true,
+            shareSlices: { habits: true, goals: false, mood: true, reflections: true }
+        },
+        habits: [{ id: "h1", name: "Read", notes: { "2026-12-20": { iv: "iv1", ct: "ct1" }, "2026-12-21": { iv: "iv2", ct: "ct2" } } }],
+        cats: [{ id: "c1", name: "Mind" }],
+        moodLogs: [{ date: "2026-12-20", mood: 4, note: { iv: "iv3", ct: "ct3" } }],
+        reflections: { "2026-12-20": { iv: "iv4", ct: "ct4" } }
+    };
+
+    const payload = buildBackupPayload(src, {
+        vaultLocked: false,
+        resolveNote: (_h, d) => (d === "2026-12-20" ? "Portable habit note" : ""),
+        resolveMoodNote: () => "Portable mood note",
+        resolveRefl: () => "Portable reflection",
+    });
+
+    assert.deepEqual(payload.slices.habits[0].notes, { "2026-12-20": "Portable habit note" });
+    assert.equal(payload.slices.moodLogs[0].note, "Portable mood note");
+    assert.deepEqual(payload.slices.reflections, { "2026-12-20": "Portable reflection" });
+
+    // Without resolvers, raw { iv, ct } blobs are dropped instead of poisoning another device.
+    const noResolver = buildBackupPayload(src, { vaultLocked: false });
+    assert.deepEqual(noResolver.slices.habits[0].notes, {});
+    assert.equal(noResolver.slices.moodLogs[0].note, "");
+    assert.deepEqual(noResolver.slices.reflections, {});
+});
+
 test("encryptSnapshot and decryptSnapshot round-trip and reject wrong passphrase", async () => {
     const envelope = await encryptSnapshot({ v: 1, createdAt: 1, slices: { habits: [] } }, "correct-horse-battery");
     assert.equal(envelope.v, 1);
@@ -90,6 +120,23 @@ test("encryptSnapshot and decryptSnapshot round-trip and reject wrong passphrase
     assert.equal(validateBackupPayload(out).ok, true);
 
     await assert.rejects(() => decryptSnapshot(envelope, "wrong-passphrase"));
+});
+
+test("decryptSnapshot honors valid custom envelope.iter and rejects out-of-range iterations", async () => {
+    const customIter = 120000;
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode("custom-iter-pass"), "PBKDF2", false, ["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: customIter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(JSON.stringify({ v: 1, createdAt: 1, slices: { habits: [] } })));
+    const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+    const envelope = { v: 1, iter: customIter, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+
+    const restored = await decryptSnapshot(envelope, "custom-iter-pass");
+    assert.equal(validateBackupPayload(restored).ok, true);
+
+    await assert.rejects(() => decryptSnapshot({ ...envelope, iter: 10 }, "custom-iter-pass"), /iteration/i);
+    await assert.rejects(() => decryptSnapshot({ ...envelope, iter: 99999999 }, "custom-iter-pass"), /iteration/i);
 });
 
 test("account sign-up, encrypted upload, restore, session reload, and sign-out preserve local data", async () => {

@@ -1,6 +1,7 @@
 import { state } from "#domain/state.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { dispatch } from "#application/dispatcher.js";
+import { getVault } from "#application/ports.js";
 import { getAIProposals } from "#application/ai-proposal-commands.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
@@ -191,6 +192,7 @@ export function baseProgressionCard(vm = buildLifeOsViewModel()) {
 }
 
 export function friendTranscriptCard() {
+  const vault = getVault();
   const id = state.settings.selectedFriendId || "mira";
   const friend = (state.friends || []).find(item => item.id === id);
   const messages = (state.friendMessages || []).filter(message => message.friendId === id).slice(-8);
@@ -204,7 +206,7 @@ export function friendTranscriptCard() {
         ${messages.map(message => html`
         <div class="transcript-message">
           <b>${message.from === "user" ? "You" : friend.name}</b>
-          <span>${message.text}</span>
+          <span>${vault.fieldLocked(message, "text") ? "🔒 Locked — unlock Vault to read" : vault.fieldGet(message, "text", vault.friendMsgKey(message))}</span>
           <small class="meta">${new Date(message.at).toLocaleString()}</small>
         </div>`)}
       </div>

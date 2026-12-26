@@ -108,7 +108,14 @@ export function filterSharedContext(srcState, { vaultLocked = true } = {}) {
     return { habits, goals, mood, reflections };
 }
 
-export function buildBackupPayload(srcState, { vaultLocked = true } = {}) {
+const isVaultBlob = v => Boolean(v && typeof v === "object" && typeof v.iv === "string" && typeof v.ct === "string");
+
+export function buildBackupPayload(srcState, {
+    vaultLocked = true,
+    resolveNote = null,
+    resolveRefl = null,
+    resolveMoodNote = null,
+} = {}) {
     const acct = normalizeAccountState(srcState?.account);
     const shared = filterSharedContext(srcState, { vaultLocked });
     const payload = {
@@ -119,9 +126,23 @@ export function buildBackupPayload(srcState, { vaultLocked = true } = {}) {
 
     if (acct.shareSlices.habits) {
         payload.slices.habits = shared.habits.map(h => {
-            if (!vaultLocked) { return { ...h }; }
             const copy = { ...h };
-            delete copy.notes;
+            if (vaultLocked) {
+                delete copy.notes;
+                return copy;
+            }
+            if (h.notes && typeof h.notes === "object") {
+                const portableNotes = {};
+                for (const [d, raw] of Object.entries(h.notes)) {
+                    if (isVaultBlob(raw)) {
+                        const plain = typeof resolveNote === "function" ? resolveNote(h, d) : "";
+                        if (plain) { portableNotes[d] = plain; }
+                    } else if (typeof raw === "string" && raw) {
+                        portableNotes[d] = raw;
+                    }
+                }
+                copy.notes = portableNotes;
+            }
             return copy;
         });
         payload.slices.cats = Array.isArray(srcState?.cats) ? [...srcState.cats] : [];
@@ -129,11 +150,27 @@ export function buildBackupPayload(srcState, { vaultLocked = true } = {}) {
     if (acct.shareSlices.goals) {
         payload.slices.goals = shared.goals;
     }
-    if (acct.shareSlices.mood) {
-        payload.slices.moodLogs = shared.mood;
+    if (acct.shareSlices.mood && !vaultLocked) {
+        payload.slices.moodLogs = Array.isArray(shared.mood)
+            ? shared.mood.map(entry => {
+                if (!entry || typeof entry !== "object") { return entry; }
+                if (!isVaultBlob(entry.note)) { return { ...entry }; }
+                const plain = typeof resolveMoodNote === "function" ? resolveMoodNote(entry) : "";
+                return { ...entry, note: plain || "" };
+            })
+            : shared.mood;
     }
     if (acct.shareSlices.reflections && !vaultLocked) {
-        payload.slices.reflections = shared.reflections;
+        const portableRefl = {};
+        for (const [k, raw] of Object.entries(shared.reflections || {})) {
+            if (isVaultBlob(raw)) {
+                const plain = typeof resolveRefl === "function" ? resolveRefl(k) : "";
+                if (plain) { portableRefl[k] = plain; }
+            } else if (typeof raw === "string" && raw) {
+                portableRefl[k] = raw;
+            }
+        }
+        payload.slices.reflections = portableRefl;
     }
     return payload;
 }
@@ -244,7 +281,7 @@ export function buildVoluntaryCheckIn({ habit, handle = null, note = "" } = {}) 
     if (!habit || typeof habit !== "object") {
         return { ok: false, error: "Select a habit to share a check-in for." };
     }
-    if (habit.arch) {
+    if (habit.archived || habit.arch) {
         return { ok: false, error: "Archived habits cannot be shared." };
     }
     if (normalizeHabitVisibility(habit.visibility) === "private") {

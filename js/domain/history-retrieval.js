@@ -94,7 +94,8 @@ export function retrieveRelevantHistory(query, srcState, { vaultLocked = true, l
     for (const m of moodEntries) {
         if (!m || typeof m !== "object") { continue; }
         const tags = Array.isArray(m.tags) ? m.tags.join(" ") : "";
-        const text = [m.date, tags, m.note].filter(Boolean).join(" ");
+        const safeNote = typeof m.note === "string" ? m.note : "";
+        const text = [m.date, tags, safeNote].filter(Boolean).join(" ");
         const score = scoreText(text, tokens);
         if (score > 0) {
             candidates.push({

@@ -155,3 +155,37 @@ export async function runBusy(el, fn) {
         }
     }
 }
+
+/** Shared surface-aware page hero modeled on Home's hero card. */
+export function pageHero({
+    visual = "",
+    icon = "",
+    title = "",
+    titleId = "",
+    meta = "",
+    topAction = "",
+    next = "",
+    note = "",
+    cta = "",
+    empty = false,
+    doneAll = false,
+    ariaLabel = "",
+} = {}) {
+    const cls = `page-hero${empty ? " page-hero-empty" : ""}${doneAll ? " done-all" : ""}`;
+    const lead = empty
+        ? html`<span class="page-hero-icon" aria-hidden="true">${icon || "＋"}</span>`
+        : visual;
+    return html`<section class="${cls}"${titleId ? html` aria-labelledby="${titleId}"` : ariaLabel ? html` aria-label="${ariaLabel}"` : ""}>
+        ${lead}
+        <div class="page-hero-body">
+            <div class="page-hero-top">
+                <b${titleId ? html` id="${titleId}"` : ""}>${title}</b>
+                ${meta ? html`<span class="meta">${meta}</span>` : ""}
+                ${topAction}
+            </div>
+            ${next ? html`<div class="meta page-hero-next">${next}</div>` : ""}
+            ${note ? html`<p class="meta page-hero-note">${note}</p>` : ""}
+        </div>
+        ${cta}
+    </section>`;
+}

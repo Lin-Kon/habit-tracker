@@ -26,6 +26,79 @@ export const VALID_PROP_KINDS = [
 
 export const PROP_BOUNDS = { minX: 35, maxX: 365, minY: 54, maxY: 162 };
 
+export const DEFAULT_DEV_LOCALE = "BD";
+export const PALACE_LOCALE_STYLES = ["bn-roman", "bn", "en"];
+
+export const PALACE_TEMPLATES = [
+    { id: "home", icon: "🏠", label: "Home Study", description: "Warm desk, doorway, and bookshelf zones for daily recall.", accent: "indigo", starterZones: ["Entryway", "Study Desk", "Bookshelf"] },
+    { id: "childhood", icon: "🏡", label: "Childhood Home", description: "Mango tree, veranda, and courtyard zones filled with memory.", accent: "amber", starterZones: ["Veranda", "Courtyard", "Doorway"] },
+    { id: "kitchen", icon: "🍲", label: "Vintage Kitchen", description: "Stove, steaming kettle, and sunlit table zones.", accent: "pink", starterZones: ["Stove Area", "Kettle Counter", "Dining Table"] },
+    { id: "library", icon: "📚", label: "Grand Library", description: "Tall shelves, stained glass, and quiet reading table.", accent: "indigo", starterZones: ["West Shelf", "Glass Arch", "Reading Table"] },
+    { id: "nature", icon: "🌿", label: "Botanical Garden", description: "Fern canopy, koi pond, and stone pathway zones.", accent: "emerald", starterZones: ["Canopy", "Koi Pond", "Stone Path"] },
+    { id: "observatory", icon: "🔭", label: "Observatory", description: "Star charts, brass astrolabe, and telescope deck.", accent: "moss", starterZones: ["Chart Desk", "Astrolabe", "Telescope Deck"] },
+];
+
+const BD_TEMPLATE_OVERRIDES = {
+    "bn-roman": {
+        home: { label: "Basha / Study Room", description: "Dorja, porar table, ar boi-er tak niye chena poribesh.", starterZones: ["Dorja", "Porar Table", "Boi-er Tak"] },
+        childhood: { label: "Chhotobelar Bari", description: "Baranda, uthan, ar aam gach-er chena smriti.", starterZones: ["Baranda", "Uthan", "Aam Gach"] },
+        kitchen: { label: "Rannaghor", description: "Chula, chayer kettle, ar khaoar table.", starterZones: ["Chula", "Chayer Kettle", "Khaoar Table"] },
+        library: { label: "Boi-er Ghor", description: "Lomba tak, janala, ar nirob porar table.", starterZones: ["Boi-er Tak", "Janala", "Porar Table"] },
+        nature: { label: "Bagan / Pukur Par", description: "Bagan, pukur par, ar chhotto rasta.", starterZones: ["Bagan", "Pukur Par", "Chhotto Rasta"] },
+        observatory: { label: "Chhad / Akash", description: "Bari-r chhad, railing, ar khola akash.", starterZones: ["Chhad-er Dorja", "Railing", "Khola Akash"] },
+    },
+    bn: {
+        home: { label: "বাসা / পড়ার ঘর", description: "দরজা, পড়ার টেবিল, আর বইয়ের তাক নিয়ে চেনা পরিবেশ।", starterZones: ["দরজা", "পড়ার টেবিল", "বইয়ের তাক"] },
+        childhood: { label: "ছোটবেলার বাড়ি", description: "বারান্দা, উঠান, আর আমগাছের চেনা স্মৃতি।", starterZones: ["বারান্দা", "উঠান", "আমগাছ"] },
+        kitchen: { label: "রান্নাঘর", description: "চুলা, চায়ের কেটলি, আর খাওয়ার টেবিল।", starterZones: ["চুলা", "চায়ের কেটলি", "খাওয়ার টেবিল"] },
+        library: { label: "বইয়ের ঘর", description: "লম্বা তাক, জানালা, আর নীরব পড়ার টেবিল।", starterZones: ["বইয়ের তাক", "জানালা", "পড়ার টেবিল"] },
+        nature: { label: "বাগান / পুকুর পাড়", description: "বাগান, পুকুর পাড়, আর ছোট্ট রাস্তা।", starterZones: ["বাগান", "পুকুর পাড়", "ছোট্ট রাস্তা"] },
+        observatory: { label: "ছাদ / আকাশ", description: "বাড়ির ছাদ, রেলিং, আর খোলা আকাশ।", starterZones: ["ছাদের দরজা", "রেলিং", "খোলা আকাশ"] },
+    },
+};
+
+function applyTemplateLocale(base, { country = DEFAULT_DEV_LOCALE, style = "bn-roman" } = {}) {
+    const isBd = String(country || DEFAULT_DEV_LOCALE).trim().toUpperCase() === "BD";
+    const resolvedStyle = PALACE_LOCALE_STYLES.includes(style) ? style : "en";
+    if (!isBd || resolvedStyle === "en") { return base; }
+    const ov = BD_TEMPLATE_OVERRIDES[resolvedStyle]?.[base.id];
+    return ov ? { ...base, ...ov } : base;
+}
+
+/** Return template metadata for a palace theme ID localized when available (with "home" fallback). */
+export function getPalaceTemplate(theme, opts = {}) {
+    const key = theme === "garden" ? "nature" : String(theme || "home").trim().toLowerCase();
+    const base = PALACE_TEMPLATES.find(t => t.id === key) || PALACE_TEMPLATES[0];
+    return applyTemplateLocale(base, opts);
+}
+
+/** Return all palace templates localized for the requested country/style. */
+export function getPalaceTemplatesForLocale(opts = {}) {
+    return PALACE_TEMPLATES.map(t => applyTemplateLocale(t, opts));
+}
+
+/**
+ * Build a minimal, privacy-scoped AI Coach prompt using only Memory Palace context.
+ * Helps beginners turn a familiar real-life place into zones, anchors, and vivid cues.
+ */
+export function buildCoachPalacePrompt({ palace = null, country = DEFAULT_DEV_LOCALE, style = "bn-roman" } = {}) {
+    const langLabel = style === "bn"
+        ? "Bangla script"
+        : style === "bn-roman"
+            ? "Romanized Bangla (e.g., Uthan, Baranda, Bagan)"
+            : "English";
+    const existingZones = (palace?.rooms || []).map(r => r.name).filter(Boolean);
+    const lines = [
+        `Help me build a beginner-friendly Memory Palace for my real life.`,
+        `Context: country=${country || DEFAULT_DEV_LOCALE}, naming style=${langLabel}.`,
+        palace ? `Current palace: "${palace.name}" (theme: ${palace.theme || "home"}).` : "I have not created a palace yet.",
+        existingZones.length ? `Existing zones: ${existingZones.join(", ")}.` : "",
+        `Suggest 4 familiar stops in walking order. For each stop, give:`,
+        `1) Zone name, 2) Specific Anchor object, 3) Exaggerated, moving Sensory Cue linking the anchor to a sample fact, 4) One short fact to remember.`,
+    ].filter(Boolean);
+    return lines.join("\n");
+}
+
 function clampPropCoord(value, min, max, fallback) {
     const n = Number(value);
     if (!Number.isFinite(n)) { return fallback; }
@@ -390,6 +463,48 @@ export function deleteLocus(palace, roomId, locusId) {
         return { ok: false, error: "Locus not found." };
     }
     return { ok: true, locus: removedLocus, palace: { ...palace, rooms } };
+}
+
+/**
+ * Move a locus earlier (-1) or later (+1) along a room's walking route.
+ */
+export function reorderLocus(palace, roomId, locusId, direction) {
+    if (!palace || !Array.isArray(palace.rooms)) {
+        return { ok: false, error: "Valid palace is required." };
+    }
+    const step = Number(direction) < 0 ? -1 : Number(direction) > 0 ? 1 : 0;
+    if (!step) {
+        return { ok: false, error: "Reorder direction must be -1 or 1." };
+    }
+    let foundRoom = false;
+    let moved = false;
+    let outOfBounds = false;
+    const rooms = palace.rooms.map(r => {
+        if (r.id !== roomId) { return r; }
+        foundRoom = true;
+        const list = [...(r.loci || [])];
+        const idx = list.findIndex(l => l.id === locusId);
+        if (idx < 0) { return r; }
+        const targetIdx = idx + step;
+        if (targetIdx < 0 || targetIdx >= list.length) {
+            outOfBounds = true;
+            return r;
+        }
+        const [item] = list.splice(idx, 1);
+        list.splice(targetIdx, 0, item);
+        moved = true;
+        return { ...r, loci: list };
+    });
+    if (!foundRoom) {
+        return { ok: false, error: `Room not found: ${roomId}` };
+    }
+    if (outOfBounds) {
+        return { ok: true, palace };
+    }
+    if (!moved) {
+        return { ok: false, error: "Locus not found." };
+    }
+    return { ok: true, palace: { ...palace, rooms } };
 }
 
 /**

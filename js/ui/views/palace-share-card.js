@@ -42,7 +42,7 @@ function storyEditForm(palace) {
     const attr = palace.attribution || {};
     const lockedCreator = Boolean(attr.isSharedCopy);
     return html`
-      <form id="mp-meta-form" class="mp-story-form" data-mp-meta-id="${palace.id}">
+      <form id="mp-story-form" class="mp-story-form" data-mp-meta-id="${palace.id}">
         <div class="mp-locus-row">
           <input name="era" type="text" placeholder="Era (e.g. 1990s)" value="${palace.era || ""}">
           <input name="location" type="text" placeholder="Place / City" value="${palace.location || ""}">
@@ -155,7 +155,7 @@ onAction("data-mp-copy-invite", async () => {
     }
 });
 
-onSubmit("mp-meta-form", async form => {
+onSubmit("mp-story-form", async form => {
     const fd = new FormData(form);
     const res = await dispatch("palace/updateMeta", {
         palaceId: form.dataset.mpMetaId,

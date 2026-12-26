@@ -750,6 +750,23 @@
 
     }
 
+    /* ---- Shared page hero primitive (reused by Home and adopting screens) */
+    .page-hero,.home-hero{display:flex;align-items:center;gap:14px;margin-bottom:12px;padding:14px 16px;border:var(--card-border);border-radius:var(--r-card);box-shadow:var(--card-rim),var(--shadow-soft);background:var(--card-bg);background-color:var(--card-bg);background-image:var(--card-fx);background-position:var(--card-fx-pos);background-size:var(--card-fx-size);background-repeat:var(--card-fx-rep)}
+    .page-hero-empty,.home-hero-empty{align-items:center;gap:16px;padding:18px}
+    .page-hero-icon,.home-hero-empty-icon{display:grid;flex:none;place-items:center;width:48px;height:48px;border-radius:16px;background:color-mix(in srgb,var(--moss) 12%,var(--card));color:var(--moss);font-size:1.35rem}
+    .page-hero-body,.home-hero-body{flex:1;min-width:0;display:grid;gap:2px}
+    .page-hero-empty .page-hero-body,.home-hero-empty .home-hero-body{gap:4px}
+    .page-hero-top,.home-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .page-hero-top b,.home-hero-top b{font-size:1.15rem;font-weight:800;letter-spacing:-.01em}
+    .page-hero-empty .page-hero-top b,.home-hero-empty .home-hero-top b{font-size:1.1rem}
+    .page-hero-empty .meta,.home-hero-empty .meta{margin:0;font-size:.9rem;line-height:1.4}
+    .page-hero-empty>.add,.page-hero-empty>.btn,.home-hero-empty>.add,.home-hero-empty>.btn{flex:none;min-height:44px;white-space:nowrap}
+    .page-hero .tring .tnum,.home-hero .tring .tnum{font-size:.95rem}
+    .page-hero.done-all,.home-hero.done-all{border-color:color-mix(in srgb,var(--emerald) 55%,var(--line));background:color-mix(in srgb,var(--emerald) 10%,var(--card-bg));box-shadow:var(--card-rim),var(--accent-glow),var(--shadow-soft)}
+    .page-hero-next,.home-hero-next{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.9rem;color:var(--ink);overflow-wrap:anywhere}
+    .page-hero-note,.home-hero-note{margin:0;font-size:.8rem;line-height:1.35}
+    @media (max-width:480px){.page-hero-empty,.home-hero-empty{align-items:center;flex-wrap:wrap;gap:10px 12px;padding:14px}.page-hero-icon,.home-hero-empty-icon{width:40px;height:40px;border-radius:12px;font-size:1.15rem}.page-hero-empty .page-hero-body,.home-hero-empty .home-hero-body{flex:1 1 calc(100% - 56px)}.page-hero-empty .meta,.home-hero-empty .meta{font-size:.84rem;line-height:1.35}.page-hero-empty>.add,.page-hero-empty>.btn,.home-hero-empty>.add,.home-hero-empty>.btn{width:100%;min-height:40px}}
+
     @supports (backdrop-filter: blur(16px)) {
 
         :root[data-surface="glass"] .card,

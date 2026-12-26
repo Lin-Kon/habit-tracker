@@ -1,4 +1,4 @@
-import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/state.js";
+import { DOMAIN_SLICES, FEATURE_SLICES, STATE_VERSION, state } from "#domain/state.js";
 import { migrateState, norm } from "#domain/core.js";
 import { checkBadges } from "#domain/badges.js";
 import { restoreCloudSession } from "./account-auth-commands.js";
@@ -35,7 +35,7 @@ export async function start({ load, persist } = {}) {
             {Object.assign(state.settings, data.settings);}
         if (Array.isArray(data.cats))
             {state.cats = data.cats;}
-        for (const key of [...DOMAIN_SLICES, ...LIFE_OS_SLICES]) {
+        for (const key of [...DOMAIN_SLICES, ...FEATURE_SLICES]) {
             if (data[key] !== undefined) {
                 state[key] = data[key];
             }

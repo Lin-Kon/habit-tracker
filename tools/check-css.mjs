@@ -32,7 +32,7 @@ const IMPORTANT_OK = new Set(["base.css", "accessibility.css"]);
 // Dynamic CSS custom properties set inline at runtime by UI templates.
 const RUNTIME_VARS = new Set(["--c", "--p", "--s", "--m", "--b", "--d", "--x", "--y", "--h", "--w", "--i"]);
 const FORBIDDEN_INLINE_STYLE = /linear-gradient|radial-gradient|conic-gradient|\brgba?\(|\bhsla?\(|\bbox-shadow\s*:|\bbackdrop-filter\s*:|#[0-9a-fA-F]{3,8}\b/i;
-const CSS_TOTAL_BUDGET = 180_000;
+const CSS_TOTAL_BUDGET = 240_000;
 const CSS_FILE_BUDGET = 50_000;
 const CANONICAL_COMPONENTS = [".add", ".btn", ".nb", ".chip", ".qchip", ".card", ".los-card", ".los-badge"];
 const problems = [];

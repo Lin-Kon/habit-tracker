@@ -33,6 +33,7 @@ import {
     setExperimentLearning,
 } from "#domain/self-discovery.js";
 import { TODAY, addDays, dayDiff, span } from "#domain/time-math.js";
+import { computeSciencePauseUntil, markScienceNoteRead, snoozeScienceNote } from "#domain/science-notes.js";
 import { commit } from "./commit.js";
 
 /* settings-commands.js: what a person can change in Settings, as functions. No screen, no element, no toast: each one changes the data, saves it, and returns a plain result.
@@ -73,6 +74,68 @@ export function setNotifications(on) { state.settings.notify = on; commit(); }
 export function setAvatarSize(size) {
     state.settings.avatarSize = ["small", "medium", "large"].includes(size) ? size : "medium";
     commit();
+}
+export function pauseScienceNotes(days) {
+    state.settings.scienceNotesPausedUntil = computeSciencePauseUntil(days);
+    commit();
+    return { ok: true, until: state.settings.scienceNotesPausedUntil };
+}
+export function resumeScienceNotes() {
+    state.settings.scienceNotesPausedUntil = null;
+    commit();
+    return { ok: true };
+}
+export function markSingleScienceNoteRead(paperId) {
+    state.settings.scienceNoteState = markScienceNoteRead(state.settings.scienceNoteState, paperId, TODAY());
+    save();
+    return { ok: true };
+}
+export function snoozeSingleScienceNote(paperId, days = null) {
+    const res = snoozeScienceNote(state.settings.scienceNoteState, paperId, { days });
+    state.settings.scienceNoteState = res.nextState;
+    commit();
+    return { ok: true, until: res.until, days: res.days };
+}
+export function resumeSingleScienceNote(paperId) {
+    if (state.settings.scienceNoteState && state.settings.scienceNoteState[paperId]) {
+        const next = { ...state.settings.scienceNoteState };
+        next[paperId] = { ...next[paperId], pausedUntil: null };
+        state.settings.scienceNoteState = next;
+    }
+    commit();
+    return { ok: true };
+}
+export function resumeAllSingleScienceNotes() {
+    if (state.settings.scienceNoteState) {
+        const next = {};
+        for (const [id, entry] of Object.entries(state.settings.scienceNoteState)) {
+            next[id] = { ...entry, pausedUntil: null };
+        }
+        state.settings.scienceNoteState = next;
+    }
+    state.settings.scienceNotesPausedUntil = null;
+    commit();
+    return { ok: true };
+}
+export function setPalacePref(key, value) {
+    const cur = state.settings.palacePrefs || { showRoutePath: true, showLegend: true, recallScope: "all", localeStyle: "bn-roman" };
+    if (key === "showRoutePath" || key === "showLegend") {
+        state.settings.palacePrefs = { ...cur, [key]: Boolean(value) };
+        commit();
+        return { ok: true };
+    }
+    if (key === "recallScope") {
+        state.settings.palacePrefs = { ...cur, recallScope: value === "active" ? "active" : "all" };
+        commit();
+        return { ok: true };
+    }
+    if (key === "localeStyle") {
+        const nextStyle = ["bn-roman", "bn", "en"].includes(value) ? value : "bn-roman";
+        state.settings.palacePrefs = { ...cur, localeStyle: nextStyle };
+        commit();
+        return { ok: true };
+    }
+    return { ok: false };
 }
 export function setLifePhase(label) {
     const v = String(label || "").trim().slice(0, 60);

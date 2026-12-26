@@ -18,14 +18,26 @@ self.addEventListener("activate", event => {
         .then(() => self.clients.claim()));
 });
 
+function networkFirst(request, fallback) {
+    return fetch(request).then(res => {
+        if (res.ok) {
+            caches.open(VERSION).then(cache => cache.put(request, res.clone()));
+            return res;
+        }
+        return caches.match(request, { ignoreSearch: true }).then(hit => hit || res);
+    }).catch(() => caches.match(request, { ignoreSearch: true }).then(hit => hit || (fallback ? fallback() : undefined)));
+}
+
 self.addEventListener("fetch", event => {
     if (event.request.method !== "GET") {return;}
-    if (new URL(event.request.url).origin !== self.location.origin) {return;} // fonts and other sites go to the network
+    const url = new URL(event.request.url);
+    if (url.origin !== self.location.origin) {return;} // fonts and other sites go to the network
     if (event.request.mode === "navigate") {
-        event.respondWith(fetch(event.request).then(res => {
-            if (res.ok) {caches.open(VERSION).then(cache => cache.put(event.request, res.clone()));}
-            return res;
-        }).catch(() => caches.match(event.request, { ignoreSearch: true }).then(hit => hit || caches.match("./index.html"))));
+        event.respondWith(networkFirst(event.request, () => caches.match("./index.html")));
+        return;
+    }
+    if (/\.(?:m?js|css)$/.test(url.pathname)) {
+        event.respondWith(networkFirst(event.request));
         return;
     }
     event.respondWith(caches.match(event.request, { ignoreSearch: true }).then(hit => {

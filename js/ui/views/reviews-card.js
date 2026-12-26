@@ -5,6 +5,7 @@ import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
+import { onSwipe } from "#ui/kit/swipe.js";
 
 /* reviews-card.js: Wrapped Reviews interactive story & 1-click plan revision card. */
 let reviewSlideIdx = 0;
@@ -90,7 +91,7 @@ function renderReviewSlide(rev, slide) {
 function renderReviewStory(rev) {
   const slide = Math.max(0, Math.min(3, reviewSlideIdx));
   return html`
-    <div class="los-wrapped-overlay">
+    <div class="los-wrapped-overlay" data-los-review-swipe>
       <div class="los-wrapped-steps">
         ${[0, 1, 2, 3].map(i => html`<i${i <= slide ? ' class="on"' : ""}></i>`)}
       </div>
@@ -140,6 +141,11 @@ onAction("data-los-review-slide", el => {
   const delta = Number(el.dataset.losReviewSlide) || 0;
   reviewSlideIdx = Math.max(0, Math.min(3, reviewSlideIdx + delta));
   render();
+});
+
+onSwipe("[data-los-review-swipe]", {
+  onLeft: () => { reviewSlideIdx = Math.min(3, reviewSlideIdx + 1); render(); },
+  onRight: () => { reviewSlideIdx = Math.max(0, reviewSlideIdx - 1); render(); },
 });
 
 onAction("data-los-review-dismiss", el => {

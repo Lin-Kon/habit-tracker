@@ -6,7 +6,8 @@ import { communityFeedCard, guidanceCirclesCard, peerDiscoveryCard } from "./soc
 import { state } from "#domain/state.js";
 import { INTENSITY_META, INTENSITY_TIERS, getIntensityMeta, normalizeIntensity } from "#domain/intensity.js";
 import { formatTime } from "#domain/time-math.js";
-import { resetGuidanceIntensity, setAccessibility, setAvatarSize, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
+import { SCIENCE_PAUSE_DURATIONS, areScienceNotesVisible, getScienceNoteSummary } from "#domain/science-notes.js";
+import { pauseScienceNotes, resetGuidanceIntensity, resumeAllSingleScienceNotes, resumeScienceNotes, setAccessibility, setAvatarSize, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
 import { getPeerDiscovery, getVault } from "#application/ports.js";
 import { pomodoroSection } from "#ui/insights.js";
 
@@ -75,7 +76,21 @@ const prefsSection = () => {
     </div>
     <label class="chkrow">
         <input type="checkbox" id="slpOn"${S.on !== false ? " checked" : ""}> Show sleep window on Log timeline
-    </label>`;
+    </label>
+    <label class="note">Research notes (treasure-hunt progress &amp; pause)</label>
+    ${(() => {
+        const visible = areScienceNotesVisible(state.settings);
+        const until = state.settings.scienceNotesPausedUntil;
+        const summary = getScienceNoteSummary(state.settings);
+        const anyPaused = !visible || summary.paused > 0;
+        return html`
+        <div class="note">${summary.explored}/${summary.total} concepts explored${summary.paused ? ` · ${summary.paused} paused individually` : ""}. Tap <b>Got it</b> on any note to snooze just that concept without hiding others.</div>
+        ${!visible ? html`<div class="note">All notes are temporarily paused until ${until} (they resume automatically).</div>` : ""}
+        <div class="row wrap">
+            ${SCIENCE_PAUSE_DURATIONS.map(d => html`<button type="button" class="nb" data-sn-pause="${d.days}">Pause all ${d.label}</button>`)}
+            ${anyPaused ? html`<button type="button" class="btn primary" data-sn-resume-all>Resume all</button>` : ""}
+        </div>`;
+    })()}`;
 };
 
 const a11ySection = () => {
@@ -199,14 +214,48 @@ const guidanceIntensitySection = () => {
     </div>`;
 };
 
-const testingSection = () => html`
+const USER_DATA_ARRAY_KEYS = [
+    "habits", "tasks", "memoryPalaces", "knowledgeBank",
+    "reviews", "promises", "moodLogs", "reflections", "experiments",
+];
+
+function formatBytes(bytes) {
+    if (!bytes || bytes <= 0) { return "0 KB"; }
+    const kb = bytes / 1024;
+    if (kb < 1024) { return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} KB`; }
+    return `${(kb / 1024).toFixed(1)} MB`;
+}
+
+function estimateUserDataStats(s = state) {
+    const payload = {};
+    let hasData = false;
+    for (const key of USER_DATA_ARRAY_KEYS) {
+        const arr = s?.[key];
+        if (Array.isArray(arr) && arr.length > 0) {
+            payload[key] = arr;
+            hasData = true;
+        }
+    }
+    const goals = s?.settings?.goals;
+    if (Array.isArray(goals) && goals.length > 0) { payload.goals = goals; hasData = true; }
+    const blocks = s?.routine?.blocks;
+    if (Array.isArray(blocks) && blocks.length > 0) { payload.routineBlocks = blocks; hasData = true; }
+    if (s?.profile) { payload.profile = s.profile; hasData = true; }
+    if (!hasData) { return { hasData: false, bytes: 0, label: "0 KB" }; }
+    const raw = JSON.stringify(payload);
+    const bytes = typeof TextEncoder !== "undefined" ? new TextEncoder().encode(raw).length : raw.length;
+    return { hasData: true, bytes, label: formatBytes(bytes) };
+}
+
+const testingSection = (dataStats = estimateUserDataStats()) => html`
+    <p class="note">Stored user data: <b>${dataStats.label}</b>${dataStats.hasData ? " (local to this browser)." : " — no personal data saved right now."}</p>
     <p class="note">Load sample data to explore the app. Keeps a backup you can undo right after.</p>
     <div class="row wrap">
         <button type="button" class="btn" data-sample>Load sample data</button>
     </div>
-    <p class="note" style="margin-top:14px;color:var(--danger)"><b>Danger zone</b> — erases all local habits, logs, and settings (keeps an undo backup).</p>
+    <p class="note" style="margin-top:14px;color:var(--danger)"><b>Danger zone</b> — ${dataStats.hasData ? "erases all local habits, logs, and settings (keeps an undo backup)." : "nothing to clear right now."}</p>
     <div class="row wrap">
-        <button type="button" class="btn btn-danger" data-clear>Clear all data</button>
+        <button type="button" class="btn btn-danger" data-clear${dataStats.hasData ? "" : ' disabled aria-disabled="true"'}>Clear all data</button>
     </div>`;
 
 const rulesSection = () => html`
@@ -258,6 +307,7 @@ export function settingsView() {
     ].filter(Boolean).join(" · ");
     const gi = normalizeIntensity(state.settings);
     const giBadge = getIntensityMeta(gi.tier).label + (gi.locked ? " · Locked" : "");
+    const dataStats = estimateUserDataStats();
     return html`<div class="set-page">
         <div class="row" style="margin-bottom:10px;gap:8px;align-items:center">
             <input id="set-filter" type="search" placeholder="Filter settings (e.g. sleep, theme, backup, AI)…" aria-label="Filter settings" autocomplete="off" style="flex:1;min-width:0">
@@ -277,8 +327,8 @@ export function settingsView() {
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? "Opted In" : "Offline Root", cloudAccountSection())}
-        ${sec("bak", "Backup & restore", "JSON / CSV", backupSection())}
-        ${sec("test", "Testing & reset", "Sample · Clear", testingSection())}
+        ${sec("bak", "Backup & restore", dataStats.label, backupSection())}
+        ${sec("test", "Testing & reset", dataStats.hasData ? dataStats.label : "Empty · 0 KB", testingSection(dataStats))}
         <h2 class="set-group">About</h2>
         ${sec("rules", "Rules & limits", "9 rules", rulesSection())}
         <p id="set-filter-empty" class="hint" hidden>No settings match that search.</p>
@@ -392,6 +442,18 @@ onChange("gi-lock", el => {
 onAction("data-gi-reset", () => {
     resetGuidanceIntensity();
     savedPref("Guidance intensity reset to Balanced. History preserved.");
+});
+onAction("data-sn-pause", el => {
+    const r = pauseScienceNotes(el.dataset.snPause);
+    savedPref(`Research notes paused until ${r.until}.`);
+});
+onAction("data-sn-resume", () => {
+    resumeScienceNotes();
+    savedPref("Research notes resumed.");
+});
+onAction("data-sn-resume-all", () => {
+    resumeAllSingleScienceNotes();
+    savedPref("All research notes resumed.");
 });
 
 const A11Y = {

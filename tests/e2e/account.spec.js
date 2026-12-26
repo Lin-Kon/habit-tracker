@@ -327,7 +327,8 @@ test("per-habit visibility, public feed publishing without notes, and one-action
         commit();
     });
 
-    const feedCard = page.locator('section[aria-label="Community Habit Feed"]');
+    const feedCard = page.locator('details[data-sec="feed"]');
+    await feedCard.locator("summary").click();
     await expect(feedCard).toBeVisible();
 
     // Filter feed to "health" category and refresh
@@ -432,10 +433,12 @@ test("non-coercive guidance circles: starter invites, voluntary check-ins, and u
     await acctSec.locator('[data-acct-signup="1"]').click();
     await expect(acctSec).toContainText("Signed in as @monirul");
 
-    const circleCard = page.locator('section[aria-label="Family and Friend Guidance Circles"]');
+    const circleCard = page.locator('details[data-sec="circles"]');
+    await circleCard.locator("summary").click();
     await expect(circleCard).toBeVisible();
 
     // 1. Create a customizable starter invite for a family member
+    await circleCard.locator('[data-circ-toggle-form="1"]').click();
     await circleCard.locator("#circ-name").fill("Cousin Tariq");
     await circleCard.locator("#circ-rel").selectOption("cousin");
     await circleCard.locator('input[name="notes"]').fill("Editable starter profile");
@@ -531,7 +534,8 @@ test("community feed paginates with Load more and hides items after Report", asy
         render();
     });
 
-    const feedSection = page.locator('section[aria-label="Community Habit Feed"]');
+    const feedSection = page.locator('details[data-sec="feed"]');
+    await feedSection.locator("summary").click();
     await expect(feedSection).toBeVisible();
 
     await feedSection.locator("[data-feed-refresh]").click();

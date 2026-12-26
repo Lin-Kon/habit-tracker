@@ -43,6 +43,15 @@ npm run check
 - `npm run stage` creates `_site/`, which is generated output and excluded from source linting.
 - `npm run sw` (`node tools/build-sw.mjs`) regenerates `sw.js` from `tools/sw.template.js` after adding or removing app assets.
 
+## Service worker & caching
+
+- **Cache versioning (`tools/build-sw.mjs`):** `VERSION` is generated as `lifeos-v<pkg.version>-<sha256_8>`, hashing `package.json`'s `version` plus every shell file's path and contents. Rebuilding after any HTML, JS, or CSS edit produces a new cache key so `activate` automatically purges old caches (a 1-line `VERSION` diff in `sw.js` on rebuild is expected).
+- **Fetch strategies (`tools/sw.template.js`):**
+  - `navigate` (`index.html`) and code assets (`.js`, `.mjs`, `.css`) use `networkFirst()`: online requests fetch fresh code, `5xx`/non-`ok` responses and offline failures fall back to cache (or `./index.html` for navigations).
+  - Other same-origin static assets (icons, manifest, media) use stale-while-revalidate.
+- **When to adjust:** If weak/slow mobile connections ("lie-fi") cause sluggish reloads, add a timeout race inside `networkFirst()` or switch `.js`/`.css` back to stale-while-revalidate paired with an in-app update/reload banner. During local editing, enable **DevTools → Application → Service Workers → Update on reload** so unbuilt module edits aren't masked by cached assets.
+
+
 ## Repository tools (`tools/`)
 
 `package.json` is authoritative for exact script definitions. Key scripts under `tools/` include:

@@ -8,6 +8,7 @@ import {
     deleteRoom,
     recordRecall,
     removeRoomProp,
+    reorderLocus,
     updateLocus,
     updatePalaceMeta,
     updateRoomProp,
@@ -393,6 +394,15 @@ export function registerKnowledgeCommands() {
         state.memoryPalaces[pIdx] = res.palace;
         ctx.emit("palace/locusUpdated", { palaceId: payload.palaceId, roomId: payload.roomId, locus: res.locus });
         return { ok: true, locus: res.locus };
+    });
+    registerCommand("palace/reorderLocus", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = reorderLocus(state.memoryPalaces[pIdx], payload.roomId, payload.locusId, payload.direction);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/locusReordered", { palaceId: payload.palaceId, roomId: payload.roomId, locusId: payload.locusId });
+        return { ok: true, palace: res.palace };
     });
     registerCommand("palace/deleteLocus", (payload, ctx) => {
         const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);

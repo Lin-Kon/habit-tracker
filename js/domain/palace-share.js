@@ -2,6 +2,8 @@
    Pure, browser-free domain module. Strips private Knowledge Bank links & personal recall stats on export,
    and preserves the original creator's attribution immutably on import for family sharing & organic growth. */
 
+import { PROP_BOUNDS } from "./memory-palace.js";
+
 export const PALACE_PACK_FORMAT = "life-os-palace-pack";
 export const PALACE_PACK_VERSION = 1;
 
@@ -20,25 +22,35 @@ export function buildPalacePack(palace, { creatorName = "", creatorHandle = "", 
     const resolvedHandle = String(existingAttr.creatorHandle || creatorHandle || "").trim();
     const exportedAt = new Date().toISOString();
 
-    const rooms = (palace.rooms || []).map(room => ({
-        name: String(room.name || "Room").trim(),
-        ...(room.color ? { color: String(room.color).trim() } : {}),
-        props: Array.isArray(room.props)
-            ? room.props.map(p => ({
+    const rooms = (palace.rooms || []).map(room => {
+        const rawProps = Array.isArray(room.props) ? room.props : [];
+        const propIndexById = new Map(rawProps.map((p, i) => [p?.id, i]));
+        return {
+            name: String(room.name || "Room").trim(),
+            ...(room.color ? { color: String(room.color).trim() } : {}),
+            props: rawProps.map(p => ({
                 kind: String(p.kind || "photo").trim(),
                 label: String(p.label || p.kind || "").trim(),
                 x: Number(p.x) || 200,
                 y: Number(p.y) || 120,
-            }))
-            : [],
-        loci: Array.isArray(room.loci)
-            ? room.loci.map(l => ({
-                anchor: String(l.anchor || "").trim(),
-                cue: String(l.cue || "").trim(),
-                fact: includeFacts ? String(l.fact || "").trim() : "Add your own family memory here.",
-            }))
-            : [],
-    }));
+            })),
+            loci: Array.isArray(room.loci)
+                ? room.loci.map(l => {
+                    const hasX = l.x !== null && l.x !== undefined && l.x !== "" && Number.isFinite(Number(l.x));
+                    const hasY = l.y !== null && l.y !== undefined && l.y !== "" && Number.isFinite(Number(l.y));
+                    const propIdx = l.propId && propIndexById.has(l.propId) ? propIndexById.get(l.propId) : undefined;
+                    return {
+                        anchor: String(l.anchor || "").trim(),
+                        cue: String(l.cue || "").trim(),
+                        fact: includeFacts ? String(l.fact || "").trim() : "Add your own family memory here.",
+                        ...(hasX ? { x: Number(l.x) } : {}),
+                        ...(hasY ? { y: Number(l.y) } : {}),
+                        ...(propIdx !== undefined ? { propIndex: propIdx } : {}),
+                    };
+                })
+                : [],
+        };
+    });
 
     return {
         ok: true,
@@ -109,35 +121,47 @@ export function importPalacePack(rawInput, { today = new Date().toISOString().sl
     const srcAttr = pack.attribution || {};
     const importedAt = new Date().toISOString();
 
-    const rooms = (Array.isArray(src.rooms) ? src.rooms : []).map(r => ({
-        id: freshId("rm"),
-        name: String(r?.name || "Room").trim(),
-        ...(r?.color ? { color: String(r.color).trim() } : {}),
-        props: Array.isArray(r?.props)
+    const rooms = (Array.isArray(src.rooms) ? src.rooms : []).map(r => {
+        const props = Array.isArray(r?.props)
             ? r.props.filter(p => p && p.kind).map(p => ({
                 id: freshId("prop"),
                 kind: String(p.kind).trim().toLowerCase(),
                 label: String(p.label || p.kind).trim(),
-                x: Math.min(365, Math.max(35, Number(p.x) || 200)),
-                y: Math.min(162, Math.max(54, Number(p.y) || 120)),
+                x: Math.min(PROP_BOUNDS.maxX, Math.max(PROP_BOUNDS.minX, Number(p.x) || 200)),
+                y: Math.min(PROP_BOUNDS.maxY, Math.max(PROP_BOUNDS.minY, Number(p.y) || 120)),
             }))
-            : [],
-        loci: Array.isArray(r?.loci)
-            ? r.loci.filter(l => l && l.anchor).map(l => ({
-                id: freshId("loc"),
-                anchor: String(l.anchor).trim(),
-                cue: String(l.cue || "").trim(),
-                fact: String(l.fact || "Shared family memory.").trim(),
-                knowledgeId: null,
-                intervalDays: 1,
-                ease: 2.5,
-                reps: 0,
-                nextReview: today,
-                lastReview: null,
-                attempts: 0,
-            }))
-            : [],
-    }));
+            : [];
+        return {
+            id: freshId("rm"),
+            name: String(r?.name || "Room").trim(),
+            ...(r?.color ? { color: String(r.color).trim() } : {}),
+            props,
+            loci: Array.isArray(r?.loci)
+                ? r.loci.filter(l => l && l.anchor).map(l => {
+                    const hasX = l.x !== null && l.x !== undefined && l.x !== "" && Number.isFinite(Number(l.x));
+                    const hasY = l.y !== null && l.y !== undefined && l.y !== "" && Number.isFinite(Number(l.y));
+                    const rawIdx = Number.isInteger(l.propIndex) ? l.propIndex : -1;
+                    const mappedPropId = rawIdx >= 0 && rawIdx < props.length ? props[rawIdx].id : null;
+                    return {
+                        id: freshId("loc"),
+                        anchor: String(l.anchor).trim(),
+                        cue: String(l.cue || "").trim(),
+                        fact: String(l.fact || "Shared family memory.").trim(),
+                        knowledgeId: null,
+                        propId: mappedPropId,
+                        x: hasX ? Math.min(PROP_BOUNDS.maxX, Math.max(PROP_BOUNDS.minX, Math.round(Number(l.x)))) : null,
+                        y: hasY ? Math.min(PROP_BOUNDS.maxY, Math.max(PROP_BOUNDS.minY, Math.round(Number(l.y)))) : null,
+                        intervalDays: 1,
+                        ease: 2.5,
+                        reps: 0,
+                        nextReview: today,
+                        lastReview: null,
+                        attempts: 0,
+                    };
+                })
+                : [],
+        };
+    });
 
     const palace = {
         id: freshId("mp"),

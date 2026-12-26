@@ -1,15 +1,30 @@
 import { PROP_BOUNDS } from "#domain/memory-palace.js";
-import { getViewState } from "#domain/state.js";
+import { getViewState, state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
+import { scienceNote } from "#ui/kit/science-note.js";
+import { onSwipe } from "#ui/kit/swipe.js";
 
-/* palace-scene.js: Interactive, animated SVG spatial scenes (Home, Childhood Home, Vintage Kitchen,
-   Library, Garden, Observatory) with room filtering, user-placed furniture props, creator watermark,
-   and inline SM-2 active recall. Pure semantic CSS tokens + reduced-motion-safe ambient animations. */
+/* palace-scene.js: Portrait 4:5 interactive, animated SVG spatial scenes (Home, Childhood Home,
+   Vintage Kitchen, Library, Garden, Observatory) with room filtering, collapsible Decorate mode,
+   user-placed furniture props, creator watermark, and inline SM-2 active recall.
+   Maps canonical domain PROP_BOUNDS (35..365, 54..162) into the portrait 360x450 canvas so
+   saved palaces and shared JSON packs remain 100% compatible. */
 
-const sceneUi = () => getViewState("palaceScene", { selectedLocusId: null, revealedId: null, roomFilter: "all", selectedPropId: null });
+const SCENE_W = 360;
+const SCENE_H = 450;
+const SCENE_STAGE = { minX: 38, maxX: 322, minY: 168, maxY: 394 };
+
+const sceneUi = () => getViewState("palaceScene", {
+    selectedLocusId: null,
+    revealedId: null,
+    roomFilter: "all",
+    selectedPropId: null,
+    showDecorate: false,
+    showPinEdit: false,
+});
 
 const PROP_PALETTE = [
     { kind: "bookshelf", label: "Bookshelf" },
@@ -22,50 +37,74 @@ const PROP_PALETTE = [
     { kind: "kettle", label: "Kettle" },
     { kind: "piano", label: "Piano" },
     { kind: "rug", label: "Rug" },
+    { kind: "skylight", label: "Skylight" },
 ];
 
+// Portrait 4:5 auto-slot coordinates (in scene 360x450 space)
 const PROP_SLOTS = {
     home: [
-        { x: 64, y: 126, match: /door|knob|mat|porch/i, label: "Door" },
-        { x: 146, y: 112, match: /desk|lamp|pen|fountain/i, label: "Desk" },
-        { x: 244, y: 92, match: /book|shelf|wall/i, label: "Bookshelf" },
-        { x: 326, y: 128, match: /kettle|kitchen|spice|rack/i, label: "Counter" },
-        { x: 196, y: 148, match: /.*/, label: "Rug" },
+        { x: 76, y: 292, match: /door|knob|mat|porch/i, label: "Door" },
+        { x: 184, y: 248, match: /desk|lamp|pen|fountain/i, label: "Desk" },
+        { x: 278, y: 214, match: /book|shelf|wall/i, label: "Bookshelf" },
+        { x: 266, y: 332, match: /kettle|kitchen|spice|rack/i, label: "Counter" },
+        { x: 176, y: 376, match: /.*/, label: "Rug" },
     ],
     childhood: [
-        { x: 76, y: 132, match: /tree|mango|yard|swing/i, label: "Tree" },
-        { x: 186, y: 108, match: /veranda|porch|chair|bench/i, label: "Veranda" },
-        { x: 266, y: 116, match: /door|window|lantern/i, label: "Doorway" },
-        { x: 332, y: 140, match: /well|pond|garden/i, label: "Courtyard" },
-        { x: 138, y: 148, match: /.*/, label: "Path" },
+        { x: 86, y: 268, match: /tree|mango|yard|swing/i, label: "Tree" },
+        { x: 204, y: 288, match: /veranda|porch|chair|bench/i, label: "Veranda" },
+        { x: 274, y: 232, match: /door|window|lantern/i, label: "Doorway" },
+        { x: 256, y: 368, match: /well|pond|garden/i, label: "Courtyard" },
+        { x: 146, y: 382, match: /.*/, label: "Path" },
     ],
     kitchen: [
-        { x: 78, y: 118, match: /stove|oven|pot|pan/i, label: "Stove" },
-        { x: 162, y: 104, match: /kettle|tea|spice|rack/i, label: "Kettle" },
-        { x: 248, y: 84, match: /window|sun|herb/i, label: "Window" },
-        { x: 318, y: 126, match: /table|chair|plate/i, label: "Table" },
-        { x: 204, y: 146, match: /.*/, label: "Counter" },
+        { x: 86, y: 276, match: /stove|oven|pot|pan/i, label: "Stove" },
+        { x: 186, y: 268, match: /kettle|tea|spice|rack/i, label: "Kettle" },
+        { x: 180, y: 182, match: /window|sun|herb/i, label: "Window" },
+        { x: 264, y: 326, match: /table|chair|plate/i, label: "Table" },
+        { x: 158, y: 368, match: /.*/, label: "Counter" },
     ],
     library: [
-        { x: 68, y: 102, match: /lion|clock|foyer|entrance/i, label: "Foyer" },
-        { x: 142, y: 88, match: /book|shelf|ladder/i, label: "West Shelf" },
-        { x: 212, y: 74, match: /window|rose|glass/i, label: "Rose Window" },
-        { x: 282, y: 88, match: /archive|gallery/i, label: "East Shelf" },
-        { x: 204, y: 142, match: /.*/, label: "Reading Table" },
+        { x: 86, y: 256, match: /lion|clock|foyer|entrance/i, label: "Foyer" },
+        { x: 96, y: 196, match: /book|shelf|ladder/i, label: "West Shelf" },
+        { x: 180, y: 146, match: /window|rose|glass/i, label: "Rose Window" },
+        { x: 264, y: 196, match: /archive|gallery/i, label: "East Shelf" },
+        { x: 180, y: 344, match: /.*/, label: "Reading Table" },
     ],
     nature: [
-        { x: 94, y: 126, match: /fern|plant|atrium/i, label: "Fern" },
-        { x: 204, y: 138, match: /pond|koi|bridge/i, label: "Koi Pond" },
-        { x: 296, y: 98, match: /astrolabe|star|observatory/i, label: "Astrolabe" },
-        { x: 152, y: 92, match: /.*/, label: "Canopy" },
+        { x: 96, y: 286, match: /fern|plant|atrium/i, label: "Fern" },
+        { x: 184, y: 348, match: /pond|koi|bridge/i, label: "Koi Pond" },
+        { x: 254, y: 206, match: /astrolabe|star|observatory/i, label: "Astrolabe" },
+        { x: 156, y: 186, match: /.*/, label: "Canopy" },
     ],
     observatory: [
-        { x: 110, y: 122, match: /book|shelf/i, label: "Charts" },
-        { x: 208, y: 96, match: /astrolabe|star/i, label: "Astrolabe" },
-        { x: 296, y: 118, match: /scope|lens|glass/i, label: "Telescope" },
-        { x: 208, y: 148, match: /.*/, label: "Deck" },
+        { x: 102, y: 304, match: /book|shelf/i, label: "Charts" },
+        { x: 180, y: 198, match: /astrolabe|star/i, label: "Astrolabe" },
+        { x: 268, y: 286, match: /scope|lens|glass/i, label: "Telescope" },
+        { x: 180, y: 368, match: /.*/, label: "Deck" },
     ],
 };
+
+function clampCoord(val, min, max) {
+    return Math.min(max, Math.max(min, Math.round(val)));
+}
+
+function domainToScene(dx, dy) {
+    const nx = (Number(dx) - PROP_BOUNDS.minX) / (PROP_BOUNDS.maxX - PROP_BOUNDS.minX || 1);
+    const ny = (Number(dy) - PROP_BOUNDS.minY) / (PROP_BOUNDS.maxY - PROP_BOUNDS.minY || 1);
+    return {
+        x: Math.round(SCENE_STAGE.minX + Math.min(1, Math.max(0, nx)) * (SCENE_STAGE.maxX - SCENE_STAGE.minX)),
+        y: Math.round(SCENE_STAGE.minY + Math.min(1, Math.max(0, ny)) * (SCENE_STAGE.maxY - SCENE_STAGE.minY)),
+    };
+}
+
+function sceneToDomain(sx, sy) {
+    const nx = (Number(sx) - SCENE_STAGE.minX) / (SCENE_STAGE.maxX - SCENE_STAGE.minX || 1);
+    const ny = (Number(sy) - SCENE_STAGE.minY) / (SCENE_STAGE.maxY - SCENE_STAGE.minY || 1);
+    return {
+        x: clampCoord(PROP_BOUNDS.minX + Math.min(1, Math.max(0, nx)) * (PROP_BOUNDS.maxX - PROP_BOUNDS.minX), PROP_BOUNDS.minX, PROP_BOUNDS.maxX),
+        y: clampCoord(PROP_BOUNDS.minY + Math.min(1, Math.max(0, ny)) * (PROP_BOUNDS.maxY - PROP_BOUNDS.minY), PROP_BOUNDS.minY, PROP_BOUNDS.maxY),
+    };
+}
 
 function normalizeTheme(theme) {
     const t = String(theme || "home").toLowerCase();
@@ -80,182 +119,221 @@ function normalizeTheme(theme) {
 function assignHotspots(loci, themeKey, propsById = new Map()) {
     const slots = PROP_SLOTS[themeKey] || PROP_SLOTS.home;
     const used = new Set();
-    return loci.slice(0, 10).map((locus, idx) => {
+    return loci.slice(0, 12).map((locus, idx) => {
         if (locus.x !== null && locus.x !== undefined && locus.y !== null && locus.y !== undefined && Number.isFinite(Number(locus.x)) && Number.isFinite(Number(locus.y))) {
-            return {
-                locus,
-                x: Math.min(PROP_BOUNDS.maxX, Math.max(PROP_BOUNDS.minX, Number(locus.x))),
-                y: Math.min(PROP_BOUNDS.maxY, Math.max(46, Number(locus.y))),
-            };
+            const pt = domainToScene(locus.x, locus.y);
+            return { locus, x: pt.x, y: pt.y };
         }
         const pinnedProp = locus.propId ? propsById.get(locus.propId) : null;
         if (pinnedProp) {
+            const pt = domainToScene(pinnedProp.x, pinnedProp.y);
             return {
                 locus,
-                x: Math.min(PROP_BOUNDS.maxX, Math.max(PROP_BOUNDS.minX, Number(pinnedProp.x))),
-                y: Math.min(PROP_BOUNDS.maxY, Math.max(46, Number(pinnedProp.y) - 14)),
+                x: pt.x,
+                y: Math.max(96, pt.y - 20),
             };
         }
         let slotIdx = slots.findIndex((s, i) => !used.has(i) && s.match.test(`${locus.anchor} ${locus.roomName || ""}`));
         if (slotIdx < 0) { slotIdx = idx % slots.length; }
         used.add(slotIdx);
         const base = slots[slotIdx];
-        const ringOffset = Math.floor(idx / slots.length) * 18;
+        const ringOffset = Math.floor(idx / slots.length) * 26;
         return {
             locus,
-            x: Math.min(358, Math.max(40, base.x + ringOffset)),
-            y: Math.min(162, Math.max(46, base.y + (idx % 2 === 0 ? 0 : -10))),
+            x: clampCoord(base.x + (idx % 2 === 0 ? ringOffset : -ringOffset), 44, SCENE_W - 44),
+            y: clampCoord(base.y + (idx % 3 === 1 ? -18 : idx % 3 === 2 ? 16 : 0), 96, SCENE_H - 54),
         };
     });
 }
 
 function homeBackdrop() {
     return html`
-      <rect x="0" y="0" width="400" height="190" fill="var(--bg)" />
-      <polygon points="0,148 400,148 400,190 0,190" fill="color-mix(in srgb, var(--amber) 14%, var(--card))" />
-      <line x1="0" y1="148" x2="400" y2="148" stroke="var(--line)" stroke-width="1.5" />
-      <rect x="44" y="64" width="44" height="84" rx="4" fill="color-mix(in srgb, var(--amber) 22%, var(--card))" stroke="var(--line)" />
-      <circle cx="80" cy="108" r="3" fill="var(--amber)" />
-      <rect x="36" y="150" width="58" height="10" rx="3" fill="color-mix(in srgb, var(--moss) 28%, var(--card))" />
+      <rect x="0" y="0" width="360" height="450" fill="var(--bg)" />
+      <!-- Ceiling & crown molding -->
+      <rect x="0" y="0" width="360" height="58" fill="color-mix(in srgb, var(--indigo) 6%, var(--card))" />
+      <line x1="0" y1="58" x2="360" y2="58" stroke="var(--line)" stroke-width="1.5" />
+      <!-- Soft hanging pendant lamp -->
+      <line x1="180" y1="0" x2="180" y2="78" stroke="var(--line)" stroke-width="2" />
+      <path d="M150,104 Q180,72 210,104 Z" fill="color-mix(in srgb, var(--amber) 48%, var(--card))" stroke="var(--amber)" stroke-width="1.5" class="mp-glow" />
+      <circle cx="180" cy="108" r="24" fill="color-mix(in srgb, var(--amber) 10%, transparent)" class="mp-glow" />
+      <!-- Wall wainscot & floor -->
+      <rect x="0" y="316" width="360" height="134" fill="color-mix(in srgb, var(--amber) 13%, var(--card))" />
+      <line x1="0" y1="316" x2="360" y2="316" stroke="var(--line)" stroke-width="1.5" />
+      <line x1="0" y1="358" x2="360" y2="358" stroke="color-mix(in srgb, var(--line) 45%, transparent)" />
+      <line x1="0" y1="402" x2="360" y2="402" stroke="color-mix(in srgb, var(--line) 45%, transparent)" />
+      <!-- Tall arched portrait window -->
       <g class="mp-glow">
-        <rect x="116" y="42" width="52" height="58" rx="4" fill="color-mix(in srgb, var(--indigo) 12%, var(--card))" stroke="var(--line)" />
-        <line x1="142" y1="42" x2="142" y2="100" stroke="var(--line)" />
-        <line x1="116" y1="71" x2="168" y2="71" stroke="var(--line)" />
+        <path d="M128,136 Q180,82 232,136 L232,216 L128,216 Z" fill="color-mix(in srgb, var(--indigo) 12%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+        <line x1="180" y1="108" x2="180" y2="216" stroke="var(--line)" />
+        <line x1="128" y1="176" x2="232" y2="176" stroke="var(--line)" />
       </g>
-      <rect x="110" y="114" width="76" height="8" rx="2" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" stroke="var(--line)" />
-      <rect x="116" y="122" width="6" height="28" fill="var(--line)" />
-      <rect x="174" y="122" width="6" height="28" fill="var(--line)" />
-      <path d="M132,114 L142,96 L154,96 L160,114 Z" fill="var(--emerald)" class="mp-glow" />
-      <rect x="208" y="46" width="72" height="102" rx="4" fill="color-mix(in srgb, var(--amber) 18%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
-      <line x1="208" y1="74" x2="280" y2="74" stroke="var(--line)" />
-      <line x1="208" y1="100" x2="280" y2="100" stroke="var(--line)" />
-      <line x1="208" y1="126" x2="280" y2="126" stroke="var(--line)" />
-      <rect x="214" y="54" width="8" height="20" rx="1" fill="var(--indigo)" />
-      <rect x="224" y="57" width="7" height="17" rx="1" fill="var(--pink)" />
-      <rect x="233" y="52" width="9" height="22" rx="1" fill="var(--emerald)" />
-      <rect x="244" y="56" width="7" height="18" rx="1" fill="var(--amber)" class="mp-float" />
-      <rect x="255" y="54" width="8" height="20" rx="1" fill="var(--moss)" />
-      <rect x="216" y="80" width="9" height="20" rx="1" fill="var(--amber)" />
-      <rect x="227" y="82" width="8" height="18" rx="1" fill="var(--indigo)" />
-      <rect x="238" y="79" width="7" height="21" rx="1" fill="var(--pink)" />
-      <rect x="250" y="83" width="12" height="17" rx="1" fill="var(--emerald)" />
-      <rect x="216" y="106" width="10" height="20" rx="1" fill="var(--moss)" />
-      <rect x="228" y="109" width="8" height="17" rx="1" fill="var(--indigo)" />
-      <rect x="240" y="107" width="9" height="19" rx="1" fill="var(--amber)" />
-      <rect x="254" y="110" width="10" height="16" rx="1" fill="var(--pink)" />
-      <rect x="298" y="112" width="76" height="36" rx="3" fill="color-mix(in srgb, var(--emerald) 18%, var(--card))" stroke="var(--line)" />
-      <rect x="318" y="96" width="20" height="16" rx="6" fill="var(--indigo)" />
-      <path d="M326,93 Q323,86 328,80" fill="none" stroke="var(--mute)" stroke-width="1.5" class="mp-steam" />
-      <path d="M333,93 Q336,85 331,78" fill="none" stroke="var(--mute)" stroke-width="1.5" class="mp-steam" />`;
+      <!-- Left front door -->
+      <rect x="34" y="176" width="70" height="140" rx="6" fill="color-mix(in srgb, var(--amber) 24%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="46" y="192" width="46" height="44" rx="3" fill="color-mix(in srgb, var(--amber) 10%, var(--card))" stroke="var(--line)" />
+      <rect x="46" y="250" width="46" height="48" rx="3" fill="color-mix(in srgb, var(--amber) 10%, var(--card))" stroke="var(--line)" />
+      <circle cx="92" cy="248" r="4.5" fill="var(--amber)" />
+      <rect x="28" y="324" width="84" height="18" rx="6" fill="color-mix(in srgb, var(--moss) 32%, var(--card))" stroke="var(--moss)" stroke-width="1" />
+      <!-- Right tall bookshelf -->
+      <rect x="252" y="138" width="82" height="178" rx="5" fill="color-mix(in srgb, var(--amber) 18%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <line x1="252" y1="178" x2="334" y2="178" stroke="var(--line)" />
+      <line x1="252" y1="218" x2="334" y2="218" stroke="var(--line)" />
+      <line x1="252" y1="258" x2="334" y2="258" stroke="var(--line)" />
+      <rect x="260" y="150" width="10" height="28" rx="1.5" fill="var(--indigo)" />
+      <rect x="273" y="154" width="9" height="24" rx="1.5" fill="var(--pink)" />
+      <rect x="285" y="148" width="11" height="30" rx="1.5" fill="var(--emerald)" />
+      <rect x="299" y="153" width="9" height="25" rx="1.5" fill="var(--amber)" class="mp-float" />
+      <rect x="312" y="150" width="11" height="28" rx="1.5" fill="var(--moss)" />
+      <rect x="262" y="190" width="11" height="28" rx="1.5" fill="var(--amber)" />
+      <rect x="276" y="193" width="10" height="25" rx="1.5" fill="var(--indigo)" />
+      <rect x="289" y="188" width="9" height="30" rx="1.5" fill="var(--pink)" />
+      <rect x="302" y="194" width="14" height="24" rx="1.5" fill="var(--emerald)" />
+      <rect x="260" y="230" width="12" height="28" rx="1.5" fill="var(--moss)" />
+      <rect x="275" y="234" width="9" height="24" rx="1.5" fill="var(--indigo)" />
+      <rect x="288" y="231" width="11" height="27" rx="1.5" fill="var(--amber)" />
+      <rect x="303" y="235" width="12" height="23" rx="1.5" fill="var(--pink)" />
+      <!-- Center study desk & banker lamp -->
+      <rect x="122" y="256" width="112" height="12" rx="3" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="132" y="268" width="8" height="52" rx="2" fill="var(--line)" />
+      <rect x="216" y="268" width="8" height="52" rx="2" fill="var(--line)" />
+      <path d="M148,256 L160,232 L176,232 L184,256 Z" fill="var(--emerald)" class="mp-glow" />
+      <!-- Steaming kettle on desk corner -->
+      <rect x="196" y="238" width="22" height="18" rx="6" fill="var(--indigo)" />
+      <path d="M204,234 Q200,224 206,216" fill="none" stroke="var(--mute)" stroke-width="1.8" class="mp-steam" />
+      <path d="M212,234 Q216,223 210,214" fill="none" stroke="var(--mute)" stroke-width="1.8" class="mp-steam" />
+      <!-- Woven floor rug -->
+      <ellipse cx="180" cy="384" rx="112" ry="30" fill="color-mix(in srgb, var(--indigo) 12%, var(--card))" stroke="color-mix(in srgb, var(--indigo) 35%, var(--line))" stroke-width="1.5" />
+      <ellipse cx="180" cy="384" rx="78" ry="19" fill="none" stroke="color-mix(in srgb, var(--amber) 35%, var(--line))" stroke-width="1" stroke-dasharray="6 4" />`;
 }
 
 function childhoodBackdrop() {
     return html`
-      <rect x="0" y="0" width="400" height="190" fill="color-mix(in srgb, var(--amber) 9%, var(--bg))" />
-      <circle cx="332" cy="40" r="18" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" class="mp-glow" />
-      <rect x="0" y="148" width="400" height="42" fill="color-mix(in srgb, var(--moss) 22%, var(--card))" />
-      <polygon points="154,74 268,36 378,74" fill="color-mix(in srgb, var(--pink) 24%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
-      <rect x="166" y="74" width="200" height="74" rx="2" fill="color-mix(in srgb, var(--amber) 14%, var(--card))" stroke="var(--line)" />
-      <line x1="184" y1="74" x2="184" y2="148" stroke="var(--line)" stroke-width="3" />
-      <line x1="348" y1="74" x2="348" y2="148" stroke="var(--line)" stroke-width="3" />
-      <rect x="248" y="92" width="38" height="56" rx="3" fill="color-mix(in srgb, var(--amber) 28%, var(--card))" stroke="var(--line)" />
-      <circle cx="278" cy="122" r="2.5" fill="var(--amber)" />
-      <rect x="198" y="92" width="32" height="28" rx="2" fill="color-mix(in srgb, var(--indigo) 18%, var(--card))" stroke="var(--line)" />
-      <rect x="298" y="92" width="32" height="28" rx="2" fill="color-mix(in srgb, var(--indigo) 18%, var(--card))" stroke="var(--line)" />
-      <circle cx="212" cy="84" r="6" fill="var(--amber)" class="mp-glow" />
-      <rect x="68" y="96" width="14" height="54" rx="3" fill="color-mix(in srgb, var(--amber) 45%, var(--line))" />
+      <rect x="0" y="0" width="360" height="450" fill="color-mix(in srgb, var(--amber) 9%, var(--bg))" />
+      <circle cx="282" cy="82" r="30" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" class="mp-glow" />
+      <rect x="0" y="318" width="360" height="132" fill="color-mix(in srgb, var(--moss) 22%, var(--card))" />
+      <!-- House silhouette & sloped tile roof -->
+      <polygon points="104,196 226,120 342,196" fill="color-mix(in srgb, var(--pink) 24%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="122" y="196" width="208" height="122" rx="3" fill="color-mix(in srgb, var(--amber) 14%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <line x1="142" y1="196" x2="142" y2="318" stroke="var(--line)" stroke-width="3.5" />
+      <line x1="308" y1="196" x2="308" y2="318" stroke="var(--line)" stroke-width="3.5" />
+      <!-- Front door & veranda lantern -->
+      <rect x="206" y="226" width="52" height="92" rx="4" fill="color-mix(in srgb, var(--amber) 28%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <circle cx="246" cy="274" r="3.5" fill="var(--amber)" />
+      <rect x="158" y="224" width="34" height="42" rx="3" fill="color-mix(in srgb, var(--indigo) 18%, var(--card))" stroke="var(--line)" />
+      <rect x="270" y="224" width="30" height="42" rx="3" fill="color-mix(in srgb, var(--indigo) 18%, var(--card))" stroke="var(--line)" />
+      <circle cx="192" cy="212" r="8" fill="var(--amber)" class="mp-glow" />
+      <!-- Mango tree -->
+      <rect x="64" y="236" width="20" height="98" rx="5" fill="color-mix(in srgb, var(--amber) 45%, var(--line))" />
       <g class="mp-sway">
-        <circle cx="74" cy="78" r="28" fill="color-mix(in srgb, var(--emerald) 52%, var(--moss))" />
-        <circle cx="54" cy="88" r="18" fill="var(--moss)" />
-        <circle cx="96" cy="86" r="19" fill="var(--emerald)" />
+        <circle cx="76" cy="196" r="44" fill="color-mix(in srgb, var(--emerald) 52%, var(--moss))" />
+        <circle cx="44" cy="218" r="28" fill="var(--moss)" />
+        <circle cx="110" cy="214" r="30" fill="var(--emerald)" />
       </g>
-      <path d="M126,188 Q186,158 266,148" fill="none" stroke="color-mix(in srgb, var(--amber) 34%, var(--line))" stroke-width="14" stroke-linecap="round" />`;
+      <!-- Winding courtyard path -->
+      <path d="M126,448 Q162,380 232,318" fill="none" stroke="color-mix(in srgb, var(--amber) 34%, var(--line))" stroke-width="26" stroke-linecap="round" />`;
 }
 
 function kitchenBackdrop() {
     return html`
-      <rect x="0" y="0" width="400" height="190" fill="var(--bg)" />
-      <rect x="0" y="148" width="400" height="42" fill="color-mix(in srgb, var(--amber) 14%, var(--card))" />
-      <rect x="218" y="34" width="66" height="54" rx="4" fill="color-mix(in srgb, var(--amber) 24%, var(--card))" stroke="var(--line)" class="mp-glow" />
-      <line x1="251" y1="34" x2="251" y2="88" stroke="var(--line)" />
-      <line x1="218" y1="61" x2="284" y2="61" stroke="var(--line)" />
-      <rect x="34" y="98" width="84" height="50" rx="3" fill="color-mix(in srgb, var(--line) 45%, var(--card))" stroke="var(--line)" />
-      <rect x="44" y="108" width="38" height="28" rx="2" fill="var(--bg)" stroke="var(--line)" />
-      <ellipse cx="64" cy="96" rx="14" ry="5" fill="var(--pink)" />
-      <path d="M62,90 Q58,82 64,74" fill="none" stroke="var(--mute)" stroke-width="1.5" class="mp-steam" />
-      <rect x="118" y="108" width="90" height="40" rx="2" fill="color-mix(in srgb, var(--emerald) 16%, var(--card))" stroke="var(--line)" />
-      <rect x="148" y="90" width="22" height="18" rx="6" fill="var(--amber)" />
-      <path d="M158,87 Q154,79 160,72" fill="none" stroke="var(--mute)" stroke-width="1.5" class="mp-steam" />
-      <rect x="44" y="48" width="76" height="6" rx="2" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" />
-      <rect x="52" y="34" width="12" height="14" rx="2" fill="var(--indigo)" />
-      <rect x="68" y="36" width="12" height="12" rx="2" fill="var(--emerald)" />
-      <rect x="84" y="32" width="12" height="16" rx="2" fill="var(--pink)" />
-      <rect x="258" y="114" width="110" height="10" rx="3" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" stroke="var(--line)" />
-      <rect x="268" y="124" width="7" height="28" fill="var(--line)" />
-      <rect x="352" y="124" width="7" height="28" fill="var(--line)" />
-      <circle cx="312" cy="108" r="8" fill="color-mix(in srgb, var(--emerald) 45%, var(--card))" />`;
+      <rect x="0" y="0" width="360" height="450" fill="var(--bg)" />
+      <rect x="0" y="318" width="360" height="132" fill="color-mix(in srgb, var(--amber) 14%, var(--card))" />
+      <!-- Upper sunlit window -->
+      <rect x="116" y="74" width="128" height="114" rx="10" fill="color-mix(in srgb, var(--amber) 22%, var(--card))" stroke="var(--line)" stroke-width="1.5" class="mp-glow" />
+      <line x1="180" y1="74" x2="180" y2="188" stroke="var(--line)" />
+      <line x1="116" y1="131" x2="244" y2="131" stroke="var(--line)" />
+      <!-- Spice shelf -->
+      <rect x="34" y="138" width="66" height="8" rx="2" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" />
+      <rect x="42" y="114" width="14" height="24" rx="2" fill="var(--indigo)" />
+      <rect x="60" y="118" width="14" height="20" rx="2" fill="var(--emerald)" />
+      <rect x="78" y="110" width="14" height="28" rx="2" fill="var(--pink)" />
+      <!-- Stove & counter -->
+      <rect x="32" y="246" width="110" height="72" rx="4" fill="color-mix(in srgb, var(--line) 42%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="46" y="262" width="52" height="40" rx="3" fill="var(--bg)" stroke="var(--line)" />
+      <ellipse cx="86" cy="242" rx="20" ry="7" fill="var(--pink)" />
+      <path d="M84,234 Q78,220 86,208" fill="none" stroke="var(--mute)" stroke-width="1.8" class="mp-steam" />
+      <rect x="142" y="256" width="186" height="62" rx="3" fill="color-mix(in srgb, var(--emerald) 16%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="176" y="230" width="28" height="26" rx="8" fill="var(--amber)" />
+      <path d="M190,224 Q184,210 192,198" fill="none" stroke="var(--mute)" stroke-width="1.8" class="mp-steam" />
+      <!-- Foreground kitchen table -->
+      <rect x="86" y="344" width="188" height="16" rx="4" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="104" y="360" width="10" height="58" rx="2" fill="var(--line)" />
+      <rect x="246" y="360" width="10" height="58" rx="2" fill="var(--line)" />
+      <circle cx="180" cy="332" r="14" fill="color-mix(in srgb, var(--emerald) 45%, var(--card))" />`;
 }
 
 function libraryBackdrop() {
     return html`
-      <rect x="0" y="0" width="400" height="190" fill="var(--bg)" />
-      <rect x="0" y="148" width="400" height="42" fill="color-mix(in srgb, var(--indigo) 10%, var(--card))" />
-      <circle cx="204" cy="70" r="34" fill="color-mix(in srgb, var(--pink) 16%, var(--card))" stroke="var(--indigo)" stroke-width="2" class="mp-glow" />
-      <line x1="204" y1="36" x2="204" y2="104" stroke="var(--indigo)" stroke-width="1" />
-      <line x1="170" y1="70" x2="238" y2="70" stroke="var(--indigo)" stroke-width="1" />
-      <rect x="34" y="34" width="110" height="114" rx="4" fill="color-mix(in srgb, var(--amber) 16%, var(--card))" stroke="var(--line)" />
-      <line x1="34" y1="68" x2="144" y2="68" stroke="var(--line)" />
-      <line x1="34" y1="104" x2="144" y2="104" stroke="var(--line)" />
-      <rect x="44" y="42" width="10" height="26" fill="var(--indigo)" />
-      <rect x="57" y="46" width="9" height="22" fill="var(--emerald)" />
-      <rect x="69" y="40" width="10" height="28" fill="var(--pink)" />
-      <rect x="82" y="45" width="9" height="23" fill="var(--amber)" class="mp-float" />
-      <rect x="94" y="42" width="11" height="26" fill="var(--moss)" />
-      <rect x="260" y="34" width="110" height="114" rx="4" fill="color-mix(in srgb, var(--amber) 16%, var(--card))" stroke="var(--line)" />
-      <line x1="260" y1="68" x2="370" y2="68" stroke="var(--line)" />
-      <line x1="260" y1="104" x2="370" y2="104" stroke="var(--line)" />
-      <rect x="272" y="42" width="10" height="26" fill="var(--moss)" />
-      <rect x="285" y="46" width="9" height="22" fill="var(--indigo)" />
-      <rect x="298" y="41" width="11" height="27" fill="var(--amber)" />
-      <rect x="313" y="45" width="9" height="23" fill="var(--pink)" />
-      <rect x="158" y="130" width="92" height="12" rx="3" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" stroke="var(--line)" />`;
+      <rect x="0" y="0" width="360" height="450" fill="var(--bg)" />
+      <rect x="0" y="320" width="360" height="130" fill="color-mix(in srgb, var(--indigo) 10%, var(--card))" />
+      <!-- Rose stained glass window -->
+      <circle cx="180" cy="128" r="52" fill="color-mix(in srgb, var(--pink) 16%, var(--card))" stroke="var(--indigo)" stroke-width="2" class="mp-glow" />
+      <line x1="180" y1="76" x2="180" y2="180" stroke="var(--indigo)" stroke-width="1.2" />
+      <line x1="128" y1="128" x2="232" y2="128" stroke="var(--indigo)" stroke-width="1.2" />
+      <!-- Tall twin shelves -->
+      <rect x="28" y="138" width="90" height="182" rx="5" fill="color-mix(in srgb, var(--amber) 16%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <line x1="28" y1="184" x2="118" y2="184" stroke="var(--line)" />
+      <line x1="28" y1="230" x2="118" y2="230" stroke="var(--line)" />
+      <line x1="28" y1="276" x2="118" y2="276" stroke="var(--line)" />
+      <rect x="38" y="150" width="12" height="34" rx="1.5" fill="var(--indigo)" />
+      <rect x="54" y="156" width="11" height="28" rx="1.5" fill="var(--emerald)" />
+      <rect x="69" y="148" width="12" height="36" rx="1.5" fill="var(--pink)" />
+      <rect x="85" y="154" width="11" height="30" rx="1.5" fill="var(--amber)" class="mp-float" />
+      <rect x="242" y="138" width="90" height="182" rx="5" fill="color-mix(in srgb, var(--amber) 16%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <line x1="242" y1="184" x2="332" y2="184" stroke="var(--line)" />
+      <line x1="242" y1="230" x2="332" y2="230" stroke="var(--line)" />
+      <line x1="242" y1="276" x2="332" y2="276" stroke="var(--line)" />
+      <rect x="254" y="150" width="12" height="34" rx="1.5" fill="var(--moss)" />
+      <rect x="270" y="156" width="11" height="28" rx="1.5" fill="var(--indigo)" />
+      <rect x="285" y="149" width="13" height="35" rx="1.5" fill="var(--amber)" />
+      <rect x="302" y="155" width="11" height="29" rx="1.5" fill="var(--pink)" />
+      <!-- Reading table -->
+      <rect x="104" y="346" width="152" height="18" rx="5" fill="color-mix(in srgb, var(--amber) 34%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="122" y="364" width="10" height="52" rx="2" fill="var(--line)" />
+      <rect x="228" y="364" width="10" height="52" rx="2" fill="var(--line)" />`;
 }
 
 function natureBackdrop() {
     return html`
-      <rect x="0" y="0" width="400" height="190" fill="var(--bg)" />
-      <path d="M20,148 Q200,-10 380,148" fill="color-mix(in srgb, var(--emerald) 10%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
-      <rect x="0" y="148" width="400" height="42" fill="color-mix(in srgb, var(--moss) 18%, var(--card))" />
-      <ellipse cx="204" cy="146" rx="74" ry="20" fill="color-mix(in srgb, var(--indigo) 22%, var(--card))" stroke="var(--indigo)" stroke-width="1.2" />
-      <ellipse cx="204" cy="146" rx="44" ry="11" fill="none" stroke="var(--card)" stroke-width="1.4" class="mp-pulse" />
+      <rect x="0" y="0" width="360" height="450" fill="var(--bg)" />
+      <!-- Tall conservatory dome -->
+      <path d="M24,318 Q180,-10 336,318" fill="color-mix(in srgb, var(--emerald) 9%, var(--card))" stroke="var(--line)" stroke-width="1.5" />
+      <rect x="0" y="318" width="360" height="132" fill="color-mix(in srgb, var(--moss) 18%, var(--card))" />
+      <!-- Koi pond -->
+      <ellipse cx="180" cy="368" rx="108" ry="34" fill="color-mix(in srgb, var(--indigo) 22%, var(--card))" stroke="var(--indigo)" stroke-width="1.5" />
+      <ellipse cx="180" cy="368" rx="64" ry="18" fill="none" stroke="var(--card)" stroke-width="1.5" class="mp-pulse" />
+      <!-- Lush ferns -->
       <g class="mp-sway">
-        <path d="M94,148 Q80,114 96,86 Q112,114 94,148 Z" fill="var(--emerald)" />
-        <path d="M94,148 Q66,126 68,100 Q92,118 94,148 Z" fill="var(--moss)" />
-        <path d="M94,148 Q122,126 120,100 Q98,118 94,148 Z" fill="var(--moss)" />
+        <path d="M90,320 Q72,262 96,210 Q118,262 90,320 Z" fill="var(--emerald)" />
+        <path d="M90,320 Q52,282 54,238 Q86,268 90,320 Z" fill="var(--moss)" />
+        <path d="M90,320 Q128,282 126,238 Q96,268 90,320 Z" fill="var(--moss)" />
       </g>
-      <g class="mp-spin" style="transform-origin: 296px 96px">
-        <circle cx="296" cy="96" r="24" fill="none" stroke="var(--amber)" stroke-width="2" />
-        <ellipse cx="296" cy="96" rx="24" ry="9" fill="none" stroke="var(--amber)" stroke-width="1.5" />
-        <circle cx="296" cy="96" r="4" fill="var(--amber)" />
+      <!-- Brass astrolabe -->
+      <g class="mp-spin mp-spin-nature">
+        <circle cx="248" cy="186" r="36" fill="none" stroke="var(--amber)" stroke-width="2.2" />
+        <ellipse cx="248" cy="186" rx="36" ry="14" fill="none" stroke="var(--amber)" stroke-width="1.6" />
+        <circle cx="248" cy="186" r="5" fill="var(--amber)" />
       </g>`;
 }
 
 function observatoryBackdrop() {
     return html`
-      <rect x="0" y="0" width="400" height="190" fill="color-mix(in srgb, var(--indigo) 12%, var(--bg))" />
-      <path d="M16,154 Q200,-6 384,154 Z" fill="color-mix(in srgb, var(--indigo) 18%, var(--card))" stroke="var(--indigo)" stroke-width="1.5" />
-      <circle cx="96" cy="54" r="2" fill="var(--amber)" class="mp-pulse" />
-      <circle cx="152" cy="36" r="2.2" fill="var(--amber)" class="mp-glow" />
-      <circle cx="268" cy="42" r="2" fill="var(--pink)" class="mp-pulse" />
-      <circle cx="322" cy="64" r="1.8" fill="var(--amber)" class="mp-glow" />
-      <g class="mp-spin" style="transform-origin: 208px 94px">
-        <circle cx="208" cy="94" r="28" fill="none" stroke="var(--amber)" stroke-width="2" />
-        <ellipse cx="208" cy="94" rx="28" ry="11" fill="none" stroke="var(--emerald)" stroke-width="1.5" />
-        <circle cx="208" cy="94" r="4" fill="var(--amber)" />
+      <rect x="0" y="0" width="360" height="450" fill="color-mix(in srgb, var(--indigo) 12%, var(--bg))" />
+      <path d="M18,328 Q180,-20 342,328 Z" fill="color-mix(in srgb, var(--indigo) 16%, var(--card))" stroke="var(--indigo)" stroke-width="1.5" />
+      <circle cx="88" cy="108" r="3" fill="var(--amber)" class="mp-pulse" />
+      <circle cx="144" cy="72" r="3.2" fill="var(--amber)" class="mp-glow" />
+      <circle cx="238" cy="84" r="2.8" fill="var(--pink)" class="mp-pulse" />
+      <circle cx="278" cy="134" r="2.6" fill="var(--amber)" class="mp-glow" />
+      <g class="mp-spin mp-spin-obs">
+        <circle cx="180" cy="188" r="44" fill="none" stroke="var(--amber)" stroke-width="2.2" />
+        <ellipse cx="180" cy="188" rx="44" ry="16" fill="none" stroke="var(--emerald)" stroke-width="1.8" />
+        <circle cx="180" cy="188" r="6" fill="var(--amber)" />
       </g>
-      <rect x="278" y="106" width="44" height="10" rx="4" fill="var(--indigo)" transform="rotate(-22 296 112)" />
-      <line x1="296" y1="118" x2="284" y2="152" stroke="var(--line)" stroke-width="2.5" />
-      <line x1="296" y1="118" x2="310" y2="152" stroke="var(--line)" stroke-width="2.5" />`;
+      <!-- Telescope -->
+      <rect x="218" y="264" width="70" height="16" rx="6" fill="var(--indigo)" transform="rotate(-24 252 272)" />
+      <line x1="252" y1="282" x2="232" y2="358" stroke="var(--line)" stroke-width="3" />
+      <line x1="252" y1="282" x2="274" y2="358" stroke="var(--line)" stroke-width="3" />
+      <!-- Observation deck floor -->
+      <rect x="0" y="346" width="360" height="104" fill="color-mix(in srgb, var(--indigo) 10%, var(--card))" />
+      <line x1="0" y1="346" x2="360" y2="346" stroke="var(--indigo)" stroke-width="1.5" />`;
 }
 
 function sceneBackdrop(themeKey) {
@@ -324,20 +402,26 @@ const PROP_RENDERERS = {
       <rect x="30" y="12" width="3" height="5" fill="var(--ink)" />
     </g>`,
     rug: (x, y) => html`<ellipse cx="${x}" cy="${y}" rx="34" ry="10" fill="color-mix(in srgb, var(--moss) 28%, var(--card))" stroke="var(--moss)" stroke-width="1.5" />`,
+    skylight: (x, y) => html`<g transform="translate(${x - 16},${y - 11})" class="mp-glow">
+      <polygon points="4,0 28,0 32,20 0,20" fill="color-mix(in srgb, var(--indigo) 18%, var(--card))" stroke="var(--indigo)" stroke-width="1.5" />
+      <line x1="16" y1="0" x2="16" y2="20" stroke="var(--indigo)" stroke-width="1.2" />
+      <line x1="2" y1="10" x2="30" y2="10" stroke="var(--indigo)" stroke-width="1.2" />
+    </g>`,
 };
 
-function propInnerGraphic(prop) {
+function propInnerGraphic(prop, pt) {
     const draw = PROP_RENDERERS[prop.kind];
-    return draw ? draw(prop.x, prop.y) : html`<circle cx="${prop.x}" cy="${prop.y}" r="8" fill="var(--indigo)" />`;
+    return draw ? draw(pt.x, pt.y) : html`<circle cx="${pt.x}" cy="${pt.y}" r="9" fill="var(--indigo)" />`;
 }
 
 function renderPropGraphic(prop, palaceId, selectedPropId) {
     const isSelected = prop.id === selectedPropId;
-    return html`<g class="mp-prop${isSelected ? " mp-prop-selected" : ""}" role="button" tabindex="0" aria-label="Move ${prop.label} (${prop.x}, ${prop.y})" data-mps-prop="${prop.id}" data-mps-prop-p="${palaceId}" data-mps-prop-r="${prop.roomId}" data-mps-prop-x="${prop.x}" data-mps-prop-y="${prop.y}">
+    const pt = domainToScene(prop.x, prop.y);
+    return html`<g class="mp-prop${isSelected ? " mp-prop-selected" : ""}" role="button" tabindex="0" aria-label="Move ${prop.label} (${prop.x}, ${prop.y})" data-mps-prop="${prop.id}" data-mps-prop-p="${palaceId}" data-mps-prop-r="${prop.roomId}" data-mps-prop-x="${prop.x}" data-mps-prop-y="${prop.y}" data-mps-scene-x="${pt.x}" data-mps-scene-y="${pt.y}">
       <g class="mp-prop-inner">
-        ${isSelected ? html`<circle class="mp-prop-ring" cx="${prop.x}" cy="${prop.y}" r="20" />` : ""}
-        <circle class="mp-prop-hit" cx="${prop.x}" cy="${prop.y}" r="18" />
-        ${propInnerGraphic(prop)}
+        ${isSelected ? html`<circle class="mp-prop-ring" cx="${pt.x}" cy="${pt.y}" r="24" />` : ""}
+        <circle class="mp-prop-hit" cx="${pt.x}" cy="${pt.y}" r="22" />
+        ${propInnerGraphic(prop, pt)}
       </g>
     </g>`;
 }
@@ -345,27 +429,29 @@ function renderPropGraphic(prop, palaceId, selectedPropId) {
 function scenePinForm(selected, palaceId, roomProps) {
     return html`
         <form id="mps-locus-pin-form" class="mp-prop-editor" data-mps-p="${palaceId}" data-mps-r="${selected.roomId}" data-mps-l="${selected.id}">
-          <small class="meta">Pin location:</small>
-          <select name="propId" aria-label="Pin locus to prop">
-            <option value="">Auto slot</option>
-            ${roomProps.map(p => html`<option value="${p.id}"${selected.propId === p.id ? " selected" : ""}>Prop: ${p.label}</option>`)}
-          </select>
-          <label for="mps-locus-x">X
+          <span class="mp-field-label mp-full-row">Pin Position on Map</span>
+          <label class="mp-inline-field">Attach to furniture
+            <select name="propId" aria-label="Attach pin to furniture">
+              <option value="">Auto slot</option>
+              ${roomProps.map(p => html`<option value="${p.id}"${selected.propId === p.id ? " selected" : ""}>${p.label}</option>`)}
+            </select>
+          </label>
+          <label for="mps-locus-x">Left–Right (X)
             <input id="mps-locus-x" name="x" type="number" min="${PROP_BOUNDS.minX}" max="${PROP_BOUNDS.maxX}" step="1" value="${selected.x ?? ""}" placeholder="auto" />
           </label>
-          <label for="mps-locus-y">Y
+          <label for="mps-locus-y">Up–Down (Y)
             <input id="mps-locus-y" name="y" type="number" min="${PROP_BOUNDS.minY}" max="${PROP_BOUNDS.maxY}" step="1" value="${selected.y ?? ""}" placeholder="auto" />
           </label>
-          <button type="submit" class="btn">Save pin</button>
+          <button type="submit" class="btn primary">Save Position</button>
         </form>`;
 }
 
 function sceneRecallBox(selected, palaceId) {
     return html`
         <div class="mp-reveal-box">
-          <div><b>Fact:</b> ${selected.fact}</div>
-          <div class="mp-controls">
-            <small class="meta">Rate recall:</small>
+          <div class="mp-fact-text"><b>Fact:</b> ${selected.fact}</div>
+          <span class="mp-rating-prompt">How well did you recall this?</span>
+          <div class="mp-recall-actions" role="group" aria-label="Rate recall">
             <button type="button" class="btn" data-mps-q="1" data-mps-p="${palaceId}" data-mps-r="${selected.roomId}" data-mps-l="${selected.id}">Blanked</button>
             <button type="button" class="btn" data-mps-q="3" data-mps-p="${palaceId}" data-mps-r="${selected.roomId}" data-mps-l="${selected.id}">Hard</button>
             <button type="button" class="btn" data-mps-q="4" data-mps-p="${palaceId}" data-mps-r="${selected.roomId}" data-mps-l="${selected.id}">Good</button>
@@ -374,26 +460,41 @@ function sceneRecallBox(selected, palaceId) {
         </div>`;
 }
 
-function sceneInspector(selected, today, palaceId, roomProps = []) {
+function sceneInspector(selected, today, palaceId, roomProps = [], stepInfo = null) {
     if (!selected) {
-        return html`<p class="meta">Tap any glowing prop pin inside the room to inspect and practice active recall.</p>`;
+        return html`<div class="mp-scene-inspector mp-empty-hint">Tap a glowing pin inside the room to practice recall.</div>`;
     }
-    const isRevealed = sceneUi().revealedId === selected.id;
+    const vs = sceneUi();
+    const isRevealed = vs.revealedId === selected.id;
     const isDue = !selected.nextReview || selected.nextReview <= today;
+    const swipeAttrs = stepInfo && stepInfo.total > 1
+        ? ` data-mps-swipe data-mps-prev="${stepInfo.prevId}" data-mps-next="${stepInfo.nextId}"`
+        : "";
     return html`
-      <div class="mp-scene-inspector">
-        <div class="mp-head">
-          <div>
+      <div class="mp-scene-inspector"${swipeAttrs}>
+        <div class="mp-inspector-meta">
+          <div class="mp-badge-row">
             <span class="los-badge">${selected.roomName}</span>
-            ${selected.knowledgeId ? html` <span class="los-badge los-badge-active">Linked idea</span>` : ""}
-            ${isDue ? html` <span class="los-badge los-badge-warn">Due now</span>` : ""}
-            <div class="name">${selected.anchor}</div>
-            ${selected.cue ? html`<div class="muted"><i>${selected.cue}</i></div>` : ""}
+            ${selected.knowledgeId ? html`<span class="los-badge los-badge-active">Linked</span>` : ""}
+            ${isDue ? html`<span class="los-badge los-badge-warn">Due</span>` : ""}
+            ${stepInfo && stepInfo.total > 1 ? html`<span class="meta mp-step-count">${stepInfo.index + 1}/${stepInfo.total}</span>` : ""}
           </div>
-          ${!isRevealed ? html`<button type="button" class="btn primary" data-mps-reveal="${selected.id}">Reveal Fact</button>` : ""}
+          <div class="mp-inspector-title">${selected.anchor}</div>
+          ${selected.cue ? html`<p class="muted mp-cue">${selected.cue}</p>` : ""}
         </div>
-        ${scenePinForm(selected, palaceId, roomProps)}
+        <div class="mp-inspector-actions">
+          ${stepInfo && stepInfo.total > 1 ? html`
+            <span class="mp-stepper" role="group" aria-label="Step pins">
+              <button type="button" class="nb" aria-label="Previous pin" data-mps-pick="${stepInfo.prevId}">‹</button>
+              <button type="button" class="nb" aria-label="Next pin" data-mps-pick="${stepInfo.nextId}">›</button>
+            </span>` : html`<span></span>`}
+          <div class="mp-controls">
+            <button type="button" class="nb" data-mps-toggle="pinEdit" aria-expanded="${String(Boolean(vs.showPinEdit))}">${vs.showPinEdit ? "Hide position" : "Position"}</button>
+            ${!isRevealed ? html`<button type="button" class="btn primary" data-mps-reveal="${selected.id}">Reveal Fact</button>` : ""}
+          </div>
+        </div>
         ${isRevealed ? sceneRecallBox(selected, palaceId) : ""}
+        ${vs.showPinEdit ? scenePinForm(selected, palaceId, roomProps) : ""}
       </div>`;
 }
 
@@ -401,7 +502,7 @@ function scenePropPosForm(activePalace, selectedProp) {
     if (!selectedProp) { return ""; }
     return html`
       <form id="mps-prop-pos-form" class="mp-prop-editor" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${selectedProp.roomId}" data-mps-prop-id="${selectedProp.id}">
-        <small class="meta">Position <b>${selectedProp.label}</b> (${selectedProp.roomName}):</small>
+        <small class="meta"><b>${selectedProp.label}</b> (${selectedProp.roomName})</small>
         <label for="mps-prop-x">X
           <input id="mps-prop-x" name="x" type="number" min="${PROP_BOUNDS.minX}" max="${PROP_BOUNDS.maxX}" step="1" value="${Math.round(selectedProp.x)}" required />
         </label>
@@ -416,47 +517,93 @@ function scenePropPosForm(activePalace, selectedProp) {
 function sceneDecorateBar(activePalace, targetRoom, activeProps, selectedProp) {
     if (!targetRoom) { return ""; }
     return html`
-      <div class="mp-prop-bar">
-        <small class="meta">Decorate <b>${targetRoom.name}</b>:</small>
-        ${PROP_PALETTE.map(p => html`
-        <button type="button" class="mp-prop-chip" data-mps-add-prop="${p.kind}" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${targetRoom.id}">+ ${p.label}</button>`)}
-      </div>
-      ${activeProps.length ? html`
-      <div class="mp-controls">
-        <small class="meta">Placed props (drag in scene or select to position):</small>
-        ${activeProps.map(prop => html`
-        <span class="mp-controls">
-          <button type="button" class="mp-prop-chip${selectedProp?.id === prop.id ? " on" : ""}" title="Select ${prop.label} (${prop.x}, ${prop.y})" data-mps-sel-prop="${prop.id}">${prop.label}</button>
-          <button type="button" class="mp-prop-chip" aria-label="Remove ${prop.label}" title="Remove ${prop.label}" data-mps-rm-prop="${prop.id}" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${prop.roomId}">×</button>
-        </span>`)}
-      </div>` : ""}
-      ${scenePropPosForm(activePalace, selectedProp)}`;
+      <div class="mp-decorate-panel">
+        <div class="mp-prop-bar">
+          <small class="meta">Add furniture to <b>${targetRoom.name}</b>:</small>
+          ${PROP_PALETTE.map(p => html`
+          <button type="button" class="mp-prop-chip" data-mps-add-prop="${p.kind}" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${targetRoom.id}">+ ${p.label}</button>`)}
+        </div>
+        ${activeProps.length ? html`
+        <div class="mp-prop-bar">
+          <small class="meta">Placed furniture (drag on the map to move):</small>
+          ${activeProps.map(prop => html`
+          <span class="mp-chip-pair">
+            <button type="button" class="mp-prop-chip${selectedProp?.id === prop.id ? " on" : ""}" data-mps-sel-prop="${prop.id}">${prop.label}</button>
+            <button type="button" class="mp-prop-chip" aria-label="Remove ${prop.label}" data-mps-rm-prop="${prop.id}" data-mps-prop-p="${activePalace.id}" data-mps-prop-r="${prop.roomId}">×</button>
+          </span>`)}
+        </div>` : ""}
+        ${scenePropPosForm(activePalace, selectedProp)}
+      </div>`;
 }
 
 function sceneRoomTabs(rooms, activeRoomFilter) {
     if (!rooms.length) { return ""; }
     return html`
       <div class="mp-scene-rooms" role="tablist" aria-label="Scene room filter">
-        <button type="button" class="mp-room-tab${activeRoomFilter === "all" ? " on" : ""}" data-mps-room="all">All Rooms</button>
+        <button type="button" role="tab" aria-selected="${String(activeRoomFilter === "all")}" class="mp-room-tab${activeRoomFilter === "all" ? " on" : ""}" data-mps-room="all">All</button>
         ${rooms.map(r => html`
-        <button type="button" class="mp-room-tab${activeRoomFilter === r.id ? " on" : ""}" data-mps-room="${r.id}">${r.name} (${(r.loci || []).length})</button>`)}
+        <button type="button" role="tab" aria-selected="${String(activeRoomFilter === r.id)}" class="mp-room-tab${activeRoomFilter === r.id ? " on" : ""}" data-mps-room="${r.id}">${r.name} <span class="mp-tab-count">${(r.loci || []).length}</span></button>`)}
       </div>`;
 }
 
-function sceneHotspotPin({ locus, x, y }, today, activeId) {
-    const isDue = !locus.nextReview || locus.nextReview <= today;
-    const isMastered = (locus.reps || 0) >= 3;
-    const isSelected = locus.id === activeId;
-    const cls = `mp-hotspot${isDue ? " mp-hotspot-due" : ""}${isMastered ? " mp-hotspot-mastered" : ""}${isSelected ? " mp-hotspot-active" : ""}`;
+function pinLabelPill(text, x, y) {
+    const short = String(text || "").trim().slice(0, 18);
+    const label = short.length < String(text || "").trim().length ? `${short}…` : short;
+    const w = Math.max(54, Math.min(138, label.length * 6.4 + 18));
+    const lx = clampCoord(x, Math.round(w / 2) + 8, SCENE_W - Math.round(w / 2) - 8);
+    const ly = y < 126 ? y + 32 : y - 34;
     return html`
-        <g class="${cls}" role="button" tabindex="0" aria-label="Inspect ${locus.anchor}" data-mps-pick="${locus.id}">
-          <circle class="mp-hotspot-ring" cx="${x}" cy="${y}" r="14" />
-          <circle class="mp-hotspot-dot" cx="${x}" cy="${y}" r="7" />
+        <g class="mp-pin-label" pointer-events="none">
+          <rect class="mp-pin-label-bg" x="${lx - w / 2}" y="${ly - 11}" width="${w}" height="22" rx="11" />
+          <text class="mp-pin-label-txt" x="${lx}" y="${ly + 4}" text-anchor="middle">${label}</text>
         </g>`;
 }
 
-export function palaceSceneCard(activePalace, allLoci, today) {
-    if (!activePalace) { return ""; }
+function sceneHotspotPin({ locus, x, y }, idx, today, activeId) {
+    const isDue = !locus.nextReview || locus.nextReview <= today;
+    const isMastered = (locus.reps || 0) >= 3;
+    const isSelected = locus.id === activeId;
+    const statusCls = isDue ? " mp-hotspot-due" : isMastered ? " mp-hotspot-mastered" : "";
+    const cls = `mp-hotspot${statusCls}${isSelected ? " mp-hotspot-active" : ""}`;
+    return html`
+        <g class="${cls}" role="button" tabindex="0" aria-label="Stop ${idx + 1}: ${locus.anchor}" data-mps-pick="${locus.id}">
+          <circle class="mp-hotspot-ring" cx="${x}" cy="${y}" r="21" />
+          <circle class="mp-hotspot-dot" cx="${x}" cy="${y}" r="10" />
+          <text class="mp-pin-num" x="${x}" y="${y + 3.5}" text-anchor="middle">${idx + 1}</text>
+        </g>`;
+}
+
+function sceneLegend(count, totalCount = count) {
+    if (!count) { return ""; }
+    return html`
+        <div class="mp-legend" aria-label="Pin status legend">
+          <span class="mp-legend-item"><span class="mp-legend-dot" style="--c:var(--amber)"></span>Due</span>
+          <span class="mp-legend-item"><span class="mp-legend-dot" style="--c:var(--indigo)"></span>Learning</span>
+          <span class="mp-legend-item"><span class="mp-legend-dot" style="--c:var(--emerald)"></span>Mastered</span>
+          ${totalCount > count ? html`<span class="meta">Showing ${count} of ${totalCount} pins</span>` : ""}
+        </div>`;
+}
+
+function buildStepInfo(visibleLoci, activeId) {
+    const selIdx = visibleLoci.findIndex(l => l.id === activeId);
+    if (visibleLoci.length <= 1 || selIdx < 0) { return null; }
+    return {
+        index: selIdx,
+        total: visibleLoci.length,
+        prevId: visibleLoci[(selIdx - 1 + visibleLoci.length) % visibleLoci.length].id,
+        nextId: visibleLoci[(selIdx + 1) % visibleLoci.length].id,
+    };
+}
+
+function readPalacePrefs() {
+    const p = state.settings?.palacePrefs || {};
+    return {
+        showRoutePath: p.showRoutePath !== false,
+        showLegend: p.showLegend !== false,
+    };
+}
+
+function resolveSceneState(activePalace, allLoci) {
     const vs = sceneUi();
     const rooms = activePalace.rooms || [];
     const activeRoomFilter = rooms.some(r => r.id === vs.roomFilter) ? vs.roomFilter : "all";
@@ -465,38 +612,53 @@ export function palaceSceneCard(activePalace, allLoci, today) {
         .flatMap(r => (r.props || []).map(p => ({ ...p, roomId: r.id, roomName: r.name })));
     const targetRoom = activeRoomFilter === "all" ? rooms[0] : rooms.find(r => r.id === activeRoomFilter);
     const selectedProp = activeProps.find(p => p.id === vs.selectedPropId) || null;
-
     const themeKey = normalizeTheme(activePalace.theme);
-    const propsById = new Map(activeProps.map(p => [p.id, p]));
-    const hotspots = assignHotspots(visibleLoci, themeKey, propsById);
+    const hotspots = assignHotspots(visibleLoci, themeKey, new Map(activeProps.map(p => [p.id, p])));
     const highlightedId = getViewState("palace", { highlightLocusId: null }).highlightLocusId;
     const activeId = vs.selectedLocusId || highlightedId || (visibleLoci[0]?.id ?? null);
-    const selected = visibleLoci.find(l => l.id === activeId) || null;
+    const activeHotspot = hotspots.find(h => h.locus.id === activeId) || null;
+    const selected = activeHotspot ? activeHotspot.locus : (visibleLoci.find(l => l.id === activeId) || null);
     const selectedRoomProps = selected ? activeProps.filter(p => p.roomId === selected.roomId) : [];
-    const creator = activePalace.attribution?.creatorName;
-    const subtitleParts = [`Explore your animated ${themeKey}`, activePalace.era, activePalace.location].filter(Boolean);
+    return { vs, rooms, activeRoomFilter, visibleLoci, activeProps, targetRoom, selectedProp, themeKey, hotspots, activeId, activeHotspot, selected, selectedRoomProps };
+}
 
+export function palaceSceneCard(activePalace, allLoci, today) {
+    if (!activePalace) { return ""; }
+    const {
+        vs, rooms, activeRoomFilter, visibleLoci, activeProps, targetRoom,
+        selectedProp, themeKey, hotspots, activeId, activeHotspot, selected, selectedRoomProps,
+    } = resolveSceneState(activePalace, allLoci);
+    const creator = activePalace.attribution?.creatorName;
+    const { showRoutePath, showLegend } = readPalacePrefs();
     return html`
     <div class="los-card mp-scene-wrap" aria-label="Interactive Memory Palace Scene">
       <div class="mp-head">
         <div>
-          <h3>Interactive ${activePalace.name}</h3>
-          <p class="muted">${subtitleParts.join(" · ")}</p>
+          <h3>Room Map</h3>
+          <p class="muted mp-subtitle">Tap a numbered pin to preview its cue and test your memory.</p>
         </div>
-        <div class="mp-controls">
-          ${creator ? html`<span class="mp-creator-badge">By ${creator}</span>` : ""}
-          <span class="los-badge">${hotspots.length} pin${hotspots.length === 1 ? "" : "s"} in view</span>
-        </div>
+        ${targetRoom ? html`<button type="button" class="nb${vs.showDecorate ? " on" : ""}" data-mps-toggle="decorate" aria-pressed="${String(Boolean(vs.showDecorate))}">${vs.showDecorate ? "Done" : "Decorate Room"}</button>` : ""}
       </div>
-      ${sceneRoomTabs(rooms, activeRoomFilter)}
-      <svg class="mp-scene-svg" viewBox="0 0 400 190" role="img" aria-label="${activePalace.name} interactive scene">
-        ${sceneBackdrop(themeKey)}
-        ${activeProps.map(prop => renderPropGraphic(prop, activePalace.id, selectedProp?.id || null))}
-        ${hotspots.map(h => sceneHotspotPin(h, today, activeId))}
-        <text class="mp-watermark" x="390" y="182" text-anchor="end">${creator ? `${creator} · Life OS` : "Life OS"}</text>
-      </svg>
-      ${sceneDecorateBar(activePalace, targetRoom, activeProps, selectedProp)}
-      ${sceneInspector(selected, today, activePalace.id, selectedRoomProps)}
+      <div class="mp-scene-toolbar">
+        ${sceneRoomTabs(rooms, activeRoomFilter)}
+      </div>
+
+      <div class="mp-scene-frame">
+        <svg class="mp-scene-svg" viewBox="0 0 ${SCENE_W} ${SCENE_H}" role="img" aria-label="${activePalace.name} interactive portrait scene">
+          ${sceneBackdrop(themeKey)}
+          ${activeProps.map(prop => renderPropGraphic(prop, activePalace.id, selectedProp?.id || null))}
+          ${showRoutePath && hotspots.length > 1 ? html`<polyline class="mp-route-line" points="${hotspots.map(h => `${h.x},${h.y}`).join(" ")}" />` : ""}
+          ${hotspots.map((h, i) => sceneHotspotPin(h, i, today, activeId))}
+          ${activeHotspot ? pinLabelPill(activeHotspot.locus.anchor, activeHotspot.x, activeHotspot.y) : ""}
+          <text class="mp-watermark" x="${SCENE_W - 14}" y="${SCENE_H - 12}" text-anchor="end">${creator ? `${creator} · Life OS` : "Life OS"}</text>
+        </svg>
+        ${creator ? html`<span class="mp-creator-badge mp-scene-credit">By ${creator}</span>` : ""}
+      </div>
+
+      ${showLegend ? sceneLegend(hotspots.length, visibleLoci.length) : ""}
+      ${vs.showDecorate ? sceneDecorateBar(activePalace, targetRoom, activeProps, selectedProp) : ""}
+      ${sceneInspector(selected, today, activePalace.id, selectedRoomProps, buildStepInfo(visibleLoci, activeId))}
+      ${scienceNote("methodOfLoci", { label: "Why spatial rooms work", compact: true })}
     </div>`;
 }
 
@@ -513,16 +675,12 @@ function clientToSvgPoint(svg, clientX, clientY) {
     }
     const rect = svg.getBoundingClientRect();
     const vb = svg.viewBox?.baseVal;
-    const width = vb?.width || 400;
-    const height = vb?.height || 190;
+    const width = vb?.width || SCENE_W;
+    const height = vb?.height || SCENE_H;
     return {
         x: ((clientX - rect.left) / (rect.width || 1)) * width,
         y: ((clientY - rect.top) / (rect.height || 1)) * height,
     };
-}
-
-function clampSceneCoord(val, min, max) {
-    return Math.min(max, Math.max(min, Math.round(val)));
 }
 
 let propDrag = null;
@@ -534,8 +692,10 @@ if (typeof document !== "undefined") {
         if (!el) { return; }
         const svg = el.closest("svg");
         if (!svg) { return; }
-        const origX = Number(el.dataset.mpsPropX);
-        const origY = Number(el.dataset.mpsPropY);
+        const origSceneX = Number(el.dataset.mpsSceneX);
+        const origSceneY = Number(el.dataset.mpsSceneY);
+        const origDomX = Number(el.dataset.mpsPropX);
+        const origDomY = Number(el.dataset.mpsPropY);
         const start = clientToSvgPoint(svg, e.clientX, e.clientY);
         propDrag = {
             el,
@@ -547,10 +707,12 @@ if (typeof document !== "undefined") {
             propId: el.dataset.mpsProp,
             startX: start.x,
             startY: start.y,
-            origX,
-            origY,
-            curX: origX,
-            curY: origY,
+            origSceneX,
+            origSceneY,
+            origDomX,
+            origDomY,
+            curDomX: origDomX,
+            curDomY: origDomY,
             moved: false,
         };
         el.classList.add("mp-prop-dragging");
@@ -561,12 +723,13 @@ if (typeof document !== "undefined") {
     document.addEventListener("pointermove", e => {
         if (!propDrag || e.pointerId !== propDrag.pointerId) { return; }
         const pt = clientToSvgPoint(propDrag.svg, e.clientX, e.clientY);
-        const nextX = clampSceneCoord(propDrag.origX + (pt.x - propDrag.startX), PROP_BOUNDS.minX, PROP_BOUNDS.maxX);
-        const nextY = clampSceneCoord(propDrag.origY + (pt.y - propDrag.startY), PROP_BOUNDS.minY, PROP_BOUNDS.maxY);
-        propDrag.curX = nextX;
-        propDrag.curY = nextY;
-        const dx = nextX - propDrag.origX;
-        const dy = nextY - propDrag.origY;
+        const nextSceneX = clampCoord(propDrag.origSceneX + (pt.x - propDrag.startX), SCENE_STAGE.minX, SCENE_STAGE.maxX);
+        const nextSceneY = clampCoord(propDrag.origSceneY + (pt.y - propDrag.startY), SCENE_STAGE.minY, SCENE_STAGE.maxY);
+        const dom = sceneToDomain(nextSceneX, nextSceneY);
+        propDrag.curDomX = dom.x;
+        propDrag.curDomY = dom.y;
+        const dx = nextSceneX - propDrag.origSceneX;
+        const dy = nextSceneY - propDrag.origSceneY;
         if (dx !== 0 || dy !== 0) { propDrag.moved = true; }
         if (propDrag.inner) {
             propDrag.inner.setAttribute("transform", `translate(${dx},${dy})`);
@@ -575,8 +738,8 @@ if (typeof document !== "undefined") {
         if (form && form.dataset.mpsPropId === propDrag.propId) {
             const xInput = document.getElementById("mps-prop-x");
             const yInput = document.getElementById("mps-prop-y");
-            if (xInput) { xInput.value = String(nextX); }
-            if (yInput) { yInput.value = String(nextY); }
+            if (xInput) { xInput.value = String(dom.x); }
+            if (yInput) { yInput.value = String(dom.y); }
         }
     });
 
@@ -587,13 +750,13 @@ if (typeof document !== "undefined") {
         drag.el.classList.remove("mp-prop-dragging");
         try { drag.el.releasePointerCapture?.(e.pointerId); } catch { /* noop */ }
         sceneUi().selectedPropId = drag.propId;
-        if (drag.moved && (drag.curX !== drag.origX || drag.curY !== drag.origY)) {
+        if (drag.moved && (drag.curDomX !== drag.origDomX || drag.curDomY !== drag.origDomY)) {
             const res = await dispatch("palace/updateProp", {
                 palaceId: drag.palaceId,
                 roomId: drag.roomId,
                 propId: drag.propId,
-                x: drag.curX,
-                y: drag.curY,
+                x: drag.curDomX,
+                y: drag.curDomY,
             });
             if (res?.ok) {
                 render();
@@ -610,6 +773,16 @@ if (typeof document !== "undefined") {
     document.addEventListener("pointercancel", finishPropDrag);
 
     document.addEventListener("keydown", async e => {
+        const pickEl = e.target?.closest?.("[data-mps-pick]");
+        if (pickEl && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            const vs = sceneUi();
+            vs.selectedLocusId = pickEl.dataset.mpsPick || null;
+            vs.revealedId = null;
+            vs.showPinEdit = false;
+            render();
+            return;
+        }
         const el = e.target?.closest?.("[data-mps-prop]");
         if (!el) { return; }
         const step = e.shiftKey ? 10 : 5;
@@ -628,8 +801,8 @@ if (typeof document !== "undefined") {
             return;
         }
         e.preventDefault();
-        const nextX = clampSceneCoord(Number(el.dataset.mpsPropX) + dx, PROP_BOUNDS.minX, PROP_BOUNDS.maxX);
-        const nextY = clampSceneCoord(Number(el.dataset.mpsPropY) + dy, PROP_BOUNDS.minY, PROP_BOUNDS.maxY);
+        const nextX = clampCoord(Number(el.dataset.mpsPropX) + dx, PROP_BOUNDS.minX, PROP_BOUNDS.maxX);
+        const nextY = clampCoord(Number(el.dataset.mpsPropY) + dy, PROP_BOUNDS.minY, PROP_BOUNDS.maxY);
         const propId = el.dataset.mpsProp;
         sceneUi().selectedPropId = propId;
         const res = await dispatch("palace/updateProp", {
@@ -646,6 +819,14 @@ if (typeof document !== "undefined") {
         }
     });
 }
+
+onAction("data-mps-toggle", el => {
+    const vs = sceneUi();
+    const key = el.dataset.mpsToggle;
+    if (key === "decorate") { vs.showDecorate = !vs.showDecorate; }
+    if (key === "pinEdit") { vs.showPinEdit = !vs.showPinEdit; }
+    render();
+});
 
 onAction("data-mps-room", el => {
     const vs = sceneUi();
@@ -692,6 +873,7 @@ onSubmit("mps-locus-pin-form", async form => {
         y: rawY === "" ? null : Number(rawY),
     });
     if (res?.ok) {
+        sceneUi().showPinEdit = false;
         toast("Locus pin saved.", false, { tone: "ok" });
         render();
     } else if (res?.error) {
@@ -732,11 +914,21 @@ onAction("data-mps-rm-prop", async el => {
     }
 });
 
-onAction("data-mps-pick", el => {
+function pickScenePin(locusId) {
     const vs = sceneUi();
-    vs.selectedLocusId = el.dataset.mpsPick || null;
+    vs.selectedLocusId = locusId || null;
     vs.revealedId = null;
+    vs.showPinEdit = false;
     render();
+}
+
+onSwipe("[data-mps-swipe]", {
+    onLeft: el => { if (el.dataset.mpsNext) { pickScenePin(el.dataset.mpsNext); } },
+    onRight: el => { if (el.dataset.mpsPrev) { pickScenePin(el.dataset.mpsPrev); } },
+});
+
+onAction("data-mps-pick", el => {
+    pickScenePin(el.dataset.mpsPick);
 });
 
 onAction("data-mps-reveal", el => {

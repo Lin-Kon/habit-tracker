@@ -11,6 +11,7 @@ import { burstConfetti } from "#ui/kit/celebrate.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { scienceNote } from "#ui/kit/science-note.js";
 
 /* tasks-card.js: one-off tasks (create, edit, priority ordering, complete, delete),
    inline subtasks checklist, and one-tap convert-to-habit. Mounted by Today and Plan. */
@@ -102,6 +103,7 @@ export function tasksSection() {
                 <input name="dueAt" type="date" aria-label="Due date">
                 <button type="submit" class="btn">+ Add task</button>
             </div>
+            ${scienceNote("implementationIntentions", { label: "Why specific plans work", compact: true })}
         </form>` : ""}
         ${tasks.map(taskRow)}
     </section>`;

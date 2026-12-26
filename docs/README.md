@@ -32,6 +32,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [Product](product.md) | Current product definition and constraints |
 | [Product vision](product-vision.md) | Long-term direction, user promise, pillars, and continuity thesis |
 | [Behavioral engagement](behavioral-engagement.md) | Behavioral psychology rationale, adaptive response model, and intensity guardrails |
+| [Scientific research basis](research-basis.md) | Peer-reviewed citations backing Life OS memory/learning features and temporary-pause UX policy |
 | [Features](features.md) | Feature map, five systems, implementation boundaries, and target AI architecture |
 | [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
@@ -39,6 +40,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [Knowledge Brain integration plan](plans/knowledge-brain-integration-plan.md) | Working plan unifying Knowledge Bank, Memory Palace, web link capture, manual/auto lists, SVG graph visuals, and Coach Focus Profile |
 | [Optional cloud accounts plan](plans/optional-cloud-accounts-plan.md) | Draft implementation blueprint, state slice boundaries, and adapter ports for ADR 0005 |
 | [Phase 3 modularization plan](plans/phase3-modularization-plan.md) | Working plan for splitting `view-lifeos.js`, `life-os-commands.js`, and scaling IndexedDB persistence |
+| [Evidence-first & living UX plan](plans/evidence-living-ux-plan.md) | Working plan executing ADR 0009 across all features: verified research notes, locale-first statistics, opt-in cohort benchmarks, living companion reactions, and modern gesture UX |
 | [CSS system standard](standards/css.md) | Authoritative CSS ownership, primitives, cascade, responsive, motion, and accessibility rules |
 | [Life OS 2027 Visual & UX Design Standard](standards/ui-ux.md) — 2027 material depth, typography, spacing, emotional safety, and screen UX rules |
 | [API and data](api.md) | Interface map; code and tests define exact behavior |
@@ -54,6 +56,7 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [ADR 0006](adr/0006-cooperative-companion-and-mentor-bonding.md) | Accepted cooperative default companion, mentor bonding, and mentor-shaped exploration direction |
 | [ADR 0007](adr/0007-living-companion-home-and-meaningful-progression.md) | Accepted living home, garden, companions, meaningful progression, and fair commerce boundaries |
 | [ADR 0008](adr/0008-modular-package-incubation.md) | Accepted modular package incubation lifecycle and vendoring direction for `@lin-kon/*` packages |
+| [ADR 0009](adr/0009-evidence-first-living-companion.md) | Accepted evidence-first research backing, locale-aware statistics, temporary-pause research notes, living companion warmth, and modern interaction patterns |
 | [Chat module improvements plan](plans/chat-module-improvements.md) | Working plan for decoupling and maturing the rich UI smart companion chatting system in-repo |
 | [Vendoring standard plan](plans/vendoring-standard-plan.md) | Formal promotion gates, contract tests, and migration path for `@lin-kon/*` GitHub packages |
 | [Archive](archive/README.md) | Rules for historical and non-authoritative records |

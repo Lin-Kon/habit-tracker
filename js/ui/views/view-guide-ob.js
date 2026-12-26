@@ -5,6 +5,7 @@ import { defaultProfile, dismissQuestionnaire, saveProfile } from "#application/
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
+import { onSwipe } from "#ui/kit/swipe.js";
 
 /* view-guide-ob.js: the onboarding questionnaire ("ob" = onboarding).
    Holds ephemeral draft state (ob) while the user steps through the questions;
@@ -88,13 +89,17 @@ const obSummary = a => html`
 
 export function obView() {
     const a = ob.a, st = ob.step;
-    return html`${obDots(st)}<div class="gcard">${(OB_STEPS[st] || obSummary)(a, st)}</div>`;
+    return html`${obDots(st)}<div class="gcard" data-ob-swipe>${(OB_STEPS[st] || obSummary)(a, st)}</div>`;
 }
 
 /* ---- questionnaire event handlers */
 onAction("data-obstart", () => { obStart(); render(); window.scrollTo(0, 0); });
 onAction("data-obnext", () => { ob.step = Math.min(6, ob.step + 1); render(); window.scrollTo(0, 0); });
 onAction("data-obback", () => { ob.step = Math.max(0, ob.step - 1); render(); });
+onSwipe("[data-ob-swipe]", {
+    onLeft: () => { if (ob) { ob.step = Math.min(6, ob.step + 1); render(); window.scrollTo(0, 0); } },
+    onRight: () => { if (ob) { ob.step = Math.max(0, ob.step - 1); render(); } },
+});
 onAction("data-obquit", () => { ob = null; dismissQuestionnaire(); });
 
 /* Single choice: tapping the chosen option again clears it for optional questions. */

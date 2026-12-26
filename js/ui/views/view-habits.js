@@ -10,7 +10,8 @@ import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, set
 
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { formErr, onAction, onChange, onInput, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
+import { formErr, onAction, onChange, onInput, onSubmit, pageHero, render, runBusy } from "#ui/kit/ui-kit.js";
+import { scienceNote } from "#ui/kit/science-note.js";
 import { ci, ic, typeLabel } from "./view-day.js";
 import { aiBuilder, aiEditPreview, aiNewPreview, applyAiBuilderToHabit } from "./habit-ai-builder.js";
 import { habManagePanel } from "./habit-manage.js";
@@ -182,15 +183,37 @@ const listSection = (key, icon, name, color, items) => {
     return html`<button class="cat" data-hcc="${key}" aria-expanded="${String(!col)}"><i style="background:${color}"></i>${icon}${name}<small>${items.length} ${col ? "▸" : "▾"}</small></button>${col ? "" : items.map(withKids)}`;
 };
 export function habitsView(all = state.habits) {
-    const head = html`<div class="nav"><b style="text-align:left;font-size:1.15rem">Your habits</b><span class="row"><button type="button" class="nb" data-habmanage aria-expanded="${String(!!ui.habManage)}">${ui.habManage ? "Done" : "Manage"}</button><button type="button" class="nb" data-reorder>${ui.reorder ? "Done" : "Reorder"}</button>${ui.reorder ? "" : html`<button type="button" class="add" data-newtoggle>${ui.showNew ? "Cancel" : "+ New habit"}</button>`}</span></div>`;
-    if (ui.reorder) { return html`${head}${reorderView()}`; }
+    const newBtn = ui.reorder ? "" : html`<button type="button" class="add" data-newtoggle>${ui.showNew ? "Cancel" : "+ New habit"}</button>`;
+    const actions = html`<span class="row"><button type="button" class="nb" data-habmanage aria-expanded="${String(!!ui.habManage)}">${ui.habManage ? "Done" : "Manage"}</button><button type="button" class="nb" data-reorder>${ui.reorder ? "Done" : "Reorder"}</button>${ui.reorder ? "" : html`<button type="button" class="nb" data-newtoggle>${ui.showNew ? "Cancel" : "+ New"}</button>`}</span>`;
+    const activeCount = all.filter(h => h.type !== "group" && !h.archived && !h.arch).length;
+    const archivedCount = all.filter(h => h.type !== "group" && (h.archived || h.arch)).length;
+    const hero = !all.length && !ui.reorder
+        ? pageHero({
+            empty: true,
+            icon: "＋",
+            titleId: "habits-empty-title",
+            title: "Start with one small habit",
+            note: "Add a habit below or start from a template under Manage.",
+            cta: newBtn,
+        })
+        : pageHero({
+            visual: html`<span class="page-hero-icon" aria-hidden="true">✓</span>`,
+            title: "Your habits",
+            topAction: actions,
+            note: `${activeCount} active${archivedCount ? ` · ${archivedCount} archived` : ""}`,
+            ariaLabel: "Habits summary",
+        });
+    if (ui.reorder) { return html`${hero}${reorderView()}`; }
     const mgr = habManagePanel(iconPicker);
     const form = ui.showNew ? newForm() : "";
     const model = habitsGroups(all);
-    if (!all.length) { return html`${head}${mgr}${form}<p class="empty">No habits yet. Add one above, or start from a template under Manage.</p>`; }
+    if (!all.length) { return html`${hero}${mgr}${form}<p class="empty">No habits yet. Use the button above, or start from a template under Manage.</p>`; }
     const anyOpen = state.cats.some(c => !state.settings.hcollapsed[c.id]);
     const archived = model.find(s => s.key === "_arch");
-    return html`${head}${mgr}${form}<p style="text-align:right;margin:0"><button class="link" data-hall="${anyOpen ? "collapse" : "expand"}">${anyOpen ? "Collapse all" : "Expand all"}</button></p>${model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, safeColor(s.category.color), s.items))}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items) : ""}`;
+    const note = scienceNote("habitFormation", { label: "Why consistency beats perfection", compact: true });
+    const expandAll = html`<p style="text-align:right;margin:0"><button class="link" data-hall="${anyOpen ? "collapse" : "expand"}">${anyOpen ? "Collapse all" : "Expand all"}</button></p>`;
+    const groups = model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, safeColor(s.category.color), s.items));
+    return html`${hero}${mgr}${form}${note}${expandAll}${groups}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items) : ""}`;
 }
 /* ---- Habits: view modes and sorting (sorting only changes the order shown; the saved manual order is untouched) */
 export const HV_SORTS = [["manual", "Manual order"], ["az", "A to Z"], ["time", "Time of day"], ["spent", "Most time, last 30 days"], ["streak", "Best streak"], ["new", "Newest first"]];

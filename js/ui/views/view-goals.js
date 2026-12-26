@@ -1,7 +1,8 @@
 import { ui } from "#domain/state.js";
 import { dueText, gl, goalColor, goalHistorySummary, goalProg, goalsOrder, objLinked, objProg } from "#domain/goals-logic.js";
 import { html } from "#ui/kit/template.js";
-import { ring } from "#ui/kit/ui-kit.js";
+import { pageHero, ring } from "#ui/kit/ui-kit.js";
+import { scienceNote } from "#ui/kit/science-note.js";
 
 
 /* view-goals.js: the Goals screen. goals-logic.js measures the goals and orders them; this file draws them. */
@@ -94,14 +95,30 @@ export function goalCard(g, i) {
         : ""}</section>`;
 }
 export function goalsView() {
-    const head = html`<div class="nav"><b style="text-align:left;font-size:1.15rem">Your goals</b><button class="add" data-xgnew>${ui.gNew ? "Cancel" : "+ New goal"}</button></div>${ui.gNew ? goalForm() : ""}`;
-    if (!gl().length) {
-        return html`${head}${ui.gNew ? "" : html`
-        <div class="gcard">
-            <b>Start with one goal</b>
-            <p class="meta">A goal is the outcome you want, like “Pass the BCS preliminary”. Break it into objectives you can measure, 
-                then link your habits to them. Habits work fine without any of this.</p>
-        </div>`}`;
+    const goals = gl();
+    const newBtn = html`<button type="button" class="add" data-xgnew>${ui.gNew ? "Cancel" : "+ New goal"}</button>`;
+    const form = ui.gNew ? goalForm() : "";
+    if (!goals.length) {
+        return html`${pageHero({
+            empty: true,
+            icon: "🎯",
+            titleId: "goals-empty-title",
+            title: "Start with one goal",
+            note: "Break an outcome into measurable objectives, then link your habits to them.",
+            cta: newBtn,
+        })}${form}`;
     }
-    return html`${head}${goalsOrder().map(x => goalCard(x.g, x.i))}`;
+    const active = goals.filter(g => g.status !== "done" && g.status !== "paused");
+    const done = goals.filter(g => g.status === "done").length;
+    const avgPct = Math.round(goals.reduce((s, g) => s + goalProg(g), 0) / goals.length);
+    const doneAll = done === goals.length;
+    const hero = pageHero({
+        visual: ring(avgPct, doneAll ? "var(--emerald)" : "var(--moss)", 58, "goals-hero"),
+        title: "Your goals",
+        topAction: newBtn,
+        note: `${active.length} active · ${done} done · ${goals.length} total`,
+        doneAll,
+        ariaLabel: "Goals summary",
+    });
+    return html`${hero}${form}${scienceNote("goalSetting", { label: "Why specific goals work", compact: true })}${goalsOrder().map(x => goalCard(x.g, x.i))}`;
 }

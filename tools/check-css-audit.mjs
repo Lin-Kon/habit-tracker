@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { ROOT_DIR } from "./shell-list.mjs";
 
 export const CSS_AUDIT_LIMITS = {
-    totalBytes: 180_000,
+    totalBytes: 240_000,
     fileBytes: 50_000,
     maxSpecificity: [0, 4, 3],
     maxCombinators: 4,

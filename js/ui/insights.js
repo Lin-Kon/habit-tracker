@@ -6,6 +6,7 @@ import { formatTime, hm2m, hmFmt, pad2, pct, tstr } from "#domain/time-math.js";
 import { overlapData } from "#domain/timer-logic.js";
 
 import { html, markup } from "#ui/kit/template.js";
+import { scienceNote } from "#ui/kit/science-note.js";
 import { ic } from "#ui/views/view-day.js";
 
 const rsec = (id, title, body, def, count) => {
@@ -108,6 +109,7 @@ export function pomodoroSection() {
             </summary>
             <div class="set-body">
                 <p class="note">A focus round is logged to your habit, then a break starts. Breaks are not logged.</p>
+                ${scienceNote("briefBreaks", { label: "Why short breaks work", compact: true })}
                 <div class="cols">
                     ${n("focus", "Focus minutes", 5, 120)}
                     ${n("short", "Short break minutes", 1, 60)}

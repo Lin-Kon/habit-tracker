@@ -69,7 +69,7 @@
     </button>
   </nav>
 
-  <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");</script>
+  <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http")){const noSw=new URLSearchParams(location.search).get("nosw")==="1";if(noSw){navigator.serviceWorker.getRegistrations().then(regs=>regs.forEach(r=>r.unregister()));if(typeof caches!=="undefined")caches.keys().then(keys=>keys.forEach(k=>caches.delete(k)));}else{navigator.serviceWorker.register("sw.js");}}</script>
   
   <script type="importmap">
     {

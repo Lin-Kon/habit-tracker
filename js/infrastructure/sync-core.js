@@ -1,4 +1,4 @@
-import { DOMAIN_SLICES, LIFE_OS_SLICES, state } from "#domain/state.js";
+import { DOMAIN_SLICES, FEATURE_SLICES, state } from "#domain/state.js";
 import { persist } from "#domain/core.js";
 import { PAL } from "#domain/habits.js";
 
@@ -91,9 +91,9 @@ export {
    Everything that arrives is checked and rebuilt field by field (cleanHabit, cleanValue in sync-validate.js). If you add a field to a habit, add it to cleanHabit,
    or it will not travel. Habit and category names are unique: see dedupeNames(). */
 export const SYNC_KEY = KEY + "-sync", DEV_KEY = KEY + "-device", BASE_T = 1, TOMB_DAYS = 180;
-const SYNC_LIFE_OS = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression"];
-const TOP_LEVEL_SYNC = new Set([...DOMAIN_SLICES, ...LIFE_OS_SLICES]);
-export const SYNC_SET = ["profile", "periods", "weekStart", "weekend", "rollover", "keepDays", "coachOn", "avatarImg", ...SYNC_LIFE_OS];
+const SYNC_FEATURES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression"];
+const TOP_LEVEL_SYNC = new Set([...DOMAIN_SLICES, ...FEATURE_SLICES]);
+export const SYNC_SET = ["profile", "periods", "weekStart", "weekend", "rollover", "keepDays", "coachOn", "avatarImg", ...SYNC_FEATURES];
 export const SYNC_MAP = ["plan", "reflections", "rough", "rest", "badges"];
 
 /* ---- stored state */

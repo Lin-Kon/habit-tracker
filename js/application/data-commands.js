@@ -1,5 +1,6 @@
-import { DOMAIN_SLICES, LIFE_OS_SLICES, STATE_VERSION, state } from "#domain/state.js";
+import { DOMAIN_SLICES, FEATURE_ARRAY_SLICES, FEATURE_SLICES, STATE_VERSION, state } from "#domain/state.js";
 import { migrateState, norm } from "#domain/core.js";
+import { normalizeInventory } from "#domain/cosmetics.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from "#domain/habits.js";
 import { buildSampleState, makeSampleGoals } from "#domain/sample.js";
 import { TEMPLATES } from "#domain/templates.js";
@@ -195,7 +196,7 @@ export function importHabits(parsed) {
         if (nextSettings) {
             Object.assign(state.settings, migrated.settings);
         }
-        for (const key of [...DOMAIN_SLICES, ...LIFE_OS_SLICES]) {
+        for (const key of [...DOMAIN_SLICES, ...FEATURE_SLICES]) {
             if (migrated[key] !== undefined) {
                 state[key] = migrated[key];
             }
@@ -235,13 +236,25 @@ export function loadSampleData() {
     norm();
 }
 
-/** Clear all user habits, goals, profile, and transient settings. */
+/** Clear all user habits, goals, profile, Life OS slices, and transient settings. */
 export function clearAllData() {
     state.habits = [];
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));
     state.settings.goals = [];
-    state.memoryPalaces = [];
-    state.reviews = [];
+    for (const key of FEATURE_ARRAY_SLICES) {
+        state[key] = [];
+    }
+    state.friends = [
+        { id: "mira", name: "Mira", emoji: "🪴", style: "curious", line: "No agenda today. We can just look around." },
+        { id: "orin", name: "Orin", emoji: "🦊", style: "playful", line: "I found a small detail worth noticing." },
+        { id: "sana", name: "Sana", emoji: "🕯️", style: "quiet", line: "You can sit here for a while. Nothing needs fixing." },
+    ];
+    state.garden = { species: "oak", stage: 0, water: 0, sunlight: 0, nutrients: 0, roots: 0, lastReason: "A seed waiting for care", history: [], pet: { type: "cat", name: "Tom", mood: "resting", careCount: 0 } };
+    state.focusMode = { active: false, until: null, label: "", allowUrgent: true };
+    state.mentorState = { persona: "stoic_companion", tone: "compassionate", closeness: 1, honesty: 0.6, sharedSecretsCount: 0, unlockedCompanions: ["default"] };
+    state.baseProgression = { xp: 0, level: 1, upgrades: [], unlocks: [] };
+    state.routine = { blocks: [], bufferPct: 15, setupDismissed: false };
+    state.cosmetics = normalizeInventory();
     resetTransientSettings();
     state.periods = null;
     state.profile = null;

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reset } from "./helpers.js";
-import { DOMAIN_SLICES, LIFE_OS_SLICES, state } from "#domain/state.js";
+import { DOMAIN_SLICES, FEATURE_SLICES, state } from "#domain/state.js";
 import { buildSampleState, makeSampleGoals, SAMPLE_BUILDERS, SAMPLE_OMITTED_SLICES } from "#domain/sample.js";
 import { loadSampleData } from "#application/data-commands.js";
 import { getNotificationFeed } from "#domain/focus.js";
@@ -11,7 +11,7 @@ import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { DEFAULT_CATS } from "#domain/habits.js";
 
 test("SAMPLE_BUILDERS and SAMPLE_OMITTED_SLICES partition all tracked state slices", () => {
-    const tracked = [...DOMAIN_SLICES, ...LIFE_OS_SLICES];
+    const tracked = [...DOMAIN_SLICES, ...FEATURE_SLICES];
     for (const key of tracked) {
         const inBuilders = Object.hasOwn(SAMPLE_BUILDERS, key);
         const inOmitted = SAMPLE_OMITTED_SLICES.has(key);

@@ -201,3 +201,31 @@ test("updateRoomProp and palace/updateProp reposition props with coordinate clam
         y: 100,
     }).ok, false);
 });
+
+test("buildPalacePack and importPalacePack preserve locus coordinates and remap propId", () => {
+    const base = createPalace({ name: "Courtyard Study", theme: "home", creatorName: "Lina" }).palace;
+    const withRoom = addRoom(base, { id: "rm_a", name: "Study" }).palace;
+    const propRes = addRoomProp(withRoom, "rm_a", { id: "prop_old_1", kind: "skylight", label: "Skylight", x: 180, y: 80 });
+    const withLocus = addLocus(propRes.palace, "rm_a", {
+        anchor: "Skylight",
+        fact: "North light for morning reading",
+        propId: propRes.prop.id,
+        x: 210,
+        y: 112,
+    }).palace;
+
+    const { pack } = buildPalacePack(withLocus);
+    const exportedLocus = pack.palace.rooms[0].loci[0];
+    assert.equal(exportedLocus.propIndex, 0);
+    assert.equal(exportedLocus.x, 210);
+    assert.equal(exportedLocus.y, 112);
+
+    const imported = importPalacePack(pack, { today: "2026-12-26" });
+    assert.equal(imported.ok, true);
+    const importedProp = imported.palace.rooms[0].props[0];
+    const importedLocus = imported.palace.rooms[0].loci[0];
+    assert.notEqual(importedProp.id, "prop_old_1");
+    assert.equal(importedLocus.propId, importedProp.id);
+    assert.equal(importedLocus.x, 210);
+    assert.equal(importedLocus.y, 112);
+});

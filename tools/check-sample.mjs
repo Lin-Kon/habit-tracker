@@ -1,9 +1,9 @@
-// Verifies every domain and Life OS state slice is accounted for in SAMPLE_BUILDERS
+// Verifies every domain and feature state slice is accounted for in SAMPLE_BUILDERS
 // or explicitly listed in SAMPLE_OMITTED_SLICES.
-import { DOMAIN_SLICES, LIFE_OS_SLICES } from "../js/domain/state.js";
+import { DOMAIN_SLICES, FEATURE_SLICES } from "../js/domain/state.js";
 import { SAMPLE_BUILDERS, SAMPLE_OMITTED_SLICES } from "../js/domain/sample.js";
 
-const allSlices = [...DOMAIN_SLICES, ...LIFE_OS_SLICES];
+const allSlices = [...DOMAIN_SLICES, ...FEATURE_SLICES];
 const builderKeys = Object.keys(SAMPLE_BUILDERS);
 const errors = [];
 
@@ -20,7 +20,7 @@ for (const key of allSlices) {
 const known = new Set([...allSlices, "habits"]);
 for (const key of builderKeys) {
     if (!known.has(key)) {
-        errors.push(`Unknown SAMPLE_BUILDERS key "${key}" (not in habits, DOMAIN_SLICES, or LIFE_OS_SLICES).`);
+        errors.push(`Unknown SAMPLE_BUILDERS key "${key}" (not in habits, DOMAIN_SLICES, or FEATURE_SLICES).`);
     }
 }
 

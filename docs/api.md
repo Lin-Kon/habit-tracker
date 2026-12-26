@@ -16,7 +16,7 @@ This is a navigation reference, not a generated API contract. Exact fields, vali
 
 ## Shared state
 
-`js/domain/state.js` exports `STATE_VERSION` (`7`), slice constants (`DOMAIN_SLICES`, `LIFE_OS_SLICES`), scoped UI helpers (`getViewState()`, `getModalState()`), and two mutable objects:
+`js/domain/state.js` exports `STATE_VERSION` (`7`), slice constants (`DOMAIN_SLICES`, `FEATURE_SLICES`), scoped UI helpers (`getViewState()`, `getModalState()`), and two mutable objects:
 
 - `state`: persisted app data, including top-level `habits`, `cats`, `badges`, `plan`, `reflections`, `rough`, `rest`, `adjLog`, `periods`, `profile`, Life OS slices (`moodLogs`, `likings`, `promises`, `cooldowns`, `memoryPalaces`, `reviews`, `notifications`, `focusMode`, `mentorState`, `baseProgression`), and user preferences in `settings`.
 - `ui`: transient screen state including the `views` and `modals` scoped containers alongside legacy flat flags.

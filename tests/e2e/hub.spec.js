@@ -45,6 +45,7 @@ test("Life OS features work across Home, Profile, and Settings", async ({ page }
 
     // Settings: Mentor Tone & Honesty
     await page.locator("#settings-btn").click();
+    await page.locator('details[data-sec="mentor"] > summary').click();
     await page.locator("#los-tone").selectOption("dark_humor");
     await expect(page.locator("#toast")).toContainText("Witty dark humor");
 });
@@ -65,20 +66,24 @@ test("Promises consent, peer opt-in, Memory Palace recall, and Wrapped reviews w
 
     // Settings: Opt-in peer discovery toggle
     await page.locator("#settings-btn").click();
+    await page.locator('details[data-sec="peers"] > summary').click();
     await page.locator('[data-los-peer-opt="1"]').click();
-    await expect(page.locator('section[aria-label="Peer Discovery"]')).toContainText("Opted in");
+    await expect(page.locator('details[data-sec="peers"]')).toContainText("Opted in");
 
-    // Memory Palace dedicated screen -> palace -> room -> locus -> recall
+    // Memory Palace dedicated screen -> template create -> Explore (SVG + Zones & Pins) -> Recall
     await page.locator('button[data-view="palace"]').click();
+    await page.locator('[data-mp-toggle-create]').first().click();
     await page.locator('#mp-create-form input[name="name"]').fill("Starter Palace");
     await page.locator('#mp-create-form button[type="submit"]').click();
+    await page.locator('[data-mp-toggle-add-room]').click();
     await page.locator('#mp-room-form input[name="name"]').fill("Study");
     await page.locator('#mp-room-form button[type="submit"]').click();
     await page.locator('.mp-locus-form input[name="anchor"]').first().fill("Desk");
-    await page.locator('.mp-locus-form input[name="fact"]').first().fill("Spaced repetition works");
+    await page.locator('.mp-locus-form textarea[name="fact"]').first().fill("Spaced repetition works");
     await page.locator('.mp-locus-form button[type="submit"]').first().click();
-    await expect(page.locator(".los-palace")).toContainText("Spaced repetition works");
+    await page.locator('[role="tab"][data-mp-tab="recall"]').click();
     await page.locator("[data-mp-reveal]").first().click();
+    await expect(page.locator(".los-palace")).toContainText("Spaced repetition works");
     await page.locator('[data-mp-recall-q="5"]').first().click();
     await expect(page.locator("#toast")).toContainText("Recall logged");
 

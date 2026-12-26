@@ -1,9 +1,10 @@
-import { DOMAIN_MAP_SLICES, DOMAIN_SLICES, LIFE_OS_ARRAY_SLICES, STATE_VERSION, state, ui } from "./state.js";
+import { DOMAIN_MAP_SLICES, DOMAIN_SLICES, FEATURE_ARRAY_SLICES, FEATURE_SLICES, STATE_VERSION, state, ui } from "./state.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, WINDOW, safeColor } from "./habits.js";
 import { fixPeriods } from "./schedule-rules.js";
 import { compactEntries } from "./stats.js";
 import { TODAY, dayDiff } from "./time-math.js";
 import { normalizeAccountState, normalizeCirclesState, normalizeHabitVisibility } from "./account-rules.js";
+import { normalizeInventory } from "./cosmetics.js";
 import { normalizeRoutineState } from "./routine.js";
 
 export const openSec = {};
@@ -70,7 +71,7 @@ export function norm() {
     if (!Array.isArray(state.adjLog)) { state.adjLog = []; }
     if (state.periods === undefined) { state.periods = null; }
     if (state.profile === undefined) { state.profile = null; }
-    LIFE_OS_ARRAY_SLICES.forEach(k => { if (!Array.isArray(state[k])) { state[k] = []; } });
+    FEATURE_ARRAY_SLICES.forEach(k => { if (!Array.isArray(state[k])) { state[k] = []; } });
     if (!state.focusMode || typeof state.focusMode !== "object") {
         state.focusMode = { active: false, until: null, label: "", allowUrgent: true };
     }
@@ -81,6 +82,7 @@ export function norm() {
         state.baseProgression = { xp: 0, level: 1, upgrades: [], unlocks: [] };
     }
     state.routine = normalizeRoutineState(state.routine);
+    state.cosmetics = normalizeInventory(state.cosmetics);
     ["collapsed", "hcollapsed", "days", "budgets", "dismissed"].forEach(k => state.settings[k] = state.settings[k] || {});
     state.settings.a11y = Object.assign(
         { theme: "auto", surface: "bento", accent: "moss", contrast: false, motion: "auto", text: 100 },
@@ -132,38 +134,18 @@ export function norm() {
 /* How the data reaches the disk is not the rules' business: whoever starts the app plugs a function in (app.js does). Until then, saving writes nothing. */
 let persistence = () => { };
 export const setPersistence = fn => { persistence = fn; };
-export const snapshotState = () => ({
-    v: STATE_VERSION,
-    settings: state.settings,
-    cats: state.cats,
-    habits: state.habits,
-    badges: state.badges,
-    plan: state.plan,
-    reflections: state.reflections,
-    rough: state.rough,
-    rest: state.rest,
-    adjLog: state.adjLog,
-    periods: state.periods,
-    profile: state.profile,
-    moodLogs: state.moodLogs,
-    likings: state.likings,
-    promises: state.promises,
-    cooldowns: state.cooldowns,
-    memoryPalaces: state.memoryPalaces,
-    reviews: state.reviews,
-    notifications: state.notifications,
-    tasks: state.tasks,
-    focusMode: state.focusMode,
-    mentorState: state.mentorState,
-    baseProgression: state.baseProgression,
-    account: state.account,
-    circles: state.circles,
-    garden: state.garden,
-    routine: state.routine,
-    friendMessages: state.friendMessages,
-    periodReflections: state.periodReflections,
-    periodPlans: state.periodPlans,
-});
+export const snapshotState = () => {
+    const out = {
+        v: STATE_VERSION,
+        settings: state.settings,
+        cats: state.cats,
+        habits: state.habits,
+    };
+    for (const key of [...DOMAIN_SLICES, ...FEATURE_SLICES]) {
+        out[key] = state[key];
+    }
+    return out;
+};
 
 export const persist = () => persistence(snapshotState());
 

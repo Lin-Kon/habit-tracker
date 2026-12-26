@@ -2,13 +2,14 @@
    state = app data (habits, categories, settings). ui = screen state (which tab is open, selections, etc.). */
 
 import { defaultAccountState, defaultCirclesState } from "#domain/account-rules.js";
+import { normalizeInventory } from "#domain/cosmetics.js";
 
 export const STATE_VERSION = 7;
 export const DOMAIN_MAP_SLICES = ["badges", "plan", "reflections", "rough", "rest"];
 export const DOMAIN_SLICES = [...DOMAIN_MAP_SLICES, "adjLog", "periods", "profile"];
-export const LIFE_OS_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications", "tasks", "knowledgeBank", "friends", "friendMessages", "periodReflections", "periodPlans"];
-export const LIFE_OS_OBJECT_SLICES = ["focusMode", "mentorState", "baseProgression", "account", "circles", "garden", "routine"];
-export const LIFE_OS_SLICES = [...LIFE_OS_ARRAY_SLICES, ...LIFE_OS_OBJECT_SLICES];
+export const FEATURE_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications", "tasks", "knowledgeBank", "friends", "friendMessages", "periodReflections", "periodPlans", "experiments"];
+export const FEATURE_OBJECT_SLICES = ["focusMode", "mentorState", "baseProgression", "account", "circles", "garden", "routine", "cosmetics"];
+export const FEATURE_SLICES = [...FEATURE_ARRAY_SLICES, ...FEATURE_OBJECT_SLICES];
 
 export const state = {
   v: STATE_VERSION,
@@ -22,7 +23,7 @@ export const state = {
   adjLog: [],
   periods: null,
   profile: null,
-  // Phase 3 & 4 Life OS top-level slices
+  // Feature module top-level slices
   moodLogs: [],
   likings: [],
   promises: [],
@@ -36,6 +37,7 @@ export const state = {
   friendMessages: [],
   periodReflections: [],
   periodPlans: [],
+  experiments: [],
   garden: { species: "oak", stage: 0, water: 0, sunlight: 0, nutrients: 0, roots: 0, lastReason: "A seed waiting for care", history: [], pet: { type: "cat", name: "Tom", mood: "resting", careCount: 0 } },
   focusMode: { active: false, until: null, label: "", allowUrgent: true },
   mentorState: {
@@ -50,12 +52,17 @@ export const state = {
   account: defaultAccountState(),
   circles: defaultCirclesState(),
   routine: { blocks: [], bufferPct: 15, setupDismissed: false },
+  cosmetics: normalizeInventory(),
   settings: {
     notify: false, hideDone: false, coachOn: true, promptSeen: false,
     weekStart: 6, weekend: [5, 6], rollover: 4, timeFormat: "12h", dateFormat: "short", avatarSize: "medium",
     collapsed: {}, hcollapsed: {}, selectedFriendId: "mira",
     quietHours: { enabled: false, start: "22:00", end: "07:00" },
     presencePaused: false,
+    place: { country: "BD" },
+    scienceNotesPausedUntil: null,
+    scienceNoteState: {},
+    palacePrefs: { showRoutePath: true, showLegend: true, recallScope: "all", localeStyle: "bn-roman" },
     guidanceIntensity: { tier: "balanced", locked: false, updatedAt: null }
   },
 };

@@ -80,6 +80,8 @@ export const SAMPLE_OMITTED_SLICES = new Set([
     "periods",
     "account",
     "circles",
+    "experiments",
+    "cosmetics",
 ]);
 
 export function buildSampleState(today = TODAY()) {

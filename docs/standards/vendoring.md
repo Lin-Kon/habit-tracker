@@ -33,7 +33,7 @@ source_of_truth: true
 ## 3. Target Extraction Checklist (`@lin-kon/companion-chat`)
 
 - [x] Zero host-app imports under `js/ui/chat/core/`
-- [x] Dedicated `styles/chat.css` synced with `index.html` and `tools/check-css.mjs`
+- [x] Dedicated `styles/chat.css` synced with `js/ui/load-styles.js` and `tools/check-css.mjs`
 - [x] Plug-and-play `createActionBridge`, `createChatMemory`, and `chat-locale.js` packs
 - [ ] Downloadable central & locale intelligence pack loader
 - [ ] Standalone `package.json`, `CHANGELOG.md`, and GitHub Packages publish workflow

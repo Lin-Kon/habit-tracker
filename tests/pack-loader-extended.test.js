@@ -1,0 +1,119 @@
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import {
+    loadJsonPack,
+    listCachedPackUrls,
+    deletePack,
+    clearAllPacks
+} from "../js/infrastructure/pack-loader.js";
+
+const origCaches = Object.getOwnPropertyDescriptor(globalThis, "caches");
+
+afterEach(() => {
+    if (origCaches) {
+        Object.defineProperty(globalThis, "caches", origCaches);
+    } else {
+        delete globalThis.caches;
+    }
+});
+
+function makeFakeCaches() {
+    const bucket = new Map();
+    return {
+        async open() {
+            return {
+                async match(url) { return bucket.get(url) || null; },
+                async put(url, res) { bucket.set(url, res); },
+                async keys() { return [...bucket.keys()].map(url => ({ url })); },
+                async delete(url) { return bucket.delete(url); }
+            };
+        },
+        async delete() {
+            const had = bucket.size > 0;
+            bucket.clear();
+            return had;
+        }
+    };
+}
+
+const VALID_MANIFEST = {
+    id: "sample-pack",
+    category: "samples",
+    locale: "en",
+    version: "1.0.0",
+    url: "./packs/sample.json"
+};
+
+test("pack-loader handles unavailable CacheStorage gracefully", async () => {
+    delete globalThis.caches;
+    assert.deepEqual(await listCachedPackUrls(), []);
+    assert.equal(await deletePack("./packs/sample.json"), false);
+    assert.equal(await clearAllPacks(), false);
+});
+
+test("loadJsonPack validates manifest and handles fetch/network/HTTP/JSON/integrity errors", async () => {
+    Object.defineProperty(globalThis, "caches", { configurable: true, value: makeFakeCaches() });
+
+    const invalid = await loadJsonPack({ id: "" });
+    assert.equal(invalid.ok, false);
+
+    const offline = await loadJsonPack(VALID_MANIFEST, {
+        fetchImpl: async () => { throw new Error("network down"); }
+    });
+    assert.equal(offline.ok, false);
+    assert.equal(offline.offline, true);
+    assert.match(offline.error, /network down/);
+
+    const httpErr = await loadJsonPack(VALID_MANIFEST, {
+        fetchImpl: async () => ({ ok: false, status: 503 })
+    });
+    assert.equal(httpErr.ok, false);
+    assert.match(httpErr.error, /503/);
+
+    const badJson = await loadJsonPack(VALID_MANIFEST, {
+        fetchImpl: async () => new Response("{bad-json", { status: 200 })
+    });
+    assert.equal(badJson.ok, false);
+    assert.match(badJson.error, /not valid JSON/);
+
+    const badHash = await loadJsonPack(
+        { ...VALID_MANIFEST, sha256: "0".repeat(64) },
+        { fetchImpl: async () => new Response(JSON.stringify({ ok: true }), { status: 200 }) }
+    );
+    assert.equal(badHash.ok, false);
+    assert.match(badHash.error, /SHA-256 mismatch/);
+});
+
+test("loadJsonPack caches network response, serves cache, supports forceRefresh, and manages cached packs", async () => {
+    Object.defineProperty(globalThis, "caches", { configurable: true, value: makeFakeCaches() });
+
+    let calls = 0;
+    const fetchImpl = async () => {
+        calls += 1;
+        return new Response(JSON.stringify({ version: calls }), { status: 200 });
+    };
+
+    const first = await loadJsonPack(VALID_MANIFEST, { fetchImpl });
+    assert.equal(first.ok, true);
+    assert.equal(first.source, "network");
+    assert.deepEqual(first.data, { version: 1 });
+
+    const cached = await loadJsonPack(VALID_MANIFEST, { fetchImpl });
+    assert.equal(cached.ok, true);
+    assert.equal(cached.source, "cache");
+    assert.deepEqual(cached.data, { version: 1 });
+    assert.equal(calls, 1);
+
+    const refreshed = await loadJsonPack(VALID_MANIFEST, { fetchImpl, forceRefresh: true });
+    assert.equal(refreshed.ok, true);
+    assert.equal(refreshed.source, "network");
+    assert.deepEqual(refreshed.data, { version: 2 });
+
+    assert.deepEqual(await listCachedPackUrls(), [VALID_MANIFEST.url]);
+    assert.equal(await deletePack(VALID_MANIFEST.url), true);
+    assert.deepEqual(await listCachedPackUrls(), []);
+
+    await loadJsonPack(VALID_MANIFEST, { fetchImpl });
+    assert.equal(await clearAllPacks(), true);
+    assert.deepEqual(await listCachedPackUrls(), []);
+});

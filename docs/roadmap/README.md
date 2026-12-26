@@ -21,7 +21,7 @@ This directory tracks bounded Life OS deliverables across domain catalogs.
 <!-- GENERATED:ROADMAP-SUMMARY:START -->
 <!-- generator: tools/check-docs.mjs — Do not edit manually (DOC-007) -->
 
-Progress: **141/144** scoped deliverables implemented (**98%**) across **35** capabilities (141 implemented, 0 partial, 3 planned, 1 exploratory).
+Progress: **142/144** scoped deliverables implemented (**99%**) across **35** capabilities (142 implemented, 0 partial, 2 planned, 1 exploratory).
 
 | Domain File | Capabilities | Implemented | Partial | Planned | Exploratory |
 |---|---:|---:|---:|---:|---:|
@@ -29,7 +29,7 @@ Progress: **141/144** scoped deliverables implemented (**98%**) across **35** ca
 | [engagement-mentor.yml](catalog/engagement-mentor.yml) | 3 | 27 | 0 | 1 | 0 |
 | [execution-planning.yml](catalog/execution-planning.yml) | 10 | 26 | 0 | 0 | 0 |
 | [intelligence-continuity.yml](catalog/intelligence-continuity.yml) | 7 | 32 | 0 | 0 | 1 |
-| [packages.yml](catalog/packages.yml) | 2 | 3 | 0 | 2 | 0 |
+| [packages.yml](catalog/packages.yml) | 2 | 4 | 0 | 1 | 0 |
 | [scheduling.yml](catalog/scheduling.yml) | 1 | 10 | 0 | 0 | 0 |
 | [sleep.yml](catalog/sleep.yml) | 1 | 3 | 0 | 0 | 0 |
 | [timers.yml](catalog/timers.yml) | 1 | 11 | 0 | 0 | 0 |

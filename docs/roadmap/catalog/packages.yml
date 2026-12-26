@@ -28,10 +28,10 @@ features:
       - id: PKG-STD-001
         title: Define formal vendoring and package maturity standard
         system: shared
-        status: planned
+        status: implemented
         tier: growth
         acceptance: [Contract tests, semver/changelog rules, CSS token contract, and extraction checklist]
-        evidence: [docs/history/decisions.md]
+        evidence: [docs/standards/vendoring.md, docs/history/decisions.md]
 
   - id: INCUBATING-CHAT
     title: Rich UI smart companion chatting system (incubating)

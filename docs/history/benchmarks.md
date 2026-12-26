@@ -79,9 +79,9 @@ Raw test counts cannot prove security or test strength. Track these objective st
 
 | Standard | Tool / Source | Current baseline (`2026-12-26`) | Target goal post |
 |---|---|---|---|
-| **Line coverage** | `node --test --experimental-test-coverage` | **78.74%** (`503/504` pass, `0` fail) | ≥ **85%** overall |
-| **Branch coverage** | `node --test --experimental-test-coverage` | **75.35%** | ≥ **80%** overall (≥ **90%** on crypto/sync) |
-| **Function coverage** | `node --test --experimental-test-coverage` | **73.70%** | ≥ **80%** overall |
+| **Line coverage** | `node --test --experimental-test-coverage` | **80.71%** (`534/535` pass, `0` fail) | ≥ **85%** overall |
+| **Branch coverage** | `node --test --experimental-test-coverage` | **77.40%** | ≥ **80%** overall (≥ **90%** on crypto/sync) |
+| **Function coverage** | `node --test --experimental-test-coverage` | **75.81%** | ≥ **80%** overall |
 | **Supply-chain audit** | `npm audit --omit=dev` | **0 vulnerabilities** (`3` prod deps) | `0` high / critical |
 | **Mutation testing** | StrykerJS (optional dev tool) | Not yet run | ≥ **70%** on `vault`, `sync`, `media-store`, `domain/` |
 | **Security checklist** | OWASP ASVS (L1–L2 client controls) | **4/4** sections configured (`V5`, `V6`, `V8`, `V14`*) | Confirm live host `X-Content-Type-Options` if fronted by a CDN |

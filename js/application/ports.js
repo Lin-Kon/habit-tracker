@@ -114,6 +114,11 @@ let _media = {
     revokeAllMediaUrls: () => {},
     sealAllPrivateMedia: async () => ({ sealed: 0, failed: 0, errors: [] }),
     unsealAllPrivateMedia: async () => ({ unsealed: 0, failed: 0, errors: [] }),
+    exportMediaArchive: async () => ({ ok: false, error: "Media archive unavailable." }),
+    importMediaArchive: async () => ({ ok: false, error: "Media archive unavailable." }),
+    listCachedPackUrls: async () => [],
+    deletePack: async () => false,
+    clearAllPacks: async () => false,
 };
 
 /** Register infrastructure adapters at app startup (composition root). */

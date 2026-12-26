@@ -60,7 +60,7 @@ test("loadSampleData + vaultClearPlain drops stale reflections from unlocked mem
     await vaultSetup("another strong passphrase");
     await reflSet("2026-W50", "Should not survive sample load");
 
-    loadSampleData();
+    await loadSampleData();
     vaultClearPlain();
 
     assert.equal(vaultLocked(), false);

@@ -5,11 +5,11 @@ import { TODAY } from "#domain/time-math.js";
 import { commit } from "#application/commit.js";
 import { applyTemplate, clearAllData, csvq, exportCsv, exportJson, exportObj, importHabits, loadSampleData } from "#application/data-commands.js";
 import { removeProfile } from "#application/guide-commands.js";
-import { getStore, getSync, getVault } from "#application/ports.js";
+import { getMedia, getStore, getSync, getVault } from "#application/ports.js";
 
 import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, render } from "#ui/kit/ui-kit.js";
+import { onAction, render, runBusy } from "#ui/kit/ui-kit.js";
 
 export { csvq, exportObj };
 
@@ -155,13 +155,69 @@ onAction("data-dl", () => {
         toast("Download is not available here. Use Export JSON and copy the text.");
     }
 });
-onAction("data-sample", () => {
-    // Clear unlocked plaintext caches alongside settings reset while keeping the vault unlocked.
-    destroy(() => {
-        loadSampleData();
+onAction("data-sample", async el => {
+    await runBusy(el, async () => {
+        // Snapshot before awaiting dynamic sample load so Undo restores cleanly.
+        ui.snap = JSON.stringify({ habits: state.habits, cats: state.cats, settings: state.settings });
+        getStore().kvPut("backup", { at: Date.now(), data: ui.snap }).catch(() => { try {
+            localStorage.setItem(getStore().KEY + "-backup", ui.snap);
+        }
+        catch (e) { } });
+        ui.badgeQuiet = true;
+        await loadSampleData();
         getVault().vaultClearPlain();
-    }, "Sample data loaded: 14 habits, 2 goals, and about 6 months of history.");
+        norm();
+        save();
+        ui.badgeQuiet = false;
+        render();
+        toast("Sample data loaded: 14 habits, 2 goals, and about 6 months of history.", true);
+    });
 });
+onAction("data-media-exp", async el => {
+    await runBusy(el, async () => {
+        const media = getMedia();
+        const res = await media.exportMediaArchive({ includeEncrypted: true });
+        if (!res?.ok || !res.blob) {
+            toast(res?.error || "Media archive export failed.", false, { tone: "warn" });
+            return;
+        }
+        if (res.entryCount === 0) {
+            toast("No stored media files to export yet.", false, { duration: 2200 });
+            return;
+        }
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(res.blob);
+        a.download = "lifeos-media-" + TODAY() + ".losm";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => { try { URL.revokeObjectURL(a.href); } catch { /* ignore */ } }, 1000);
+        toast(`Media archive exported (${res.entryCount} file${res.entryCount === 1 ? "" : "s"}).`, false, { tone: "ok" });
+    });
+});
+onAction("data-media-imp", () => {
+    const input = document.getElementById("media-archive-in");
+    if (input) {
+        input.value = "";
+        input.click();
+    }
+});
+if (typeof document !== "undefined") {
+    document.addEventListener("change", async e => {
+        const input = e.target;
+        if (!input || input.id !== "media-archive-in") { return; }
+        const file = input.files?.[0];
+        if (!file) { return; }
+        const res = await getMedia().importMediaArchive(file, { verifyHash: true });
+        if (!res?.ok && !res?.imported) {
+            toast(res?.error || "Media archive import failed.", false, { tone: "warn" });
+            return;
+        }
+        render();
+        const extra = res.failed ? ` (${res.failed} failed verification)` : "";
+        toast(`Imported ${res.imported} media file${res.imported === 1 ? "" : "s"}${extra}.`, false, { tone: res.failed ? "warn" : "ok" });
+    });
+}
 onAction("data-clear", () => {
     // Clear unlocked plaintext caches so reflGet/noteGet cannot return deleted text from memory.
     destroy(() => {

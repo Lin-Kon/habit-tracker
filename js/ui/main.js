@@ -60,8 +60,11 @@ import * as vault from "#infrastructure/vault.js";
 import * as localAI from "#infrastructure/local-ai.js";
 import * as peerDiscovery from "#infrastructure/peer-discovery.js";
 import * as mediaStore from "#infrastructure/media-store.js";
+import * as mediaArchive from "#infrastructure/media-archive.js";
+import * as packLoader from "#infrastructure/pack-loader.js";
 import { createOpfsBackend } from "#infrastructure/media-pipeline.js";
 import { orchestrateStartup } from "#application/start.js";
+import { scheduleIdleMediaGc } from "#application/media-commands.js";
 import { commit } from "#application/commit.js";
 import { boot } from "./app.js";
 import { toast } from "#ui/kit/toast.js";
@@ -104,8 +107,18 @@ vault.registerMediaMigrator({
     unseal: dk => mediaStore.unsealAllPrivateMedia(dk),
 });
 
+const mediaPort = {
+    ...mediaStore,
+    exportMediaArchive: opts => mediaArchive.exportMediaArchive(mediaStore, opts),
+    importMediaArchive: (blob, opts) => mediaArchive.importMediaArchive(blob, mediaStore, opts),
+    listCachedPackUrls: () => packLoader.listCachedPackUrls(),
+    deletePack: url => packLoader.deletePack(url),
+    clearAllPacks: () => packLoader.clearAllPacks(),
+};
+
 orchestrateStartup({
-    infra: { store, vault, sync: syncCore, ai: localAI, peerDiscovery, media: mediaStore },
+    infra: { store, vault, sync: syncCore, ai: localAI, peerDiscovery, media: mediaPort },
     boot,
     initPlugins,
 });
+scheduleIdleMediaGc();

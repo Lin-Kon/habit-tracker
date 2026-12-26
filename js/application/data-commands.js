@@ -2,7 +2,6 @@ import { DOMAIN_SLICES, FEATURE_ARRAY_SLICES, FEATURE_SLICES, STATE_VERSION, sta
 import { migrateState, norm, snapshotState } from "#domain/core.js";
 import { normalizeInventory } from "#domain/cosmetics.js";
 import { CAT_ICON, DEFAULT_CATS, PAL, dayVal, guessIcon, isDone, skipped } from "#domain/habits.js";
-import { buildSampleState, makeSampleGoals } from "#domain/sample.js";
 import { TEMPLATES } from "#domain/templates.js";
 import { TODAY } from "#domain/time-math.js";
 import { getCloud } from "./ports.js";
@@ -206,8 +205,9 @@ function resetTransientSettings() {
     }
 }
 
-/** Replace current data with starter sample habits, goals, and default categories. */
-export function loadSampleData() {
+/** Replace current data with starter sample habits, goals, and default categories (lazy-loaded on demand). */
+export async function loadSampleData() {
+    const { buildSampleState, makeSampleGoals } = await import("#domain/sample.js");
     const today = TODAY();
     const sample = buildSampleState(today);
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));

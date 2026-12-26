@@ -224,7 +224,7 @@ features:
   - id: LIFE-PHASES
     title: Life phase context
     group: domain
-    spec: ../../product-vision.md
+    spec: ../../product.md
     status: partial
     tier: horizon
     purpose: Let life circumstances inform planning without creating duplicated phase-specific app features.

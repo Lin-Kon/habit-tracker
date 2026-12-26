@@ -167,3 +167,32 @@ Discovered strictly from the codebase and docs — with zero external prompting:
 ---
 
 *Next snapshot checklist: re-run metrics, diff the Section 1 scorecard, compare Today vertical height/card count, and track real-user retention evidence alongside automated checks.*
+
+---
+
+## 8. Return Check — Post-Fix Verification (2026-12-26)
+
+> **Purpose:** Appended after closing the baseline audit's engineering, docs, and multimedia gaps so this snapshot shows both the *before* (`7748ab6`) and *after* state in one place. Original Sections 1–7 above remain untouched.
+
+### Verification Scorecard (Baseline vs. Post-Fix)
+
+| Parameter | Baseline (`7748ab6`) | Post-Fix State | Status |
+|---|---|---|---|
+| **Automated checks** | 14/14 | **15/15, 0 warnings** (`node tools/check.mjs`) | Closed (`tsc` domain check + stricter docs checks added) |
+| **E2E tests** | 17 specs | **17 specs passing** (`npm run e2e` run manually) | Verified |
+| **Unit test files** | — | **90 files** (`tests/*.test.js`) | Expanded (media, packs, sync, Vault v3, sample) |
+| **Roadmap progress** | — | **141 / 144 (98%)** | 3 planned (`ENGAGE-015`, `PKG-STD-001`, `PKG-CHAT-002`) |
+| **Managed docs / plans** | Drift flagged | **28 managed docs · 2 plans** (`user-validation-study` deferred) | Closed (consolidation reset + 3-lifecycle rule) |
+| **Cold boot & media** | Pre-multimedia | **253 SW files · 1 lazy pack** (`packs/manifest.json`) | Closed (lazy sample import, quota/GC UI, `.losm`, `media-sync.js`) |
+| **Security & durability** | 6.5 / 10 | **Vault v3 · Web Locks · Sync v2** | Critical gaps closed |
+
+### Fixes Verified Since Baseline
+1. **Security & durability:** Vault Format v3 (all sensitive slices sealed), `envelope.iter` backup KDF compatibility, Web Locks cross-tab manifest rev guard + selective reconciliation, sync v2 sanitizers + zip-bomb cap + QR checksum guard, and unused `key` cleanup in `js/infrastructure/vault.js`.
+2. **Modularization & ergonomics:** Split `view-memory-palace.js`, `palace-scene.js`, and `styles/chat.css`; added `tsconfig.domain.json` (0 errors), `crypto-util.js`, `Ctrl+K` command palette, Web Share Target, and optional Web Speech API voice-to-log.
+3. **Multimedia & lazy packs (client complete):** Content-addressed `media-store` (DB v2 ref-counting), OPFS/WebP/Opus `media-pipeline.js`, `media-commands.js` (`Palace`/`Voice`/`Garden`/`Other` quota meters, `chatAudio` GC protection, idle GC), Settings → **Storage & media** (cached-pack delete/clear), `.losm` `LOSM1` archive export/import in Settings → **Backup & restore**, `media-sync.js` + `cloud-adapter.js` blob sync stubs, lazy `loadSampleData()`, and SHA-256-verified `packs/locales/en.json` + `packs/manifest.json`.
+4. **Docs consolidation & governance:** Merged ADRs 0001–0009 into `docs/history/decisions.md`, distilled completed plans into `docs/history/timeline.md`, promoted `docs/standards/vendoring.md`, deferred `docs/plans/user-validation-study.md`, restored snapshots under `docs/history/snapshots/` with no-auto-delete protection, and added `docs/history/benchmarks.md`.
+
+### Still Open (Next Snapshot Targets)
+1. Run `docs/plans/user-validation-study.md` (`5–15` real testers, including mobile `bn-BD` users).
+2. Wire a deployed backend URL into `js/infrastructure/cloud-adapter.js` when opt-in cloud blob sync goes live.
+3. Author additional locale packs (`bn`, `bn-roman`) under `packs/locales/` and continue `docs/plans/evidence-living-ux-plan.md`.

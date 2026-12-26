@@ -78,9 +78,40 @@ Superseded or archived documents must include `replacement` when a current repla
 
 ## Ownership and lifecycle
 
-Every subject has one owner document. `docs/README.md` records active owners. Link to an owner instead of copying its complete rules. Implementation claims must point to source, tests, configuration, or workflows. Product intent belongs in product documents and accepted ADRs. Historical reviews and working notes never override current specifications.
+Every subject has one owner document. `docs/README.md` records active owners. Link to an owner instead of copying its complete rules. Implementation claims must point to source, tests, configuration, or workflows. Product intent belongs in `docs/product.md` and `docs/history/decisions.md`. Historical records (`docs/history/timeline.md`) and working notes never override current specifications.
 
-To create a document, state its reason, owner, type, status, and authority scope; add valid metadata and a single purpose statement; then add it to the documentation index if maintained. Durable multi-phase coding or migration plans belong under `docs/plans/` as `type: working` (`status: working`, `source_of_truth: false`) with a `completion_condition` or `expires` date, so they survive chat deletion without competing with permanent owners like `architecture.md`. When superseding a document or plan, set its status (`superseded` or `archived`) and name the replacement. Expired working notes and completed plans must be completed, extended with a reason, archived, or removed.
+To create a document, state its reason, owner, type, status, and authority scope; add valid metadata and a single purpose statement; then add it to the documentation index if maintained.
+
+### Plan lifecycles (3 categories)
+
+Do not leave every plan as `status: working` in `docs/plans/`. Match metadata and location to how the plan actually ends:
+
+| Lifecycle | Meaning | Location | Metadata | Exit rule |
+|---|---|---|---|---|
+| **One-time** | Finite build or migration with a clear finish line | `docs/plans/` | `type: working`, `status: working`, `completion_condition` | Distill outcome into `docs/history/timeline.md`, then delete the file (git keeps the full original). |
+| **Long-term / deferred** | Valid work waiting on a future trigger (users, server, budget) | `docs/plans/` | `type: working`, `status: draft`, `completion_condition` + **Trigger** note | Revisit when the trigger fires or during a Consolidation Reset; not active sprint debt. |
+| **Continuous / evergreen** | Ongoing rules, UX principles, or standards that never "finish" | `docs/standards/` or `docs/` | `type: standard` / `specification`, `status: active`, `source_of_truth: true`, non-empty `authoritative_for` | Evolves in place; spawn small one-time plans only for discrete migrations. |
+
+Permanent owners like `architecture.md` remain authoritative over all working or deferred plans.
+
+## Routine Docs Consolidation Reset
+
+- **Why this exists:** Because Life OS grows rapidly with frequent feature additions and evolving product vision, incremental edits naturally accumulate phase-numbered filenames, overlapping specs, and outdated decision text. A periodic consolidation reset keeps `docs/` small, readable, and named by *what* a doc owns rather than *when* it was written.
+- **When to run:** After major multi-feature sprints, when `docs/plans/` exceeds ~5 files, when multiple specs overlap, or when product vision/architecture shifts.
+- **Reset-only exceptions:** During an explicit consolidation reset (approved by the product owner), normal immutability rules may be relaxed to: (1) merge overlapping owner docs into one, (2) update living entries in `docs/history/decisions.md` with brief *History* notes instead of leaving obsolete decision files around, and (3) distill completed/superseded plans into `docs/history/timeline.md` and delete the original files (git history keeps the full originals).
+- **Process:**
+  1. **Inventory:** List every file under `docs/` with its folder, status, size, and open checkboxes.
+  2. **Propose & confirm:** Agree on merges, renames (topic-based names, never phase numbers), and deletions before editing.
+  3. **Preserve history:** Summarize each completed plan or milestone into `docs/history/timeline.md`, and record any evolved rules with a brief *History* note in `docs/history/decisions.md`. **Keep project snapshots (`docs/history/snapshots/`) verbatim**—never distill away or delete them during a reset, as they serve as immutable progress benchmarks over time.
+
+### Project snapshot rule
+
+- **Create only when explicitly requested:** After a major milestone (new core subsystem, major refactor, or release) or a meaningful stretch of progress (~monthly or ~20–30 commits) so diffs show real movement.
+- **Skip creating:** Small bug fixes, copy/CSS tweaks, doc-only cleanups, or back-to-back sessions with little structural change.
+- **Never auto-delete:** Agents must never silently prune or delete snapshots. If `docs/history/snapshots/` becomes noisy (e.g., multiple same-week files or >10–12 entries), agents may *propose* pruning redundant entries and act only after explicit owner approval.
+  4. **Consolidate & remove:** Merge overlapping specs, delete replaced files, and rewrite all inbound links and `docs/roadmap/catalog/*.yml` evidence paths.
+  5. **Update index:** Keep `docs/README.md` grouped into short scannable tables.
+  6. **Verify & checkpoint:** Run `node tools/check-docs.mjs --write-markdown`, `node tools/check-docs.mjs`, and `node tools/check.mjs`, then commit the reset as a single clean checkpoint.
 
 ## Pull request checklist
 
@@ -95,4 +126,4 @@ To create a document, state its reason, owner, type, status, and authority scope
 
 ## Validation status
 
-`tools/check-docs.mjs` is wired into `npm run check` (via `node tools/check.mjs`) and exposed directly as `npm run docs:check` (`npm run docs:sync` to regenerate summaries, `npm run docs:json` for compact JSON output). The checker validates frontmatter, duplicate IDs, multiple active authorities, missing required fields, expired working documents, internal links, replacements for superseded documents, roadmap fields, and evidence paths. DOC-001, DOC-003, DOC-004, DOC-006, and DOC-010 remain review-enforced.
+`tools/check-docs.mjs` is wired into `npm run check` (via `node tools/check.mjs`) and exposed directly as `npm run docs:check` (`npm run docs:sync` to regenerate summaries, `npm run docs:json` for compact JSON output). The checker validates frontmatter, duplicate IDs, multiple active authorities, missing required fields, expired working documents, internal links, replacements for superseded documents, Markdown table column counts, `docs/README.md` index coverage for active/draft/working docs, stale flat `js/*.js` paths, roadmap fields, and evidence paths. DOC-001, DOC-003, DOC-004, DOC-006, and DOC-010 remain review-enforced.

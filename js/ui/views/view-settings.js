@@ -2,6 +2,7 @@ import { mentorToneCard } from "./mentor-cards.js";
 import { routineSettingsCard } from "./routine-card.js";
 import { cloudAccountSection } from "./settings-account.js";
 import { aiSection, aiStatus } from "./settings-ai.js";
+import { storageBadge, storageSection } from "./settings-storage.js";
 import { communityFeedCard, guidanceCirclesCard, peerDiscoveryCard } from "./social-cards.js";
 import { state } from "#domain/state.js";
 import { INTENSITY_META, INTENSITY_TIERS, getIntensityMeta, normalizeIntensity } from "#domain/intensity.js";
@@ -179,7 +180,7 @@ const remindersSection = () => {
 };
 
 const backupSection = () => html`
-    <p class="note">Data is stored in this browser only. Export regularly. To restore or move to another device, paste an export below and choose Import. 
+    <p class="note">Data is stored in this browser only. JSON exports contain lightweight metadata and media reference IDs; use a <b>.losm</b> archive to back up or restore Palace photos and Voice notes.
     Import acts at once and can be undone right after.</p>
     <textarea id="out" aria-label="Export or import data" placeholder="Export appears here. Paste an export here to import."></textarea>
     <div class="row wrap">
@@ -188,6 +189,11 @@ const backupSection = () => html`
         <button type="button" class="btn" data-imp>Import JSON</button>
         <button type="button" class="btn" data-dl>Download JSON file</button>
         <button type="button" class="btn" data-restore>Restore last backup</button>
+    </div>
+    <div class="row wrap" style="margin-top:8px">
+        <button type="button" class="btn" data-media-exp>Export media archive (.losm)</button>
+        <button type="button" class="btn" data-media-imp>Import media archive (.losm)</button>
+        <input type="file" id="media-archive-in" accept=".losm,application/octet-stream" hidden>
     </div>`;
 
 const guidanceIntensitySection = () => {
@@ -328,6 +334,7 @@ export function settingsView() {
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
         ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? "Opted In" : "Offline Root", cloudAccountSection())}
         ${sec("bak", "Backup & restore", dataStats.label, backupSection())}
+        ${sec("storage", "Storage & media", storageBadge(), storageSection())}
         ${sec("test", "Testing & reset", dataStats.hasData ? dataStats.label : "Empty · 0 KB", testingSection(dataStats))}
         <h2 class="set-group">About</h2>
         ${sec("rules", "Rules & limits", "9 rules", rulesSection())}

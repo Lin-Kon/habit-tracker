@@ -30,4 +30,4 @@ Start at [the documentation index](docs/README.md). Product intent, architecture
 
 ## Current AI direction
 
-AI is an optional plugin. The app's core must remain useful without it. The planned default is a cloud model, primarily on free tiers for the foreseeable future. Advanced users can configure their own API key or a local model in Settings. The current local model plan is Qwen 7B; Qwen 35B is not the current plan. See [AI integration](docs/ai.md) for the difference between this direction and the implementation currently in the repository.
+AI is an optional, model-agnostic plugin; the app's core must remain useful without it. See [AI integration](docs/ai.md) for the authoritative AI direction, provider options (cloud proxy, BYOK, or OpenAI-compatible local server), and current implementation status.

@@ -77,9 +77,9 @@ test("knowledgeBank items reference valid memoryPalaces, rooms, and loci", () =>
     }
 });
 
-test("moodLogs, notifications, friends, routine, and hub view-model invariants hold", () => {
+test("moodLogs, notifications, friends, routine, and hub view-model invariants hold", async () => {
     reset({});
-    loadSampleData();
+    await loadSampleData();
 
     assert.ok(state.moodLogs.length >= 7);
     for (const entry of state.moodLogs) {

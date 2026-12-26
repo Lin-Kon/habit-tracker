@@ -1,18 +1,16 @@
 ---
-id: vendoring-standard-plan
-title: Formal Vendoring & Package Maturity Standard Plan
-purpose: Define the contract, quality gates, and migration checklist for promoting incubating Life OS modules into standalone @lin-kon/* GitHub packages.
-type: working
-status: working
+id: vendoring-standard
+title: Formal Vendoring & Package Maturity Standard
+purpose: Define the ongoing contract, promotion gates, and migration checklist for extracting incubating Life OS modules into standalone @lin-kon/* packages.
+type: standard
+status: active
 owner: engineering
 audience: [developer, agent, maintainer]
-authoritative_for: []
-source_of_truth: false
-created: 2026-12-25
-completion_condition: Standard adopted across @lin-kon/ai-provider, @lin-kon/qr-data-share, and the first extracted @lin-kon/companion-chat release.
+authoritative_for: [vendoring-standard]
+source_of_truth: true
 ---
 
-# Formal vendoring & package maturity standard plan
+# Formal vendoring & package maturity standard
 
 ## Why this plan exists
 

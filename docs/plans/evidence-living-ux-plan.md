@@ -14,13 +14,13 @@ completion_condition: Supersede this plan when Phases 1–4 are implemented, ver
 
 # Evidence-first, locale-aware & modern living UX plan
 
-This working plan executes [ADR 0009](../adr/0009-evidence-first-living-companion.md). It turns Life OS from static CRUD screens into a beginner-friendly, research-grounded, living companion experience across habits, tasks, goals, memory, focus, and reflections.
+This working plan executes [ADR 0009](../history/decisions.md). It turns Life OS from static CRUD screens into a beginner-friendly, research-grounded, living companion experience across habits, tasks, goals, memory, focus, and reflections.
 
 ## Guiding invariants
 
 - **Real evidence only:** Every cited paper must be verified on PubMed, PMC, or an official DOI page. Never invent percentages or synthetic user percentiles.
 - **Pause, never kill:** Research notes can be paused for `1 / 7 / 30` days (`state.settings.scienceNotesPausedUntil`), never disabled permanently.
-- **Offline-first root:** Local research notes and personal statistics work with zero backend. Opt-in community cohort stats depend on [ADR 0005](../adr/0005-optional-cloud-accounts-and-social-feed.md).
+- **Offline-first root:** Local research notes and personal statistics work with zero backend. Opt-in community cohort stats depend on [ADR 0005](../history/decisions.md).
 - **Modern UX with accessibility parity:** Touch gestures (e.g., `onSwipe`) always ship alongside clear buttons, labels, and keyboard navigation, honoring `prefers-reduced-motion`.
 
 ## Phases
@@ -43,7 +43,7 @@ This working plan executes [ADR 0009](../adr/0009-evidence-first-living-companio
 ### Phase 3 — Real, privacy-safe comparative statistics (Partially implemented)
 - Implemented `js/domain/benchmarks.js` (`MIN_COHORT_SIZE = 30`, `formatCohortPercentile()`, `summarizePersonalPace()`) + unit tests (`tests/benchmarks.test.js`).
 - Wired offline 7-day recall pace badge into the Memory Palace Recall tab.
-- **Post-commit remaining:** Wire `summarizePersonalPace()` into **Reports**; build opt-in online cohort percentile adapter under [ADR 0005](../adr/0005-optional-cloud-accounts-and-social-feed.md) strictly guarded by `MIN_COHORT_SIZE`.
+- **Post-commit remaining:** Wire `summarizePersonalPace()` into **Reports**; build opt-in online cohort percentile adapter under [ADR 0005](../history/decisions.md) strictly guarded by `MIN_COHORT_SIZE`.
 
 ### Phase 4 — Living companion & modern interaction rollout (In progress)
 - `onSwipe` implemented across 5 flows: Recall deck, Room Map pin inspector, Walk-Through, Wrapped Reviews, and Onboarding.
@@ -52,7 +52,7 @@ This working plan executes [ADR 0009](../adr/0009-evidence-first-living-companio
   - Roll out `onSwipe` to **Day Log** (`view-day.js` + `nav.js` 7-day strip) and **Calendar** (`view-calendar.js`).
   - Run beginner-first labeling & safe-destructive-action audit on **Knowledge Bank** and **Goals**.
   - Add optional local **photo backdrop** support (offline IndexedDB/data URL) for Memory Palace Room Map.
-  - Connect Mentor/Pet/Garden reactions to effort-first milestones ([ADR 0006](../adr/0006-cooperative-companion-and-mentor-bonding.md), [ADR 0007](../adr/0007-living-companion-home-and-meaningful-progression.md)).
+  - Connect Mentor/Pet/Garden reactions to effort-first milestones ([ADR 0006](../history/decisions.md), [ADR 0007](../history/decisions.md)).
 
 ## Exit criteria
 - All new citations verified and registered in [docs/research-basis.md](../research-basis.md).

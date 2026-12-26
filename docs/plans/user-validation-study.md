@@ -3,7 +3,7 @@ id: user-validation-study
 title: First Real-User Validation Study (5–15 Users)
 purpose: Provide a concise, repeatable protocol to test Life OS usability, emotional tone, and Day-7 return quality with real users before adding new subsystems.
 type: working
-status: working
+status: draft
 owner: product
 audience: [user, developer, maintainer]
 authoritative_for: []
@@ -14,7 +14,9 @@ completion_condition: Archive after 5+ sessions are completed and findings are l
 
 # First Real-User Validation Study (5–15 Users)
 
-Follows the #1 priority from [2026-12-26-project-snapshot.md](../archive/snapshots/2026-12-26-project-snapshot.md): automated checks prove the code works; this 25-minute protocol tests whether **real humans** understand, trust, and return to Life OS.
+> **Lifecycle: Long-term / deferred.** **Trigger:** Start once 5+ external testers are available (before adding major new subsystems).
+
+Follows the #1 priority from [2026-12-26-project-snapshot.md](../history/timeline.md): automated checks prove the code works; this 25-minute protocol tests whether **real humans** understand, trust, and return to Life OS.
 
 ## Participant Mix (target: 5–10 minimum, 15 ideal)
 - **At least 2** *direction-set* users (clear goal/routine they already track).

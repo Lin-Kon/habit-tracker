@@ -1,0 +1,16 @@
+{
+  "locale": "en",
+  "version": "1.0.0",
+  "strings": {
+    "storage.title": "Storage & media",
+    "storage.cleanUnused": "Clean unused media",
+    "storage.cachedPacks": "Cached packs",
+    "backup.exportArchive": "Export media archive (.losm)",
+    "backup.importArchive": "Import media archive (.losm)"
+  },
+  "greetings": {
+    "mira": "No agenda today. We can just look around.",
+    "orin": "I found a small detail worth noticing.",
+    "sana": "You can sit here for a while. Nothing needs fixing."
+  }
+}

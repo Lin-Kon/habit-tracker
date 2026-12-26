@@ -44,6 +44,14 @@ features:
         tier: foundation
         acceptance: [Open the main app areas from the shared navigation, preserve clear active-screen and back navigation behavior]
         evidence: [js/ui/kit/nav.js, js/ui/ui.js, tests]
+      - id: APP-003
+        title: Quick-jump Ctrl+K command palette and Web Share Target
+        system: shared
+        status: implemented
+        tier: growth
+        depends_on: [APP-002]
+        acceptance: [Open a keyboard-accessible Ctrl+K command palette to navigate or trigger common actions and accept shared text/URLs via the Web Share Target manifest entry]
+        evidence: [js/ui/kit/command-palette.js, js/ui/app.js, manifest.webmanifest]
 
   - id: USER-IDENTITY
     title: User profile and onboarding
@@ -119,6 +127,30 @@ features:
         depends_on: [DATA-001, DATA-002]
         acceptance: [Create backup before clear import sample or goal delete, offer immediate Undo and Restore last backup]
         evidence: [js/ui/actions.js, js/application/data-commands.js, js/ui/views/view-settings.js]
+      - id: DATA-004
+        title: Migrate local peer-sync ID to settings.syncAccount (schema v8)
+        system: core
+        status: implemented
+        tier: growth
+        depends_on: [DATA-001]
+        acceptance: [Keep local peer-sync identity separate from optional cloud accounts at STATE_VERSION 8 with idempotent migration of legacy v6/v7 payloads]
+        evidence: [js/domain/state.js, js/domain/core.js, js/infrastructure/sync-core.js, js/infrastructure/sync-merge.js, tests/sync-security.test.js]
+      - id: DATA-005
+        title: Guard cross-tab writes with Web Locks manifest rev and slice reconciliation
+        system: core
+        status: implemented
+        tier: growth
+        depends_on: [DATA-001]
+        acceptance: [Prevent stale multi-tab overwrites via manifest revision guards and Vault-aware selective slice reconciliation]
+        evidence: [js/infrastructure/store.js, tests/persistence.test.js]
+      - id: MEDIA-001
+        title: Store media content-addressed with OPFS pipeline and lazy SHA-256 pack loader
+        system: core
+        status: implemented
+        tier: growth
+        depends_on: [DATA-001]
+        acceptance: [Support DB v2 ref-counted media-store, OPFS/WebP/Opus media pipeline, LOSM1 binary archive, SHA-256 verified lazy pack loader, and unified chat audio adapter]
+        evidence: [js/domain/media-refs.js, js/domain/pack-manifest.js, js/infrastructure/media-store.js, js/infrastructure/media-pipeline.js, js/infrastructure/media-archive.js, js/infrastructure/pack-loader.js, js/ui/chat/media-audio-adapter.js, tests/media-and-packs.test.js]
 
   - id: PLATFORM-OFFLINE
     title: Offline use, service worker updates, and encrypted device sync
@@ -170,7 +202,15 @@ features:
         tier: growth
         depends_on: [PLAT-003, ACCT-001]
         acceptance: [Encrypt state snapshots client-side before upload for opted-in accounts, exclude locked vault secrets, preserve full offline local-first fallback when signed out or offline]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/infrastructure/cloud-backup-crypto.js, js/infrastructure/cloud-adapter.js, js/application/account-commands.js, js/ui/views/view-settings.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/history/decisions.md, js/domain/account-rules.js, js/infrastructure/cloud-backup-crypto.js, js/infrastructure/cloud-adapter.js, js/application/account-commands.js, js/ui/views/view-settings.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
+      - id: PLAT-006
+        title: Enforce strict sync v2 sanitizers, zip-bomb cap, and QR checksum guard
+        system: core
+        status: implemented
+        tier: growth
+        depends_on: [PLAT-003]
+        acceptance: [Validate incoming feature slices with strict sync v2 sanitizers, cap decompressed payload size against zip bombs, and verify QR payload checksums]
+        evidence: [js/infrastructure/sync-feature-validate.js, js/infrastructure/sync-codec.js, js/infrastructure/sync-core.js, tests/sync-security.test.js]
 
       - id: TECH-003
         title: Index multi-year habit logs and lazy-load heavy UI views
@@ -184,12 +224,12 @@ features:
   - id: CLOUD-ACCOUNTS
     title: Opt-in cloud accounts and granular privacy controls
     group: platform
-    spec: ../../adr/0005-optional-cloud-accounts-and-social-feed.md
+    spec: ../../history/decisions.md
     status: implemented
     tier: growth
     purpose: Let users optionally create an account from Settings for cloud continuity and community features without compromising the offline zero-server root.
     systems: [core, shared]
-    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/infrastructure/cloud-adapter.js, js/infrastructure/cloud-backup-crypto.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
+    evidence: [docs/history/decisions.md, js/domain/account-rules.js, js/application/account-commands.js, js/infrastructure/cloud-adapter.js, js/infrastructure/cloud-backup-crypto.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
     items:
       - id: ACCT-001
         title: Opt-in account creation and authentication in Settings
@@ -198,7 +238,7 @@ features:
         tier: growth
         depends_on: [PLAT-001]
         acceptance: [Provide opt-in account sign-up and sign-in in Settings, keep full app functionality available anonymously offline with zero login walls, retain local data on sign-out]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/start.js, js/infrastructure/cloud-adapter.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/history/decisions.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/start.js, js/infrastructure/cloud-adapter.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/account-phase2.test.js, tests/e2e/account.spec.js]
 
   - id: PLATFORM-PRIVACY
     title: Encrypted local vault for reflections and notes
@@ -210,12 +250,12 @@ features:
     evidence: [js/infrastructure/vault.js, js/ui/views/view-lock.js]
     items:
       - id: VAULT-001
-        title: Encrypt reflections and daily notes with AES-GCM passphrase lock
+        title: Encrypt sensitive slices and media with Vault Format v3 passphrase lock
         system: core
         status: implemented
         tier: foundation
-        acceptance: [Encrypt reflections and daily notes with PBKDF2 AES-GCM and printable recovery key, support passphrase change unlock removal idle auto-lock 1-30 min and sync exclusion while locked]
-        evidence: [js/infrastructure/vault.js, js/ui/views/view-lock.js, js/infrastructure/sync-core.js]
+        acceptance: [Encrypt reflections daily notes mood notes period reflections friend messages knowledge notes and sealed media refs with PBKDF2 AES-GCM recovery key rehydratePlain() idle auto-lock 1-30 min and sync exclusion while locked]
+        evidence: [js/infrastructure/vault.js, js/ui/views/view-lock.js, js/infrastructure/sync-core.js, tests/vault.test.js]
 
   - id: PLATFORM-ACCESS
     title: Accessibility, theme, and accent preferences
@@ -240,6 +280,22 @@ features:
         tier: foundation
         acceptance: [Support light dark and auto color schemes alongside 5 selectable accent presets]
         evidence: [js/ui/views/view-settings.js, js/application/settings-commands.js, styles/tokens.css]
+      - id: ACCESS-003
+        title: Optional Web Speech API voice-to-log dictation
+        system: shared
+        status: implemented
+        tier: growth
+        depends_on: [ACCESS-001]
+        acceptance: [Offer optional browser Web Speech API dictation across log, knowledge, and chat inputs with clean fallback when unsupported or denied]
+        evidence: [js/ui/kit/voice-input.js, js/ui/chat/core/chat-audio.js, js/ui/views/home-cards.js, js/ui/views/knowledge-cards.js, tests/voice-input.test.js]
+      - id: ACCESS-004
+        title: Roll out universal delegated swipe kit across core screens
+        system: shared
+        status: implemented
+        tier: growth
+        depends_on: [ACCESS-001]
+        acceptance: [Support touch swipe navigation across Day Log, Calendar, Palace Recall, Room Map inspector, Reviews, and Onboarding with button parity]
+        evidence: [js/ui/kit/swipe.js, js/ui/views/view-day.js, js/ui/views/view-calendar.js, js/ui/views/palace-recall.js, js/ui/views/reviews-card.js, js/ui/views/view-guide-ob.js]
 
   - id: ENGINEERING-GUARDRAILS
     title: Architecture checks, state commit discipline, and build tooling
@@ -266,3 +322,11 @@ features:
         depends_on: [TECH-001]
         acceptance: [Move startup wiring from main.js into dedicated application layer and enforce ESLint formatting checks]
         evidence: [docs/architecture.md, js/application/start.js, js/ui/main.js, eslint.config.js, tests/start-orchestration.test.js]
+      - id: TECH-004
+        title: Enforce domain TypeScript checking via tsconfig.domain.json
+        system: core
+        status: implemented
+        tier: growth
+        depends_on: [TECH-001]
+        acceptance: [Run TypeScript typecheck over pure domain modules via npm run typecheck and inside npm run check]
+        evidence: [tsconfig.domain.json, types/domain.d.ts, package.json, tools/check.mjs]

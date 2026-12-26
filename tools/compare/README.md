@@ -20,7 +20,7 @@ These scripts use Playwright for Python and the Chromium it installs. To run one
 | `dom_html` | 13 | every screen, normalised |
 | `computed_styles` | 156 | the same screens under 12 display variants (themes, text size, contrast, motion, dyslexia font, patterns), computed styles and sizes |
 | `fixture_rich_log`, `fixture_log_cards` | 2, 2 | the Log with groups, sessions, timers, notes, small steps; every card on the Log |
-| `fixture_log_edits | 70 | every action on the log, one at a time: typed amounts, sessions, small steps, skips, notes, folding, prompts, grace days; the screen, the habit data, the live value of every field and the toasts after each |
+| `fixture_log_edits` | 70 | every action on the log, one at a time: typed amounts, sessions, small steps, skips, notes, folding, prompts, grace days; the screen, the habit data, the live value of every field and the toasts after each |
 | `fixture_timers` | 3 | the Today tab's timer area |
 | `fixture_goals` | 6 | Goals and the objective form |
 | `fixture_chrome` | 33 | Today (every sort and category chip), the Log timeline, the More sheet, both goal forms, the header bar for running timers (main, pomodoro, break, background, the stopped-main-task question), toasts |

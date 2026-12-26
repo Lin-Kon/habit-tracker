@@ -16,19 +16,19 @@ This is a navigation reference, not a generated API contract. Exact fields, vali
 
 ## Shared state
 
-`js/domain/state.js` exports `STATE_VERSION` (`7`), slice constants (`DOMAIN_SLICES`, `FEATURE_SLICES`), scoped UI helpers (`getViewState()`, `getModalState()`), and two mutable objects:
+`js/domain/state.js` exports `STATE_VERSION` (`8`), slice constants (`DOMAIN_SLICES`, `FEATURE_SLICES`), scoped UI helpers (`getViewState()`, `getModalState()`), and two mutable objects:
 
 - `state`: persisted app data, including top-level `habits`, `cats`, `badges`, `plan`, `reflections`, `rough`, `rest`, `adjLog`, `periods`, `profile`, Life OS slices (`moodLogs`, `likings`, `promises`, `cooldowns`, `memoryPalaces`, `reviews`, `notifications`, `focusMode`, `mentorState`, `baseProgression`), and user preferences in `settings`.
 - `ui`: transient screen state including the `views` and `modals` scoped containers alongside legacy flat flags.
 
-Settings and nested data are normalized and upgraded from v6 → v7 at runtime via `migrateState()` and `norm()` in `js/domain/core.js`. Avoid maintaining a second exhaustive schema in this file unless it is verified against normalization, import/export, sync, and tests.
+Settings and nested data are normalized and upgraded from legacy v6/v7 payloads to v8 at runtime via `migrateState()` and `norm()` in `js/domain/core.js`. Avoid maintaining a second exhaustive schema in this file unless it is verified against normalization, import/export, sync, and tests.
 
 ## Where to look
 
 | Concern | Source |
 |---|---|
 | Initial shared state & scoped UI helpers | `js/domain/state.js` |
-| Domain rules, v6→v7 migration, snapshots | `js/domain/core.js`, `js/domain/dates.js`, `js/domain/holidays.js` |
+| Domain rules, v6/v7→v8 migration, snapshots | `js/domain/core.js`, `js/domain/dates.js`, `js/domain/holidays.js` |
 | Screen-ready view-models | `js/domain/*-logic.js`, `js/domain/hub-logic.js` |
 | Life OS domain engines | `js/domain/scheduler.js`, `js/domain/promises.js`, `js/domain/mood.js`, `js/domain/memory-palace.js`, `js/domain/reviews.js`, `js/domain/techniques.js`, `js/domain/focus.js`, `js/domain/mentor-engine.js`, `js/domain/base.js` |
 | Unified command dispatcher & registration | `js/application/dispatcher.js`, `js/application/register-commands.js` |

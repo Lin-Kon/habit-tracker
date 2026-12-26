@@ -286,10 +286,74 @@ export function validateWorkingDocExpiry(expires, now = Date.now()) {
     return null;
 }
 
+function countTableColumns(line) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) {return null;}
+    let inCode = false;
+    let count = 0;
+    for (let i = 1; i < trimmed.length - 1; i += 1) {
+        const ch = trimmed[i];
+        if (ch === "`" && trimmed[i - 1] !== "\\") {
+            inCode = !inCode;
+        } else if (ch === "|" && !inCode && trimmed[i - 1] !== "\\") {
+            count += 1;
+        }
+    }
+    if (trimmed.length >= 2) {count += 1;}
+    return count;
+}
+
+function checkMarkdownTables(rel, content) {
+    const lines = content.split(/\r?\n/);
+    let inFence = false;
+    let tableCols = null;
+    for (let i = 0; i < lines.length; i += 1) {
+        const line = lines[i];
+        if (/^\s*```/.test(line)) {
+            inFence = !inFence;
+            tableCols = null;
+            continue;
+        }
+        if (inFence) {continue;}
+        const cols = countTableColumns(line);
+        if (cols === null) {
+            tableCols = null;
+            continue;
+        }
+        if (tableCols === null) {
+            const nextCols = i + 1 < lines.length ? countTableColumns(lines[i + 1]) : null;
+            if (nextCols !== null && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+                tableCols = cols;
+            }
+        } else if (cols !== tableCols) {
+            errors.push(`${rel}:${i + 1}: markdown table row has ${cols} column(s), expected ${tableCols}`);
+        }
+    }
+}
+
+function checkStaleFlatJsPaths(rel, content) {
+    const normalized = rel.replaceAll("\\", "/");
+    if (normalized.includes("docs/archive/") || normalized.includes("docs/adr/") || normalized.includes("docs/history/snapshots/")) {return;}
+    const withoutFences = content.replace(/```[\s\S]*?```/g, "");
+    const seen = new Set();
+    for (const match of withoutFences.matchAll(/\bjs\/([a-z0-9-]+\.js)\b/g)) {
+        const relPath = `js/${match[1]}`;
+        if (seen.has(relPath)) {continue;}
+        seen.add(relPath);
+        if (fs.existsSync(path.resolve(root, relPath))) {continue;}
+        const moved = jsFileIndex.get(match[1]);
+        if (moved && moved.length) {
+            errors.push(`${rel}: stale flat path '${relPath}' (use ${moved.join(" or ")})`);
+        }
+    }
+}
+
 function validateDocuments() {
     const ids = new Map();
     const authorities = new Map();
     const files = markdownFiles(docsDir);
+    const docsReadmePath = path.join(docsDir, "README.md");
+    const docsReadmeContent = fs.existsSync(docsReadmePath) ? fs.readFileSync(docsReadmePath, "utf8") : "";
     const required = ["id", "title", "purpose", "type", "status", "owner", "audience", "authoritative_for", "source_of_truth"];
     const types = new Set(["standard", "specification", "tutorial", "how-to", "reference", "explanation", "adr", "working", "review"]);
     const statuses = new Set(["active", "draft", "working", "superseded", "archived", "generated"]);
@@ -304,6 +368,14 @@ function validateDocuments() {
             continue;
         }
         checkNarrativeHygiene(rel, content, errors);
+        checkMarkdownTables(rel, content);
+        if (!docsOnly) {checkStaleFlatJsPaths(rel, content);}
+        const relFromDocs = path.relative(docsDir, file).replaceAll("\\", "/");
+        if (relFromDocs !== "README.md" && !relFromDocs.startsWith("archive/") && ["active", "draft", "working"].includes(data.status)) {
+            if (docsReadmeContent && !docsReadmeContent.includes(relFromDocs)) {
+                errors.push(`${rel}: active/draft/working doc is not linked in docs/README.md`);
+            }
+        }
         for (const field of required) {if (data[field] === undefined || data[field] === "") {errors.push(`${rel}: missing ${field}`);}}
         if (typeof data.id === "string") {
             if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(data.id)) {errors.push(`${rel}: invalid id '${data.id}'`);}

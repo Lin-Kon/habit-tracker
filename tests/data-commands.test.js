@@ -67,7 +67,7 @@ test("applyTemplate is idempotent when applied twice", () => {
     assert.equal(state.habits.length, countAfterFirst);
 });
 
-test("loadSampleData and clearAllData reset exact transient lists", () => {
+test("loadSampleData and clearAllData reset exact transient lists", async () => {
     reset({ habits: [H({ id: "old" })] });
     Object.assign(state.settings, {
         badges: { b1: true },
@@ -82,7 +82,7 @@ test("loadSampleData and clearAllData reset exact transient lists", () => {
         profile: null,
     });
 
-    loadSampleData();
+    await loadSampleData();
     assert.ok(state.habits.length > 0);
     assert.ok(state.settings.goals.length > 0);
     assert.deepEqual(state.cats, DEFAULT_CATS);

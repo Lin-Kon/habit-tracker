@@ -122,8 +122,8 @@ features:
         tier: growth
         system: adaptation
         depends_on: [EXEC-004, ENGAGE-001]
-        acceptance: [Start a persistent seed and grow a user-selectable tree or garden from completed habits tasks commitments recall and recovery actions, show the evidence behind each visible change, preserve growth across breaks, provide reversible cosmetic choices, never destroy the garden or gate essential records on attendance]
-        evidence: [js/domain/garden.js, js/ui/views/garden-card.js, js/ui/views/explore-home.js, tests/companion-home.test.js]
+        acceptance: [Start a persistent seed and grow a user-selectable tree or garden from completed habits tasks commitments recall (roots/water/nutrients with companion toast feedback) and recovery actions, show the evidence behind each visible change, preserve growth across breaks, provide reversible cosmetic choices, never destroy the garden or gate essential records on attendance]
+        evidence: [js/domain/garden.js, js/ui/views/garden-card.js, js/ui/views/explore-home.js, js/ui/views/palace-recall.js, js/ui/views/view-memory-palace.js, tests/companion-home.test.js, tests/palace-locale.test.js]
       - id: ENGAGE-014
         title: Provide a low-pressure presence loop for personal-home visits
         status: implemented
@@ -138,7 +138,7 @@ features:
     group: intelligence
     status: partial
     tier: foundation
-    spec: ../../product-vision.md
+    spec: ../../product.md
     purpose: Let users choose a recognizable mentor persona that remembers stated purpose and adapts while respecting user boundaries.
     audiences: [direction_set, self_discovery]
     systems: [understanding, intelligence, adaptation]
@@ -208,7 +208,7 @@ features:
         status: implemented
         tier: growth
         system: adaptation
-        spec: ../../product-vision.md
+        spec: ../../product.md
         audiences: [direction_set, self_discovery]
         depends_on: [MENTOR-001, MENTOR-002, UNDER-002]
         acceptance: [Build shared closeness and communication patterns over time while keeping philosophical foundation intact, support optional user-selectable witty dark humor alongside strict neutral and compassionate tones, adapt between candid truth and gentler framing based on user reaction]
@@ -248,13 +248,13 @@ features:
   - id: COMMUNITY-FEED
     title: Opt-in public habit sharing and community habit feed
     group: intelligence
-    spec: ../../adr/0005-optional-cloud-accounts-and-social-feed.md
+    spec: ../../history/decisions.md
     status: implemented
     tier: growth
     purpose: Allow opted-in account holders to share selected habits publicly or with accountability partners and adopt community habit templates.
     audiences: [direction_set, self_discovery, all_users]
     systems: [execution, intelligence, shared]
-    evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-habits.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]
+    evidence: [docs/history/decisions.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-habits.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]
     items:
       - id: SOC-001
         title: Publish selected habits and templates with per-habit privacy controls
@@ -263,7 +263,7 @@ features:
         tier: growth
         depends_on: [ACCT-001, EXEC-001]
         acceptance: [Let opted-in users mark individual habits or templates as private partners-only or public, share progress check-ins without exposing private reflections or vault notes]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/domain/core.js, js/application/account-commands.js, js/ui/views/view-habits.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/history/decisions.md, js/domain/account-rules.js, js/domain/core.js, js/application/account-commands.js, js/ui/views/view-habits.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
 
       - id: SOC-002
         title: Browse community habit feed and clone public habit templates
@@ -272,7 +272,7 @@ features:
         tier: growth
         depends_on: [SOC-001]
         acceptance: [Render a community habit feed for opted-in accounts with category filtering, let users clone a shared habit template into their local plan with one action]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/history/decisions.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase3.test.js, tests/e2e/account.spec.js]
 
       - id: SOC-003
         title: Non-coercive family and friend guidance circles with customizable invites
@@ -281,4 +281,4 @@ features:
         tier: growth
         depends_on: [ACCT-001, SOC-001]
         acceptance: [Allow users to invite or create starter entries for friends or family such as a child or cousin with customizable name relationship and optional details that the recipient can freely edit upon creating their persona profile, enable voluntary progress check-ins and habit suggestions while guaranteeing the user retains final approval with zero forced tasks or remote locks]
-        evidence: [docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/register-commands.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/history/decisions.md, js/domain/account-rules.js, js/application/account-commands.js, js/application/register-commands.js, js/ui/views/mentor-cards.js, js/ui/views/view-settings.js, tests/account-phase4.test.js, tests/e2e/account.spec.js]

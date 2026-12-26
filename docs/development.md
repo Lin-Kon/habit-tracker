@@ -25,6 +25,8 @@ npm start
 
 Open `http://localhost:8000`. The app needs to be served over HTTP; opening `index.html` from the filesystem does not support its module loading.
 
+> **Windows PowerShell note:** If script execution policy blocks `npm` (`npm.ps1 cannot be loaded`), run `npm.cmd <script>` or invoke scripts directly with `node tools/<script>.mjs`.
+
 ## Run checks
 
 ```sh
@@ -35,13 +37,16 @@ npm run check
 ```
 
 - `npm test` runs `node --test tests/*.test.js`.
-- `npm run e2e` runs the Playwright suite.
-- `npm run check` (`node tools/check.mjs`) runs the full static, documentation (`tools/check-docs.mjs`), vendored-file, service worker, import-cycle, layer, CSS, JS, and Node test suite (`npm run check:docs` runs docs-only mode).
+- `npm run e2e` runs the Playwright suite (`npm run e2e:failed` re-runs only last-failed specs; `npm run e2e:css-baseline` runs `tests/e2e/css-baseline.spec.js`).
+- `npm run check` (`node tools/check.mjs`) runs the full static, documentation (`tools/check-docs.mjs`), vendored-file, service worker, import-cycle, layer, CSS, JS, and Node test suite (`npm run check:docs` runs docs-only mode; `npm run check:verbose` prints verbose output; `npm run check:all` runs `npm run check && npm run e2e`).
+- `npm run typecheck` runs TypeScript checking via `tsconfig.domain.json`.
 - `npm run lint` runs ESLint across the repository.
-- `npm run css:build` rebuilds `styles/app.css`; localhost loads source stylesheets while hosted deployments load the bundle.
+- `npm run check:css` runs `tools/check-css.mjs` and `tools/check-css-audit.mjs --summary`; `npm run test:css` runs `tests/css-audit.test.js`; `npm run css:audit` (`:full`, `:json`) reports CSS audit details.
+- `npm run css:build` (`node tools/build-css.mjs`) rebuilds `styles/app.css`; localhost loads source stylesheets while hosted deployments load the bundle.
 - `npm run build` rebuilds both `styles/app.css` and `sw.js`.
 - `npm run stage` creates `_site/`, which is generated output and excluded from source linting.
 - `npm run sw` (`node tools/build-sw.mjs`) regenerates `sw.js` from `tools/sw.template.js` after adding or removing app assets.
+- `npm run context:build`, `context:watch`, and `context:app` run the context bundler under `tools/context-bundler/`.
 
 ## Service worker & caching
 
@@ -58,10 +63,10 @@ npm run check
 
 | Area | Scripts / Tools | Purpose |
 |---|---|---|
-| **Quality gate** | `check.mjs`, `check-vendor.mjs`, `check-sw.mjs`, `check-cycles.mjs`, `check-layers.mjs`, `check-imports.mjs`, `check-css.mjs`, `check-js.mjs`, `check-html.mjs`, `check-reporter.mjs`, `tap-failures.mjs` | Unified static analysis, layer enforcement, and Node test runner (`npm run check`) |
+| **Quality gate** | `check.mjs`, `check-vendor.mjs`, `check-sw.mjs`, `check-cycles.mjs`, `check-layers.mjs`, `check-imports.mjs`, `check-css.mjs`, `check-css-audit.mjs`, `check-eol.mjs`, `check-js.mjs`, `check-html.mjs`, `check-sample.mjs`, `check-reporter.mjs`, `tap-failures.mjs`, `js-utils.mjs` | Unified static analysis, EOL/sample/CSS audits, layer enforcement, and Node test runner (`npm run check`) |
 | **Docs & roadmap** | `check-docs.mjs`, `audit-roadmap.mjs` | Validate docs/links/catalogs (`npm run docs:check`, `docs:sync`, `docs:json`) and audit roadmap evidence (`npm run audit:code`) |
-| **Build & serve** | `serve.mjs`, `build-sw.mjs`, `sw.template.js`, `stage.mjs`, `sync-vendor.mjs` | Local dev server (`npm start`), service worker build (`npm run sw`), Pages staging (`npm run stage`), vendor sync (`npm run sync:vendor`) |
-| **AI & context** | `context-bundler/`, `switch-ai.ps1`, `shell-list.mjs`, `compare/` | Context bundling (`npm run context:build`, `context:app`), local AI switching, and comparison utilities |
+| **Build & serve** | `serve.mjs`, `build-css.mjs`, `build-sw.mjs`, `sw.template.js`, `stage.mjs`, `sync-vendor.mjs` | Local dev server (`npm start`), CSS bundle (`npm run css:build`), service worker build (`npm run sw`), Pages staging (`npm run stage`), vendor sync (`npm run sync:vendor`) |
+| **AI & context** | `context-bundler/`, `switch-ai.ps1`, `shell-list.mjs`, `compare/` | Context bundling (`npm run context:build`, `context:watch`, `context:app`), local AI switching, and comparison utilities |
 
 GitHub Actions also stages the production assets, runs checks and browser tests, and deploys the static site on the configured `main` branch workflow. See `.github/workflows/pages.yml` for the actual release conditions.
 

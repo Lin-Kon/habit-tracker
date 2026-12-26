@@ -12,66 +12,73 @@ source_of_truth: true
 
 # Life OS documentation — Start here
 
-This is the single entry point for maintained Life OS documentation. Choose the path that matches what you are trying to do; each path links to the same authoritative documents rather than maintaining audience-specific copies.
+This is the single entry point for maintained Life OS documentation. Each topic has one authoritative owner.
 
 ## Choose your path
 
 | I am… | Start with | Then follow… |
 |---|---|---|
-| **Using Life OS** | [Product vision](product-vision.md) | [Features](features.md); user guides as they are written |
-| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), [Behavioral engagement](behavioral-engagement.md), [Narrative engine](narrative/engine.md), then the relevant code and tests |
-| **An AI coding agent** | [AI agent reading guide](ai/agent-guide.md) | This index, then the task-specific owner docs and source files listed in the guide |
-| **Maintaining documentation** | [Documentation standards](standards/documentation.md) | Check the owner table below; docs validation must be wired into `npm run check` in the repository |
+| **Using Life OS** | [Getting started](guides/getting-started.md) | [Product](product.md) and [Features](features.md) |
+| **Developing Life OS** | [Development](development.md) | [Architecture](architecture.md), [API and data](api.md), [Behavioral engagement](behavioral-engagement.md), then the relevant code and tests |
+| **An AI coding agent** | [AGENTS.md](../AGENTS.md) | This index, then the task-specific owner docs listed in `AGENTS.md` |
+| **Maintaining documentation** | [Documentation standards](standards/documentation.md) | Check the owner tables below; docs validation is wired into `npm run check` and `npm run docs:check` |
 
-For a quick orientation: Life OS is a **Personal Life Management System**. Product vision explains why; Features maps the five systems; Architecture describes the implementation; AI integration describes the optional intelligence path.
-
-## Document owners
+## Core docs
 
 | Document | Owns |
 |---|---|
-| [Product](product.md) | Current product definition and constraints |
-| [Product vision](product-vision.md) | Long-term direction, user promise, pillars, and continuity thesis |
-| [Behavioral engagement](behavioral-engagement.md) | Behavioral psychology rationale, adaptive response model, and intensity guardrails |
-| [Scientific research basis](research-basis.md) | Peer-reviewed citations backing Life OS memory/learning features and temporary-pause UX policy |
+| [Product](product.md) | Vision, category, five systems, principles, pillars, boundaries, and open choices |
 | [Features](features.md) | Feature map, five systems, implementation boundaries, and target AI architecture |
-| [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
+| [Roadmap](roadmap/README.md) | Capability catalog, deliverables, status definitions, and progress reporting |
+| [Behavioral engagement](behavioral-engagement.md) | Behavioral psychology rationale, adaptive response model, and intensity guardrails |
+| [Scientific research basis](research-basis.md) | Peer-reviewed citations backing memory/learning features and temporary-pause UX policy |
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
-| [Knowledge Brain integration plan](plans/knowledge-brain-integration-plan.md) | Working plan unifying Knowledge Bank, Memory Palace, web link capture, manual/auto lists, SVG graph visuals, and Coach Focus Profile |
-| [Snapshot pitfall remediation plan](plans/pitfall-remediation-plan.md) | Working plan fixing security, durability, build-tooling, doc-drift, and UX pitfalls from the 2026-12-26 snapshot |
-| [Multimedia & lazy packs plan](plans/multimedia-architecture-plan.md) | Working plan for content-addressed media storage (OPFS/IDB), Vault media encryption, lazy sample/locale/transcript packs, and offline AI weights |
-| [First real-user validation study](plans/user-validation-study.md) | Working 25-minute usability and Day-7 return study protocol for validating Today, Memory Palace, locale clarity, and privacy trust |
-| [Evidence-first & living UX plan](plans/evidence-living-ux-plan.md) | Working plan executing ADR 0009 across all features: verified research notes, locale-first statistics, opt-in cohort benchmarks, living companion reactions, and modern gesture UX |
-| [CSS system standard](standards/css.md) | Authoritative CSS ownership, primitives, cascade, responsive, motion, and accessibility rules |
-| [Life OS 2027 Visual & UX Design Standard](standards/ui-ux.md) — 2027 material depth, typography, spacing, emotional safety, and screen UX rules |
 | [API and data](api.md) | Interface map; code and tests define exact behavior |
-| [Development](development.md) | Setup, checks, and contribution guidance |
-| [AI integration](ai.md) | AI direction, provider implementation, context, and permissions |
-| [AI agent reading guide](ai/agent-guide.md) | Task-specific reading paths and authority order for coding agents |
+| [AI integration](ai.md) | Single owner for model-agnostic AI direction, provider implementation, context, and permissions |
+
+## Standards, guides & AI
+
+| Document | Owns |
+|---|---|
+| [Getting started guide](guides/getting-started.md) | User quick-start for offline-first setup, backups/sync, and optional AI settings |
+| [Development](development.md) | Setup, scripts, checks, and contribution guidance |
+| [AI agent guide (`AGENTS.md`)](../AGENTS.md) | Coding rules, authority order, and task-specific reading paths for agents |
+| [AI context contract](ai/context-contract.md) | Exact `coachContextSnapshot()` payload, caps, and privacy exclusions |
 | [Documentation standards](standards/documentation.md) | Governance policy, metadata, lifecycle, and checks |
-| [ADR 0001](adr/0001-optional-ai-plugin.md) | Accepted optional-AI decision and rationale |
-| [ADR 0002](adr/0002-adaptive-behavioral-conditioning.md) | Accepted local-first adaptive behavioral conditioning decision and rationale |
-| [ADR 0003](adr/0003-life-os-expansion.md) | Accepted Life OS expansion, evidence-gated promises, and vertical-slice architecture decision |
-| [ADR 0004](adr/0004-state-v7-and-dispatcher.md) | Accepted and implemented state v7 slices, unified dispatcher, and Life OS engine architecture |
-| [ADR 0005](adr/0005-optional-cloud-accounts-and-social-feed.md) | Accepted offline-first zero-server root with opt-in cloud accounts and public habit feed decision |
-| [ADR 0006](adr/0006-cooperative-companion-and-mentor-bonding.md) | Accepted cooperative default companion, mentor bonding, and mentor-shaped exploration direction |
-| [ADR 0007](adr/0007-living-companion-home-and-meaningful-progression.md) | Accepted living home, garden, companions, meaningful progression, and fair commerce boundaries |
-| [ADR 0008](adr/0008-modular-package-incubation.md) | Accepted modular package incubation lifecycle and vendoring direction for `@lin-kon/*` packages |
-| [ADR 0009](adr/0009-evidence-first-living-companion.md) | Accepted evidence-first research backing, locale-aware statistics, temporary-pause research notes, living companion warmth, and modern interaction patterns |
-| [Chat module improvements plan](plans/chat-module-improvements.md) | Working plan for decoupling and maturing the rich UI smart companion chatting system in-repo |
-| [Vendoring standard plan](plans/vendoring-standard-plan.md) | Formal promotion gates, contract tests, and migration path for `@lin-kon/*` GitHub packages |
-| [Archive](archive/README.md) | Rules for historical and non-authoritative records |
+| [CSS system standard](standards/css.md) | Authoritative CSS ownership, primitives, cascade, responsive, motion, and accessibility rules |
+| [2027 Visual & UX Design Standard](standards/ui-ux.md) | Material depth, typography, spacing, emotional safety, and screen UX rules |
+| [Vendoring & package maturity standard](standards/vendoring.md) | Ongoing promotion gates, contract tests, and migration rules for `@lin-kon/*` packages |
+
+## Life phases & narrative
+
+| Document | Owns |
+|---|---|
+| [Life phases — Becoming](life-phases/becoming.md) | Reference draft for the Becoming life-phase lens and orientation |
 | [Narrative engine](narrative/engine.md) | Mentor personas, character journey arcs, dark-mode story rules, and sensory concepts (draft) |
 | [Habit-type vignettes](narrative/vignettes.md) | Short character stories mapped to each habit category (draft) |
 | [Mentor dialogue trees](narrative/mentor-dialogues.md) | Coach chat response trees for missed logs, plateaus, burnout, and relapse (draft) |
 | [Onboarding narrative script](narrative/onboarding-script.md) | Seven-day first-week narrative progression (draft) |
+| [Companion content guidelines](narrative/companion-content-guidelines.md) | Schemas, voice rules, and asset specs for friend/pet dialogue packs and offline Coach replies |
 
-The root [README](../README.md) is the short repository overview and links here. New detailed content belongs with the owner above; add a document only when the standards policy's justification rule is met.
+## Plans (`docs/plans/`)
+
+| Plan | Lifecycle | Focus |
+|---|---|---|
+| [Evidence-first & living UX](plans/evidence-living-ux-plan.md) | Working (one-time) | Remaining online cohort percentile adapter, broader companion reactions, and Day Log swipe polish |
+| [First real-user validation study](plans/user-validation-study.md) | Deferred (`draft`) | 25-minute usability and Day-7 return study protocol (run once 5+ external testers are available) |
+
+## History (`docs/history/`)
+
+| Document | Owns |
+|---|---|
+| [Accepted decisions](history/decisions.md) | Consolidated record of accepted product & architecture decisions (formerly ADRs 0001–0009) |
+| [Timeline](history/timeline.md) | Chronological digest of completed plans, refactors, and snapshots (formerly `docs/archive/`) |
+| [Project snapshots](history/snapshots/2026-12-26-project-snapshot.md) | Full point-in-time engineering scorecards preserved for solo-dev progress tracking |
+| [Running benchmark & goal posts](history/benchmarks.md) | Fixed parameters, milestone log table, and reusable scorecard template |
 
 ## Authority and maintenance
 
-- **Product intent:** `product.md` and accepted ADRs. A newer explicit product decision supersedes an older proposal.
-- **Implementation:** source code, tests, `package.json`, and CI configuration. Prose references those files but does not override them.
-- **Work to do:** GitHub issues. Do not maintain a second informal backlog in Markdown.
-- **Historical reviews:** archived records only; they are not specifications or implementation evidence.
-
-When code changes, update the relevant reference in the same change. Mark claims as planned, implemented, or unverified when those states differ. Remove claims that cannot be traced to a current decision or implementation. This index is the only navigation hub; role paths should point into it and its owner documents.
+- **Product intent:** `product.md` and `history/decisions.md`.
+- **Implementation:** source code, tests, `package.json`, and CI configuration.
+- **Work to do:** GitHub issues (do not maintain a second informal backlog in Markdown).
+- **History:** `history/timeline.md` records completed work; git history retains full deleted files.

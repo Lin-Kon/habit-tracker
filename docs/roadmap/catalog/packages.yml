@@ -1,6 +1,6 @@
 version: 1
 defaults:
-  spec: ../../adr/0008-modular-package-incubation.md
+  spec: ../../history/decisions.md
 features:
   - id: VENDOR-PACKAGES
     title: Vendored @lin-kon GitHub packages (early baselines)
@@ -31,7 +31,7 @@ features:
         status: planned
         tier: growth
         acceptance: [Contract tests, semver/changelog rules, CSS token contract, and extraction checklist]
-        evidence: [docs/adr/0008-modular-package-incubation.md]
+        evidence: [docs/history/decisions.md]
 
   - id: INCUBATING-CHAT
     title: Rich UI smart companion chatting system (incubating)
@@ -55,4 +55,4 @@ features:
         status: planned
         tier: horizon
         acceptance: [Runtime pack loader registering packs via registerLocalePack(), extracted GitHub package synced to vendor/vendor-manifest.json]
-        evidence: [js/ui/chat/core/chat-locale.js, js/ui/chat/core/README.md, docs/plans/chat-module-improvements.md]
+        evidence: [js/ui/chat/core/chat-locale.js, js/ui/chat/core/README.md, docs/history/timeline.md]

@@ -1,0 +1,15 @@
+{
+  "version": "1.0.0",
+  "packs": [
+    {
+      "id": "locale-en",
+      "category": "locales",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/locales/en.json",
+      "bytes": 513,
+      "sha256": "cd12d88f5ceb66809860f644214c7ae4215bebc5a81af1a67072e32ce1d03d6c",
+      "label": "English starter strings"
+    }
+  ]
+}

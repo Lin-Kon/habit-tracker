@@ -36,6 +36,13 @@ import {
 } from "#infrastructure/media-archive.js";
 import { createMediaAudioStore } from "#ui/chat/media-audio-adapter.js";
 import { registerInfra } from "#application/ports.js";
+import {
+    buildStorageBuckets,
+    classifyStorageBucket,
+    formatStorageBytes,
+    getMediaStorageReport,
+    runMediaGc,
+} from "#application/media-commands.js";
 
 const HASH_A = `sha256:${"a".repeat(64)}`;
 const HASH_B = `sha256:${"b".repeat(64)}`;
@@ -385,4 +392,115 @@ test("media-archive LOSM1 round-trips blobs verbatim, verifies SHA-256, and reje
     // Bad magic rejected immediately.
     const badMagic = await readMediaArchiveManifest(new Blob([new Uint8Array(24)]));
     assert.equal(badMagic.ok, false);
+});
+
+test("media-commands groups storage buckets, protects chatAudio clips, and runs grace-window GC", async () => {
+    assert.equal(classifyStorageBucket("memoryPalaces"), "palace");
+    assert.equal(classifyStorageBucket("chatAudio"), "voice");
+    assert.equal(classifyStorageBucket("garden"), "garden");
+    assert.equal(classifyStorageBucket("packs"), "other");
+    assert.equal(classifyStorageBucket(""), "other");
+    assert.equal(formatStorageBytes(0), "0 KB");
+    assert.equal(formatStorageBytes(2048), "2.0 KB");
+
+    const buckets = buildStorageBuckets({ memoryPalaces: 600, chatAudio: 200, garden: 100, packs: 100 }, 1000);
+    assert.deepEqual(
+        buckets.map(b => [b.label, b.bytes, b.pct]),
+        [["Palace", 600, 60], ["Voice", 200, 20], ["Garden", 100, 10], ["Other", 100, 10]]
+    );
+
+    const nowMs = Date.parse("2026-12-26T12:00:00Z");
+    const oldIso = new Date(nowMs - DEFAULT_GC_GRACE_MS - 60_000).toISOString();
+    const freshIso = new Date(nowMs - 60_000).toISOString();
+    const HASH_D = `sha256:${"d".repeat(64)}`;
+    const deleted = [];
+    const records = [
+        { id: HASH_A, kind: "image", bytes: 1000, ownerSlice: "memoryPalaces", ownerId: "mp1", createdAt: oldIso },
+        { id: HASH_B, kind: "audio", bytes: 500, ownerSlice: "chatAudio", ownerId: "coach:", createdAt: oldIso },
+        { id: HASH_C, kind: "image", bytes: 400, ownerSlice: "memoryPalaces", ownerId: "mp-old", createdAt: oldIso },
+        { id: HASH_D, kind: "image", bytes: 250, ownerSlice: "memoryPalaces", ownerId: "mp-undo", createdAt: freshIso },
+    ];
+    const srcState = { memoryPalaces: [{ bgMediaId: HASH_A }] };
+
+    registerInfra({
+        media: {
+            listAllMediaMeta: async () => records,
+            estimateMediaQuota: async () => ({ usage: 0, quota: 0 }),
+            deleteMedia: async id => { deleted.push(id); },
+        },
+    });
+
+    const report = await getMediaStorageReport({ srcState, nowMs });
+    assert.equal(report.browserEstimate.supported, false);
+    assert.equal(report.breakdown.totalBytes, 2150);
+    assert.deepEqual(report.gcPlan.deleteIds, [HASH_C]);
+    assert.deepEqual(report.gcPlan.keptOrphanIds, [HASH_D]);
+
+    const dry = await runMediaGc({ srcState, nowMs, dryRun: true });
+    assert.equal(dry.deletedCount, 0);
+    assert.equal(deleted.length, 0);
+
+    const res = await runMediaGc({ srcState, nowMs });
+    assert.equal(res.deletedCount, 1);
+    assert.equal(res.keptOrphanCount, 1);
+    assert.equal(res.reclaimBytes, 400);
+    assert.deepEqual(deleted, [HASH_C]);
+});
+
+test("media-sync plans missing hashes, fetches with SHA-256 verification, and deduplicates pushes", async () => {
+    const { planMissingMediaSync, fetchMissingMediaBlobs, pushMediaBlobs } = await import("#infrastructure/media-sync.js");
+    const goodBytes = new TextEncoder().encode("synced-palace-photo");
+    const goodId = await hashMediaBytes(goodBytes);
+    const localMap = new Map();
+    const fakeMedia = {
+        listAllMediaMeta: async () => [...localMap.values()].map(x => x.meta),
+        getRawMediaBlob: async id => localMap.get(id) || null,
+        getMediaBlob: async id => localMap.get(id) || null,
+        putMedia: async (bytes, meta) => {
+            localMap.set(meta.id, { meta, blob: new Blob([bytes]) });
+            return meta;
+        },
+        putRawEncryptedMedia: async (bytes, meta) => {
+            localMap.set(meta.id, { meta, blob: new Blob([bytes]) });
+            return meta;
+        },
+    };
+
+    const plan = await planMissingMediaSync({ memoryPalaces: [{ bgMediaId: goodId }] }, fakeMedia);
+    assert.deepEqual(plan.missingIds, [goodId]);
+    assert.deepEqual(plan.presentIds, []);
+
+    const badFetch = await fetchMissingMediaBlobs(
+        [goodId],
+        async () => ({ ok: true, bytes: new TextEncoder().encode("tampered"), meta: { kind: "image" } }),
+        fakeMedia
+    );
+    assert.equal(badFetch.ok, false);
+    assert.equal(badFetch.failed, 1);
+    assert.equal(localMap.has(goodId), false);
+
+    const okFetch = await fetchMissingMediaBlobs(
+        [goodId],
+        async () => ({ ok: true, bytes: goodBytes, meta: { kind: "image", ownerSlice: "memoryPalaces" } }),
+        fakeMedia
+    );
+    assert.equal(okFetch.ok, true);
+    assert.equal(okFetch.fetched, 1);
+    assert.equal(localMap.has(goodId), true);
+
+    const uploadedIds = [];
+    const push1 = await pushMediaBlobs(fakeMedia, {
+        hasBlob: async () => false,
+        uploadBlob: async id => { uploadedIds.push(id); return { ok: true }; },
+    });
+    assert.equal(push1.uploaded, 1);
+    assert.equal(push1.deduplicated, 0);
+    assert.deepEqual(uploadedIds, [goodId]);
+
+    const push2 = await pushMediaBlobs(fakeMedia, {
+        hasBlob: async () => true,
+        uploadBlob: async id => { uploadedIds.push(id); return { ok: true }; },
+    });
+    assert.equal(push2.uploaded, 0);
+    assert.equal(push2.deduplicated, 1);
 });

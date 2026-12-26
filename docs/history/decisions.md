@@ -1,0 +1,67 @@
+---
+id: architecture-and-product-decisions
+title: Accepted Product & Architecture Decisions
+purpose: Maintain the single, current record of accepted Life OS product and architecture decisions with brief history notes.
+type: reference
+status: active
+owner: product
+audience: [user, developer, agent, maintainer]
+authoritative_for: [product-and-architecture-decisions]
+source_of_truth: true
+---
+
+# Accepted product & architecture decisions
+
+This document consolidates the former `docs/adr/0001`–`0009` files into one living decision record. Each entry states the current accepted rule and a short *History* note where earlier wording evolved. Git history preserves the full original ADR files.
+
+## 1. Optional, model-agnostic AI plugin *(formerly ADR 0001, 2026-12-11)*
+
+- **Decision:** Core habit tracking, goals, timers, reflections, and offline coaching must work with AI disconnected or unconfigured. AI is an optional plugin with three provider modes (Cloud Proxy, BYOK, and OpenAI-compatible local server). Model direction, presets, and transport rules live in [AI integration](../ai.md) and [AI context contract](../ai/context-contract.md).
+- **Consequences:** Provider failure must never break core workflows or silently switch from local to cloud. Writes proposed by AI require explicit user approval and flow through standard app commands.
+- **History:** Original ADR 0001 named Qwen 7B as the local plan (replacing earlier Qwen 35B notes). Updated to **model-agnostic**—Qwen 7B is rarely used and only kept as an optional testing preset.
+
+## 2. Local-first adaptive behavioral conditioning *(formerly ADR 0002, 2026-12-14)*
+
+- **Decision:** Engagement uses local-first behavioral conditioning (visual vitality/cooling, variable insights, identity framing, self-echoes, and candid accountability) driven by on-device completion and dismissal signals—without external telemetry, cloud profiling, or fabricated peer proof. Guidance intensity uses three user-controlled tiers (`Supportive`, `Balanced`, `Challenging`) alongside rigid anchors vs. fluid secondary habits. See [Behavioral engagement](../behavioral-engagement.md).
+- **Consequences:** Behavioral mechanics never erase lifetime history, fabricate urgency, or trap users with deceptive UI controls. Users can inspect, lock, or reset their intensity tier in Settings.
+
+## 3. Life OS expansion, evidence-gated promises & vertical slices *(formerly ADR 0003, 2026-12-17)*
+
+- **Decision:**
+  - **Progressive defaults & optional routine baseline:** Simple start with unlockable features; sharing daily routine windows is optional and refines scheduling.
+  - **Life-centered Home & adaptive planning:** Plans adapt to mood, energy, available time, and life shocks (rushes, free days, breakups, grief). Pivotal and steady/mundane phases are equally valid.
+  - **Goals, granular habits & evidence-gated promises:** Goals target outcomes; habits reward effort over results (even 1–2 push-ups count). Promises are binding commitments with firm, bounded consequences, strictly gated by past demonstrated effort so users cannot over-promise.
+  - **Workspaces & reviews:** Interactive Memory Palace (`MEM-001`–`003`), Wrapped-style weekly/monthly/yearly reviews driving plan revisions (`REVIEW-001`), Focus Mode (`FOCUS-001`), mood/likings (`UNDER-002`), celebratory UX (`ENGAGE-012`), and opt-in peer discovery (`ENGAGE-011`).
+  - **Vertical-slice architecture:** Unidirectional layers (`domain` → `application` → `infrastructure` → `ui`) enforced by `tools/check-layers.mjs`.
+- **History:** Expanded from the original habit-tracker scope and flat `js/` directory; the migration plan is summarized in [Timeline](timeline.md).
+
+## 4. Top-level state slices & unified command dispatcher *(formerly ADR 0004, 2026-12-19)*
+
+- **Decision:** Domain slices (`badges`, `plan`, `reflections`, `rough`, `rest`, `adjLog`, `periods`, `profile`) and Life OS slices (`moodLogs`, `likings`, `promises`, `cooldowns`, `memoryPalaces`, `reviews`, `notifications`, `focusMode`, `mentorState`, `baseProgression`) live at top level of `state`, separate from `state.settings`. Mutations route through `dispatch()` (`js/application/dispatcher.js`) with validation, domain events, and `commit()`. Domain engines remain pure, browser-free, and Node-testable (`mentor-engine.js` stays distinct from `js/ui/mentor.js`).
+- **History:** Originally shipped as `STATE_VERSION = 7`; subsequently upgraded to **`STATE_VERSION = 8`** on 2026-12-26 (renaming local peer-sync ID `settings.account` → `settings.syncAccount` to avoid collision with optional cloud accounts).
+
+## 5. Offline zero-server root with opt-in cloud accounts & free-will circles *(formerly ADR 0005, 2026-12-20)*
+
+- **Decision:** Life OS stays 100% usable offline with zero login walls or telemetry. `state.profile` (local persona) stays separate from the opt-in cloud account in Settings (`ACCT-001`), which supports PBKDF2/AES-GCM encrypted snapshot sync (`PLAT-005`), granular slice-level sharing (`AI-006`), opt-in public habit feeds (`SOC-001`, `SOC-002`), and non-coercive family/friend guidance circles (`SOC-003`).
+- **Invariants:** Full local wipe (`data/clearAll`) clears persisted cloud session tokens. Archiving/deleting a public habit auto-unpublishes it. Cloud restores snapshot `ui.snap` for immediate undo. Circles allow encouragement and suggestions—never parental locks, forced assignments, or remote overrides.
+
+## 6. Cooperative default companion & mentor bonding *(formerly ADR 0006, 2026-12-22)*
+
+- **Decision:** Coach is the central coordinating role; mentors are distinct character voices/relationships carried by the Coach. A cooperative character is the default identity (final name/persona open). Bond grows through chosen effort, conversations, and feedback; mentors retain distinct philosophies independent of intensity tier. Mentor suggestions (hobbies, films, sports, techniques, books) explain their fit and accept dismissal/correction.
+- **Boundaries:** Never claim to be an actual family member or therapist, discourage human support, manufacture emotional dependence, or require intimate disclosures for bond progression. Unconfirmed switching cooldown numbers are discussion examples only, not product rules.
+
+## 7. Living companion home & meaningful progression *(formerly ADR 0007, 2026-12-22)*
+
+- **Decision:** A personal garden begins as a seed and grows from evidence across habits, tasks, learning, recall, and recovery—XP is a numeric ledger, the garden expresses accumulated care. Roots represent slow-growing foundations and never collapse after one bad day. **Explore Home** is a valid non-productive mode (rest, talk, care for pet, visit Memory Palace, browse ideas, decorate). Pets and friends are optional and never punish absence. Reflection and planning work at daily, weekly, monthly, and yearly horizons. Optional commerce may sell cosmetics only—never productivity, emotional access, essential records, or relief from penalties.
+
+## 8. Modular package incubation & vendoring *(formerly ADR 0008, 2026-12-25)*
+
+- **Decision:** Life OS incubates reusable `@lin-kon/*` packages in-repo with zero host-app imports until mature (lifecycle: *Incubating* → *Stabilizing* → *Vendored*). Existing vendored packages (`@lin-kon/ai-provider`, `@lin-kon/qr-data-share`) are early baselines, not the final standard; formal promotion gates live in [Vendoring standard](../standards/vendoring.md) and tracking lives in `docs/roadmap/catalog/packages.yml`. The rich UI companion chat system uses a central core + extensible locale intelligence packs (`en`, `bn` built in; downloadable packs planned).
+
+## 9. Evidence-first, locale-aware, living companion UX *(formerly ADR 0009, 2026-12-26)*
+
+- **Decision:**
+  - **Research-backed by default:** Guidance links to verified peer-reviewed studies (PubMed, PMC, DOI) via `js/domain/science-notes.js` and [Scientific research basis](../research-basis.md).
+  - **Temporary pause only:** Research notes may be snoozed for `1`, `7`, or `30` days (`state.settings.scienceNotesPausedUntil`) and resume automatically—never permanently disabled.
+  - **Locale-first, honest fallback:** Development defaults to `BD` / `bn-roman` (switchable to `bn` or `en`). Global research is explicitly labeled when local data is unavailable. **Never fabricate percentiles**—cohort stats require real opt-in cohorts with `MIN_COHORT_SIZE = 30`.
+  - **Scoped AI context & modern touch UX:** Pass only screen-relevant context to AI. Use modern touch-first interactions (`js/ui/kit/swipe.js`, direct SVG manipulation, progressive disclosure) with full button and keyboard parity.

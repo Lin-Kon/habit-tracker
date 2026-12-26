@@ -14,9 +14,9 @@ source_of_truth: true
 
 ## Product direction
 
-AI is an optional, model-agnostic plugin that adds capabilities to Life OS. Core app use must continue to work with AI disconnected, unavailable, or unconfigured. Life OS is not tied to any specific model vendor or size: free-tier cloud models (such as Google models during development) and small local models (such as Qwen 7B) are optional choices for development and testing, not the main or permanent model. Advanced users should be able to configure their own API key or an OpenAI-compatible local server through Settings.
+AI is an optional, model-agnostic plugin that adds capabilities to Life OS. This document is the single authoritative owner for AI model direction and provider boundaries. Core app use must continue to work with AI disconnected, unavailable, or unconfigured. Life OS is not tied to any specific model vendor or size: free-tier cloud models (such as Google models during development) and small OpenAI-compatible local models (such as Qwen 7B, which is rarely used and only offered as an optional testing preset) are not the main or permanent model. Advanced users can configure their own API key or an OpenAI-compatible local server through Settings.
 
-These are product decisions. See [ADR 0001](adr/0001-optional-ai-plugin.md). They supersede older documents that tie the product to a single specific model.
+These are product decisions. See [ADR 0001](history/decisions.md) for the historical optional-AI plugin decision; this document governs current model-agnostic direction and supersedes older notes that tie the product to a single specific model.
 
 ## Target intelligence architecture
 

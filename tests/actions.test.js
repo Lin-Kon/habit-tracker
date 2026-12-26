@@ -19,7 +19,7 @@ function runAction(attr, dataset = {}) {
     return entry[1]({ dataset });
 }
 
-test("data-sample loads habits, goals, default cats, profile, and resets transient data", () => {
+test("data-sample loads habits, goals, default cats, profile, and resets transient data", async () => {
     reset({ habits: [H({ id: "old" })] });
     Object.assign(state, {
         badges: { streak7: "2026-01-01" },
@@ -35,7 +35,7 @@ test("data-sample loads habits, goals, default cats, profile, and resets transie
         hcollapsed: { old: true },
     });
 
-    runAction("data-sample");
+    await runAction("data-sample");
 
     assert.equal(state.habits.length, 14);
     assert.equal(state.settings.goals.length, 2);

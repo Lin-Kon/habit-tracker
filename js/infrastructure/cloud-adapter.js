@@ -41,6 +41,15 @@ function createNoopCloudAdapter() {
             },
             async downloadLatestSnapshot() {
                 return { ok: false, offline: true, error: "Cloud backup endpoint not configured." };
+            },
+            async hasBlob() {
+                return false;
+            },
+            async uploadBlob() {
+                return { ok: false, offline: true, error: "Cloud blob endpoint not configured." };
+            },
+            async downloadBlob() {
+                return { ok: false, offline: true, error: "Cloud blob endpoint not configured." };
             }
         },
         publicFeed: {

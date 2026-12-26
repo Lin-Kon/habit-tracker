@@ -100,7 +100,23 @@ features:
         tier: growth
         depends_on: [COACH-002]
         acceptance: [Search saved titles summaries notes sources and tags against the current user question or context, prefer previously applied items, return a small ranked set with an explainable reason, allow dismissal or correction, never write a task plan or learning record without user approval]
-        evidence: [js/domain/knowledge-retrieval.js, js/application/knowledge-commands.js, js/domain/coach-offline.js, js/ui/chat/coach-provider.js, js/ui/views/mentor-cards.js, tests/companion-home.test.js]
+        evidence: [js/domain/knowledge-retrieval.js, js/application/knowledge-commands.js, js/domain/coach-offline.js, js/ui/chat/coach-provider.js, js/ui/views/mentor-cards.js, js/ui/views/knowledge-cards.js, js/ui/views/knowledge-graph-card.js, tests/companion-home.test.js, tests/knowledge-brain.test.js]
+      - id: INTEL-006
+        title: Surface evidence-first research notes with locale studies and snooze tracking
+        system: intelligence
+        status: implemented
+        tier: growth
+        depends_on: [INTEL-001]
+        acceptance: [Link feature guidance to verified peer-reviewed studies including Bangladesh PMC research, support temporary Got it snooze and Read paper tracking per ADR 0009]
+        evidence: [docs/history/decisions.md, docs/research-basis.md, js/domain/science-notes.js, js/ui/kit/science-note.js, tests/science-notes.test.js]
+      - id: INTEL-007
+        title: Show offline 7d/30d Personal pace and cohort benchmark privacy gate
+        system: intelligence
+        status: implemented
+        tier: growth
+        depends_on: [INTEL-001]
+        acceptance: [Summarize offline 7d and 30d personal pace in Reports and enforce MIN_COHORT_SIZE = 30 before showing any cohort benchmark]
+        evidence: [js/domain/benchmarks.js, js/ui/views/view-reports.js]
       - id: BADGE-001
         title: Award 22 badges across 5 groups with XP and level progression
         system: intelligence
@@ -125,7 +141,7 @@ features:
     tier: growth
     purpose: Give users an interactive Memory Palace and spaced-repetition workspace to master knowledge and skills they need to succeed.
     systems: [intelligence, understanding, execution]
-    evidence: [js/domain/memory-palace.js, js/application/review-commands.js, js/ui/views/home-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
+    evidence: [js/domain/memory-palace.js, js/domain/media-refs.js, js/application/review-commands.js, js/ui/views/home-cards.js, js/ui/views/view-memory-palace.js, js/ui/views/palace-scene.js, js/ui/views/palace-scene-art.js, js/ui/views/palace-scene-interactions.js, js/ui/views/palace-recall.js, js/ui/views/palace-zones.js, js/ui/views/palace-state.js, tests/engines.test.js, tests/palace-locale.test.js, tests/e2e/hub.spec.js]
     items:
       - id: MEM-001
         title: Build and navigate interactive Memory Palaces with spaced-repetition recall
@@ -134,7 +150,23 @@ features:
         tier: growth
         depends_on: [EXEC-001]
         acceptance: [Create customizable spatial loci rooms and anchor vivid memory cues to items, practice active recall with spaced repetition intervals and effort-first tracking]
-        evidence: [js/domain/memory-palace.js, js/application/review-commands.js, js/ui/views/home-cards.js, tests/engines.test.js, tests/e2e/hub.spec.js]
+        evidence: [js/domain/memory-palace.js, js/application/review-commands.js, js/ui/views/home-cards.js, js/ui/views/view-memory-palace.js, js/ui/views/palace-recall.js, js/ui/views/palace-zones.js, js/ui/views/palace-state.js, tests/engines.test.js, tests/e2e/hub.spec.js]
+      - id: MEM-002
+        title: Modularize Palace scene with locale templates and media-store backdrops
+        system: intelligence
+        status: implemented
+        tier: growth
+        depends_on: [MEM-001]
+        acceptance: [Split scene rendering interactions and recall UI into focused modules, ship Bangladesh locale room templates, and store custom photo backdrops via media-store references rather than inline data URLs]
+        evidence: [js/domain/memory-palace.js, js/domain/media-refs.js, js/ui/views/palace-scene.js, js/ui/views/palace-scene-art.js, js/ui/views/palace-scene-interactions.js, tests/palace-locale.test.js]
+      - id: MEM-003
+        title: Export and import Memory Palace share packs with guided UX overhaul
+        system: intelligence
+        status: implemented
+        tier: growth
+        depends_on: [MEM-001]
+        acceptance: [Export and import Palace share packs preserving pin placement, provide 3-step onboarding guide, SVG walking route, and reorderLocus() editing]
+        evidence: [js/domain/palace-share.js, js/ui/views/palace-share-card.js, js/ui/views/view-memory-palace.js, js/ui/views/palace-zones.js]
 
   - id: COACH-GUIDANCE
     title: Rule-based coach voice and starter plan recommendations
@@ -191,7 +223,7 @@ features:
   - id: CONTINUITY
     title: Continuity across pauses and changes
     group: understanding
-    spec: ../../product-vision.md
+    spec: ../../product.md
     status: implemented
     tier: growth
     purpose: Preserve the story of a person's efforts as goals and circumstances change.
@@ -309,4 +341,4 @@ features:
         tier: growth
         depends_on: [AI-002, AI-005]
         acceptance: [Allow users in Settings to inspect and toggle which state slices habits goals mood reflections are shared with cloud AI or cloud account services, keep vault notes excluded while locked]
-        evidence: [docs/ai.md, docs/adr/0005-optional-cloud-accounts-and-social-feed.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/e2e/account.spec.js]
+        evidence: [docs/ai.md, docs/history/decisions.md, js/domain/account-rules.js, js/application/account-commands.js, js/ui/views/view-settings.js, tests/account-phase1.test.js, tests/e2e/account.spec.js]

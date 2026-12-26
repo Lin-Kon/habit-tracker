@@ -192,7 +192,7 @@ export async function openWith(dk) {
     const { fieldTargets, sealedPending } = await hydratePlainCaches(dk);
     // Idempotent v2 -> v3 upgrade: seal any plaintext sensitive fields added before v3.
     if (sealedPending || state.settings.vault.v < VAULT_FORMAT_VERSION) {
-        for (const { obj, field, key } of fieldTargets) {
+        for (const { obj, field } of fieldTargets) {
             const cur = obj[field];
             if (!isEnc(cur) && typeof cur === "string" && cur) {
                 obj[field] = await vaultEnc(dk, cur);

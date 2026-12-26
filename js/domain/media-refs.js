@@ -73,6 +73,7 @@ export function collectMediaRefs(srcState) {
     for (const p of (srcState.memoryPalaces || [])) {
         if (!p || typeof p !== "object") { continue; }
         add(p.coverMediaId);
+        add(p.bgMediaId);
         for (const r of (p.rooms || [])) {
             if (!r || typeof r !== "object") { continue; }
             add(r.bgMediaId);

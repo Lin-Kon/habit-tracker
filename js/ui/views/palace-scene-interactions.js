@@ -1,6 +1,7 @@
 import { PROP_BOUNDS } from "#domain/memory-palace.js";
-import { getViewState } from "#domain/state.js";
+import { getViewState, state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
+import { getMedia, getVault } from "#application/ports.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { onSwipe } from "#ui/kit/swipe.js";
@@ -73,6 +74,35 @@ function pickScenePin(locusId) {
     render();
 }
 
+const bgUrlCache = new Map(); // bgMediaId -> ObjectURL
+const bgUrlPending = new Set();
+
+/** Resolve a palace backdrop image href (prefers media-store bgMediaId, falls back to legacy backdropDataUrl). */
+export function resolvePalaceBackdropUrl(palace) {
+    if (!palace) { return null; }
+    if (palace.bgMediaId) {
+        const id = palace.bgMediaId;
+        const cached = bgUrlCache.get(id);
+        if (cached) { return cached; }
+        if (!bgUrlPending.has(id) && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+            const vault = getVault();
+            if (vault.vaultOn() && !vault.getVaultKey()) { return null; }
+            bgUrlPending.add(id);
+            getMedia().acquireMediaUrl(id, { cryptoKey: vault.getVaultKey() })
+                .then(url => {
+                    if (url) {
+                        bgUrlCache.set(id, url);
+                        render();
+                    }
+                })
+                .catch(() => { /* ignore missing/locked blob */ })
+                .finally(() => { bgUrlPending.delete(id); });
+        }
+        return palace.backdropDataUrl || null;
+    }
+    return palace.backdropDataUrl || null;
+}
+
 function compressPhotoFile(file, maxDim = 720, quality = 0.78) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -90,7 +120,18 @@ function compressPhotoFile(file, maxDim = 720, quality = 0.78) {
                 const ctx = canvas.getContext("2d");
                 if (!ctx) { reject(new Error("Canvas unavailable.")); return; }
                 ctx.drawImage(img, 0, 0, w, h);
-                resolve(canvas.toDataURL("image/jpeg", quality));
+                if (typeof canvas.toBlob === "function") {
+                    canvas.toBlob(blob => {
+                        if (!blob) { reject(new Error("Could not encode photo.")); return; }
+                        resolve(blob);
+                    }, "image/jpeg", quality);
+                    return;
+                }
+                const dataUrl = canvas.toDataURL("image/jpeg", quality);
+                const bin = atob(dataUrl.split(",")[1] || "");
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+                resolve(new Blob([bytes], { type: "image/jpeg" }));
             };
             img.src = String(reader.result || "");
         };
@@ -238,12 +279,34 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.mpsInte
         const file = input?.files?.[0];
         if (!palaceId || !file) { return; }
         try {
-            const backdropDataUrl = await compressPhotoFile(file);
-            const res = await dispatch("palace/updateMeta", { palaceId, backdropDataUrl });
+            const vault = getVault();
+            if (vault.vaultOn() && !vault.getVaultKey()) {
+                toast("Unlock the Vault to save a private room photo.", false, { tone: "warn" });
+                return;
+            }
+            const palace = (state.memoryPalaces || []).find(p => p && p.id === palaceId);
+            const prevBgId = palace?.bgMediaId || null;
+            const blob = await compressPhotoFile(file);
+            const media = getMedia();
+            const record = await media.putMedia(
+                blob,
+                { kind: "image", mime: blob.type || "image/jpeg", ownerSlice: "memoryPalaces", ownerId: palaceId },
+                { encrypt: vault.vaultOn(), cryptoKey: vault.getVaultKey() }
+            );
+            if (!record?.id) {
+                toast("Could not save room photo.", false, { tone: "err" });
+                return;
+            }
+            const res = await dispatch("palace/updateMeta", { palaceId, bgMediaId: record.id, backdropDataUrl: null });
             if (res?.ok) {
+                if (prevBgId && prevBgId !== record.id) {
+                    bgUrlCache.delete(prevBgId);
+                    await media.releaseMediaOwner(prevBgId, "memoryPalaces", palaceId).catch(() => {});
+                }
                 toast("Room photo saved on this device.", false, { tone: "ok" });
                 render();
             } else if (res?.error) {
+                await media.releaseMediaOwner(record.id, "memoryPalaces", palaceId).catch(() => {});
                 toast(res.error, false, { tone: "err" });
             }
         } catch (err) {
@@ -379,8 +442,15 @@ onAction("data-mps-q", async el => {
 });
 
 onAction("data-mps-photo-clear", async el => {
-    const res = await dispatch("palace/updateMeta", { palaceId: el.dataset.mpsPhotoClear, backdropDataUrl: null });
+    const palaceId = el.dataset.mpsPhotoClear;
+    const palace = (state.memoryPalaces || []).find(p => p && p.id === palaceId);
+    const prevBgId = palace?.bgMediaId || null;
+    const res = await dispatch("palace/updateMeta", { palaceId, bgMediaId: null, backdropDataUrl: null });
     if (res?.ok) {
+        if (prevBgId) {
+            bgUrlCache.delete(prevBgId);
+            await getMedia().releaseMediaOwner(prevBgId, "memoryPalaces", palaceId).catch(() => {});
+        }
         toast("Room photo removed.", false, { tone: "info" });
         render();
     } else if (res?.error) {

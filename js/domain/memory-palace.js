@@ -2,6 +2,8 @@
    Pure, browser-free domain module. Tracks effort-first recall attempts and schedules
    next review dates using SM-2-inspired intervals without punishing missed days. */
 
+import { isValidMediaId } from "./media-refs.js";
+
 const addDaysIso = (isoDate, days) => {
     const d = new Date(isoDate + "T00:00:00Z");
     if (Number.isNaN(d.getTime())) { return isoDate; }
@@ -220,7 +222,19 @@ export function updatePalaceMeta(palace, patch = {}) {
             })
             : null;
     }
+    let nextBgMediaId = palace.bgMediaId || null;
     let nextBackdrop = palace.backdropDataUrl || null;
+    if (patch.bgMediaId !== undefined) {
+        const rawId = patch.bgMediaId ? String(patch.bgMediaId).trim() : "";
+        if (!rawId) {
+            nextBgMediaId = null;
+        } else if (isValidMediaId(rawId)) {
+            nextBgMediaId = rawId;
+            if (patch.backdropDataUrl === undefined) { nextBackdrop = null; }
+        } else {
+            return { ok: false, error: "Invalid room photo media reference." };
+        }
+    }
     if (patch.backdropDataUrl !== undefined) {
         const raw = patch.backdropDataUrl ? String(patch.backdropDataUrl).trim() : "";
         if (!raw) {
@@ -241,6 +255,7 @@ export function updatePalaceMeta(palace, patch = {}) {
             era: patch.era !== undefined ? String(patch.era).trim() : (palace.era || ""),
             location: patch.location !== undefined ? String(patch.location).trim() : (palace.location || ""),
             story: patch.story !== undefined ? String(patch.story).trim() : (palace.story || ""),
+            bgMediaId: nextBgMediaId,
             backdropDataUrl: nextBackdrop,
             visibility: patch.visibility !== undefined
                 ? (patch.visibility === "family" ? "family" : "private")

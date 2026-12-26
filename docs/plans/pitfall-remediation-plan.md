@@ -68,7 +68,7 @@ Executed on Format v3 using a single generic `fieldPlain` cache + `fieldVersions
 - [x] **Strict feature-slice sanitizers (`js/infrastructure/sync-feature-validate.js`):** Added field-by-field, length-bounded, prototype-safe sanitizers for all 8 previously gated Life OS slices (`moodLogs`, `likings`, `promises`, `cooldowns`, `memoryPalaces`, `reviews`, `mentorState`, `baseProgression`).
 - [x] **Wired into `sync-validate.js` & `sync-core.js`:** Re-enabled `SYNC_FEATURES` in `KEYRE`, `cleanValue()`, and `SYNC_SET` with Vault-v3 safety — `syncFlat()` strips `moodLogs[].note` when `vaultOn()` is true, and `cleanMoodLogs()` rejects `{ iv, ct }` blobs and plaintext notes when Vault is active.
 - [x] **Regression tests:** Updated `tests/sync-security.test.js` to verify Vault note stripping, clamping, unknown-field removal, and prop coordinate clamping.
-- [ ] **Open follow-up (schema v8):** Keep `state.settings.account` (`a|me`) unchanged until a coordinated v8 wire-protocol migration avoids breaking existing paired devices.
+- [x] **Resolved in schema v8:** Renamed `state.settings.account` → `state.settings.syncAccount` while keeping wire key `a|me` and `pkt.v = 1` unchanged for existing paired devices.
 - [x] **Note:** `node tools/build-sw.mjs` and `node tools/check.mjs` run and verified.
 
 ## Low / Medium Backlog (for Flash / Low tiers later)
@@ -88,7 +88,7 @@ Deliberately skipped during High-effort sessions to conserve quota. Safe, mechan
   - [x] **PBKDF2 desktop baseline:** Measured Node Web Crypto `310_000` → `155.8 ms` vs `600_000` → `288.1 ms`; keep `VAULT_ITER = 310_000` until verified on mid-range mobile (~3–5× slower).
 - [x] **Today declutter mechanical execution:** Implemented the 3-zone progressive-disclosure blueprint (`home-garden`, `home-reflect`, `home-brain` native `<details class="today-disclosure">` with badges and auto-expand rules; idle `readyCard` folded unless `openSec.qtimer === true`) and updated `tests/e2e/companion-home.spec.js`.
 - [x] **Shell polish (partial):** Removed dead commented `#back`/`#fwd` markup and added `<meta http-equiv="Content-Security-Policy">` in `index.html`. Dynamic `isLocal` stylesheet injection intentionally retained for build-free local dev (`tools/check-css.mjs` checks it against `LAYERS`); self-hosted fonts deferred to a dedicated asset PR.
-- [ ] **Sync schema v8 (future):** Plan schema v8 rename of `state.settings.account` (local sync ID) to avoid clashing with top-level `state.account` (`SYNC_FEATURES` sanitizers are now complete in Phase 2.6).
+- [x] **Sync schema v8:** Renamed local peer-sync ID `state.settings.account` → `state.settings.syncAccount` (`STATE_VERSION = 8`) with idempotent `migrateState()` / `hoistLegacySlices()` / `ensureAccount()` upgrades while keeping wire key `a|me` and `pkt.v = 1` compatible with existing paired devices.
 - [x] **Product confirmation:** Fixed `buildBackupPayload()` (`js/domain/account-rules.js`) to include archived habits directly from `srcState.habits` (it was only excluding them as a side effect of reusing `filterSharedContext()`, which still excludes archived habits for sharing).
 
 ## Phase 3 — Shell, modern UX & Today simplification (blueprint ready)
@@ -117,8 +117,8 @@ Deliberately skipped during High-effort sessions to conserve quota. Safe, mechan
 5. **Do not regress E2E selectors:** Check `tests/e2e/companion-home.spec.js`, `hub.spec.js`, `smoke.spec.js`, and `tasks-and-tags.spec.js` before hiding any card — update tests *only* where a deliberate `<summary>` click replaces unconditional visibility.
 
 ### B. Shell Modernization & Zero-Friction Capture
-- [ ] Replace inline dynamic stylesheet injection in `index.html` with static preloadable links (or production bundling), remove dead commented markup, evaluate self-hosted fonts, and add a `<meta http-equiv="Content-Security-Policy">`.
-- [x] **Zero-friction capture (core):** Added Web Share Target in `manifest.webmanifest` wired to Knowledge Bank prefill in `js/ui/app.js`, and a zero-dependency `Ctrl/Cmd+K` quick actions palette (`js/ui/kit/command-palette.js`). Optional voice-to-log remains future scope.
+- [x] **Shell polish & CSP:** Removed dead commented markup and added `<meta http-equiv="Content-Security-Policy">` in `index.html`; evaluated self-hosted fonts (`Bricolage Grotesque` + `Atkinson Hyperlegible`, deferred to a dedicated asset PR). Dynamic `isLocal` stylesheet injection is intentionally retained for build-free local dev (`tools/check-css.mjs` checks it against `LAYERS`).
+- [x] **Zero-friction capture (core):** Added Web Share Target in `manifest.webmanifest` wired to Knowledge Bank prefill in `js/ui/app.js`, a zero-dependency `Ctrl/Cmd+K` quick actions palette (`js/ui/kit/command-palette.js`), and optional progressive-enhancement Web Speech API voice-to-log (`js/ui/kit/voice-input.js`) wired to Knowledge Bank and Today reflection/plan forms with graceful offline/unsupported fallbacks.
 
 ## Phase 3.5 — Dispatcher, Commit & Core Data Integrity (completed 2026-12-26)
 - [x] **Async command premature commit (`js/application/dispatcher.js`):** Skipped synchronous `commit()` / `emitEvent()` when a command handler returns a Promise (`typeof result.then === "function"`), eliminating stale mid-flight saves and double-renders while preserving `{ ok, result, events }` return shape for callers awaiting `res.result`. (Async handlers needing domain events should emit them via `emitEvent()` after `await` succeeds.)
@@ -143,9 +143,9 @@ Deliberately skipped during High-effort sessions to conserve quota. Safe, mechan
   - Split `palace-scene.js` (1,024 lines) into `palace-scene-art.js` (SVG artwork + prop catalog), `palace-scene-interactions.js` (coords, drag, keyboard, swipe, photo upload), and `palace-scene.js` (clean Room Map card; extracted `renderSceneFrame` to clear the 30-interpolation complexity warning).
   - Split `view-memory-palace.js` (1,141 lines) into `palace-state.js` (shared UI state + helpers), `palace-recall.js` (tour + flip-card deck), `palace-zones.js` (zones/pins/knowledge/settings/danger), and `view-memory-palace.js` (lean screen shell).
   - **Fixed 3 broken delete commands** in `palace-zones.js` (formerly `view-memory-palace.js`): `palace/removeLocus` → `palace/deleteLocus`, `palace/removeRoom` → `palace/deleteRoom`, `palace/removePalace` → `palace/deletePalace`.
-  - Follow-up: migrate `backdropDataUrl` in `palace-scene-interactions.js` to `media-store` (`bgMediaId`) when ready.
+  - Migrated `backdropDataUrl` in `palace-scene-interactions.js` / `palace-scene.js` to `media-store` (`bgMediaId` via `#application/ports.js`, Vault-aware encrypted blobs, legacy `backdropDataUrl` read fallback, `collectMediaRefs` updated).
 - [x] **Real-user validation kit (`docs/plans/user-validation-study.md`):** Created a 25-minute moderated session script (Tasks 1–5), debrief questions, Day-7 return check, and decision thresholds covering direction-set, discovery, and mobile `bn-BD` users.
 - [ ] Execute the 5–15 person usability/retention study using `docs/plans/user-validation-study.md` before adding major new subsystems.
 - [x] Run `npx tsc -p tsconfig.domain.json` once TypeScript is installed and resolve any surfaced JSDoc annotations (104 errors across 24 domain files → 0 errors).
 - [x] Move the 4 `status: superseded` plans out of `docs/plans/` into `docs/archive/` and normalize active plans to `status: working`.
-- [ ] Split `styles/chat.css` (1,527 lines) when next refactoring chat styling.
+- [x] Split `styles/chat.css` (1,764 lines) into `styles/chat.css` (shell, header, inbox home, banner), `styles/chat-thread.css` (stage, stream, bubbles, markdown, audio, streaming), and `styles/chat-composer.css` (composer, filters, settings, pet stage, overlays, cards, responsive) with identical `@layer components` order and zero specificity changes.

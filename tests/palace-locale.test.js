@@ -76,3 +76,28 @@ test("updatePalaceMeta validates and clears optional local backdropDataUrl", asy
     assert.equal(cleared.ok, true);
     assert.equal(cleared.palace.backdropDataUrl, null);
 });
+
+test("updatePalaceMeta validates bgMediaId, clears legacy backdropDataUrl, and registers in media-refs", async () => {
+    const { updatePalaceMeta } = await import("../js/domain/memory-palace.js");
+    const { collectMediaRefs } = await import("../js/domain/media-refs.js");
+    const hashId = "sha256:" + "a".repeat(64);
+    const palace = {
+        ...createPalace({ name: "Study", theme: "library" }).palace,
+        backdropDataUrl: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/",
+    };
+
+    const bad = updatePalaceMeta(palace, { bgMediaId: "not-a-hash" });
+    assert.equal(bad.ok, false);
+
+    const setRes = updatePalaceMeta(palace, { bgMediaId: hashId });
+    assert.equal(setRes.ok, true);
+    assert.equal(setRes.palace.bgMediaId, hashId);
+    assert.equal(setRes.palace.backdropDataUrl, null);
+
+    const refs = collectMediaRefs({ memoryPalaces: [setRes.palace] });
+    assert.equal(refs.has(hashId), true);
+
+    const cleared = updatePalaceMeta(setRes.palace, { bgMediaId: null });
+    assert.equal(cleared.ok, true);
+    assert.equal(cleared.palace.bgMediaId, null);
+});

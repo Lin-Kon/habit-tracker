@@ -3,7 +3,7 @@ import { getViewState, state } from "#domain/state.js";
 import { html } from "#ui/kit/template.js";
 import { scienceNote } from "#ui/kit/science-note.js";
 import { PROP_PALETTE, PROP_SLOTS, propInnerGraphic, sceneBackdrop } from "./palace-scene-art.js";
-import { SCENE_H, SCENE_W, clampCoord, domainToScene, sceneUi } from "./palace-scene-interactions.js";
+import { SCENE_H, SCENE_W, clampCoord, domainToScene, resolvePalaceBackdropUrl, sceneUi } from "./palace-scene-interactions.js";
 
 /* palace-scene.js: Portrait 4:5 interactive Memory Palace Room Map card.
    SVG artwork lives in palace-scene-art.js; drag/keyboard/photo/action handlers
@@ -147,7 +147,7 @@ function scenePropPosForm(activePalace, selectedProp) {
 
 function sceneDecorateBar(activePalace, targetRoom, activeProps, selectedProp) {
     if (!targetRoom) { return ""; }
-    const hasPhoto = Boolean(activePalace.backdropDataUrl);
+    const hasPhoto = Boolean(activePalace.bgMediaId || activePalace.backdropDataUrl);
     return html`
       <div class="mp-decorate-panel">
         <div class="mp-prop-bar">
@@ -227,8 +227,9 @@ function sceneLegend(count, totalCount = count) {
 function renderSceneFrame(ctx, showRoutePath) {
     const { activePalace, themeKey, activeProps, selectedProp, hotspots, today, activeId, activeHotspot } = ctx;
     const creator = activePalace.attribution?.creatorName;
-    const bgLayer = activePalace.backdropDataUrl
-        ? html`<image href="${activePalace.backdropDataUrl}" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}" preserveAspectRatio="xMidYMid slice" /><rect class="mp-backdrop-scrim" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}" />`
+    const bgHref = resolvePalaceBackdropUrl(activePalace);
+    const bgLayer = bgHref
+        ? html`<image href="${bgHref}" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}" preserveAspectRatio="xMidYMid slice" /><rect class="mp-backdrop-scrim" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}" />`
         : sceneBackdrop(themeKey);
     const routeLayer = showRoutePath && hotspots.length > 1
         ? html`<polyline class="mp-route-line" points="${hotspots.map(h => `${h.x},${h.y}`).join(" ")}" />`

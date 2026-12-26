@@ -20,7 +20,7 @@ Dry facts and static reminders fail because human motivation is emotional and pe
 
 1. **Adaptive over rigid:** No single psychological trick works on everyone forever. Life OS observes local completion and dismissal patterns to calibrate which motivational levers (ego, loss tension, self-reflection, or direct challenge) it uses for each individual.
 2. **Rigid spine, fluid orbit:** Users can lock strict rules onto 1–2 core anchor commitments while secondary habits flex into low-friction micro-reps during busy periods.
-3. **Bonding over neutrality:** The system (`js/mentor.js`, `js/coach.js`, `js/vault.js`) remembers the user's stated purpose, mirrors their progress, and steps back into deliberate silence when they are in flow so every intervention carries weight.
+3. **Bonding over neutrality:** The system (`js/ui/mentor.js`, `js/domain/coach.js`, `js/infrastructure/vault.js`) remembers the user's stated purpose, mirrors their progress, and steps back into deliberate silence when they are in flow so every intervention carries weight.
 4. **Transformative leverage, not commercial extraction:** Psychological levers are used exclusively to help the user master their own core skills—never to manufacture ad views, paywalls, or deceptive UI traps.
 5. **Core offline invariant:** Per [Product](product.md) and [ADR 0001](adr/0001-optional-ai-plugin.md), all behavioral adaptation runs locally on-device without a backend, without external telemetry, and without requiring AI.
 
@@ -132,7 +132,7 @@ Measure this feature by voluntary return quality: whether the user finds a meani
 
 ### 2. Relational bonding & memory mirroring
 
-* **Reflections and mentor customization (Implemented):** Private reflections (`js/vault.js`) and customizable mentor personas (`js/mentor.js`) deepen personal investment over time.
+* **Reflections and mentor customization (Implemented):** Private reflections (`js/infrastructure/vault.js`) and customizable mentor personas (`js/ui/mentor.js`) deepen personal investment over time.
 * **Cooperative default mentor (Accepted direction; not implemented as a selectable identity):** New users begin with a distinct cooperative mentor character who works alongside the user on their chosen goals. Mentor identity is independent of coaching intensity/tone. Current source exposes a customizable mentor name/avatar/colour and a separate tone/relationship state; it does not expose the narrative mentor cast as selectable identities.
 * **Bond progression across mentors (Planned):** Users can grow a relationship with each mentor through meaningful shared progress, optional conversation, and useful feedback. Progression points may unlock additional mentors or the ability to switch. Do not make private disclosure, streak perfection, or constant app use a requirement for earning bond progress. Switching must not erase the user's records or previously earned access.
 * **Gradual mentor presence (Planned):** A mentor's visual identity can grow from a seed-like initial presence into a more distinctive companion expression as the bond deepens. The [UI/UX standard](standards/ui-ux.md) owns the visual expression; identity selection, bond progression, and state belong here. Growth should acknowledge meaningful history without presenting relationship as a score of the user's worth.
@@ -150,17 +150,17 @@ Measure this feature by voluntary return quality: whether the user finds a meani
 ### 4. Variable ratio rewards & unpredictable insight
 
 * **Unexpected `weekLetter` discoveries (Planned):** Extend `weekLetter` to occasionally reveal genuine, data-backed patterns from local logs (*"Your best weeks all started with Wake up on time"* or *"Your consistency peaks on Tuesdays"*).
-* **Unannounced milestones & timing-varied bonuses (Planned):** Pair deterministic badges (`js/badges.js`) with hidden breakthroughs and sporadic streak-bonus insights delivered at varied intervals so rewards never feel mechanical.
+* **Unannounced milestones & timing-varied bonuses (Planned):** Pair deterministic badges (`js/domain/badges.js`) with hidden breakthroughs and sporadic streak-bonus insights delivered at varied intervals so rewards never feel mechanical.
 
 ### 5. Ego, identity framing, and commitment pacts
 
-* **Identity-based titles & badges (Planned):** Award role-based badges (*"Reader"*, *"Early riser"*) and evolving profile titles (`js/view-profile.js`) after *N* check-ins.
-* **Anchor pacts & candid accountability (Planned):** Allow users to designate rigid anchor habits or timed commitment pacts (*"21 days without compromise"*), paired with direct accountability prompts in `js/coach.js`.
+* **Identity-based titles & badges (Planned):** Award role-based badges (*"Reader"*, *"Early riser"*) and evolving profile titles (`js/ui/views/view-profile.js`) after *N* check-ins.
+* **Anchor pacts & candid accountability (Planned):** Allow users to designate rigid anchor habits or timed commitment pacts (*"21 days without compromise"*), paired with direct accountability prompts in `js/domain/coach.js`.
 
 ### 6. Endowed progress, Zeigarnik tension, and friction reduction
 
-* **Endowed onboarding progress (Planned):** Start new users at 10–20% (`js/view-guide-ob.js`) with a credited *"Day 1 done"* check-in.
-* **Open-loop daily closure (Planned):** Pair the day ring (`js/view-today.js`) with a *"2 left today"* cue to nudge completion.
+* **Endowed onboarding progress (Planned):** Start new users at 10–20% (`js/ui/views/view-guide-ob.js`) with a credited *"Day 1 done"* check-in.
+* **Open-loop daily closure (Planned):** Pair the day ring (`js/ui/views/view-today.js`) with a *"2 left today"* cue to nudge completion.
 * **Cue-action habit triggers (Planned):** Add an optional *"After I ___, I will ___"* field to anchor new habits to existing daily routines.
 * **1-tap deep-link & PWA shortcut entry (Planned):** Provide PWA manifest shortcuts (`manifest.json`) and direct URL routes opening straight to Today's focus or quick check-in so logging takes minimal taps.
 
@@ -172,17 +172,17 @@ Life OS calibrates tone and visual pressure across three tiers—selectable manu
 |---|---|---|
 | **Supportive** | Warm, low-friction recovery; cooling visuals suppressed.<br>*"Missed yesterday? Do a 60-second check-in to keep the thread alive."* | Onboarding week 1, global fatigue/burnout detection, or user-selected gentle mode. |
 | **Balanced (Default)** | Energizing, momentum-focused; standard vitality states visible.<br>*"3 days in a row—your momentum is warm. 2 habits left today."* | Default baseline after initial onboarding consistency is established. |
-| **Challenging** | Blunt, ego- and accountability-driven; full cooling visuals active.<br>*"You've lowered this target twice this month. Hold the line or reset your pact."* | Rigid Anchor habits, 21-day commitment pacts, or opt-in strict coaching (`js/coach.js`). |
+| **Challenging** | Blunt, ego- and accountability-driven; full cooling visuals active.<br>*"You've lowered this target twice this month. Hold the line or reset your pact."* | Rigid Anchor habits, 21-day commitment pacts, or opt-in strict coaching (`js/domain/coach.js`). |
 
 ### 8. Implementation matrix for developers (Planned)
 
 | Behavioral Scenario | Primary Lever | Target Module / Surface |
 |---|---|---|
-| **New user setup** | Endowed progress + cue-action triggers | `js/view-guide-ob.js`, habit creation form |
-| **Single missed day on active habit** | Visual cooling + 1-tap micro-rep | Habit cards (`data-vitality="cooling"`), `js/view-today.js` |
-| **Repeated avoidance on an Anchor habit** | Candid accountability + self-echo | `js/coach.js`, `js/vault.js` |
+| **New user setup** | Endowed progress + cue-action triggers | `js/ui/views/view-guide-ob.js`, habit creation form |
+| **Single missed day on active habit** | Visual cooling + 1-tap micro-rep | Habit cards (`data-vitality="cooling"`), `js/ui/views/view-today.js` |
+| **Repeated avoidance on an Anchor habit** | Candid accountability + self-echo | `js/domain/coach.js`, `js/infrastructure/vault.js` |
 | **Sudden drop across all habits** | Burnout shift → `Supportive` tier + grace days | Adaptive scorer, grace-day logic |
-| **7+ days of steady consistency** | Variable `weekLetter` insight + earned shield | `weekLetter`, `js/badges.js`, `js/mentor.js` |
+| **7+ days of steady consistency** | Variable `weekLetter` insight + earned shield | `weekLetter`, `js/domain/badges.js`, `js/ui/mentor.js` |
 
 ## Boundaries (what Life OS excludes)
 

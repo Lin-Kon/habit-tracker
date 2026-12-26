@@ -10,7 +10,7 @@ Multiple AI coding agents (Claude, Antigravity, ChatGPT, local models, etc.) wor
 
 ## 2. Multi-Agent Coordination Rules
 
-- **Check active plans first:** Before proposing a new architecture or refactor, read `docs/plans/` (e.g., [docs/plans/life-os-architecture-plan.md](docs/plans/life-os-architecture-plan.md)) and `docs/adr/` so you build on accepted decisions instead of inventing a competing design.
+- **Check active plans first:** Before proposing a new architecture or refactor, read `docs/plans/` (e.g., [docs/plans/pitfall-remediation-plan.md](docs/plans/pitfall-remediation-plan.md)) and `docs/adr/` so you build on accepted decisions instead of inventing a competing design.
 - **Never leave durable plans only in chat:** Persist any multi-phase coding or architectural plan under `docs/plans/<plan-name>.md` as `type: working` (`status: working`, `source_of_truth: false`, `created`, `completion_condition` or `expires`), register it in `docs/README.md`, and link it from the governing ADR.
 - **One authoritative owner per topic (`DOC-001`, `DOC-003`):** Update the owning document and link to it—never copy rules across files.
 - **Package incubation & vendoring ([ADR 0008](docs/adr/0008-modular-package-incubation.md)):** Life OS serves as ground zero for incubating reusable `@lin-kon/*` packages (tracked in `docs/roadmap/catalog/packages.yml`). Keep incubating cores (e.g., `js/ui/chat/core/`) free of host-app imports until mature. Existing vendored packages (`@lin-kon/ai-provider`, `@lin-kon/qr-data-share`) are early baselines, not the final standard.

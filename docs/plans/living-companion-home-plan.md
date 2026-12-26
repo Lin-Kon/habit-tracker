@@ -3,7 +3,7 @@ id: living-companion-home-plan
 title: Living Companion Home Implementation Plan
 purpose: Sequence implementation of the garden, companions, learning, reflections, and non-productive home experience.
 type: working
-status: active
+status: working
 owner: product
 audience: [user, developer, agent, maintainer]
 authoritative_for: [plan-living-companion-home]

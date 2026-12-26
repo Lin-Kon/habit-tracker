@@ -23,3 +23,12 @@ Point-in-time senior engineering reviews used to track progress across iteration
 | Date | Snapshot | Score | Key focus |
 |---|---|---:|---|
 | 2026-12-26 | [2026-12-26-project-snapshot.md](snapshots/2026-12-26-project-snapshot.md) | 7.4 / 10 | Blank-canvas audit of code, architecture, security, UX, philosophy, and effort |
+
+## Superseded plans
+
+Completed or replaced plans moved out of `docs/plans/` for historical context only:
+
+- [css-architecture-optimization-plan.md](css-architecture-optimization-plan.md)
+- [life-os-architecture-plan.md](life-os-architecture-plan.md)
+- [optional-cloud-accounts-plan.md](optional-cloud-accounts-plan.md)
+- [phase3-modularization-plan.md](phase3-modularization-plan.md)

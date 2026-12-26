@@ -69,27 +69,27 @@ Executed on Format v3 using a single generic `fieldPlain` cache + `fieldVersions
 - [x] **Wired into `sync-validate.js` & `sync-core.js`:** Re-enabled `SYNC_FEATURES` in `KEYRE`, `cleanValue()`, and `SYNC_SET` with Vault-v3 safety — `syncFlat()` strips `moodLogs[].note` when `vaultOn()` is true, and `cleanMoodLogs()` rejects `{ iv, ct }` blobs and plaintext notes when Vault is active.
 - [x] **Regression tests:** Updated `tests/sync-security.test.js` to verify Vault note stripping, clamping, unknown-field removal, and prop coordinate clamping.
 - [ ] **Open follow-up (schema v8):** Keep `state.settings.account` (`a|me`) unchanged until a coordinated v8 wire-protocol migration avoids breaking existing paired devices.
-- [ ] **Note:** Run `node tools/build-sw.mjs; node tools/check.mjs` when ready (skipped at user request).
+- [x] **Note:** `node tools/build-sw.mjs` and `node tools/check.mjs` run and verified.
 
 ## Low / Medium Backlog (for Flash / Low tiers later)
 
 Deliberately skipped during High-effort sessions to conserve quota. Safe, mechanical tasks with clear specs:
 
 - [ ] **Git checkpoint:** Split current dirty tree into 2 clean commits (1: Memory Palace / research-notes / locale; 2: snapshot + hardening phases 1–3.6 + Vault v3).
-- [ ] **Doc hygiene:**
-  - Move the 4 `status: superseded` plans out of `docs/plans/` into `docs/archive/` (`css-architecture-optimization-plan.md`, `life-os-architecture-plan.md`, `optional-cloud-accounts-plan.md`, `phase3-modularization-plan.md`).
-  - Normalize active plans in `docs/plans/` to `status: working`.
-  - Fix remaining pre-reorg flat `js/*.js` path references in `docs/behavioral-engagement.md`.
-- [ ] **Shared crypto utility:** Extract chunked `toB64`/`fromB64` + PBKDF2 wrapper into `js/infrastructure/crypto-util.js` (zero `state`/`ui` imports) shared by `vault.js` and `cloud-backup-crypto.js`.
-- [ ] **Small code cleanups:**
-  - Align `js/application/ports.js` (`vaultKey` default property vs function mismatch).
-  - Cap the ephemeral queue in `js/application/ai-proposal-commands.js` (e.g., max 50 resolved items).
-  - Move minor inline layout styles from `js/ui/views/view-home.js:81-82` (`los-focus-plan`) and `js/ui/views/home-cards.js:199` into `styles/screens.css` / `styles/components.css`.
-  - Benchmark `PBKDF2 310_000` vs `600_000` on mid-range mobile before raising `VAULT_ITER`.
-- [ ] **Today declutter mechanical execution:** Follow the 3-zone progressive-disclosure blueprint in Phase 3A below.
-- [ ] **Shell polish:** Replace dynamic CSS `<link>` injection in `index.html`, remove dead commented markup, evaluate self-hosted fonts, and add a `<meta http-equiv="Content-Security-Policy">`.
+- [x] **Doc hygiene:**
+  - Moved the 4 `status: superseded` plans out of `docs/plans/` into `docs/archive/` (`css-architecture-optimization-plan.md`, `life-os-architecture-plan.md`, `optional-cloud-accounts-plan.md`, `phase3-modularization-plan.md`) and updated references in `docs/README.md`, `docs/archive/README.md`, `docs/adr/0003-life-os-expansion.md`, `docs/adr/0004-state-v7-and-dispatcher.md`, `docs/ai/agent-guide.md`, and `AGENTS.md`.
+  - Normalized active plans in `docs/plans/` to `status: working` (`evidence-living-ux-plan.md`, `knowledge-brain-integration-plan.md`, `living-companion-home-plan.md`).
+  - Fixed remaining pre-reorg flat `js/*.js` path references in `docs/behavioral-engagement.md`.
+- [x] **Shared crypto utility:** Extracted chunked `toB64`/`fromB64` + `derivePbkdf2AesKey()` into `js/infrastructure/crypto-util.js` (zero `state`/`ui` imports) shared by `vault.js` and `cloud-backup-crypto.js`.
+- [x] **Small code cleanups:**
+  - Removed mismatched `vaultKey: () => null` default from `js/application/ports.js` (callers use `getVaultKey()` / `isVaultUnlocked()`).
+  - Capped the ephemeral resolved queue in `js/application/ai-proposal-commands.js` (`MAX_RESOLVED_PROPOSALS = 50`).
+  - Moved inline layout styles from `js/ui/views/view-home.js` (`los-focus-plan`) and `js/ui/views/home-cards.js` (`welcome-return-actions`) into `styles/screens.css` / `styles/components.css`.
+  - [x] **PBKDF2 desktop baseline:** Measured Node Web Crypto `310_000` → `155.8 ms` vs `600_000` → `288.1 ms`; keep `VAULT_ITER = 310_000` until verified on mid-range mobile (~3–5× slower).
+- [x] **Today declutter mechanical execution:** Implemented the 3-zone progressive-disclosure blueprint (`home-garden`, `home-reflect`, `home-brain` native `<details class="today-disclosure">` with badges and auto-expand rules; idle `readyCard` folded unless `openSec.qtimer === true`) and updated `tests/e2e/companion-home.spec.js`.
+- [x] **Shell polish (partial):** Removed dead commented `#back`/`#fwd` markup and added `<meta http-equiv="Content-Security-Policy">` in `index.html`. Dynamic `isLocal` stylesheet injection intentionally retained for build-free local dev (`tools/check-css.mjs` checks it against `LAYERS`); self-hosted fonts deferred to a dedicated asset PR.
 - [ ] **Sync schema v8 (future):** Plan schema v8 rename of `state.settings.account` (local sync ID) to avoid clashing with top-level `state.account` (`SYNC_FEATURES` sanitizers are now complete in Phase 2.6).
-- [ ] **Product confirmation:** Decide whether `buildBackupPayload()` (`js/domain/account-rules.js`) should keep excluding archived habits via `filterSharedContext()`.
+- [x] **Product confirmation:** Fixed `buildBackupPayload()` (`js/domain/account-rules.js`) to include archived habits directly from `srcState.habits` (it was only excluding them as a side effect of reusing `filterSharedContext()`, which still excludes archived habits for sharing).
 
 ## Phase 3 — Shell, modern UX & Today simplification (blueprint ready)
 
@@ -118,7 +118,7 @@ Deliberately skipped during High-effort sessions to conserve quota. Safe, mechan
 
 ### B. Shell Modernization & Zero-Friction Capture
 - [ ] Replace inline dynamic stylesheet injection in `index.html` with static preloadable links (or production bundling), remove dead commented markup, evaluate self-hosted fonts, and add a `<meta http-equiv="Content-Security-Policy">`.
-- [ ] Add zero-friction capture: Web Share Target in `manifest.webmanifest`, `Ctrl/Cmd+K` quick actions, and optional voice-to-log.
+- [x] **Zero-friction capture (core):** Added Web Share Target in `manifest.webmanifest` wired to Knowledge Bank prefill in `js/ui/app.js`, and a zero-dependency `Ctrl/Cmd+K` quick actions palette (`js/ui/kit/command-palette.js`). Optional voice-to-log remains future scope.
 
 ## Phase 3.5 — Dispatcher, Commit & Core Data Integrity (completed 2026-12-26)
 - [x] **Async command premature commit (`js/application/dispatcher.js`):** Skipped synchronous `commit()` / `emitEvent()` when a command handler returns a Promise (`typeof result.then === "function"`), eliminating stale mid-flight saves and double-renders while preserving `{ ok, result, events }` return shape for callers awaiting `res.result`. (Async handlers needing domain events should emit them via `emitEvent()` after `await` succeeds.)
@@ -127,8 +127,8 @@ Deliberately skipped during High-effort sessions to conserve quota. Safe, mechan
 - [x] **Prototype pollution guard (`js/application/data-commands.js`, `js/application/start.js`):** Replaced `Object.assign(state.settings, ...)` on loaded/imported settings with `assignSafe()`, dropping `__proto__`, `constructor`, and `prototype` keys (and guarding against non-object/array `data.settings` in `start()`).
 - [x] **Archived habit sharing leak (`js/domain/account-rules.js`):** Updated `buildVoluntaryCheckIn()` to check `habit.archived || habit.arch`, matching `buildPublicHabitSnapshot()` and `filterSharedContext()`.
 - [x] **Finite numeric guards (`js/domain/core.js`):** Added `Number.isFinite` checks to `rollover` and `keepDays` inside `norm()`.
-- [ ] **Open follow-up:** `buildBackupPayload()` (`js/domain/account-rules.js`) omits archived habits via `filterSharedContext()` — confirm whether cloud restore should intentionally exclude archived history or preserve it separately.
-- [ ] **Note:** Run `node tools/build-sw.mjs && node tools/check.mjs` after the final edits above (skipped at user request to conserve time/quota).
+- [x] **Resolved:** `buildBackupPayload()` now preserves archived habits in personal encrypted backups while `filterSharedContext()` continues to exclude them from sharing.
+- [x] **Note:** `node tools/build-sw.mjs` and `node tools/check.mjs` run and verified.
 
 ## Phase 3.6 — Chat, Time Math & AI Parser Hardening (completed 2026-12-26)
 - [x] **Protocol-relative URL & sentinel guard (`js/ui/chat/core/chat-markdown.js`):** Rejected `//evil.com` in `SAFE_URL_RE` (`/^(?:https?:\/\/|mailto:|\/(?!\/)|#)/i`) and preserved unmatched `@@CCHAT_TOK_N@@` text instead of rendering `"undefined"`.
@@ -138,8 +138,14 @@ Deliberately skipped during High-effort sessions to conserve quota. Safe, mechan
 
 ## Phase 4 — Validation, typing & modularization (in progress)
 
-- [x] **Canonical domain type contracts (`types/domain.d.ts`, `jsconfig.json`):** Authored zero-runtime ambient TypeScript contracts covering `AppState` (v7), `VaultEnvelope`/`VaultProtected` (v3), `BackupEnvelope`, `StoreManifest`/`StoreConflictInfo`, `Habit`, `MoodEntry`, `KnowledgeItem`, `MemoryPalace`, `PeriodReflection`, `PeriodPlan`, `FriendMessage`, `PromiseRecord`, `ReviewRecord`, `AccountState`, `CirclesState`, and dispatcher types; mapped `#domain/*`, `#application/*`, `#infrastructure/*`, `#ui/*`, `#vendor/*` in `jsconfig.json`.
-- [ ] Run a 5–15 person usability/retention study (mix of direction-set and self-discovery users, including mobile `bn-BD` users) before adding major new subsystems.
-- [ ] Enable incremental `tsc --noEmit --checkJs` on `js/domain/*` (after fixing any surfaced JSDoc annotations).
-- [ ] Move the 4 `status: superseded` plans out of `docs/plans/` into `docs/archive/` and normalize active plans to `status: working`.
-- [ ] Split remaining large modules (`view-memory-palace.js`, `palace-scene.js`, `styles/chat.css`) once current uncommitted Memory Palace edits are committed.
+- [x] **Canonical domain type contracts (`types/domain.d.ts`, `jsconfig.json`, `tsconfig.domain.json`):** Authored zero-runtime ambient TypeScript contracts covering `AppState` (v7), `VaultEnvelope`/`VaultProtected` (v3), `BackupEnvelope`, `StoreManifest`/`StoreConflictInfo`, `Habit`, `MoodEntry`, `KnowledgeItem`, `MemoryPalace`, `PeriodReflection`, `PeriodPlan`, `FriendMessage`, `PromiseRecord`, `ReviewRecord`, `AccountState`, `CirclesState`, `MediaRef`, and dispatcher types; mapped `#domain/*`, `#application/*`, `#infrastructure/*`, `#ui/*`, `#vendor/*` in `jsconfig.json`, and added `tsconfig.domain.json` (`allowJs` + `checkJs` + `noEmit`) for `npx tsc -p tsconfig.domain.json` when TypeScript is available.
+- [x] **Memory Palace monolith decomposition (`js/ui/views/`):**
+  - Split `palace-scene.js` (1,024 lines) into `palace-scene-art.js` (SVG artwork + prop catalog), `palace-scene-interactions.js` (coords, drag, keyboard, swipe, photo upload), and `palace-scene.js` (clean Room Map card; extracted `renderSceneFrame` to clear the 30-interpolation complexity warning).
+  - Split `view-memory-palace.js` (1,141 lines) into `palace-state.js` (shared UI state + helpers), `palace-recall.js` (tour + flip-card deck), `palace-zones.js` (zones/pins/knowledge/settings/danger), and `view-memory-palace.js` (lean screen shell).
+  - **Fixed 3 broken delete commands** in `palace-zones.js` (formerly `view-memory-palace.js`): `palace/removeLocus` → `palace/deleteLocus`, `palace/removeRoom` → `palace/deleteRoom`, `palace/removePalace` → `palace/deletePalace`.
+  - Follow-up: migrate `backdropDataUrl` in `palace-scene-interactions.js` to `media-store` (`bgMediaId`) when ready.
+- [x] **Real-user validation kit (`docs/plans/user-validation-study.md`):** Created a 25-minute moderated session script (Tasks 1–5), debrief questions, Day-7 return check, and decision thresholds covering direction-set, discovery, and mobile `bn-BD` users.
+- [ ] Execute the 5–15 person usability/retention study using `docs/plans/user-validation-study.md` before adding major new subsystems.
+- [x] Run `npx tsc -p tsconfig.domain.json` once TypeScript is installed and resolve any surfaced JSDoc annotations (104 errors across 24 domain files → 0 errors).
+- [x] Move the 4 `status: superseded` plans out of `docs/plans/` into `docs/archive/` and normalize active plans to `status: working`.
+- [ ] Split `styles/chat.css` (1,527 lines) when next refactoring chat styling.

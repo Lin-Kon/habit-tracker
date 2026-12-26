@@ -3,7 +3,7 @@ id: knowledge-brain-integration-plan
 title: Knowledge Bank & Memory Palace Integration Plan
 purpose: Unify Knowledge Bank and Memory Palace into a lightweight, evidence-based visual brain with web link capture, manual/auto lists, connected graph visuals, and a revisable Coach Focus Profile.
 type: working
-status: active
+status: working
 owner: product
 audience: [user, developer, agent, maintainer]
 authoritative_for: [plan-knowledge-brain]

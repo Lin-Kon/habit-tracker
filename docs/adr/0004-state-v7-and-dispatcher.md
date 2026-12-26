@@ -43,7 +43,7 @@ Following the folder migration into `js/domain/`, `js/application/`, `js/infrast
 
 ## Consequences
 
-- [Life OS target architecture and migration plan](../plans/life-os-architecture-plan.md) is superseded by [Architecture](../architecture.md).
+- [Life OS target architecture and migration plan](../archive/life-os-architecture-plan.md) is superseded by [Architecture](../architecture.md).
 - Legacy flat `ui.*` flags remain supported until views migrate incrementally to `getViewState()` / `getModalState()`.
 - Older v6 exports and IndexedDB snapshots automatically upgrade to v7 on load/import.
 

@@ -36,12 +36,10 @@ For a quick orientation: Life OS is a **Personal Life Management System**. Produ
 | [Features](features.md) | Feature map, five systems, implementation boundaries, and target AI architecture |
 | [Roadmap](roadmap/README.md) | Reusable capability catalog, deliverables, status definitions, acceptance criteria, and progress reporting |
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
-| [Target architecture plan](plans/life-os-architecture-plan.md) | Draft vertical-slice target architecture, domain engines, and phased migration plan |
 | [Knowledge Brain integration plan](plans/knowledge-brain-integration-plan.md) | Working plan unifying Knowledge Bank, Memory Palace, web link capture, manual/auto lists, SVG graph visuals, and Coach Focus Profile |
-| [Optional cloud accounts plan](plans/optional-cloud-accounts-plan.md) | Draft implementation blueprint, state slice boundaries, and adapter ports for ADR 0005 |
-| [Phase 3 modularization plan](plans/phase3-modularization-plan.md) | Working plan for splitting `view-lifeos.js`, `life-os-commands.js`, and scaling IndexedDB persistence |
 | [Snapshot pitfall remediation plan](plans/pitfall-remediation-plan.md) | Working plan fixing security, durability, build-tooling, doc-drift, and UX pitfalls from the 2026-12-26 snapshot |
 | [Multimedia & lazy packs plan](plans/multimedia-architecture-plan.md) | Working plan for content-addressed media storage (OPFS/IDB), Vault media encryption, lazy sample/locale/transcript packs, and offline AI weights |
+| [First real-user validation study](plans/user-validation-study.md) | Working 25-minute usability and Day-7 return study protocol for validating Today, Memory Palace, locale clarity, and privacy trust |
 | [Evidence-first & living UX plan](plans/evidence-living-ux-plan.md) | Working plan executing ADR 0009 across all features: verified research notes, locale-first statistics, opt-in cohort benchmarks, living companion reactions, and modern gesture UX |
 | [CSS system standard](standards/css.md) | Authoritative CSS ownership, primitives, cascade, responsive, motion, and accessibility rules |
 | [Life OS 2027 Visual & UX Design Standard](standards/ui-ux.md) — 2027 material depth, typography, spacing, emotional safety, and screen UX rules |

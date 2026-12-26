@@ -3,7 +3,7 @@ id: evidence-living-ux-plan
 title: Evidence-First, Locale-Aware & Modern Living UX Plan
 purpose: Multi-phase working plan implementing ADR 0009 across all Life OS features—verified research notes, locale-first statistics with honest fallback, opt-in cohort benchmarks, living companion reactions, and modern touch-first interaction patterns.
 type: working
-status: active
+status: working
 owner: product
 audience: [user, developer, agent, maintainer]
 authoritative_for: [plan-evidence-living-ux]

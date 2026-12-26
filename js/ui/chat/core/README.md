@@ -5,6 +5,7 @@ Everything inside `js/ui/chat/core/` has **zero dependencies on Life OS** (`#dom
 ## Included Modules
 
 - **`chat-core.js`** — Public barrel export (the package `main` / `exports` entry point).
+- **`chat-audio.js`** — Zero-dependency audio helpers: `MediaRecorder` voice note recording, text-to-speech playback (`speakMessage`), synthesized pet sounds, and optional Web Speech API speech-to-text dictation (`canDictate`, `createSpeechDictation`).
 - **`chat-registry.js`** — Provider registry factory (`createChatRegistry()`) + default singleton helpers (`registerChatProvider`, `unregisterChatProvider`, `getChatProvider`, `listChatTargets`).
 - **`chat-markdown.js`** — Zero-dependency, XSS-safe lightweight markdown renderer (`esc`, `formatReply`) supporting fenced code blocks, headings, bold/italic/strikethrough, ordered/unordered lists, blockquotes, and safe links.
 - **`chat-shell.js`** — Accessible, responsive `<dialog>` shell factory (`createChatShell(options)`) with modern messaging navigation:
@@ -14,7 +15,7 @@ Everything inside `js/ui/chat/core/` has **zero dependencies on Life OS** (`#dom
 
 ## Extracting to a Standalone GitHub Package
 
-1. Copy `js/ui/chat/core/*` into a new repo (e.g., `src/` in `@lin-kon/companion-chat`) along with the `.cchat-*` rules from `styles/coach.css`.
+1. Copy `js/ui/chat/core/*` into a new repo (e.g., `src/` in `@lin-kon/companion-chat`) along with the `.cchat-*` stylesheets (`styles/chat.css`, `styles/chat-thread.css`, `styles/chat-composer.css`).
 2. Add a `package.json`:
    ```json
    {

@@ -8,6 +8,7 @@ import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
+import { voiceButton } from "#ui/kit/voice-input.js";
 
 /* knowledge-cards.js: Knowledge Bank create (with link metadata parsing), search/filter,
    manual list create/assign, show-all toggle, apply, unplace, delete, and edit cards. */
@@ -133,8 +134,11 @@ function knowledgeCreateForm(urlPreview) {
         </select>
         <input name="title" class="kb-search-input" placeholder="Auto-filled from link if left blank" aria-label="Knowledge title">
       </div>
-      <label class="note">Summary (1–2 lines)</label>
-      <textarea name="summary" rows="2" placeholder="What does this mean to you?"></textarea>
+      <div class="row wrap kb-inline-row">
+        <label class="note grow" for="kb-create-summary">Summary (1–2 lines)</label>
+        ${voiceButton("kb-create-summary", "Dictate summary")}
+      </div>
+      <textarea id="kb-create-summary" name="summary" rows="2" placeholder="What does this mean to you?"></textarea>
       <label class="note">Tags (optional)</label>
       <input name="tags" placeholder="Comma-separated, e.g. memory, study">
       <label class="note">Manual lists (optional)</label>
@@ -291,7 +295,8 @@ export function knowledgeEditCard() {
         <textarea name="summary" rows="2" aria-label="Edit knowledge summary">${item.summary || ""}</textarea>
         ${getVault().fieldLocked(item, "notes")
           ? html`<p class="hint">🔒 Private notes are locked. Unlock the Vault to edit them.</p>`
-          : html`<textarea name="notes" rows="2" placeholder="Private notes (optional)" aria-label="Edit notes">${getVault().fieldGet(item, "notes", getVault().kbNoteKey(item))}</textarea>`}
+          : html`<div class="row wrap kb-inline-row"><label class="note grow" for="kb-edit-notes">Private notes (optional)</label>${voiceButton("kb-edit-notes", "Dictate private notes")}</div>
+        <textarea id="kb-edit-notes" name="notes" rows="2" placeholder="Private notes (optional)" aria-label="Edit notes">${getVault().fieldGet(item, "notes", getVault().kbNoteKey(item))}</textarea>`}
         <input name="source" value="${item.source || ""}" placeholder="Source (optional)" aria-label="Edit source">
         <div class="row wrap kb-inline-row">
           <input name="publishedAt" type="date" value="${item.publishedAt || ""}" aria-label="Edit publication date">

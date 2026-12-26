@@ -297,3 +297,34 @@ export function playSynthClip(kind = "cat") {
         return false;
     }
 }
+
+/** True when the browser exposes Web Speech API dictation (SpeechRecognition). */
+export function canDictate(win = typeof window !== "undefined" ? window : null) {
+    if (!win) { return false; }
+    return typeof (win.SpeechRecognition || win.webkitSpeechRecognition) === "function";
+}
+
+/** Create a lightweight single-utterance Web Speech dictation controller (zero dependencies). */
+export function createSpeechDictation({ lang = "", onResult, onError, onEnd, win = typeof window !== "undefined" ? window : null } = {}) {
+    const Ctor = win ? (win.SpeechRecognition || win.webkitSpeechRecognition || null) : null;
+    if (typeof Ctor !== "function") { return null; }
+    const rec = new Ctor();
+    rec.lang = lang || (typeof navigator !== "undefined" && navigator.language) || "en-US";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = event => {
+        const transcript = event?.results?.[0]?.[0]?.transcript || "";
+        if (transcript) { onResult?.(transcript); }
+    };
+    rec.onerror = event => {
+        const code = event?.error || "";
+        if (code === "aborted") { return; }
+        onError?.(code);
+    };
+    rec.onend = () => { onEnd?.(); };
+    return {
+        start: () => rec.start(),
+        stop: () => { try { rec.stop(); } catch { } },
+    };
+}

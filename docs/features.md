@@ -153,6 +153,8 @@ When users describe a problem or ask what to try, the Coach may recommend a tech
 
 Today is the coordination surface for these systems: show the next feasible action, today's scheduled commitments and finite tasks, and only learning reviews relevant now. It summarizes domain records and links to their owners; it does not become the authoritative task database, Knowledge Bank, or a chat transcript.
 
+**Voice-to-log dictation (optional progressive enhancement):** When the browser exposes the Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`), compact dictation buttons appear next to Knowledge Bank summary/notes inputs, Today reflection and period-plan notes (`js/ui/kit/voice-input.js`), and the Companion Chat composer (`data-cc-dictate`, standalone inside `js/ui/chat/core/chat-audio.js`). Dictation converts speech directly into editable text in the field and stays distinct from recorded audio voice messages (`MediaRecorder`). Unsupported browsers hide the button; offline or denied states show a calm fallback message so typing remains the primary path.
+
 ### Living garden and companion home (Planned)
 
 The product may express accumulated care through a personal digital garden. A user begins with a seed and gradually grows a tree or living space as they complete meaningful actions across the system. The tree is a visual continuity metaphor, not a replacement for the numeric XP ledger and not a judgment of the user's worth.

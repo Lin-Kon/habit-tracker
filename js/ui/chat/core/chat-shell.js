@@ -4,8 +4,10 @@
 
 import { buildSmartSuggestions, isConfirmPhrase } from "./chat-actions.js";
 import {
+    canDictate,
     canRecordAudio,
     canSpeak,
+    createSpeechDictation,
     createVoiceRecorder,
     formatDuration,
     playSynthClip,
@@ -130,6 +132,7 @@ export function createChatShell(options = {}) {
     let recordingState = "idle"; // "idle" | "starting" | "recording"
     let recordingSec = 0;
     let activeRecorder = null;
+    let activeDictation = null;
     let micPermState = "prompt";
     let playingAudioIdx = null;
     let activeAudioEl = null;
@@ -411,6 +414,62 @@ export function createChatShell(options = {}) {
             bindComposerControls(formEl, { provider, target, ctx, key });
         };
 
+        scope.querySelectorAll("[data-cc-dictate]").forEach(b => b.addEventListener("click", () => {
+            if (recordingState !== "idle" || state.streaming) { return; }
+            if (b.dataset.listening === "1") {
+                activeDictation?.stop();
+                return;
+            }
+            if (!canDictate()) { notify("Voice dictation isn't supported in this browser.", { tone: "info" }); return; }
+            if (typeof navigator !== "undefined" && navigator.onLine === false) {
+                notify("Voice dictation isn't available offline. Type your message instead.", { tone: "info" });
+                return;
+            }
+            activeDictation?.stop();
+            const resetBtn = () => {
+                b.dataset.listening = "0";
+                b.setAttribute("aria-pressed", "false");
+                b.classList.remove("is-listening");
+                b.innerHTML = "⌨️";
+            };
+            const dict = createSpeechDictation({
+                onResult: transcript => {
+                    const input = dlgEl?.querySelector("#cchatInput");
+                    if (!input) { return; }
+                    const base = input.value || "";
+                    const sep = !base.trim() ? "" : (/\s$/.test(base) ? "" : " ");
+                    input.value = `${base}${sep}${String(transcript).trim()}`;
+                    input.dispatchEvent(new Event("input", { bubbles: true }));
+                    input.focus?.();
+                },
+                onError: code => {
+                    const msg = (code === "not-allowed" || code === "service-not-allowed")
+                        ? "Microphone permission was blocked."
+                        : (code === "network"
+                            ? "Voice dictation needs a connection on this browser."
+                            : (code === "no-speech" ? "Didn't catch any speech." : "Voice dictation stopped."));
+                    notify(msg, { tone: code === "no-speech" ? "info" : "warn" });
+                },
+                onEnd: () => {
+                    if (activeDictation === dict) { activeDictation = null; }
+                    resetBtn();
+                },
+            });
+            if (!dict) { return; }
+            activeDictation = dict;
+            b.dataset.listening = "1";
+            b.setAttribute("aria-pressed", "true");
+            b.classList.add("is-listening");
+            // html-safe: static SVG icon from chat-icons.js
+            b.innerHTML = ICONS.stop;
+            try {
+                dict.start();
+            } catch {
+                activeDictation = null;
+                resetBtn();
+                notify("Couldn't start voice dictation.", { tone: "warn" });
+            }
+        }));
         scope.querySelectorAll("[data-cc-mic]").forEach(b => b.addEventListener("click", async () => {
             if (recordingState !== "idle" || state.streaming) { return; }
             if (!canRecordAudio()) { notify("Voice recording requires a supported browser on HTTPS or localhost.", { tone: "warn" }); return; }

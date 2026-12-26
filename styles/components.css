@@ -184,6 +184,18 @@
         color: var(--on);
     }
 
+    .nb.voice-btn {
+        font-size: .82rem;
+        padding: 5px 10px;
+    }
+
+    .nb.voice-btn[aria-pressed="true"],
+    .nb.voice-btn.is-listening {
+        border-color: var(--danger);
+        background: var(--danger);
+        color: var(--on);
+    }
+
     .nb:disabled {
         opacity: .35;
         cursor: default;

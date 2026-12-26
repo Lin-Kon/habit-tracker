@@ -1,6 +1,6 @@
 /* chat-view-thread.js: pure view renderers for active conversation threads, bubbles, audio, and composer. */
 
-import { canSpeak, formatDuration } from "./chat-audio.js";
+import { canDictate, canSpeak, formatDuration } from "./chat-audio.js";
 import { ICONS } from "./chat-icons.js";
 import { esc, formatReply } from "./chat-markdown.js";
 
@@ -97,9 +97,11 @@ export function renderComposerHtml({ provider, target, ctx, isStreaming, recordi
 
     const sendLabel = esc(provider.getSendLabel(target));
     const showMic = !isStreaming;
+    const showDictate = !isStreaming && canDictate();
     return `<div class="cchat-composer">
         <textarea id="cchatInput" rows="1" aria-label="Message input" placeholder="${esc(provider.getPlaceholder(target, ctx))}"${isStreaming ? " disabled" : ""}></textarea>
         <span class="cchat-count" id="cchatCount" hidden></span>
+        ${showDictate ? `<button type="button" class="cchat-mic cchat-dictate" data-cc-dictate="1" aria-label="Dictate message" aria-pressed="false" title="Dictate to text">⌨️</button>` : ""}
         ${showMic ? `<button type="button" class="cchat-mic" data-cc-mic="1" aria-label="Record voice message" title="Voice message">${ICONS.mic}</button>` : ""}
         ${isStreaming
         ? `<button type="button" class="cchat-send stop" data-cc-stop="1" aria-label="Stop generating" title="Stop">${ICONS.stop}</button>`

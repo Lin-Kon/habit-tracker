@@ -6,6 +6,7 @@ import { getVault } from '#application/ports.js';
 import { html } from '#ui/kit/template.js';
 import { onAction, onSubmit, render, runBusy } from '#ui/kit/ui-kit.js';
 import { toast } from '#ui/kit/toast.js';
+import { voiceButton } from '#ui/kit/voice-input.js';
 
 export { gardenCard, gardenMetricsCard } from './garden-card.js';
 export { knowledgeBankCard, knowledgeEditCard } from './knowledge-cards.js';
@@ -45,7 +46,11 @@ export function periodReflectionCard() {
           <option value="monthly">Monthly</option>
           <option value="yearly">Yearly</option>
         </select>
-        <textarea name="text" rows="3" required placeholder="What is present for you right now?"></textarea>
+        <div class="row wrap">
+          <label class="note grow" for="refl-text">Reflection</label>
+          ${voiceButton('refl-text', 'Dictate reflection')}
+        </div>
+        <textarea id="refl-text" name="text" rows="3" required placeholder="What is present for you right now?"></textarea>
         <div class="row wrap">
           <input name="whatMattered" placeholder="What mattered?" aria-label="What mattered" />
           <input name="learned" placeholder="What did you learn?" aria-label="What did you learn" />
@@ -123,7 +128,11 @@ function periodPlanForm() {
         <option value="yearly">Yearly</option>
       </select>
       <input name="title" placeholder="What matters for this period?" aria-label="Plan title" />
-      <textarea name="notes" rows="2" placeholder="Priorities, learning, recovery, or a gentle next direction"></textarea>
+      <div class="row wrap">
+        <label class="note grow" for="plan-notes">Notes</label>
+        ${voiceButton('plan-notes', 'Dictate plan notes')}
+      </div>
+      <textarea id="plan-notes" name="notes" rows="2" placeholder="Priorities, learning, recovery, or a gentle next direction"></textarea>
       ${periodPlanLinkCheckboxes(goals, tasks, habits, ideas)}
       <button type="submit" class="btn primary">Save draft plan</button>
     </form>`;

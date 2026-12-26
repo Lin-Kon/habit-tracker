@@ -31,6 +31,8 @@ export function buildPalacePack(palace, { creatorName = "", creatorHandle = "", 
             props: rawProps.map(p => ({
                 kind: String(p.kind || "photo").trim(),
                 label: String(p.label || p.kind || "").trim(),
+                ...(p.variant ? { variant: String(p.variant).trim().toLowerCase() } : {}),
+                ...(p.templateId ? { templateId: String(p.templateId).trim() } : {}),
                 x: Number(p.x) || 200,
                 y: Number(p.y) || 120,
             })),
@@ -127,6 +129,8 @@ export function importPalacePack(rawInput, { today = new Date().toISOString().sl
                 id: freshId("prop"),
                 kind: String(p.kind).trim().toLowerCase(),
                 label: String(p.label || p.kind).trim(),
+                ...(p.variant ? { variant: String(p.variant).trim().toLowerCase() } : {}),
+                ...(p.templateId ? { templateId: String(p.templateId).trim() } : {}),
                 x: Math.min(PROP_BOUNDS.maxX, Math.max(PROP_BOUNDS.minX, Number(p.x) || 200)),
                 y: Math.min(PROP_BOUNDS.maxY, Math.max(PROP_BOUNDS.minY, Number(p.y) || 120)),
             }))

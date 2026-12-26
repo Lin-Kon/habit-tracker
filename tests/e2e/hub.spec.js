@@ -74,13 +74,20 @@ test("Promises consent, peer opt-in, Memory Palace recall, and Wrapped reviews w
     await page.locator('button[data-view="palace"]').click();
     await page.locator('[data-mp-toggle-create]').first().click();
     await page.locator('#mp-create-form input[name="name"]').fill("Starter Palace");
+
     await page.locator('#mp-create-form button[type="submit"]').click();
+    await expect(page.locator("#mp-create-form")).toBeHidden();
+    const stopsPane = page.locator('[data-mp-mobile-pane="list"]');
+    if (await stopsPane.isVisible()) {
+        await stopsPane.click();
+    }
     await page.locator('[data-mp-toggle-add-room]').click();
     await page.locator('#mp-room-form input[name="name"]').fill("Study");
     await page.locator('#mp-room-form button[type="submit"]').click();
-    await page.locator('.mp-locus-form input[name="anchor"]').first().fill("Desk");
-    await page.locator('.mp-locus-form textarea[name="fact"]').first().fill("Spaced repetition works");
-    await page.locator('.mp-locus-form button[type="submit"]').first().click();
+    const addForm = page.locator('.mp-locus-form:visible, .mp-sc-add:visible').first();
+    await addForm.locator('input[name="anchor"]').fill("Desk");
+    await addForm.locator('textarea[name="fact"], input[name="fact"]').fill("Spaced repetition works");
+    await addForm.locator('button[type="submit"]').click();
     await page.locator('[role="tab"][data-mp-tab="recall"]').click();
     await page.locator("[data-mp-reveal]").first().click();
     await expect(page.locator(".los-palace")).toContainText("Spaced repetition works");

@@ -3,12 +3,18 @@ import {
     addLocus,
     addRoom,
     addRoomProp,
+    bulkAddLoci,
     createPalace,
+    deleteLociBulk,
     deleteLocus,
     deleteRoom,
+    moveLoci,
     recordRecall,
     removeRoomProp,
     reorderLocus,
+    resetLociProgress,
+    restoreLocus,
+    setLociSuspended,
     updateLocus,
     updatePalaceMeta,
     updateRoomProp,
@@ -322,6 +328,7 @@ export function registerKnowledgeCommands() {
         const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
         if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
         const palace = state.memoryPalaces[pIdx];
+        let previousLocus = null;
         let updatedLocus = null;
         const rooms = (palace.rooms || []).map(r => {
             if (r.id !== payload.roomId) { return r; }
@@ -329,6 +336,7 @@ export function registerKnowledgeCommands() {
                 ...r,
                 loci: (r.loci || []).map(l => {
                     if (l.id !== payload.locusId) { return l; }
+                    previousLocus = { ...l };
                     updatedLocus = recordRecall(l, payload.quality, payload.today);
                     return updatedLocus;
                 }),
@@ -362,7 +370,7 @@ export function registerKnowledgeCommands() {
         state.garden = recordGardenCare(state.garden, care.kind, care.amount, care.reason);
         ctx.emit("garden/grown", state.garden.history[0]);
         ctx.emit("palace/recalled", { palaceId: payload.palaceId, locus: updatedLocus, companionNote: care.note });
-        return { ok: true, locus: updatedLocus, companionNote: care.note };
+        return { ok: true, locus: updatedLocus, previousLocus, companionNote: care.note };
     });
     registerCommand("palace/updateMeta", (payload, ctx) => {
         const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
@@ -389,6 +397,8 @@ export function registerKnowledgeCommands() {
             x: payload.x,
             y: payload.y,
             label: payload.label,
+            variant: payload.variant,
+            templateId: payload.templateId,
         });
         if (!res.ok) { return res; }
         state.memoryPalaces[pIdx] = res.palace;
@@ -444,6 +454,76 @@ export function registerKnowledgeCommands() {
         state.memoryPalaces[pIdx] = res.palace;
         detachKnowledgeLinksForLoci(new Set([payload.locusId]));
         ctx.emit("palace/locusDeleted", { palaceId: payload.palaceId, roomId: payload.roomId, locusId: payload.locusId });
+        return { ok: true, locus: res.locus };
+    });
+    registerCommand("palace/bulkAddLoci", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = bulkAddLoci(state.memoryPalaces[pIdx], payload.roomId, payload.entries, {
+            today: payload?.today,
+            duplicateMode: payload?.duplicateMode || "add",
+        });
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/lociBulkAdded", {
+            palaceId: payload.palaceId,
+            roomId: payload.roomId,
+            count: res.count,
+            updatedCount: res.updatedCount || 0,
+            skippedCount: res.skippedCount || 0,
+        });
+        return {
+            ok: true,
+            count: res.count,
+            updatedCount: res.updatedCount || 0,
+            skippedCount: res.skippedCount || 0,
+            loci: res.loci,
+        };
+    });
+    registerCommand("palace/moveLoci", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = moveLoci(state.memoryPalaces[pIdx], payload.locusIds, payload.targetRoomId);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/lociMoved", { palaceId: payload.palaceId, targetRoomId: payload.targetRoomId, count: res.count });
+        return { ok: true, count: res.count };
+    });
+    registerCommand("palace/deleteLociBulk", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = deleteLociBulk(state.memoryPalaces[pIdx], payload.locusIds);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        detachKnowledgeLinksForLoci(new Set((res.removed || []).map(l => l.id)));
+        ctx.emit("palace/lociDeletedBulk", { palaceId: payload.palaceId, count: res.count });
+        return { ok: true, count: res.count };
+    });
+    registerCommand("palace/setLociSuspended", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = setLociSuspended(state.memoryPalaces[pIdx], payload.locusIds, payload.suspended);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/lociSuspendedUpdated", { palaceId: payload.palaceId, count: res.count, suspended: Boolean(payload.suspended) });
+        return { ok: true, count: res.count };
+    });
+    registerCommand("palace/resetLociProgress", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = resetLociProgress(state.memoryPalaces[pIdx], payload.locusIds, payload?.today);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/lociProgressReset", { palaceId: payload.palaceId, count: res.count });
+        return { ok: true, count: res.count };
+    });
+    registerCommand("palace/restoreLocus", (payload, ctx) => {
+        const pIdx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
+        if (pIdx < 0) { return { ok: false, error: "Palace not found." }; }
+        const res = restoreLocus(state.memoryPalaces[pIdx], payload.roomId, payload.snapshot);
+        if (!res.ok) { return res; }
+        state.memoryPalaces[pIdx] = res.palace;
+        ctx.emit("palace/locusRestored", { palaceId: payload.palaceId, roomId: payload.roomId, locus: res.locus });
         return { ok: true, locus: res.locus };
     });
     registerCommand("palace/deleteRoom", (payload, ctx) => {

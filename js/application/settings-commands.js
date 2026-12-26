@@ -118,9 +118,15 @@ export function resumeAllSingleScienceNotes() {
     return { ok: true };
 }
 export function setPalacePref(key, value) {
-    const cur = state.settings.palacePrefs || { showRoutePath: true, showLegend: true, recallScope: "all", localeStyle: "bn-roman" };
-    if (key === "showRoutePath" || key === "showLegend") {
+    const cur = state.settings.palacePrefs || { showRoutePath: true, showLegend: true, useIllustratedBackdrop: true, recallScope: "all", localeStyle: "bn-roman", homePalaceId: null };
+    if (key === "showRoutePath" || key === "showLegend" || key === "useIllustratedBackdrop") {
         state.settings.palacePrefs = { ...cur, [key]: Boolean(value) };
+        commit();
+        return { ok: true };
+    }
+    if (key === "homePalaceId") {
+        const nextId = value ? String(value).trim() : null;
+        state.settings.palacePrefs = { ...cur, homePalaceId: nextId };
         commit();
         return { ok: true };
     }

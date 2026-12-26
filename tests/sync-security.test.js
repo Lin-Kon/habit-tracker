@@ -13,12 +13,16 @@ import {
 import {
     DEVICE,
     SYNC_SET,
+    ensureAccount,
     forgetDevice,
     keyCache,
+    syncApply,
     syncFlat,
+    syncPlan,
 } from "#infrastructure/sync-core.js";
+import { migrateState } from "#domain/core.js";
 import { vaultLock, vaultSetup } from "#infrastructure/vault.js";
-import { state } from "#domain/state.js";
+import { STATE_VERSION, state } from "#domain/state.js";
 
 test("frameAssembler rejects frames with mismatched checksum under same session id", () => {
     const asm = frameAssembler();
@@ -95,4 +99,60 @@ test("syncPack and unpackSyncPayload round-trip safely", async () => {
     const unpacked = await unpackSyncPayload(packed, { devices: {}, pending: {} });
     assert.equal(unpacked.app, "lifeos");
     assert.equal(unpacked.acct, "a1");
+});
+
+test("schema v8 migrates settings.account to settings.syncAccount while keeping wire key a|me", () => {
+    assert.equal(STATE_VERSION, 8);
+
+    const legacyV7 = {
+        v: 7,
+        account: { mode: "local", email: "" },
+        settings: { account: { id: "a_legacy123", name: "Alex", avatar: { emoji: "🌱", color: "#2d5a3d" }, created: 1000 } },
+    };
+    const migrated = migrateState(legacyV7);
+    assert.equal(migrated.v, 8);
+    assert.equal("account" in migrated.settings, false);
+    assert.equal(migrated.settings.syncAccount.id, "a_legacy123");
+    assert.deepEqual(migrated.account, { mode: "local", email: "" });
+
+    const prevCloud = state.account;
+    const prevSync = state.settings.syncAccount;
+    const prevLegacy = state.settings.account;
+    try {
+        delete state.settings.syncAccount;
+        state.account = { enabled: true, userId: "u_cloud_1", handle: "alex", backupEnabled: true, shareSlices: { habits: true, goals: false, mood: false, reflections: false }, lastSyncAt: null };
+        state.settings.account = { id: "a_peer456", name: "OldPeer", avatar: { emoji: "🙂", color: "#2d5a3d" }, created: 2000 };
+
+        const ensured = ensureAccount();
+        assert.equal(ensured.id, "a_peer456");
+        assert.equal(state.settings.syncAccount.id, "a_peer456");
+        assert.equal("account" in state.settings, false);
+        assert.equal(state.account.userId, "u_cloud_1");
+
+        const flat = syncFlat();
+        assert.equal(flat["a|me"].id, "a_peer456");
+
+        const now = Date.now();
+        const plan = syncPlan({
+            app: "lifeos",
+            v: 1,
+            acct: "a_peer456",
+            an: "NewName",
+            dev: "d_other12",
+            dn: "Phone",
+            at: now,
+            n: 1,
+            r: {
+                [now]: [["a|me", { id: "a_peer456", name: "NewName", avatar: { emoji: "🌿", color: "#2d5a3d", photo: false }, created: 2000 }]],
+            },
+        });
+        syncApply(plan);
+        assert.equal(state.settings.syncAccount.name, "NewName");
+        assert.equal("account" in state.settings, false);
+        assert.equal(state.account.userId, "u_cloud_1");
+    } finally {
+        state.account = prevCloud;
+        if (prevSync === undefined) { delete state.settings.syncAccount; } else { state.settings.syncAccount = prevSync; }
+        if (prevLegacy === undefined) { delete state.settings.account; } else { state.settings.account = prevLegacy; }
+    }
 });

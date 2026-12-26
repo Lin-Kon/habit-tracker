@@ -492,7 +492,7 @@ declare namespace LifeOS {
   }
 
   interface AppState {
-    v: 7;
+    v: 8;
     habits: Habit[];
     cats: Category[];
     badges: Record<string, IsoDate>;

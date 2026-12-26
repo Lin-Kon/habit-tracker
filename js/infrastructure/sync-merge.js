@@ -157,13 +157,15 @@ export function applySyncPlan(plan, ctx) {
     });
     (by.a || []).forEach(r => {
         if (r.tomb) { return; }
-        if (plan.acct.mismatch || state.settings.account.id === r.v.id) {
-            state.settings.account = Object.assign({}, r.v);
+        const cur = state.settings.syncAccount || state.settings.account;
+        if (plan.acct.mismatch || !cur || cur.id === r.v.id) {
+            state.settings.syncAccount = Object.assign({}, r.v);
+            delete state.settings.account;
             ok(r);
         }
     });
-    if (plan.acct.mismatch && plan.acct.id && state.settings.account) {
-        state.settings.account.id = plan.acct.id;
+    if (plan.acct.mismatch && plan.acct.id && state.settings.syncAccount) {
+        state.settings.syncAccount.id = plan.acct.id;
     }
     norm();
     const F = syncFlat(), S = SYNC.stamps;

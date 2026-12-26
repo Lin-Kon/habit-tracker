@@ -82,7 +82,7 @@ export {
    Merging two devices keeps, for each record, the newer stamp. Records that exist on only one device are added. Nothing is lost by syncing.
    Both devices must have the right time. Records stamped more than 5 minutes in the future are treated as "now".
 
-   Account (settings.account, synced): {id, name, avatar:{emoji,color,photo}, created}. The photo itself is settings.avatarImg.
+   Sync account (settings.syncAccount, formerly settings.account in v7; wire key stays "a|me"): {id, name, avatar:{emoji,color,photo}, created}. The photo itself is settings.avatarImg.
    Device (its own localStorage key, never synced or exported): {id, name, opts, last, log, devices, pending}.
    devices = trusted devices {id:{id,name,secret,kid,since,last}}. A shared 256-bit secret is created on the first send to a "new" device and travels inside that first
    (plain) code. The other side saves it when you merge; its reply, encrypted with the secret, makes the first device save the pairing too. Later codes between
@@ -124,10 +124,15 @@ if (!isObj(DEVICE.pending)) { DEVICE.pending = {}; }
 export const saveDevice = () => { try { localStorage.setItem(DEV_KEY, JSON.stringify(DEVICE)); } catch (e) { } };
 export const writeStamps = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify({ v: 1, stamps: SYNC.stamps })); } catch (e) { } };
 export function ensureAccount() {
-    let a = state.settings.account;
+    let a = state.settings.syncAccount;
+    if (!isObj(a) && isObj(state.settings.account)) {
+        a = state.settings.account;
+        state.settings.syncAccount = a;
+        delete state.settings.account;
+    }
     if (!isObj(a) || !a.id) {
         a = { id: "a" + rid(12), name: (state.profile && state.profile.name) || "", created: Date.now() };
-        state.settings.account = a;
+        state.settings.syncAccount = a;
     }
     if (!isObj(a.avatar)) { a.avatar = { emoji: "🙂", color: PAL[0] }; }
     return a;
@@ -160,7 +165,8 @@ export function syncFlat() {
         F["s|" + k] = src[k];
     });
     SYNC_MAP.forEach(m => { const o = sliceOf(m)[m]; if (isObj(o)) { Object.keys(o).forEach(k => { F["m|" + m + "|" + k] = o[k]; }); } });
-    if (state.settings.account) { F["a|me"] = state.settings.account; }
+    const syncAcct = state.settings.syncAccount || state.settings.account;
+    if (syncAcct) { F["a|me"] = syncAcct; }
     return F;
 }
 

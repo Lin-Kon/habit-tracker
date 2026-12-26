@@ -25,7 +25,8 @@ export function avatarSize(context = "nav") {
 
 /**
  * Upgrade a saved/imported state payload from v6 (slices nested in `settings`)
- * to v7 (top-level domain slices). Pure and idempotent.
+ * or v7 (`settings.account` local sync ID) to v8 (`settings.syncAccount`).
+ * Pure and idempotent.
  */
 export function migrateState(data) {
     if (!data || typeof data !== "object" || Array.isArray(data)) {
@@ -41,12 +42,18 @@ export function migrateState(data) {
         }
         delete settings[key];
     }
+    if (Object.prototype.hasOwnProperty.call(settings, "account")) {
+        if (settings.syncAccount === undefined && settings.account && typeof settings.account === "object" && !Array.isArray(settings.account)) {
+            settings.syncAccount = settings.account;
+        }
+        delete settings.account;
+    }
     out.settings = settings;
     out.v = STATE_VERSION;
     return out;
 }
 
-/** Move any stray domain slices from `state.settings` onto top-level `state`. */
+/** Move any stray domain slices or legacy settings.account from `state.settings` onto canonical targets. */
 function hoistLegacySlices() {
     for (const key of DOMAIN_SLICES) {
         if (Object.prototype.hasOwnProperty.call(state.settings, key)) {
@@ -60,6 +67,13 @@ function hoistLegacySlices() {
             }
             delete state.settings[key];
         }
+    }
+    if (Object.prototype.hasOwnProperty.call(state.settings, "account")) {
+        const legacySyncAcct = state.settings.account;
+        if (state.settings.syncAccount === undefined && legacySyncAcct && typeof legacySyncAcct === "object" && !Array.isArray(legacySyncAcct)) {
+            state.settings.syncAccount = legacySyncAcct;
+        }
+        delete state.settings.account;
     }
 }
 

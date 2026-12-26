@@ -16,7 +16,7 @@ test("saving hands the whole data to the plugged-in storage, then runs the save 
     onSave(() => order.push("hook"));
     save();
     assert.deepEqual(order, ["stored", "hook"]);
-    assert.equal(got[0].v, 7);
+    assert.equal(got[0].v, 8);
     assert.equal(got[0].habits, state.habits);
     assert.equal(got[0].settings, state.settings);
     assert.equal(got[0].cats, state.cats);
@@ -115,13 +115,13 @@ test("idbWriteSlices writes only changed slices, skips unchanged commits, and de
     await withStorageEnv({ indexedDB: fake.indexedDB, localStorage: ls }, async () => {
         const store = await importFreshStore("write-slices");
         const habit = H({ id: "h1" });
-        const initial = { v: 7, habits: [habit], settings: { theme: "dark" }, logs: { "2026-12-01": 1 } };
+        const initial = { v: 8, habits: [habit], settings: { theme: "dark" }, logs: { "2026-12-01": 1 } };
         await store.idbWriteSlices(initial);
         assert.deepEqual(
             fake.ops.puts.sort(),
             ["state:__manifest", "state:habits", "state:logs", "state:settings"]
         );
-        assert.equal(fake.rows.get("state:__manifest").v, 7);
+        assert.equal(fake.rows.get("state:__manifest").v, 8);
         assert.deepEqual(fake.rows.get("state:__manifest").keys, ["habits", "settings", "logs"]);
         assert.equal(fake.rows.get("state:__manifest").rev, 1);
 
@@ -129,17 +129,17 @@ test("idbWriteSlices writes only changed slices, skips unchanged commits, and de
         fake.ops.puts.length = 0;
         fake.ops.deletes.length = 0;
         const txBefore = fake.ops.txCount;
-        await store.idbWriteSlices({ v: 7, habits: [{ ...habit }], settings: { theme: "dark" }, logs: { "2026-12-01": 1 } });
+        await store.idbWriteSlices({ v: 8, habits: [{ ...habit }], settings: { theme: "dark" }, logs: { "2026-12-01": 1 } });
         assert.equal(fake.ops.txCount, txBefore);
         assert.deepEqual(fake.ops.puts, []);
         assert.deepEqual(fake.ops.deletes, []);
 
         // Changing one slice and removing another should only put the changed slice + manifest and delete the removed slice.
-        await store.idbWriteSlices({ v: 7, habits: [{ ...habit }], settings: { theme: "light" } });
+        await store.idbWriteSlices({ v: 8, habits: [{ ...habit }], settings: { theme: "light" } });
         assert.deepEqual(fake.ops.puts.sort(), ["state:__manifest", "state:settings"]);
         assert.deepEqual(fake.ops.deletes, ["state:logs"]);
         assert.equal(fake.rows.has("state:logs"), false);
-        assert.equal(fake.rows.get("state:__manifest").v, 7);
+        assert.equal(fake.rows.get("state:__manifest").v, 8);
         assert.deepEqual(fake.rows.get("state:__manifest").keys, ["habits", "settings"]);
         assert.equal(fake.rows.get("state:__manifest").rev, 2);
     });
@@ -177,7 +177,7 @@ test("loadStored migrates legacy single-row state into slices without deleting t
     await withStorageEnv({ indexedDB: fake.indexedDB, localStorage: ls }, async () => {
         const store = await importFreshStore("migrate-legacy");
         const loaded = await store.loadStored();
-        assert.equal(loaded.v, 7);
+        assert.equal(loaded.v, 8);
         assert.equal(loaded.habits[0].id, "legacy1");
         assert.equal(fake.rows.has("state"), true);
         assert.equal(fake.rows.has("state:__manifest"), true);

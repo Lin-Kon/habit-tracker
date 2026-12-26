@@ -118,7 +118,7 @@ test("exportObj returns versioned snapshot of state", () => {
     reset({ habits: [H({ id: "h1" })] });
     state.settings.goals = [{ id: "g1", name: "Goal", obj: [] }];
     const out = exportObj();
-    assert.equal(out.v, 7);
+    assert.equal(out.v, 8);
     assert.ok(typeof out.exported === "string");
     assert.equal(out.habits.length, 1);
     assert.equal(out.settings.goals.length, 1);

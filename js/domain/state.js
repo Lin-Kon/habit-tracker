@@ -4,7 +4,7 @@
 import { defaultAccountState, defaultCirclesState } from "#domain/account-rules.js";
 import { normalizeInventory } from "#domain/cosmetics.js";
 
-export const STATE_VERSION = 7;
+export const STATE_VERSION = 8;
 export const DOMAIN_MAP_SLICES = ["badges", "plan", "reflections", "rough", "rest"];
 export const DOMAIN_SLICES = [...DOMAIN_MAP_SLICES, "adjLog", "periods", "profile"];
 export const FEATURE_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications", "tasks", "knowledgeBank", "friends", "friendMessages", "periodReflections", "periodPlans", "experiments"];

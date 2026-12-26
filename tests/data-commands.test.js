@@ -27,7 +27,7 @@ test("exportCsv quotes habit names, categories, and notes from injected lookup",
 test("exportJson returns formatted JSON with version, habits, cats, and settings", () => {
     reset({ habits: [H({ id: "h1", name: "Walk" })] });
     const parsed = JSON.parse(exportJson());
-    assert.equal(parsed.v, 7);
+    assert.equal(parsed.v, 8);
     assert.equal(parsed.habits.length, 1);
     assert.equal(parsed.habits[0].name, "Walk");
 });

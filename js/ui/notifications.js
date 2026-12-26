@@ -126,7 +126,7 @@ export function syncNotifications({ focusPanel = false } = {}) {
     }
     if (btn) {
         btn.setAttribute("aria-expanded", String(notifOpen));
-        btn.setAttribute("aria-label", feed.unreadCount > 0 ? `Notifications (${feed.unreadCount} unread)` : "Notifications");
+        btn.setAttribute("aria-label", feed.unreadCount > 0 ? `Notifications, ${feed.unreadCount} unread` : "Notifications");
     }
     if (panel) {
         panel.hidden = !notifOpen;

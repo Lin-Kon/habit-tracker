@@ -41,7 +41,6 @@
     .habit[data-vitality="dormant"] {
         border-left-color: var(--mute);
         background: var(--card-bg);
-        opacity: .84;
     }
 
     .habit[data-anchor="1"] {
@@ -105,7 +104,7 @@
     }
 
     .objn {
-        opacity: .8;
+        color: var(--mute);
     }
 
     .dl2 {
@@ -113,7 +112,7 @@
     }
 
     .dl2.late {
-        color: var(--amber);
+        color: var(--warn-ink);
         font-weight: 600;
     }
 
@@ -365,8 +364,8 @@
     }
 
     .trow.done {
-        opacity: .55;
-        transition: opacity .4s ease;
+        background: var(--bg);
+        transition: background .4s ease;
     }
 
     .trow.done .name {

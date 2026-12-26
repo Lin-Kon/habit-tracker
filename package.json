@@ -23,6 +23,7 @@
     "e2e": "playwright test",
     "e2e:failed": "playwright test --last-failed",
     "e2e:css-baseline": "playwright test tests/e2e/css-baseline.spec.js",
+    "e2e:a11y": "playwright test tests/e2e/a11y.spec.js",
     "docs:check": "node tools/check-docs.mjs",
     "docs:sync": "node tools/check-docs.mjs --write-markdown",
     "docs:json": "node tools/check-docs.mjs --json",
@@ -42,6 +43,7 @@
     "context:app": "node --env-file-if-exists=.env tools/context-bundler/engine.mjs --bundle=app"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
     "eslint": "^10.17.0",

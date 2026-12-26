@@ -72,7 +72,7 @@ export function habManagePanel(iconPicker) {
     }[ui.habManage] || (() => categoriesPanel(iconPicker));
     return html`
         <section class="gcard hab-mgr" aria-label="Habit setup and categories">
-            <div class="rng subsw" role="tablist">
+            <div class="rng subsw" role="group" aria-label="Habit setup tabs">
                 ${HAB_MANAGE_TABS.map(([v, l]) => html`
                 <button type="button" class="tab" data-hmgtab="${v}" aria-pressed="${String(ui.habManage === v)}">${l}</button>`)}
             </div>${body()}

@@ -43,12 +43,12 @@ export function homeUtilities(T, los) {
             ? `${moodEmoji} Mood`
             : "🙂 Feeling?";
     return html`<div class="home-utils" role="toolbar" aria-label="Quick toggles">
-        <button type="button" class="nb home-util-btn${ui.moodOpen ? " on" : ""}" data-mood-toggle aria-expanded="${String(!!ui.moodOpen)}" aria-label="Feeling and day context">${moodText}</button>
+        <button type="button" class="nb home-util-btn${ui.moodOpen ? " on" : ""}" data-mood-toggle aria-expanded="${String(!!ui.moodOpen)}" title="Feeling and day context">${moodText}</button>
         <button type="button" class="nb home-util-btn" data-sleeptog aria-pressed="${String(!!active)}" aria-label="${sleepAria}">${sleepLabel}${sleepElapsed}</button>
         <section aria-label="Focus Mode and Alerts" class="home-util-slot">
             <button type="button" class="nb home-util-btn${los.focusActive ? " on" : ""}" data-los-focus="${los.focusActive ? "0" : "1"}" aria-pressed="${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${los.notificationsCount > 0 ? html` <span class="set-badge">${los.notificationsCount}</span>` : ""}</button>
         </section>
-        <button type="button" class="nb home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomodoro ${P.on ? "on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>
+        <button type="button" class="nb home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomo ${P.on ? P.focus + "/" + P.short + " on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>
         <button type="button" class="nb home-util-btn" data-explore-open aria-label="Explore home">🏡 Explore</button>
     </div>`;
 }
@@ -199,17 +199,20 @@ export function readyCard(T) {
     const r = T.ready;
     const isOpen = openSec.qtimer === true;
     return html`<section class="hcard home-ready" style="--c:var(--moss)">
-    <details class="home-ready-disclosure" data-sec="qtimer"${isOpen ? " open" : ""}>
-      <summary class="home-ready-head">
-        <span class="home-ready-title">
-        <span class="hlab">Quick timer</span>
-        <span class="home-ready-caret" aria-hidden="true">▾</span></span>
-        ${r.any ? html`<select id="xhsel" class="home-ready-sel" aria-label="Choose a habit to time"><option value="">More…</option>${timeOptions(r.all)}</select>` : ""}
-      </summary>
-      ${r.any
-            ? html`<div class="qs">${r.recent.map(x => timeChip(x, "data-xstart"))}</div>`
-            : html`<p class="meta">No habit can be timed yet. Add one in the Plan tab.</p>`}
-    </details>
+    <div class="home-ready-wrap">
+      <details class="home-ready-disclosure" data-sec="qtimer"${isOpen ? " open" : ""}>
+        <summary class="home-ready-head">
+          <span class="home-ready-title">
+            <span class="hlab">Quick timer</span>
+            <span class="home-ready-caret" aria-hidden="true">▾</span>
+          </span>
+        </summary>
+        ${r.any
+              ? html`<div class="qs">${r.recent.map(x => timeChip(x, "data-xstart"))}</div>`
+              : html`<p class="meta">No habit can be timed yet. Add one in the Plan tab.</p>`}
+      </details>
+      ${r.any ? html`<select id="xhsel" class="home-ready-sel" aria-label="Choose a habit to time"><option value="">More…</option>${timeOptions(r.all)}</select>` : ""}
+    </div>
   </section>`;
 }
 

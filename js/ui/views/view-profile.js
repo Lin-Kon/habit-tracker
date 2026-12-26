@@ -44,7 +44,7 @@ export function avatarHtml(px = avatarSize("nav")) {
     const a = ensureAccount(), v = a.avatar, colour = HEX.test(v.color) ? v.color : PAL[0];
     if (v.photo && state.settings.avatarImg)
         {return html`<span class="avatar" style="--s:${px}px;--c:${colour}"><img alt="" src="${state.settings.avatarImg}"></span>`;}
-    return html`<span class="avatar" style="--s:${px}px;--c:${colour}">${v.emoji || initials(a.name)}</span>`;
+    return html`<span class="avatar" aria-hidden="true" style="--s:${px}px;--c:${colour}">${v.emoji || initials(a.name)}</span>`;
 }
 
 export const agoText = t => {

@@ -39,7 +39,7 @@ export function loadReportsView() {
 export let planTab = "cal", insTab = "rep";
 export const PLAN_TABS = [["cal", "🗓️ Calendar"], ["hab", "✅ Habits"], ["tasks", "📝 Tasks"], ["goals", "🎯 Goals"], ["promises", "🤝 Promises"]];
 export const INS_TABS = [["rep", "📊 Reports"], ["badges", "🏅 Badges"]];
-export const subSwitch = (list, cur, attr) => html`<div class="rng subsw" role="tablist">${list.map(([v, l]) => html`<button class="tab" ${markup(attr)}="${v}" aria-pressed="${String(cur === v)}">${l}</button>`)}</div>`;
+export const subSwitch = (list, cur, attr) => html`<div class="rng subsw" role="group" aria-label="Section switcher">${list.map(([v, l]) => html`<button class="tab" ${markup(attr)}="${v}" aria-pressed="${String(cur === v)}">${l}</button>`)}</div>`;
 export function planView() {
     const hCount = planSummary().habitCount;
     const gCount = gl().filter(g => g.status === "active").length;

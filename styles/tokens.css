@@ -37,7 +37,7 @@ so the order no longer depends on which stylesheet is linked first. */
         --bg: var(--is-light, #e8ece3) var(--is-dark, #141b17);
         --card: var(--is-light, #f5f7f2) var(--is-dark, #1c2621);
         --ink: var(--is-light, #1c2a24) var(--is-dark, #e8eee9);
-        --mute: var(--is-light, #66736c) var(--is-dark, #93a198);
+        --mute: var(--is-light, #53615a) var(--is-dark, #93a198);
         --line: var(--is-light, #d9dfd3) var(--is-dark, #2d3a33);
         --miss: var(--is-light, #e4e9de) var(--is-dark, #26332b);
         --on: var(--is-light, #fbfcf8) var(--is-dark, #10170f);
@@ -78,7 +78,7 @@ so the order no longer depends on which stylesheet is linked first. */
             --bg: light-dark(#e8ece3, #141b17);
             --card: light-dark(#f5f7f2, #1c2621);
             --ink: light-dark(#1c2a24, #e8eee9);
-            --mute: light-dark(#66736c, #93a198);
+            --mute: light-dark(#53615a, #93a198);
             --line: light-dark(#d9dfd3, #2d3a33);
             --miss: light-dark(#e4e9de, #26332b);
             --on: light-dark(#fbfcf8, #10170f);

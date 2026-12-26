@@ -60,7 +60,7 @@ export function dateStrip(activeDate = TODAY()) {
     const today = TODAY();
     // Show the six days before today plus today, with the selected date marked active.
     const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
-    return html`<div class="date-strip" role="tablist" aria-label="Last 7 days">${days.map(d => {
+    return html`<div class="date-strip" role="group" aria-label="Last 7 days">${days.map(d => {
         const dt = new Date(d + "T12:00:00");
         const isToday = d === today;
         const isActive = d === activeDate;

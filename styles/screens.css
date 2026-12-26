@@ -1536,6 +1536,18 @@
     }
 
     /* Base Quick Timer disclosure layout */
+    .home-ready-wrap {
+        position: relative;
+    }
+
+    .home-ready-sel {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 1;
+        max-width: 8rem;
+    }
+
     .home-ready-disclosure {
         margin: 0;
         padding: 0;
@@ -1550,6 +1562,8 @@
         align-items: center;
         justify-content: space-between;
         gap: 8px;
+        min-height: 2rem;
+        padding-right: 8.5rem;
         list-style: none;
         list-style-type: none;
     }

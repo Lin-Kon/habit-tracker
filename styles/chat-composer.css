@@ -1,0 +1,748 @@
+/* chat-composer.css: companion chat composer dock, filters, settings, pet stage, overlays, cards, and responsive rules. */
+@layer components {
+    /* Composer Dock (sleek & compact) */
+    .cchat-foot {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 7px 12px 8px;
+        border-top: 1px solid var(--line);
+        background: var(--card);
+    }
+
+    .cchat-composer {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        padding: 4px 5px 4px 12px;
+        border-radius: 22px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cchat-composer.is-recording {
+        align-items: center;
+        border-color: color-mix(in srgb, var(--danger) 55%, var(--line));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 12%, transparent);
+    }
+
+    .cchat-composer.is-starting {
+        border-color: color-mix(in srgb, var(--amber) 55%, var(--line));
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 12%, transparent);
+    }
+
+    .cchat-rec-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--danger);
+        flex-shrink: 0;
+        animation: cchatPulse 0.9s infinite;
+    }
+
+    .cchat-rec-dot.starting {
+        background: var(--amber);
+    }
+
+    .cchat-rec-wave {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 22px;
+        min-width: 60px;
+    }
+
+    .cchat-rec-wave i {
+        width: 3px;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--danger);
+        opacity: 0.8;
+        animation: cchatWave 0.72s ease-in-out infinite alternate;
+    }
+
+    .cchat-rec-wave i:nth-child(2n) {
+        height: 22px;
+        animation-delay: 0.14s;
+    }
+
+    .cchat-rec-wave i:nth-child(3n) {
+        height: 12px;
+        animation-delay: 0.28s;
+    }
+
+    .cchat-rec-wave i:nth-child(5n) {
+        height: 19px;
+        animation-delay: 0.08s;
+    }
+
+    .cchat-rec-time {
+        font-size: 13px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+    }
+
+    .cchat-rec-lbl {
+        flex: 1;
+        min-width: 0;
+        font-size: 12.5px;
+        color: var(--mute);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .cchat-rec-cancel {
+        border-color: transparent;
+        background: transparent;
+    }
+
+    .cchat-mic {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        background: transparent;
+        color: var(--mute);
+        transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .cchat-mic:hover {
+        background: color-mix(in srgb, var(--ink) 7%, transparent);
+        color: var(--ink);
+    }
+
+    .cchat-mic:focus-visible,
+    .cchat-audio-play:focus-visible {
+        outline: 2px solid var(--moss);
+        outline-offset: 2px;
+    }
+
+    .cchat-mic.is-listening {
+        background: var(--danger);
+        color: var(--on);
+    }
+
+    .cchat-composer:focus-within {
+        border-color: var(--moss);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--moss) 16%, transparent);
+    }
+
+    .cchat-composer textarea {
+        flex: 1;
+        min-width: 0;
+        resize: none;
+        border: 0;
+        background: transparent;
+        color: var(--ink);
+        padding: 4px 0;
+        font: inherit;
+        font-size: 13.5px;
+        line-height: 1.35;
+        min-height: 24px;
+        max-height: 110px;
+        outline: none;
+    }
+
+    .cchat-count {
+        align-self: center;
+        font-size: 11px;
+        color: var(--mute);
+        font-variant-numeric: tabular-nums;
+        padding-right: 2px;
+    }
+
+    .cchat-send {
+        flex-shrink: 0;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 999px;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        background: var(--moss);
+        color: var(--on);
+        transition: opacity 0.15s ease, transform 0.12s ease, background 0.15s ease;
+    }
+
+    .cchat-send:hover:not(:disabled) {
+        transform: scale(1.04);
+    }
+
+    .cchat-send:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+    }
+
+    .cchat-send.stop {
+        background: var(--danger);
+    }
+
+    .cchat-send:active:not(:disabled) {
+        transform: scale(0.95);
+    }
+
+    .cchat-hint {
+        text-align: center;
+        font-size: 10px;
+        color: var(--mute);
+        opacity: 0.78;
+        user-select: none;
+    }
+
+    .cchat-hint span {
+        font-weight: 600;
+    }
+
+    /* Home Filter Chips */
+    .cchat-filters {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 1px;
+    }
+
+    .cchat-filters::-webkit-scrollbar {
+        display: none;
+    }
+
+    .cchat-filter {
+        flex-shrink: 0;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--mute);
+        border-radius: 999px;
+        padding: 4px 11px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .cchat-filter:hover:not(.on) {
+        color: var(--ink);
+        border-color: color-mix(in srgb, var(--moss) 40%, var(--line));
+    }
+
+    .cchat-filter.on {
+        background: var(--moss);
+        color: var(--on);
+        border-color: var(--moss);
+    }
+
+    /* Chat Settings View */
+    .cchat-settings {
+        padding: 8px 12px 18px;
+        gap: 6px;
+    }
+
+    .cchat-set-group {
+        flex-shrink: 0;
+        border: 1px solid var(--line);
+        border-radius: var(--r-2xl);
+        background: var(--bg);
+        overflow: hidden;
+    }
+
+    .cchat-set-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 11px 13px;
+        border-bottom: 1px solid var(--line);
+    }
+
+    .cchat-set-row:last-child {
+        border-bottom: 0;
+    }
+
+    .cchat-set-row.is-col {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+    }
+
+    .cchat-set-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .cchat-set-copy {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .cchat-set-copy b {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+    }
+
+    .cchat-set-copy small {
+        font-size: 11.5px;
+        color: var(--mute);
+    }
+
+    .cchat-select {
+        width: 100%;
+        padding: 7px 10px;
+        border-radius: var(--r-md);
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        font-size: 13px;
+    }
+
+    .cchat-seg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+    }
+
+    .cchat-seg-btn {
+        flex: 1 0 auto;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: var(--r-md);
+        padding: 6px 10px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .cchat-seg-btn.on {
+        background: var(--moss);
+        color: var(--on);
+        border-color: var(--moss);
+    }
+
+    .cchat-toggle {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--moss);
+        flex-shrink: 0;
+        cursor: pointer;
+    }
+
+    .cchat-set-foot {
+        flex-shrink: 0;
+        padding-top: 10px;
+        display: flex;
+        justify-content: center;
+    }
+
+    /* Compact Message Density */
+    .cchat-shell[data-density="compact"] .cchat-log {
+        gap: 6px;
+        padding: 12px;
+    }
+
+    .cchat-shell[data-density="compact"] .cchat-bubble {
+        padding: 7px 11px;
+        font-size: 13px;
+        line-height: 1.42;
+    }
+
+    .cchat-shell[data-density="compact"] .cchat-row {
+        flex-shrink: 0;
+        padding: 7px 10px;
+    }
+
+    /* Pet Stage Banner & Action Bar */
+    .cchat-pet-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+        padding: 8px 14px 4px;
+        border-top: 1px solid var(--line);
+        background: var(--card);
+    }
+
+    .cchat-pet-stage {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .cchat-pet-figure {
+        width: 50px;
+        height: 50px;
+        border-radius: var(--r-lg);
+        display: grid;
+        place-items: center;
+        font-size: 28px;
+        background: color-mix(in srgb, var(--ink) 7%, var(--bg));
+        border: 1px solid var(--line);
+        flex-shrink: 0;
+    }
+
+    .cchat-pet-stage.mood-playful .cchat-pet-figure {
+        animation: cchatBounce 1.2s ease-in-out infinite;
+    }
+
+    .cchat-pet-stage.mood-petting .cchat-pet-figure,
+    .cchat-pet-stage.mood-content .cchat-pet-figure {
+        animation: cchatFloat 2.4s ease-in-out infinite;
+    }
+
+    .cchat-pet-meta {
+        display: grid;
+        gap: 2px;
+    }
+
+    .cchat-pet-meta b {
+        font-size: 13.5px;
+    }
+
+    .cchat-pet-meta span {
+        font-size: 12px;
+        color: var(--mute);
+    }
+
+    @keyframes cchatFloat {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+    }
+
+    @keyframes cchatBounce {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-6px) scale(1.04); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cchat-dlg,
+        .cchat-msg,
+        .cchat-pet-stage .cchat-pet-figure,
+        .cchat-msg.ai.streaming .cchat-bubble::after,
+        .cchat-dots i,
+        .cchat-pill.pending i {
+            animation: none;
+        }
+
+        .cchat-log {
+            scroll-behavior: auto;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .cchat-dlg {
+            width: 100vw;
+            height: 100dvh;
+            max-height: 100dvh;
+            margin: 0;
+            border: 0;
+            border-radius: 0;
+        }
+
+        .cchat-hd {
+            padding-top: max(12px, env(safe-area-inset-top));
+            padding-left: 12px;
+            padding-right: 12px;
+        }
+
+        .cchat-log {
+            padding: 12px;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+        }
+
+        .cchat-msg {
+            max-width: 92%;
+        }
+
+        .cchat-chip {
+            min-height: 42px;
+        }
+
+        .cchat-iconbtn {
+            min-height: 40px;
+            min-width: 40px;
+        }
+
+        .cchat-send {
+            width: 42px;
+            height: 42px;
+        }
+
+        .cchat-foot {
+            padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+        }
+
+        .cchat-composer textarea {
+            font-size: 16px;
+        }
+
+        .cchat-hint {
+            display: none;
+        }
+
+        .cchat-model,
+        .cchat-model-name {
+            max-width: 112px;
+        }
+    }
+
+    .cchat-model {
+        max-width: 150px;
+        padding: 4px 8px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font-size: 11px;
+        font-weight: 600;
+    }
+
+    .cchat-model-name {
+        max-width: 150px;
+        padding: 4px 8px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--mute);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* In-dialog Toast & Confirm (renders in <dialog> top layer so never hidden behind chat) */
+    .cchat-toast {
+        position: absolute;
+        left: 50%;
+        bottom: 72px;
+        transform: translateX(-50%);
+        max-width: calc(100% - 28px);
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--ink);
+        color: var(--on);
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 1.3;
+        text-align: center;
+        box-shadow: var(--shadow-lift);
+        z-index: 20;
+        pointer-events: none;
+    }
+
+    .cchat-toast[data-tone="warn"] {
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        border-color: var(--warn-line);
+    }
+
+    .cchat-toast[data-tone="err"] {
+        background: var(--danger);
+        color: var(--on);
+        border-color: var(--danger);
+    }
+
+    .cchat-confirm-backdrop {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: var(--scrim);
+        z-index: 30;
+    }
+
+    .cchat-confirm-card {
+        width: min(320px, 100%);
+        padding: 18px;
+        border-radius: var(--r-2xl);
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        box-shadow: var(--shadow-lift);
+        display: grid;
+        gap: 10px;
+    }
+
+    .cchat-confirm-card h3 {
+        margin: 0;
+        font-size: 15px;
+        font-weight: 700;
+    }
+
+    .cchat-confirm-card p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--mute);
+    }
+
+    .cchat-confirm-acts {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 4px;
+    }
+
+    .cchat-confirm-ok {
+        border: 0;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        background: var(--moss);
+        color: var(--on);
+    }
+
+    .cchat-confirm-ok.danger {
+        background: var(--danger);
+    }
+
+    .cchat-danger-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--danger);
+        border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
+        background: color-mix(in srgb, var(--danger) 8%, var(--bg));
+    }
+
+    .cchat-danger-btn:hover {
+        border-color: var(--danger);
+        background: color-mix(in srgb, var(--danger) 14%, var(--bg));
+    }
+
+    /* Inline Action & Plan Confirmation Cards */
+    .cchat-card {
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: var(--r-xl);
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        display: grid;
+        gap: 8px;
+        min-width: 200px;
+    }
+
+    .cchat-card-hd {
+        display: grid;
+        gap: 2px;
+    }
+
+    .cchat-card-hd b {
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .cchat-card-hd small {
+        font-size: 11.5px;
+        color: var(--mute);
+    }
+
+    .cchat-card-list {
+        margin: 0;
+        padding-left: 16px;
+        font-size: 12.5px;
+        line-height: 1.4;
+        color: var(--ink);
+    }
+
+    .cchat-card-foot {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 6px;
+        padding-top: 2px;
+    }
+
+    .cchat-card-cancel,
+    .cchat-card-ok {
+        border-radius: 999px;
+        padding: 5px 12px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .cchat-card-cancel {
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+    }
+
+    .cchat-card-ok {
+        border: 0;
+        background: var(--moss);
+        color: var(--on);
+    }
+
+    .cchat-card-badge {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--mute);
+    }
+
+    .cchat-card-badge.ok {
+        color: var(--emerald);
+    }
+
+    /* Smart Follow-Up Suggestion Bar */
+    .cchat-suggest-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px 2px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        background: var(--card);
+        flex-shrink: 0;
+    }
+
+    .cchat-suggest-bar::-webkit-scrollbar {
+        display: none;
+    }
+
+    .cchat-suggest-chip {
+        flex-shrink: 0;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font: inherit;
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease;
+    }
+
+    .cchat-suggest-chip:hover {
+        border-color: var(--moss);
+        background: color-mix(in srgb, var(--moss) 8%, var(--bg));
+    }
+}
+

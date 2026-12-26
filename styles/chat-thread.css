@@ -1,0 +1,580 @@
+/* chat-thread.css: companion chat message stream, empty state, bubbles, markdown, audio notes, and streaming indicators. */
+@layer components {
+    /* Scroll Stage & Message Stream */
+    .cchat-stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .cchat-autoread-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 7px 14px;
+        border-bottom: 1px solid var(--line);
+        background: color-mix(in srgb, var(--moss) 7%, var(--card));
+        color: var(--ink);
+        font-size: 12px;
+    }
+
+    .cchat-autoread-bar span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+    }
+
+    .cchat-autoread-acts {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        flex-shrink: 0;
+    }
+
+    .cchat-autoread-acts .cchat-act-btn.on {
+        color: var(--moss);
+        font-weight: 600;
+    }
+
+    .cchat-log {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 16px 16px 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    /* Telegram-style temporary unseen divider */
+    .cchat-unseen {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 6px 0 4px;
+        color: var(--mute);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+
+    .cchat-unseen::before,
+    .cchat-unseen::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--line);
+    }
+
+    .cchat-unseen span {
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--ink) 6%, var(--bg));
+        border: 1px solid var(--line);
+        white-space: nowrap;
+    }
+
+    .cchat-jump {
+        position: absolute;
+        left: 50%;
+        bottom: 12px;
+        transform: translateX(-50%);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        box-shadow: var(--shadow-lift);
+        cursor: pointer;
+        z-index: 2;
+        transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .cchat-jump:hover {
+        border-color: var(--moss);
+        transform: translateX(-50%) translateY(-1px);
+    }
+
+    /* Empty State */
+    .cchat-empty {
+        margin: auto 0;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 8px 0;
+    }
+
+    .cchat-hero {
+        display: flex;
+        gap: 14px;
+        align-items: flex-start;
+        padding: 16px;
+        border-radius: var(--r-2xl);
+        background: linear-gradient(145deg, color-mix(in srgb, var(--m, var(--amber)) 9%, var(--bg)), var(--bg));
+        border: 1px solid var(--line);
+    }
+
+    .cchat-hero-av {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--r-xl);
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        font-size: 24px;
+        line-height: 1;
+        background: color-mix(in srgb, var(--m, var(--amber)) 16%, var(--card));
+        border: 1px solid color-mix(in srgb, var(--m, var(--amber)) 30%, var(--line));
+    }
+
+    .cchat-hero-text b {
+        font-size: 15px;
+        letter-spacing: -0.01em;
+    }
+
+    .cchat-hero p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--mute);
+    }
+
+    .cchat-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .cchat-chip {
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--ink);
+        border-radius: 999px;
+        padding: 8px 13px;
+        font: inherit;
+        font-size: 12.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .cchat-chip:hover {
+        border-color: var(--moss);
+        background: color-mix(in srgb, var(--moss) 7%, var(--bg));
+    }
+
+    .cchat-chip:active {
+        transform: scale(0.97);
+    }
+
+    /* Messages & Grouping (unified across all participants) */
+    .cchat-msg {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        max-width: 88%;
+    }
+
+    .cchat-msg.is-new {
+        animation: cchatMsgIn 0.2s cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+
+    .cchat-msg[data-group="start"],
+    .cchat-msg[data-group="mid"] {
+        margin-bottom: -6px;
+    }
+
+    .cchat-msg.user {
+        align-self: flex-end;
+        align-items: flex-end;
+    }
+
+    .cchat-msg.ai {
+        align-self: flex-start;
+        align-items: flex-start;
+    }
+
+    .cchat-msg-row {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .cchat-msg.user .cchat-msg-row {
+        flex-direction: row-reverse;
+    }
+
+    .cchat-msg.ai .cchat-msg-meta {
+        padding-left: 36px;
+    }
+
+    .cchat-msg.user .cchat-msg-meta {
+        justify-content: flex-end;
+    }
+
+    .cchat-av {
+        width: 28px;
+        height: 28px;
+        border-radius: var(--r-md);
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        font-size: 15px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+    }
+
+    .cchat-av.ghost {
+        visibility: hidden;
+    }
+
+    .cchat-bubble {
+        position: relative;
+        padding: 10px 14px;
+        border-radius: var(--r-2xl);
+        font-size: 14px;
+        line-height: 1.52;
+        word-break: break-word;
+        overflow-wrap: anywhere;
+    }
+
+    .cchat-media {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 6px;
+        padding: 6px 8px;
+        border-radius: var(--r-md);
+        background: color-mix(in srgb, var(--ink) 6%, var(--card));
+        border: 1px solid var(--line);
+    }
+
+    .cchat-msg.user .cchat-bubble {
+        background: var(--moss);
+        color: var(--on);
+        border-bottom-right-radius: 6px;
+    }
+
+    .cchat-msg.user[data-group="mid"] .cchat-bubble,
+    .cchat-msg.user[data-group="start"] .cchat-bubble {
+        border-bottom-right-radius: 6px;
+    }
+
+    .cchat-msg.user[data-group="mid"] .cchat-bubble,
+    .cchat-msg.user[data-group="end"] .cchat-bubble {
+        border-top-right-radius: 6px;
+    }
+
+    .cchat-msg.ai .cchat-bubble {
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-bottom-left-radius: 6px;
+    }
+
+    .cchat-msg.ai[data-group="mid"] .cchat-bubble,
+    .cchat-msg.ai[data-group="start"] .cchat-bubble {
+        border-bottom-left-radius: 6px;
+    }
+
+    .cchat-msg.ai[data-group="mid"] .cchat-bubble,
+    .cchat-msg.ai[data-group="end"] .cchat-bubble {
+        border-top-left-radius: 6px;
+    }
+
+    /* Message Markdown Content */
+    .cchat-bubble p {
+        margin: 0 0 7px;
+    }
+
+    .cchat-bubble p:last-child {
+        margin-bottom: 0;
+    }
+
+    .cchat-bubble ul,
+    .cchat-bubble ol {
+        margin: 5px 0 7px 18px;
+        padding: 0;
+    }
+
+    .cchat-bubble li + li {
+        margin-top: 2px;
+    }
+
+    .cchat-bubble blockquote {
+        margin: 6px 0;
+        padding: 4px 10px;
+        border-left: 3px solid color-mix(in srgb, var(--moss) 55%, var(--line));
+        color: var(--mute);
+        background: color-mix(in srgb, var(--ink) 4%, transparent);
+        border-radius: 0 var(--r-sm) var(--r-sm) 0;
+    }
+
+    .cchat-md-h {
+        margin: 6px 0 4px;
+        font-size: 13.5px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .cchat-bubble a {
+        color: var(--moss);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+    }
+
+    .cchat-bubble code {
+        font-size: 12.5px;
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--ink) 9%, transparent);
+    }
+
+    .cchat-code {
+        margin: 7px 0;
+        border-radius: var(--r-md);
+        border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--ink) 5%, var(--card));
+        overflow: hidden;
+    }
+
+    .cchat-code-hd {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 10px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--mute);
+        border-bottom: 1px solid var(--line);
+        background: color-mix(in srgb, var(--ink) 4%, transparent);
+    }
+
+    .cchat-code pre {
+        margin: 0;
+        padding: 10px 12px;
+        overflow-x: auto;
+        font-size: 12px;
+        line-height: 1.45;
+    }
+
+    .cchat-code pre code {
+        padding: 0;
+        background: transparent;
+    }
+
+    .cchat-evidence {
+        margin-top: 8px;
+        padding-top: 6px;
+        border-top: 1px solid var(--line);
+        color: var(--mute);
+        font-size: 11px;
+        line-height: 1.35;
+    }
+
+    /* Message Meta & Subtle Actions */
+    .cchat-msg-meta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 0 4px;
+        min-height: 20px;
+    }
+
+    .cchat-msg-acts {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        opacity: 0.72;
+        transition: opacity 0.14s ease;
+    }
+
+    .cchat-msg:hover .cchat-msg-acts,
+    .cchat-msg:focus-within .cchat-msg-acts {
+        opacity: 1;
+    }
+
+    .cchat-act-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 0;
+        background: transparent;
+        color: var(--mute);
+        font: inherit;
+        font-size: 11px;
+        font-weight: 500;
+        padding: 2px 6px;
+        border-radius: var(--r-sm);
+        cursor: pointer;
+        transition: background 0.12s ease, color 0.12s ease;
+    }
+
+    .cchat-act-btn:hover {
+        background: color-mix(in srgb, var(--ink) 7%, transparent);
+        color: var(--ink);
+    }
+
+    .cchat-act-btn.copied,
+    .cchat-act-btn.is-playing {
+        color: var(--emerald);
+    }
+
+    /* Inline Audio / Voice Note Bubbles */
+    .cchat-bubble.is-audio {
+        padding: 8px 12px 8px 8px;
+    }
+
+    .cchat-audio {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 170px;
+        max-width: 240px;
+    }
+
+    .cchat-audio-play {
+        width: 34px;
+        height: 34px;
+        border: 0;
+        border-radius: 999px;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        background: var(--moss);
+        color: var(--on);
+        transition: transform 0.12s ease, opacity 0.14s ease;
+    }
+
+    .cchat-msg.user .cchat-audio-play {
+        background: var(--on);
+        color: var(--moss);
+    }
+
+    .cchat-audio-play:hover {
+        transform: scale(1.05);
+    }
+
+    .cchat-audio-track {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .cchat-wave {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        height: 20px;
+    }
+
+    .cchat-wave i {
+        flex: 1;
+        min-width: 3px;
+        border-radius: 999px;
+        background: currentColor;
+        opacity: 0.45;
+        transition: opacity 0.16s ease;
+    }
+
+    .cchat-audio.is-playing .cchat-wave i {
+        opacity: 0.92;
+        animation: cchatWave 0.75s ease-in-out infinite alternate;
+    }
+
+    .cchat-audio.is-playing .cchat-wave i:nth-child(2n) {
+        animation-delay: 0.16s;
+    }
+
+    .cchat-audio.is-playing .cchat-wave i:nth-child(3n) {
+        animation-delay: 0.32s;
+    }
+
+    .cchat-audio-meta {
+        font-size: 10.5px;
+        opacity: 0.78;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    @keyframes cchatWave {
+        from { transform: scaleY(0.45); }
+        to { transform: scaleY(1); }
+    }
+
+    .cchat-time {
+        font-size: 10.5px;
+        color: var(--mute);
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Typing & Streaming Indicators */
+    .cchat-dots {
+        display: inline-flex;
+        gap: 4px;
+        align-items: center;
+        height: 18px;
+    }
+
+    .cchat-dots i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--mute);
+        animation: cchatPulse 1s infinite ease-in-out;
+    }
+
+    .cchat-dots i:nth-child(2) {
+        animation-delay: 0.15s;
+    }
+
+    .cchat-dots i:nth-child(3) {
+        animation-delay: 0.3s;
+    }
+
+    .cchat-msg.ai.streaming .cchat-bubble::after {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 13px;
+        margin-left: 3px;
+        vertical-align: -2px;
+        border-radius: 2px;
+        background: var(--moss);
+        animation: cchatCursor 0.9s infinite ease-in-out;
+    }
+
+    @keyframes cchatCursor {
+        0%, 100% { opacity: 0.9; }
+        50% { opacity: 0.2; }
+    }
+
+    @keyframes cchatPulse {
+        0%, 80%, 100% {
+            opacity: 0.3;
+            transform: scale(0.85);
+        }
+
+        40% {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+}

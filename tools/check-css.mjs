@@ -22,6 +22,8 @@ const LAYERS = {
     "management.css": "components",
     "overlays.css": "components",
     "chat.css": "components",
+    "chat-thread.css": "components",
+    "chat-composer.css": "components",
     "coach.css": "components",
     "brain.css": "components",
     "screens.css": "screens",

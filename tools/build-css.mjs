@@ -13,6 +13,8 @@ export const CSS_BUILD_ORDER = [
     "management.css",
     "overlays.css",
     "chat.css",
+    "chat-thread.css",
+    "chat-composer.css",
     "coach.css",
     "brain.css",
     "screens.css",

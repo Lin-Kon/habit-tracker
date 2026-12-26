@@ -1064,7 +1064,7 @@ onAction("data-mp-recall-q", async el => {
     quality: Number(el.dataset.mpRecallQ),
   });
   uiState.revealedLoci.delete(locusId);
-  reportResult(res, "Recall logged & next interval scheduled.");
+  reportResult(res, res?.companionNote ? `Recall logged · ${res.companionNote}` : "Recall logged & next interval scheduled.");
   if (res && res.ok) { render(); }
 });
 

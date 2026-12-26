@@ -105,10 +105,32 @@ export const SCIENCE_PAPERS = {
 };
 
 /**
- * Verified locale-specific research overrides keyed by normalized locale tag (e.g. "bn-bd").
- * Intentionally empty until verified local studies are added — never populate with invented stats.
+ * Verified locale-specific research overrides keyed by normalized locale tag (e.g. "bd", "bn-bd").
+ * Only populate with peer-reviewed studies verified on PubMed, PMC, or an official DOI page.
  */
-export const LOCALE_SCIENCE_NOTES = {};
+const BD_LOCAL_STUDIES = {
+    sleepConsolidation: {
+        id: "sleep-consolidation-bd",
+        domain: "sleep",
+        shortCite: "Chattogram, Bangladesh · n=1,000 · PMC",
+        title: "Sleep Quality, Sleep Hygiene Behaviors, and Psychosocial Stressors Among University Students",
+        why: "In a survey of 1,000 university students in Chattogram, Bangladesh, 49.6% were poor sleepers (PSQI > 5), strongly linked to academic stress and irregular sleep hygiene.",
+        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13143870/",
+    },
+    habitFormation: {
+        id: "habit-formation-bd",
+        domain: "habits",
+        shortCite: "Dhaka, Chattogram & Gazipur · n=400 · PMC",
+        title: "Perceived Barriers to Maintain Physical Activity and Its Association to Mental Health",
+        why: "Across 400 adults in Dhaka, Chattogram, and Gazipur, higher stress and anxiety were significantly tied to barriers to keeping consistent activity habits—making small, low-friction steps vital.",
+        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10238517/",
+    },
+};
+
+export const LOCALE_SCIENCE_NOTES = {
+    bd: BD_LOCAL_STUDIES,
+    "bn-bd": BD_LOCAL_STUDIES,
+};
 
 function normalizeLocaleTag(locale) {
     return String(locale || "").trim().toLowerCase().replace(/_/g, "-");

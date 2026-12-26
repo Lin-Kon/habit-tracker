@@ -7,6 +7,7 @@ import { TODAY, WD, addDays, fmt, monthShift, parse, pct, span, wdOrder, weekSta
 
 import { html } from "#ui/kit/template.js";
 import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
+import { onSwipe } from "#ui/kit/swipe.js";
 import { ci, ic, valText } from "./view-day.js";
 import { calSetup } from "./calendar-setup.js";
 
@@ -111,7 +112,7 @@ export function dayDetail(d, S) {
 }
 
 /* ---- the screen */
-const calNav = (lbl, canPrev, canNext) => html`<div class="nav"><button class="nb" data-cnav="-1" ${canPrev ? "" : "disabled "}aria-label="Previous">‹</button><b>${lbl}</b><button class="nb" data-ctoday>Today</button><button class="nb" data-cnav="1" ${canNext ? "" : "disabled "}aria-label="Next">›</button></div>`;
+const calNav = (lbl, canPrev, canNext) => html`<div class="nav" data-cal-nav-swipe><button class="nb" data-cnav="-1" ${canPrev ? "" : "disabled "}aria-label="Previous">‹</button><b>${lbl}</b><button class="nb" data-ctoday>Today</button><button class="nb" data-cnav="1" ${canNext ? "" : "disabled "}aria-label="Next">›</button></div>`;
 const MONTH_LEGEND = {
     one: "Each cell shows what you logged. Colour shows done days.",
     group: "Each dot is a sub-habit of the group: filled when done, ring when not. Shading shows how much of the group was done.",
@@ -137,8 +138,8 @@ export function calView() {
 
 /* ---- Calendar: week or month, stepping between periods, and picking a day */
 onAction("data-cmode", el => { ui.calMode = el.dataset.cmode; ui.calPick = null; render(); });
-onAction("data-cnav", el => {
-    const k = +el.dataset.cnav, range = bounds();
+function stepCalendar(k) {
+    const range = bounds();
     if (ui.calMode === "week") {
         const next = addDays(ui.calDate, 7 * k), ws = weekStartOf(next);
         if (addDays(ws, 6) < range.min || ws > range.max) { return; }
@@ -150,7 +151,12 @@ onAction("data-cnav", el => {
     }
     ui.calPick = null;
     render();
+}
+onSwipe("[data-cal-nav-swipe]", {
+    onLeft: () => stepCalendar(1),
+    onRight: () => stepCalendar(-1),
 });
+onAction("data-cnav", el => stepCalendar(+el.dataset.cnav));
 onAction("data-ctoday", () => { ui.calDate = TODAY(); ui.calPick = null; render(); });
 onAction("data-calpick", el => { ui.calPick = el.dataset.calpick; render(); });
 onInput("calScope", el => { ui.calScope = el.value; ui.calPick = null; render(); });

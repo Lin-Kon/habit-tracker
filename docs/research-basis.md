@@ -45,6 +45,15 @@ These papers are registered in `js/domain/science-notes.js` and resolved via `re
 | **Sleep** | Offline neural reprocessing during sleep consolidates newly learned memories | Walker & Stickgold (2004). *Sleep-Dependent Learning and Memory Consolidation.* **Neuron**, 44(1), 121–133. | [PubMed](https://pubmed.ncbi.nlm.nih.gov/15450165/) |
 | **Reflections** | Expressive writing helps organize stressful experiences into coherent words | Pennebaker & Beall (1986). *Effects of Expressive Writing on Psychological and Physical Health.* | [PMC review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3830620/) |
 
+## Verified locale-specific studies (`BD` / `bn-BD`)
+
+Registered under `LOCALE_SCIENCE_NOTES` in `js/domain/science-notes.js` so `resolveResearchContext()` returns `scope: "local"` (`Local research`) automatically for users in Bangladesh:
+
+| Domain | Sample & finding | Link |
+|---|---|---|
+| **Sleep** | Chattogram, Bangladesh university students (`n = 1,000`): 49.6% classified as poor sleepers (`PSQI > 5`), significantly linked to sleep hygiene and academic stressors. | [PMC13143870](https://pmc.ncbi.nlm.nih.gov/articles/PMC13143870/) |
+| **Habits** | Adults in Dhaka, Chattogram, and Gazipur (`n = 400`): anxiety and stress were significantly associated with perceived barriers to maintaining physical activity habits. | [PMC10238517](https://pmc.ncbi.nlm.nih.gov/articles/PMC10238517/) |
+
 ## Maintenance rules
 
 - Only cite papers that have been verified against PubMed, PMC, or an official DOI landing page.

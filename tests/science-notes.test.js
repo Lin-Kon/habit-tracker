@@ -44,6 +44,11 @@ test("resolveResearchContext falls back to global research and prefers verified 
     assert.equal(fallback.requestedLocale, "bn-bd");
     assert.equal(fallback.paper.id, "goal-setting");
 
+    const bdSleep = resolveResearchContext("sleepConsolidation", { locale: "BD" });
+    assert.equal(bdSleep.scope, "local");
+    assert.equal(bdSleep.scopeLabel, "Local research");
+    assert.equal(bdSleep.paper.id, "sleep-consolidation-bd");
+
     const localSample = {
         "bn-bd": {
             goalSetting: {

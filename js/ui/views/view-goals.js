@@ -12,8 +12,10 @@ export const goalForm = g => {
     const p = g ? "xge" : "xg";
     return html`
         <div class="edit" style="--c:var(--moss)">
-            <input id="${p}-name" maxlength="80" value="${g ? g.name : ""}" placeholder="Goal, e.g. Pass the BCS preliminary" aria-label="Goal name">
-            <textarea id="${p}-desc" data-f2 rows="2" maxlength="300" placeholder="Why it matters (optional)" aria-label="Goal details">${g ? g.desc || "" : ""}</textarea>
+            <label class="note" for="${p}-name">Goal name</label>
+            <input id="${p}-name" maxlength="80" value="${g ? g.name : ""}" placeholder="e.g. Pass the BCS preliminary">
+            <label class="note" for="${p}-desc">Why it matters (optional)</label>
+            <textarea id="${p}-desc" data-f2 rows="2" maxlength="300" placeholder="Short reminder of why this goal matters to you">${g ? g.desc || "" : ""}</textarea>
             <label class="note" for="${p}-due">Target date (optional)</label>
             <input id="${p}-due" type="date" value="${g ? g.due || "" : ""}">
             <div class="row wrap">${g ? html`
@@ -27,8 +29,10 @@ export const objForm = (g, o) => {
     const p = o ? "xoe" : "xo", m = o ? o.mode : "time";
     return html`
         <div class="edit" style="--c:var(--moss)">
-            <input id="${p}-name" maxlength="80" value="${o ? o.name : ""}" placeholder="Objective, e.g. Finish the English grammar syllabus" aria-label="Objective name">
-            <select id="${p}-mode" aria-label="How to measure">
+            <label class="note" for="${p}-name">Objective name</label>
+            <input id="${p}-name" maxlength="80" value="${o ? o.name : ""}" placeholder="e.g. Finish the English grammar syllabus">
+            <label class="note" for="${p}-mode">How to measure progress</label>
+            <select id="${p}-mode">
                 <option value="time"${m === "time" ? " selected" : ""}>Time from linked habits (hours)</option>
                 <option value="days"${m === "days" ? " selected" : ""}>Check-ins from linked habits (days done)</option>
                 <option value="num"${m === "num" ? " selected" : ""}>A number I update myself</option>
@@ -36,11 +40,11 @@ export const objForm = (g, o) => {
             </select>
             <div class="cols">
                 <div>
-                    <label class="note">Target (hours, days or amount)</label>
+                    <label class="note" for="${p}-target">Target (hours, days or amount)</label>
                     <input id="${p}-target" type="number" min="0" step="any" inputmode="decimal" value="${o && o.target != null ? o.target : ""}">
                 </div>
                 <div>
-                    <label class="note">Unit (e.g. h, min, day, pages)</label>
+                    <label class="note" for="${p}-unit">Unit (e.g. h, min, day, pages)</label>
                     <input id="${p}-unit" maxlength="14" value="${o ? o.unit || "" : ""}" placeholder="e.g. min, pages">
                 </div>
             </div>

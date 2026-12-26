@@ -516,8 +516,17 @@ function scenePropPosForm(activePalace, selectedProp) {
 
 function sceneDecorateBar(activePalace, targetRoom, activeProps, selectedProp) {
     if (!targetRoom) { return ""; }
+    const hasPhoto = Boolean(activePalace.backdropDataUrl);
     return html`
       <div class="mp-decorate-panel">
+        <div class="mp-prop-bar">
+          <small class="meta">Room photo (stays on this device):</small>
+          <label class="mp-prop-chip mp-photo-upload">
+            ${hasPhoto ? "Replace photo" : "Upload photo"}
+            <input type="file" accept="image/jpeg,image/png,image/webp" data-mps-photo-input="${activePalace.id}" hidden>
+          </label>
+          ${hasPhoto ? html`<button type="button" class="mp-prop-chip" data-mps-photo-clear="${activePalace.id}">Remove photo</button>` : ""}
+        </div>
         <div class="mp-prop-bar">
           <small class="meta">Add furniture to <b>${targetRoom.name}</b>:</small>
           ${PROP_PALETTE.map(p => html`
@@ -645,7 +654,10 @@ export function palaceSceneCard(activePalace, allLoci, today) {
 
       <div class="mp-scene-frame">
         <svg class="mp-scene-svg" viewBox="0 0 ${SCENE_W} ${SCENE_H}" role="img" aria-label="${activePalace.name} interactive portrait scene">
-          ${sceneBackdrop(themeKey)}
+          ${activePalace.backdropDataUrl ? html`
+            <image href="${activePalace.backdropDataUrl}" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}" preserveAspectRatio="xMidYMid slice" />
+            <rect class="mp-backdrop-scrim" x="0" y="0" width="${SCENE_W}" height="${SCENE_H}" />
+          ` : sceneBackdrop(themeKey)}
           ${activeProps.map(prop => renderPropGraphic(prop, activePalace.id, selectedProp?.id || null))}
           ${showRoutePath && hotspots.length > 1 ? html`<polyline class="mp-route-line" points="${hotspots.map(h => `${h.x},${h.y}`).join(" ")}" />` : ""}
           ${hotspots.map((h, i) => sceneHotspotPin(h, i, today, activeId))}
@@ -945,7 +957,66 @@ onAction("data-mps-q", async el => {
     });
     sceneUi().revealedId = null;
     if (res?.ok) {
-        toast("Recall logged inside scene.", false, { tone: "ok" });
+        toast(res.companionNote ? `Recall logged · ${res.companionNote}` : "Recall logged inside scene.", false, { tone: "ok" });
+        render();
+    } else if (res?.error) {
+        toast(res.error, false, { tone: "err" });
+    }
+});
+
+function compressPhotoFile(file, maxDim = 720, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read image file."));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error("Unsupported image format."));
+            img.onload = () => {
+                const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+                const w = Math.max(1, Math.round((img.width || 1) * scale));
+                const h = Math.max(1, Math.round((img.height || 1) * scale));
+                const canvas = document.createElement("canvas");
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext("2d");
+                if (!ctx) { reject(new Error("Canvas unavailable.")); return; }
+                ctx.drawImage(img, 0, 0, w, h);
+                resolve(canvas.toDataURL("image/jpeg", quality));
+            };
+            img.src = String(reader.result || "");
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+if (typeof document !== "undefined" && !document.documentElement.dataset.mpsPhotoBound) {
+    document.documentElement.dataset.mpsPhotoBound = "1";
+    document.addEventListener("change", async e => {
+        const input = e.target;
+        const palaceId = input?.dataset?.mpsPhotoInput;
+        const file = input?.files?.[0];
+        if (!palaceId || !file) { return; }
+        try {
+            const backdropDataUrl = await compressPhotoFile(file);
+            const res = await dispatch("palace/updateMeta", { palaceId, backdropDataUrl });
+            if (res?.ok) {
+                toast("Room photo saved on this device.", false, { tone: "ok" });
+                render();
+            } else if (res?.error) {
+                toast(res.error, false, { tone: "err" });
+            }
+        } catch (err) {
+            toast(err?.message || "Could not process photo.", false, { tone: "err" });
+        } finally {
+            input.value = "";
+        }
+    });
+}
+
+onAction("data-mps-photo-clear", async el => {
+    const res = await dispatch("palace/updateMeta", { palaceId: el.dataset.mpsPhotoClear, backdropDataUrl: null });
+    if (res?.ok) {
+        toast("Room photo removed.", false, { tone: "info" });
         render();
     } else if (res?.error) {
         toast(res.error, false, { tone: "err" });

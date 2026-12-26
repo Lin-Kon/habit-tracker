@@ -106,6 +106,8 @@
 .mp-tool-body>.los-card{border:0;padding:10px 0 0;background:0 0;box-shadow:none}
 .mp-room,.mp-scene-inspector,.mp-decorate-panel,.mp-prop-editor,.mp-creator-badge,.mp-attribution-banner{background:var(--bg)}
 .mp-scene-inspector{touch-action:pan-y}
+.mp-backdrop-scrim{fill:color-mix(in srgb,var(--bg) 22%,transparent);pointer-events:none}
+.mp-photo-upload{display:inline-flex;align-items:center;cursor:pointer}
 .mp-room-head h4{margin:0;font-size:.96rem}
 .mp-scene-frame{position:relative;width:100%;max-width:440px;margin:0 auto}
 .mp-scene-svg{display:block;width:100%;height:auto;aspect-ratio:4/5;border:1px solid var(--line);border-radius:var(--r-2xl);background:var(--bg);overflow:hidden}

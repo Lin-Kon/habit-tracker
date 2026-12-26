@@ -1,6 +1,7 @@
 import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
-import { PAL, act, safeColor } from "#domain/habits.js";
+import { PAL, act, isDone, safeColor } from "#domain/habits.js";
+import { summarizePersonalPace } from "#domain/benchmarks.js";
 import { keepDays } from "#domain/stats.js";
 import { categoryRollup, conditionWeightedStats, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "#domain/reports-logic.js";
 import { TODAY, WD, fmt, formatTime, formatTimeRange, hmFmt, parse, pct, r1, tstr } from "#domain/time-math.js";
@@ -103,9 +104,30 @@ function contextSection(per) {
         : "";
     return rsec("rctx", "Effort in context", html`<div class="cards">${cards.map(statCard)}</div><p class="note">${ctx.summary}</p>${comp}`, true);
 }
+function paceSection(L, t) {
+    const completedDates = L.flatMap(h => {
+        if (!h || h.type === "group" || !h.done) { return []; }
+        return Object.keys(h.done).filter(d => isDone(h, d));
+    });
+    if (!completedDates.length) { return ""; }
+    const pace7 = summarizePersonalPace({ completedDates, todayIso: t, windowDays: 7 });
+    const pace30 = summarizePersonalPace({ completedDates, todayIso: t, windowDays: 30 });
+    const delta7 = pace7.delta > 0 ? `+${pace7.delta}` : `${pace7.delta}`;
+    const delta30 = pace30.delta > 0 ? `+${pace30.delta}` : `${pace30.delta}`;
+    const cards = [
+        [pace7.currentCount, "Done, last 7d"],
+        [delta7, "vs prior 7d"],
+        [pace30.currentCount, "Done, last 30d"],
+        [delta30, "vs prior 30d"],
+    ];
+    return rsec("rpace", "Personal pace", html`<div class="cards">${cards.map(statCard)}</div><p class="note">Offline comparison against your own previous equal-length window (${pace7.activeDays} active days in the last 7d).</p>`, true);
+}
 function summarySection(S, L, one, per, from, t, dn, el) {
     const cards = reportCards(S, L, one, per, dn, el);
-    return html`<div class="cards">${cards.map(statCard)}</div>${contextSection(per)}${timeSection(per, one, S)}${whenSection(per)}<h2>Weekly completion, last 12 weeks</h2>${weekBars(L, one && one.color)}<p class="legend">Share of due habit-days completed in each week. Labels are the first day of each week.</p><h2>By day of the week</h2>${dowBars(L, from, t)}<p class="legend">Share of due days completed on each weekday over the selected range.</p>`;
+    const pace = paceSection(L, t);
+    const wk = html`<h2>Weekly completion, last 12 weeks</h2>${weekBars(L, one && one.color)}<p class="legend">Share of due habit-days completed in each week. Labels are the first day of each week.</p>`;
+    const dw = html`<h2>By day of the week</h2>${dowBars(L, from, t)}<p class="legend">Share of due days completed on each weekday over the selected range.</p>`;
+    return html`<div class="cards">${cards.map(statCard)}</div>${pace}${contextSection(per)}${timeSection(per, one, S)}${whenSection(per)}${wk}${dw}`;
 }
 const noteItem = (one, d) => html`<li><b>${fmt(d, { day: "numeric", month: "short" })}</b> ${getVault().noteLocked(one, d) ? "🔒 Locked note" : getVault().noteGet(one, d)}</li>`;
 function detailsSection(S, L, one, per, groups, from, t) {

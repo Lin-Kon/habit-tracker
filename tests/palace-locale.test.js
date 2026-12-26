@@ -59,3 +59,20 @@ test("reorderLocus moves stops along a room route and guards bounds", () => {
     assert.equal(reorderLocus(p, "r1", "missing", 1).ok, false);
     assert.equal(reorderLocus(p, "r1", "l1", 0).ok, false);
 });
+
+test("updatePalaceMeta validates and clears optional local backdropDataUrl", async () => {
+    const { updatePalaceMeta } = await import("../js/domain/memory-palace.js");
+    const palace = createPalace({ name: "My Room", theme: "home" }).palace;
+    const sample = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/";
+
+    const setRes = updatePalaceMeta(palace, { backdropDataUrl: sample });
+    assert.equal(setRes.ok, true);
+    assert.equal(setRes.palace.backdropDataUrl, sample);
+
+    const badRes = updatePalaceMeta(setRes.palace, { backdropDataUrl: "https://example.com/pic.jpg" });
+    assert.equal(badRes.ok, false);
+
+    const cleared = updatePalaceMeta(setRes.palace, { backdropDataUrl: null });
+    assert.equal(cleared.ok, true);
+    assert.equal(cleared.palace.backdropDataUrl, null);
+});

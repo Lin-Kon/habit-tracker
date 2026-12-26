@@ -219,6 +219,17 @@ export function updatePalaceMeta(palace, patch = {}) {
             })
             : null;
     }
+    let nextBackdrop = palace.backdropDataUrl || null;
+    if (patch.backdropDataUrl !== undefined) {
+        const raw = patch.backdropDataUrl ? String(patch.backdropDataUrl).trim() : "";
+        if (!raw) {
+            nextBackdrop = null;
+        } else if (/^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(raw) && raw.length <= 500_000) {
+            nextBackdrop = raw;
+        } else {
+            return { ok: false, error: "Room photo must be a compressed JPEG, PNG, or WebP image under 350 KB." };
+        }
+    }
     return {
         ok: true,
         palace: {
@@ -229,6 +240,7 @@ export function updatePalaceMeta(palace, patch = {}) {
             era: patch.era !== undefined ? String(patch.era).trim() : (palace.era || ""),
             location: patch.location !== undefined ? String(patch.location).trim() : (palace.location || ""),
             story: patch.story !== undefined ? String(patch.story).trim() : (palace.story || ""),
+            backdropDataUrl: nextBackdrop,
             visibility: patch.visibility !== undefined
                 ? (patch.visibility === "family" ? "family" : "private")
                 : (palace.visibility || "private"),

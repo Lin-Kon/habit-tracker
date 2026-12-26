@@ -15,6 +15,7 @@ import { commit } from "#application/commit.js";
 import { dismissPrompt, logMicroRep, setAmount, setAnchorPact, setTimeOfDay, takeSmallStep, toggleDone, toggleHideDone, toggleSectionCollapsed, toggleSkip, undoGraceDay, useGraceDay } from "#application/log-commands.js";
 import { removeOffDay, toggleOffDay } from "#application/settings-commands.js";
 import { getVault } from "#application/ports.js";
+import { onSwipe } from "#ui/kit/swipe.js";
 
 import { dateStrip } from "#ui/kit/nav.js";
 import { burstConfetti, pulseConfirm } from "#ui/kit/celebrate.js";
@@ -248,7 +249,7 @@ export function dayView() {
     const off = manualOff(day);
     const head = html`
         ${dateStrip(day)}
-        <div class="nav">
+        <div class="nav" data-day-nav-swipe>
             <button class="nb" data-nav="-1" ${addDays(day, -1) < bd.min ? "disabled" : ""} aria-label="Previous day">‹</button>
             <b>${label}<br><small>${fmt(day, { day: "numeric", month: "long", year: "numeric" })}</small></b>
             <button class="nb" data-nav="1" ${addDays(day, 1) > bd.max ? "disabled" : ""} aria-label="Next day">›</button>
@@ -410,13 +411,18 @@ onAction("data-pdis", el => {
     toast("Prompt dismissed.", false, { duration: 1800 });
 });
 /* ---- Log: step between days, and back to today */
-onAction("data-nav", el => {
-    const next = addDays(ui.sel, +el.dataset.nav), range = bounds();
+function stepDay(delta) {
+    const next = addDays(ui.sel, delta), range = bounds();
     if (next < range.min || next > range.max) { return; }
     ui.sel = next;
     ui.noteOpen = {};
     render();
+}
+onSwipe("[data-day-nav-swipe]", {
+    onLeft: () => stepDay(1),
+    onRight: () => stepDay(-1),
 });
+onAction("data-nav", el => stepDay(+el.dataset.nav));
 onAction("data-today", () => { ui.sel = TODAY(); render(); });
 /* a private note on a day (it goes through the vault), and the amounts and times typed into the Log */
 /* Vault / encrypted private note: kept in the view because vault.js is infrastructure and cannot be imported by *-commands.js. */

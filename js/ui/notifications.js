@@ -1,7 +1,8 @@
 import { state } from "#domain/state.js";
 import { getNotificationFeed } from "#domain/focus.js";
 import { ds } from "#domain/dates.js";
-import { formatDate } from "#domain/time-math.js";
+import { TODAY, formatDate } from "#domain/time-math.js";
+import { planToday } from "#domain/today-logic.js";
 import { dispatch } from "#application/dispatcher.js";
 import { navigateTo } from "#ui/kit/nav.js";
 import { html } from "#ui/kit/template.js";
@@ -113,12 +114,50 @@ export function notificationPanelHtml() {
       </div>`;
 }
 
+/**
+ * Feature-detected App Badge sync tied to unread alerts, due habits, open tasks, and active promises.
+ * @param {number | { unread?: number, habits?: number, tasks?: number, promises?: number }} unreadOrCounts
+ * @param {number} [dueCount]
+ */
+export function syncAppBadge(unreadOrCounts, dueCount = 0) {
+    if (typeof navigator === "undefined") { return; }
+    const total = (unreadOrCounts && typeof unreadOrCounts === "object")
+        ? ["unread", "habits", "tasks", "promises"].reduce((sum, key) => sum + Math.max(0, Math.round(Number(unreadOrCounts[key]) || 0)), 0)
+        : Math.max(0, Math.round(Number(unreadOrCounts) || 0)) + Math.max(0, Math.round(Number(dueCount) || 0));
+    try {
+        if (total > 0 && typeof navigator.setAppBadge === "function") {
+            const p = navigator.setAppBadge(total);
+            if (p && typeof p.catch === "function") { p.catch(() => {}); }
+        } else if (total === 0 && typeof navigator.clearAppBadge === "function") {
+            const p = navigator.clearAppBadge();
+            if (p && typeof p.catch === "function") { p.catch(() => {}); }
+        }
+    } catch {
+        /* Badge API unsupported or denied in this browser context. */
+    }
+}
+
 export function syncNotifications({ focusPanel = false } = {}) {
     if (typeof document === "undefined") { return; }
     const btn = document.getElementById("notif-btn");
     const badge = document.getElementById("notif-badge");
     const panel = document.getElementById("notif-panel");
     const feed = getNotificationFeed(state.notifications, { filter: "all" });
+
+    let dueHabits;
+    try {
+        const plan = planToday({ t: TODAY() });
+        dueHabits = Array.isArray(plan?.pending) ? plan.pending.length : 0;
+    } catch {
+        dueHabits = 0;
+    }
+    const openTasks = Array.isArray(state.tasks)
+        ? state.tasks.filter(t => t && !t.done && t.status !== "done").length
+        : 0;
+    const activePromises = Array.isArray(state.promises)
+        ? state.promises.filter(p => p && p.status !== "kept" && p.status !== "broken" && p.status !== "archived").length
+        : 0;
+    syncAppBadge({ unread: feed.unreadCount, habits: dueHabits, tasks: openTasks, promises: activePromises });
 
     if (badge) {
         badge.textContent = feed.unreadCount > 99 ? "99+" : String(feed.unreadCount);

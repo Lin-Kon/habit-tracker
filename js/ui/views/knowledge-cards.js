@@ -9,6 +9,7 @@ import { onAction, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
 import { voiceButton } from "#ui/kit/voice-input.js";
+import { summarizeButton } from "#ui/kit/summarize-button.js";
 
 /* knowledge-cards.js: Knowledge Bank create (with link metadata parsing), search/filter,
    manual list create/assign, show-all toggle, apply, unplace, delete, and edit cards. */
@@ -136,6 +137,7 @@ function knowledgeCreateForm(urlPreview) {
       </div>
       <div class="row wrap kb-inline-row">
         <label class="note grow" for="kb-create-summary">Summary (1–2 lines)</label>
+        ${summarizeButton("kb-create-summary", "Summarize note")}
         ${voiceButton("kb-create-summary", "Dictate summary")}
       </div>
       <textarea id="kb-create-summary" name="summary" rows="2" placeholder="What does this mean to you?"></textarea>

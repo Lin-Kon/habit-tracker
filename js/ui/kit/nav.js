@@ -2,7 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { getIntensityAttributes } from "#domain/intensity.js";
 import { TODAY, addDays } from "#domain/time-math.js";
 
-import { onAction, render } from "#ui/kit/ui-kit.js";
+import { onAction, render, withViewTransition } from "#ui/kit/ui-kit.js";
 import { html } from "./template.js";
 
 /* nav.js: in-app history for Back and Forward. Keeps the browser's history in step when it is available.
@@ -34,8 +34,10 @@ export function navApply(i) {
     if (!s) { return; }
     for (const k of NAV_KEYS) { ui[k] = s[k]; }
     resetTransientUi();
-    render();
-    window.scrollTo(0, 0);
+    withViewTransition(() => {
+        render();
+        window.scrollTo(0, 0);
+    });
 }
 export function navGo(i) {
     if (i < 0 || i >= navList.length || i === navIdx) { return; }
@@ -76,8 +78,15 @@ export function navigateTo(view, { sel, push = false, resetNotes = false, scroll
     ui.view = view;
     if (resetNotes) { ui.noteOpen = {}; }
     ui.armed = null;
-    render();
-    if ((scrollTop || viewChanged) && typeof window !== "undefined") { window.scrollTo(0, 0); }
+    if (viewChanged) {
+        withViewTransition(() => {
+            render();
+            if (typeof window !== "undefined") { window.scrollTo(0, 0); }
+        });
+    } else {
+        render();
+        if (scrollTop && typeof window !== "undefined") { window.scrollTo(0, 0); }
+    }
 }
 
 onAction("data-pickday", el => {

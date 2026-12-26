@@ -58,6 +58,7 @@ import * as syncCore from "#infrastructure/sync-core.js";
 import * as store from "#infrastructure/store.js";
 import * as vault from "#infrastructure/vault.js";
 import * as localAI from "#infrastructure/local-ai.js";
+import * as onDeviceAI from "#infrastructure/on-device-ai.js";
 import * as peerDiscovery from "#infrastructure/peer-discovery.js";
 import * as mediaStore from "#infrastructure/media-store.js";
 import * as mediaArchive from "#infrastructure/media-archive.js";
@@ -116,8 +117,14 @@ const mediaPort = {
     clearAllPacks: () => packLoader.clearAllPacks(),
 };
 
+const aiPort = {
+    ...localAI,
+    detectOnDeviceCapabilities: onDeviceAI.detectOnDeviceCapabilities,
+    summarizeOnDevice: onDeviceAI.summarizeOnDevice,
+};
+
 orchestrateStartup({
-    infra: { store, vault, sync: syncCore, ai: localAI, peerDiscovery, media: mediaPort },
+    infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort },
     boot,
     initPlugins,
 });

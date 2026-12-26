@@ -50,6 +50,17 @@ export function voiceButton(fieldId, label = "Dictate text") {
     return html`<button type="button" class="nb voice-btn" data-voice-target="${fieldId}" aria-label="${label}" aria-pressed="false" title="${label}">🎙️ Voice</button>`;
 }
 
+/** Focus a field after the current render tick and trigger its attached voice button. */
+export function triggerVoiceInput(fieldId, { scroll = false } = {}) {
+    if (!fieldId || typeof document === "undefined") { return; }
+    setTimeout(() => {
+        const field = document.getElementById(fieldId);
+        if (scroll) { field?.scrollIntoView?.({ behavior: "smooth", block: "center" }); }
+        field?.focus?.({ preventScroll: true });
+        document.querySelector(`[data-voice-target="${fieldId}"]`)?.click?.();
+    }, 0);
+}
+
 function resetButton(btn) {
     if (!btn) { return; }
     btn.setAttribute("aria-pressed", "false");

@@ -12,18 +12,16 @@ let activeClose = null;
  * @returns {Promise<boolean>}
  */
 function createConfirmBackdrop(title, message, cancelLabel, confirmLabel, tone) {
-    const backdrop = document.createElement("div");
-    backdrop.className = "los-confirm-backdrop";
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-labelledby", "los-confirm-title");
-    backdrop.setAttribute("aria-describedby", "los-confirm-msg");
+    const dialog = document.createElement("dialog");
+    dialog.className = "los-confirm-backdrop los-dialog";
+    dialog.setAttribute("aria-labelledby", "los-confirm-title");
+    dialog.setAttribute("aria-describedby", "los-confirm-msg");
     const btnClass = tone === "danger"
         ? "btn los-confirm-ok los-confirm-ok--danger"
         : tone === "warn"
             ? "btn los-confirm-ok los-confirm-ok--warn"
             : "btn primary los-confirm-ok";
-    backdrop.innerHTML = html`
+    dialog.innerHTML = html`
       <div class="los-confirm-card">
         <h3 id="los-confirm-title" class="los-confirm-title">${title}</h3>
         <p id="los-confirm-msg" class="los-confirm-msg">${message}</p>
@@ -32,7 +30,7 @@ function createConfirmBackdrop(title, message, cancelLabel, confirmLabel, tone) 
           <button type="button" class="${btnClass}">${confirmLabel}</button>
         </div>
       </div>`;
-    return backdrop;
+    return dialog;
 }
 
 export function confirmDialog(message, {
@@ -48,22 +46,28 @@ export function confirmDialog(message, {
 
     return new Promise(resolve => {
         const prevFocus = document.activeElement;
-        const backdrop = createConfirmBackdrop(title, message, cancelLabel, confirmLabel, tone);
-        document.body.appendChild(backdrop);
+        const dialog = createConfirmBackdrop(title, message, cancelLabel, confirmLabel, tone);
+        document.body.appendChild(dialog);
+        const useNativeModal = typeof dialog.showModal === "function";
 
-        const cancelBtn = backdrop.querySelector(".los-confirm-cancel");
-        const okBtn = backdrop.querySelector(".los-confirm-ok");
+        const cancelBtn = dialog.querySelector(".los-confirm-cancel");
+        const okBtn = dialog.querySelector(".los-confirm-ok");
         let done = false;
 
         const finish = result => {
             if (done) { return; }
             done = true;
             if (activeClose === finish) { activeClose = null; }
-            document.removeEventListener("keydown", onKey);
-            backdrop.classList.remove("show");
-            backdrop.classList.add("leaving");
+            if (!useNativeModal) {
+                document.removeEventListener("keydown", onKey);
+            }
+            dialog.classList.remove("show");
+            dialog.classList.add("leaving");
             setTimeout(() => {
-                backdrop.remove();
+                if (useNativeModal && dialog.open) {
+                    try { dialog.close(); } catch { /* ignore */ }
+                }
+                dialog.remove();
                 if (prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected !== false) {
                     try { prevFocus.focus({ preventScroll: true }); } catch { /* ignore */ }
                 }
@@ -75,15 +79,22 @@ export function confirmDialog(message, {
         };
 
         activeClose = finish;
-        document.addEventListener("keydown", onKey);
-        backdrop.addEventListener("click", e => { if (e.target === backdrop) { finish(false); } });
+        if (useNativeModal) {
+            dialog.addEventListener("cancel", e => { e.preventDefault(); finish(false); });
+            dialog.showModal();
+        } else {
+            dialog.setAttribute("role", "dialog");
+            dialog.setAttribute("aria-modal", "true");
+            document.addEventListener("keydown", onKey);
+        }
+        dialog.addEventListener("click", e => { if (e.target === dialog) { finish(false); } });
         cancelBtn?.addEventListener("click", () => finish(false));
         okBtn?.addEventListener("click", () => finish(true));
 
         if (typeof requestAnimationFrame === "function") {
-            requestAnimationFrame(() => { backdrop.classList.add("show"); okBtn?.focus({ preventScroll: true }); });
+            requestAnimationFrame(() => { dialog.classList.add("show"); okBtn?.focus({ preventScroll: true }); });
         } else {
-            backdrop.classList.add("show");
+            dialog.classList.add("show");
             okBtn?.focus?.({ preventScroll: true });
         }
     });

@@ -273,6 +273,145 @@ export async function idbWriteSlices(state) {
     });
 }
 
+/**
+ * @typedef {Object} StorageDriver
+ * @property {string} id
+ * @property {string} label
+ * @property {() => Promise<Record<string, any> | null>} readAll
+ * @property {(keys?: string[]) => Promise<{ rev: number, slices: Record<string, any> }>} readChanged
+ * @property {(state: Record<string, any>) => Promise<{ wrote: boolean, rev: number, conflict: any }>} writeState
+ * @property {() => Promise<void> | void} [close]
+ */
+
+/** Default per-slice IndexedDB storage driver. @type {StorageDriver} */
+export const idbDriver = {
+    id: "idb",
+    label: "IndexedDB (this browser)",
+    readAll: () => idbReadSlices(),
+    readChanged: (keys = []) => idbReadChangedSlices(keys),
+    writeState: state => idbWriteSlices(state),
+    close: () => closeStoreChannel(),
+};
+
+let activeDriver = idbDriver;
+
+function assertValidDriver(driver) {
+    if (!driver || typeof driver !== "object") {
+        throw new TypeError("Storage driver must be an object");
+    }
+    for (const fn of ["readAll", "readChanged", "writeState"]) {
+        if (typeof driver[fn] !== "function") {
+            throw new TypeError(`Storage driver missing required method: ${fn}`);
+        }
+    }
+    if (!driver.id || typeof driver.id !== "string") {
+        throw new TypeError("Storage driver must declare a non-empty string id");
+    }
+}
+
+/**
+ * Swap the active storage driver (e.g. a future OPFS + SQLite WASM driver or test double).
+ * Pass null/undefined to reset back to the default per-slice IndexedDB driver.
+ * @param {StorageDriver | null | undefined} driver
+ * @returns {StorageDriver}
+ */
+export function setStorageDriver(driver) {
+    if (driver == null) {
+        activeDriver = idbDriver;
+        storeMode = idbDriver.id;
+        storeErr = "";
+        lastKnownRev = 0;
+        return activeDriver;
+    }
+    assertValidDriver(driver);
+    activeDriver = driver;
+    storeMode = driver.id;
+    storeErr = "";
+    lastKnownRev = 0;
+    return activeDriver;
+}
+
+/** Return the currently active storage driver. @returns {StorageDriver} */
+export function getStorageDriver() {
+    return activeDriver;
+}
+
+/**
+ * Create an in-memory StorageDriver implementing the same per-slice revision contract.
+ * Useful for driver contract tests, SSR/Node runs, and dry-run migrations.
+ * @param {Record<string, any> | null} [initialState]
+ * @returns {StorageDriver}
+ */
+export function createMemoryStorageDriver(initialState = null) {
+    const slices = new Map();
+    const jsonMap = new Map();
+    let rev = 0;
+    let version = STATE_VERSION;
+
+    if (initialState && typeof initialState === "object") {
+        version = initialState.v || STATE_VERSION;
+        for (const k of Object.keys(initialState)) {
+            if (k === "v") { continue; }
+            const json = JSON.stringify(initialState[k]);
+            jsonMap.set(k, json);
+            slices.set(k, JSON.parse(json));
+        }
+        rev = 1;
+    }
+
+    return {
+        id: "memory",
+        label: "In-memory storage",
+        async readAll() {
+            if (!rev && !slices.size) { return null; }
+            const out = { v: version };
+            for (const [k, v] of slices) {
+                out[k] = JSON.parse(JSON.stringify(v));
+            }
+            return out;
+        },
+        async readChanged(keys = []) {
+            const cleanKeys = [...new Set((Array.isArray(keys) ? keys : []).filter(k => typeof k === "string" && k && k !== "v"))];
+            const out = {};
+            for (const k of cleanKeys) {
+                if (slices.has(k)) {
+                    out[k] = JSON.parse(JSON.stringify(slices.get(k)));
+                }
+            }
+            return { rev, slices: out };
+        },
+        async writeState(state) {
+            const next = snapshotSlices(state);
+            const changed = [];
+            for (const [k, json] of next) {
+                if (jsonMap.get(k) !== json) { changed.push(k); }
+            }
+            const removed = [];
+            for (const k of jsonMap.keys()) {
+                if (!next.has(k)) { removed.push(k); }
+            }
+            if (!changed.length && !removed.length && jsonMap.size > 0) {
+                return { wrote: false, rev, conflict: null };
+            }
+            if (state && typeof state === "object" && state.v) {
+                version = state.v;
+            }
+            for (const k of changed) {
+                const json = next.get(k);
+                jsonMap.set(k, json);
+                slices.set(k, JSON.parse(json));
+            }
+            for (const k of removed) {
+                jsonMap.delete(k);
+                slices.delete(k);
+            }
+            rev += 1;
+            return { wrote: true, rev, conflict: null };
+        },
+        close() {},
+    };
+}
+
 export function localWrite(state) {
     try {
         localStorage.setItem(KEY, JSON.stringify(state));
@@ -283,12 +422,36 @@ export function localWrite(state) {
 }
 /* Returns the saved state (migrated to current schema version), or null when there is none. */
 export async function loadStored() {
+    if (activeDriver !== idbDriver) {
+        try {
+            const data = await activeDriver.readAll();
+            if (!data) { return null; }
+            if (!data.v || data.v < STATE_VERSION) {
+                const migrated = migrateState(data);
+                const res = await activeDriver.writeState(migrated);
+                lastKnownRev = Number(res?.rev) || lastKnownRev;
+                return migrated;
+            }
+            return data;
+        }
+        catch (e) {
+            storeMode = "local";
+            storeErr = String((e && e.message) || e);
+            try {
+                const raw = localStorage.getItem(KEY);
+                return raw ? migrateState(JSON.parse(raw)) : null;
+            }
+            catch {
+                return null;
+            }
+        }
+    }
     try {
-        const sliced = await idbReadSlices();
+        const sliced = await idbDriver.readAll();
         if (sliced) {
             if (!sliced.v || sliced.v < STATE_VERSION) {
                 const migrated = migrateState(sliced);
-                await idbWriteSlices(migrated);
+                await idbDriver.writeState(migrated);
                 return migrated;
             }
             return sliced;
@@ -296,7 +459,7 @@ export async function loadStored() {
         const cur = await idbRead();
         if (cur) {
             const migrated = (!cur.v || cur.v < STATE_VERSION) ? migrateState(cur) : cur;
-            await idbWriteSlices(migrated);
+            await idbDriver.writeState(migrated);
             return migrated;
         }
         const raw = localStorage.getItem(KEY);
@@ -308,7 +471,7 @@ export async function loadStored() {
         if (JSON.stringify(check) !== JSON.stringify(old))
             {throw new Error("copy check failed");}
         const migrated = migrateState(old);
-        await idbWriteSlices(migrated);
+        await idbDriver.writeState(migrated);
         localStorage.setItem(KEY + "-migrated", "1");
         return migrated;
     }
@@ -324,14 +487,26 @@ export async function loadStored() {
         }
     }
 }
-/* Every save queues a dirty-slice write in IndexedDB, so unchanged slices are skipped. */
+/* Every save queues a dirty-slice write on the active driver, so unchanged slices are skipped. */
 export function persistState(state) {
     if (!ui.storeReady)
         {return;}
     pendingWrites += 1;
     storeChain = storeChain.then(() => {
-        if (storeMode === "idb")
-            {return idbWriteSlices(state).catch(e => { storeMode = "local"; storeErr = String((e && e.message) || e); localWrite(state); });}
+        if (storeMode === activeDriver.id) {
+            return activeDriver.writeState(state)
+                .then(res => {
+                    if (res && typeof res.rev === "number") {
+                        lastKnownRev = Math.max(lastKnownRev, res.rev);
+                    }
+                    return res;
+                })
+                .catch(e => {
+                    storeMode = "local";
+                    storeErr = String((e && e.message) || e);
+                    localWrite(state);
+                });
+        }
         localWrite(state);
     }).finally(() => {
         pendingWrites = Math.max(0, pendingWrites - 1);
@@ -344,7 +519,9 @@ export function askPersistent() {
     }
     catch (e) { }
 }
-export const storageLabel = () => storeMode === "idb" ? "IndexedDB (this browser)" : "Older browser storage (fallback)";
+export const storageLabel = () => (storeMode === activeDriver.id && activeDriver.label)
+    ? activeDriver.label
+    : "Older browser storage (fallback)";
 
 export const getStoreMode = () => storeMode;
 export const getStoreErr = () => storeErr;

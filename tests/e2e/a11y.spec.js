@@ -45,3 +45,100 @@ for (const [label, view] of VIEWS) {
         ).toEqual([]);
     });
 }
+
+const THEMES = ["light", "dark", "hud"];
+const SURFACES = ["bento", "glass", "hardware"];
+const ACCENTS = ["moss", "ocean", "plum", "terracotta", "slate"];
+
+test("3x3x5 theme/surface/accent contrast matrix meets WCAG AA", async ({ page }) => {
+    await page.goto("/");
+    const failures = await page.evaluate(({ themes, surfaces, accents }) => {
+        const root = document.documentElement;
+        const probe = document.createElement("span");
+        probe.style.display = "none";
+        document.body.appendChild(probe);
+
+        const parseRgb = value => {
+            if (!value) { return null; }
+            probe.style.color = "";
+            probe.style.color = value;
+            const resolved = getComputedStyle(probe).color;
+            const match = resolved.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+            if (!match) { return null; }
+            return [Number(match[1]), Number(match[2]), Number(match[3])];
+        };
+
+        const relLum = rgb => {
+            const toLin = c => {
+                const s = c / 255;
+                return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+            };
+            return 0.2126 * toLin(rgb[0]) + 0.7152 * toLin(rgb[1]) + 0.0722 * toLin(rgb[2]);
+        };
+
+        const ratio = (fg, bg) => {
+            const a = relLum(fg);
+            const b = relLum(bg);
+            const hi = Math.max(a, b);
+            const lo = Math.min(a, b);
+            return (hi + 0.05) / (lo + 0.05);
+        };
+
+        const bad = [];
+        const pairs = [
+            ["--ink", "--bg", 4.5],
+            ["--ink", "--card", 4.5],
+            ["--mute", "--card", 4.5],
+            ["--on", "--moss", 3.0],
+        ];
+
+        for (const theme of themes) {
+            root.setAttribute("data-theme", theme);
+            for (const surface of surfaces) {
+                if (surface === "bento") { root.removeAttribute("data-surface"); }
+                else { root.setAttribute("data-surface", surface); }
+                for (const accent of accents) {
+                    if (accent === "moss") { root.removeAttribute("data-accent"); }
+                    else { root.setAttribute("data-accent", accent); }
+
+                    const cs = getComputedStyle(root);
+                    for (const [fgVar, bgVar, min] of pairs) {
+                        const fg = parseRgb(cs.getPropertyValue(fgVar).trim());
+                        const bg = parseRgb(cs.getPropertyValue(bgVar).trim());
+                        if (!fg || !bg) { continue; }
+                        const cr = ratio(fg, bg);
+                        if (cr < min) {
+                            bad.push(`${theme}/${surface}/${accent} ${fgVar} on ${bgVar}: ${cr.toFixed(2)} < ${min}`);
+                        }
+                    }
+                }
+            }
+        }
+        probe.remove();
+        return bad;
+    }, { themes: THEMES, surfaces: SURFACES, accents: ACCENTS });
+
+    expect(failures, "Contrast matrix failures").toEqual([]);
+});
+
+test("mobile 390x844 bottom navigation targets meet 44x44 px minimum", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.waitForTimeout(150);
+
+    const undersized = await page.evaluate(() => {
+        const items = [...document.querySelectorAll(".bnav button, .bnav a, #settings-btn, #notif-btn")];
+        return items
+            .map(el => {
+                const r = el.getBoundingClientRect();
+                const visible = r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+                if (!visible) { return null; }
+                return (r.width < 44 || r.height < 44)
+                    ? `${el.id || el.dataset.view || el.textContent.trim()}: ${Math.round(r.width)}x${Math.round(r.height)}px`
+                    : null;
+            })
+            .filter(Boolean);
+    });
+
+    expect(undersized, "Mobile touch targets smaller than 44x44 px").toEqual([]);
+});

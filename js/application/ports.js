@@ -89,6 +89,20 @@ let _ai = {
     setShowModelInChat: () => {},
     streamCoachChat: async () => {},
     updateAISettings: () => {},
+    detectOnDeviceCapabilities: () => ({
+        summarizer: false,
+        languageModel: false,
+        webgpu: false,
+        hasCustom: false,
+        any: false,
+        provider: "none",
+    }),
+    summarizeOnDevice: async () => ({
+        ok: false,
+        text: "",
+        source: "none",
+        error: "On-device summarization is unavailable in this browser.",
+    }),
 };
 
 let _peerDiscovery = {

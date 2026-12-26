@@ -61,3 +61,62 @@ export function homeDomainSnapshot(srcState = state, { habitsDone = 0, habitsTot
         learning: { count: learning },
     };
 }
+
+/**
+ * Pure selector returning the single calm next decision for Today's Zone 1 hero.
+ * @param {{ all?: Array<any>, pending?: Array<any>, due?: Array<any> }} [plan]
+ * @param {{ openTasks?: Array<any>, activeShock?: string }} [los]
+ * @param {{ mode?: string, run?: { habit?: any }, brk?: { kind?: string, over?: boolean } }} [timers]
+ */
+export function pickNextAction(plan = {}, los = {}, timers = {}) {
+    if (timers?.mode === "running" && timers.run?.habit) {
+        return {
+            kind: "timer-running",
+            id: timers.run.habit.id,
+            title: timers.run.habit.name,
+            subtitle: "Timer running",
+            actionLabel: "Open timer",
+            habit: timers.run.habit,
+        };
+    }
+    if (timers?.mode === "break") {
+        return {
+            kind: "break",
+            id: "",
+            title: timers.brk?.over ? "Break is over" : "Taking a break",
+            subtitle: timers.brk?.kind === "long" ? "Long break" : "Short break",
+            actionLabel: "End session",
+        };
+    }
+    const nextHabit = (Array.isArray(plan?.due) && plan.due[0])
+        || (Array.isArray(plan?.pending) && plan.pending[0])
+        || null;
+    if (nextHabit) {
+        return {
+            kind: "habit",
+            id: nextHabit.id,
+            title: nextHabit.name,
+            subtitle: canTime(nextHabit) ? "Timed habit" : "Ready to log",
+            actionLabel: canTime(nextHabit) ? "Start" : (nextHabit.type === "yes" ? "Done" : "Log"),
+            habit: nextHabit,
+        };
+    }
+    const allCount = Array.isArray(plan?.all) ? plan.all.length : 0;
+    if (allCount > 0) {
+        return {
+            kind: "done",
+            id: "",
+            title: "All done for today",
+            subtitle: "Rest well or review your day.",
+            actionLabel: "",
+        };
+    }
+    const hasShock = los?.activeShock && los.activeShock !== "none";
+    return {
+        kind: "idle",
+        id: "",
+        title: hasShock ? "Keep today light" : "A clear day",
+        subtitle: "Nothing scheduled right now.",
+        actionLabel: "",
+    };
+}

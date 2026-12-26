@@ -7,6 +7,7 @@ import { html } from '#ui/kit/template.js';
 import { onAction, onSubmit, render, runBusy } from '#ui/kit/ui-kit.js';
 import { toast } from '#ui/kit/toast.js';
 import { voiceButton } from '#ui/kit/voice-input.js';
+import { summarizeButton } from '#ui/kit/summarize-button.js';
 
 export { gardenCard, gardenMetricsCard } from './garden-card.js';
 export { knowledgeBankCard, knowledgeEditCard } from './knowledge-cards.js';
@@ -48,6 +49,7 @@ export function periodReflectionCard() {
         </select>
         <div class="row wrap">
           <label class="note grow" for="refl-text">Reflection</label>
+          ${summarizeButton('refl-text', 'Summarize reflection')}
           ${voiceButton('refl-text', 'Dictate reflection')}
         </div>
         <textarea id="refl-text" name="text" rows="3" required placeholder="What is present for you right now?"></textarea>

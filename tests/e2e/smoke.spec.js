@@ -31,18 +31,24 @@ test("the app opens on Today with the mentor and habit sections", async ({ page 
     await page.goto("/");
     await expect(page.locator(".home-hero")).toBeVisible();
     await expect(page.locator(".tr-fg").first()).toBeAttached();
+    await page.locator('.today-list-disclosure > summary').click();
     await expect(page.locator(".trow").first()).toBeVisible();
 });
 
 test("ticking a habit updates the day count", async ({ page }) => {
     await page.goto("/");
+    const disc = page.locator(".today-list-disclosure");
+    await disc.locator("> summary").click();
+    await expect(disc).toHaveAttribute("open", "");
     const before = await page.locator(".home-hero-top b").innerText();
-    await page.locator('[data-id="m"].chk').first().click();
+    const chk = disc.getByRole("button", { name: "Mark Meditate done" });
+    await chk.click();
     await expect(page.locator(".home-hero-top b")).not.toHaveText(before);
 });
 
 test("sort and category chips reorder the list", async ({ page }) => {
     await page.goto("/");
+    await page.locator('.today-list-disclosure > summary').click();
     await page.locator("#tsort-sel").selectOption("name");
     await expect(page.locator(".trow .name").first()).toHaveText("English grammar");
     await page.locator('[data-tcat="health"]').click();
@@ -105,6 +111,7 @@ test("the month calendar opens a day's detail", async ({ page }) => {
 
 test("a timer starts from Today and stops from the Log, saving the time", async ({ page }) => {
     await page.goto("/");
+    await page.locator(".today-list-disclosure > summary").click();
     await page.locator('[data-ttoggle="e"]').first().scrollIntoViewIfNeeded();
     await page.locator('[data-ttoggle="e"]').first().click();
     await expect(page.locator('[data-ttoggle="e"]').first()).toHaveAttribute("aria-label", /Pause/);
@@ -154,6 +161,7 @@ test("header date, More submenu, quick-adjust timer chips, and Make main switch 
 
     await expect(page.locator("#settings-btn")).toBeVisible();
 
+    await page.locator(".today-list-disclosure > summary").click();
     await page.locator('[data-ttoggle="e"]').first().scrollIntoViewIfNeeded();
     await page.locator('[data-ttoggle="e"]').first().click();
     await expect(page.locator(".tadj")).toBeVisible();

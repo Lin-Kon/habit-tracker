@@ -3,9 +3,10 @@ import { openSec } from "#domain/core.js";
 import { toggleSleep } from "#application/home-commands.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "./template.js";
-import { render } from "./ui-kit.js";
+import { render, onAction } from "./ui-kit.js";
 import { toast } from "./toast.js";
 import { navPush } from "./nav.js";
+import { isVoiceInputSupported, triggerVoiceInput } from "./voice-input.js";
 
 /* command-palette.js: zero-dependency Ctrl/Cmd+K quick actions & navigation palette. */
 
@@ -111,6 +112,30 @@ function buildCommands() {
                 render();
             },
         },
+        ...(isVoiceInputSupported() ? [
+            {
+                id: "voice-refl",
+                label: "Dictate reflection",
+                hint: "Voice",
+                run: () => {
+                    openSec["home-reflect"] = true;
+                    getViewState("homeCards", {}).showReflForm = true;
+                    goView("home");
+                    triggerVoiceInput("refl-text");
+                },
+            },
+            {
+                id: "voice-idea",
+                label: "Dictate idea or link note",
+                hint: "Voice",
+                run: () => {
+                    openSec["home-brain"] = true;
+                    getViewState("knowledge", {}).showForm = true;
+                    goView("home");
+                    triggerVoiceInput("kb-create-summary");
+                },
+            },
+        ] : []),
     ];
 }
 
@@ -128,18 +153,16 @@ function renderList(listEl, items, selectedIdx) {
 }
 
 function createPaletteBackdrop() {
-    const backdrop = document.createElement("div");
-    backdrop.className = "los-confirm-backdrop los-palette-backdrop";
-    backdrop.setAttribute("role", "dialog");
-    backdrop.setAttribute("aria-modal", "true");
-    backdrop.setAttribute("aria-label", "Quick actions");
-    backdrop.innerHTML = html`
+    const dialog = document.createElement("dialog");
+    dialog.className = "los-confirm-backdrop los-palette-backdrop los-dialog";
+    dialog.setAttribute("aria-label", "Quick actions");
+    dialog.innerHTML = html`
       <div class="los-confirm-card los-palette-card">
         <input type="search" class="los-palette-input" placeholder="Type a command or destination…" aria-label="Search commands" autocomplete="off">
         <div class="los-palette-list" role="listbox" aria-label="Commands"></div>
-        <div class="los-palette-foot meta">↑↓ Navigate · Enter Run · Esc Close</div>
+        <div class="los-palette-foot meta">Ctrl/Cmd+K Open · ↑↓ Navigate · Enter Run · Esc Close</div>
       </div>`;
-    return backdrop;
+    return dialog;
 }
 
 function handlePaletteKey(e, stateRef, listEl, finish) {
@@ -171,11 +194,12 @@ export function openCommandPalette() {
     const all = buildCommands();
     const stateRef = { filtered: all.slice(), selected: 0 };
 
-    const backdrop = createPaletteBackdrop();
-    document.body.appendChild(backdrop);
+    const dialog = createPaletteBackdrop();
+    document.body.appendChild(dialog);
+    const useNativeModal = typeof dialog.showModal === "function";
 
-    const input = backdrop.querySelector(".los-palette-input");
-    const listEl = backdrop.querySelector(".los-palette-list");
+    const input = dialog.querySelector(".los-palette-input");
+    const listEl = dialog.querySelector(".los-palette-list");
     renderList(listEl, stateRef.filtered, stateRef.selected);
 
     let done = false;
@@ -184,7 +208,10 @@ export function openCommandPalette() {
         done = true;
         if (activeClose === closeOnly) { activeClose = null; }
         document.removeEventListener("keydown", onKey);
-        backdrop.remove();
+        if (useNativeModal && dialog.open) {
+            try { dialog.close(); } catch { /* ignore */ }
+        }
+        dialog.remove();
         if (runCmd) {
             runCmd.run();
         } else {
@@ -195,8 +222,15 @@ export function openCommandPalette() {
     const onKey = e => handlePaletteKey(e, stateRef, listEl, finish);
 
     activeClose = closeOnly;
+    if (useNativeModal) {
+        dialog.addEventListener("cancel", e => { e.preventDefault(); finish(null); });
+        dialog.showModal();
+    } else {
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", "true");
+    }
     document.addEventListener("keydown", onKey);
-    backdrop.addEventListener("click", e => { if (e.target === backdrop) { finish(null); } });
+    dialog.addEventListener("click", e => { if (e.target === dialog) { finish(null); } });
     input?.addEventListener("input", () => {
         const q = input.value.trim().toLowerCase();
         stateRef.filtered = q
@@ -211,7 +245,7 @@ export function openCommandPalette() {
         if (stateRef.filtered[idx]) { finish(stateRef.filtered[idx]); }
     });
 
-    const focusInput = () => { backdrop.classList.add("show"); input?.focus?.({ preventScroll: true }); };
+    const focusInput = () => { dialog.classList.add("show"); input?.focus?.({ preventScroll: true }); };
     if (typeof requestAnimationFrame === "function") { requestAnimationFrame(focusInput); }
     else { focusInput(); }
 }
@@ -219,6 +253,7 @@ export function openCommandPalette() {
 export function initCommandPalette() {
     if (initialized || typeof document === "undefined") { return; }
     initialized = true;
+    onAction("data-cmd-open", () => openCommandPalette());
     document.addEventListener("keydown", e => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !e.shiftKey && !e.altKey) {
             e.preventDefault();

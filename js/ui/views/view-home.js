@@ -1,7 +1,8 @@
-import { state, ui } from "#domain/state.js";
+import { state, ui, getViewState } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
-import { homeDomainSnapshot, homeTimers } from "#domain/home-logic.js";
+import { homeDomainSnapshot, homeTimers, pickNextAction } from "#domain/home-logic.js";
+import { parseVoiceLogTranscript } from "#domain/voice-log.js";
 import { openFriendChat } from "#ui/chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { adaptiveDayCard } from "./mood-card.js";
@@ -14,6 +15,7 @@ import { mmss, stillTimingDue, orphDue } from "#domain/timer-logic.js";
 import { byName } from "#domain/today-logic.js";
 
 import { clearRoughDay, setRoughDay, takeRestDay, toggleSleep, undoRestDay } from "#application/home-commands.js";
+import { setAmount, toggleDone } from "#application/log-commands.js";
 import { dispatch } from "#application/dispatcher.js";
 
 import { adjustChips, orphCard } from "#ui/timers.js";
@@ -21,6 +23,8 @@ import { dateStrip } from "#ui/kit/nav.js";
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
+import { getSpeechRecognitionCtor, isVoiceInputSupported, triggerVoiceInput } from "#ui/kit/voice-input.js";
+import { confirmVoiceLogDialog } from "#ui/kit/voice-log-dialog.js";
 import { todayPrefs, todayListBody, todayHeader } from "./view-today.js";
 import { ic } from "./view-day.js";
 
@@ -49,6 +53,7 @@ export function homeUtilities(T, los) {
             <button type="button" class="nb home-util-btn${los.focusActive ? " on" : ""}" data-los-focus="${los.focusActive ? "0" : "1"}" aria-pressed="${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${los.notificationsCount > 0 ? html` <span class="set-badge">${los.notificationsCount}</span>` : ""}</button>
         </section>
         <button type="button" class="nb home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomo ${P.on ? P.focus + "/" + P.short + " on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>
+        ${isVoiceInputSupported() ? html`<button type="button" class="nb home-util-btn" data-quick-voice aria-label="Voice capture" title="Voice capture: habit, task, promise, goal, idea, mood, or reflection">🎙️ Voice</button>` : ""}
         <button type="button" class="nb home-util-btn" data-explore-open aria-label="Explore home">🏡 Explore</button>
     </div>`;
 }
@@ -92,6 +97,10 @@ export function homeView() {
         habitsTotal: plan.all.length,
     });
     const overviewStrip = homeOverviewStrip(snap);
+    const nextAction = pickNextAction(plan, los, T);
+    const calmActionCard = renderCalmNextAction(nextAction, t);
+    const listCount = plan.pending.length;
+    const todayListOpen = openSec["today-list"] === true;
     return html`
     <div class="today-page">
         ${dateStrip(t)}
@@ -99,15 +108,43 @@ export function homeView() {
         ${welcomeReturnCard()}
         ${moodDrawer}
         <div class="today-bento${hasTools ? " has-tools" : ""}">
-            <div class="today-bento-hero">${todayHeader(plan.all)}${overviewStrip}${focusBanner}</div>
+            <div class="today-bento-hero">${todayHeader(plan.all)}${calmActionCard}${overviewStrip}${focusBanner}</div>
             ${hasTools ? html`<aside class="today-bento-timer" aria-label="Timers and tools">${sideCards}</aside>` : ""}
         </div>
         ${routineHomeCard(los)}
         <div class="today-primary">
-            ${todayListBody(plan, t)}
+            ${plan.all.length
+                ? html`<details class="today-disclosure today-list-disclosure" data-sec="today-list"${todayListOpen ? " open" : ""}>
+                <summary><span>Today's habits${listCount ? ` (${listCount} left)` : ""}</span><span class="los-badge">${todayListOpen ? "Hide" : "Show all"}</span></summary>
+                <div class="today-disclosure-body">
+                    ${todayListBody(plan, t)}
+                </div>
+            </details>`
+                : todayListBody(plan, t)}
             ${homeSecondarySystems()}
         </div>
     </div>`;
+}
+
+function renderCalmNextAction(action, t) {
+    if (!action || action.kind === "idle" || action.kind === "done") { return ""; }
+    let btn = "";
+    if (action.kind === "habit" && action.habit) {
+        const h = action.habit;
+        btn = action.actionLabel === "Start"
+            ? html`<button type="button" class="nb home-next-btn" data-xstart="${h.id}" aria-label="Start ${h.name}">▶ Start</button>`
+            : h.type === "yes"
+                ? html`<button type="button" class="nb home-next-btn chk" data-id="${h.id}" data-d="${t}" aria-label="Mark ${h.name} done">✓ Done</button>`
+                : html`<button type="button" class="nb home-next-btn" data-nt="${h.id}" aria-label="Log ${h.name}">Log</button>`;
+    } else if (action.kind === "break") {
+        btn = html`<button type="button" class="nb home-next-btn" data-xend>End session</button>`;
+    }
+    return html`<section class="los-card today-calm-next" aria-label="Next action">
+        <div class="row wrap today-calm-next-row">
+            <span class="meta"><b>Next up:</b> ${action.title}${action.subtitle ? ` · ${action.subtitle}` : ""}</span>
+            ${btn}
+        </div>
+    </section>`;
 }
 
 /* Zone 3 secondary life systems folded by default to keep Today calm (Phase 3A). */
@@ -248,6 +285,76 @@ export function backgroundCard(T) {
 
 /* ---- Today and Home: rest days, rough days, feeling drawer and sleep toggle */
 onAction("data-mood-toggle", () => { ui.moodOpen = !ui.moodOpen; render(); });
+onAction("data-quick-voice", () => {
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+        openSec["home-reflect"] = true;
+        getViewState("homeCards", {}).showReflForm = true;
+        render();
+        triggerVoiceInput("refl-text", { scroll: true });
+        return;
+    }
+    const rec = new Ctor();
+    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    toast("Listening… say a habit, minutes, or mood.", false, { tone: "info", duration: 2000 });
+    rec.onresult = async event => {
+        const transcript = event?.results?.[0]?.[0]?.transcript || "";
+        if (!transcript.trim()) { return; }
+        const parsed = parseVoiceLogTranscript(transcript, {
+            habits: state.habits,
+            tasks: state.tasks,
+        });
+        const confirmed = await confirmVoiceLogDialog(parsed, { habits: state.habits });
+        if (!confirmed) { return; }
+        const t = TODAY();
+        const text = confirmed.title || confirmed.note || parsed.raw;
+        let res = { ok: true };
+        if (confirmed.domain === "task") {
+            res = parsed.matchedTaskId
+                ? dispatch("tasks/complete", { id: parsed.matchedTaskId })
+                : dispatch("tasks/create", { title: text, notes: confirmed.note || "" });
+        } else if (confirmed.domain === "promise") {
+            res = dispatch("promises/create", { title: text, notes: confirmed.note || "" });
+        } else if (confirmed.domain === "goal") {
+            res = dispatch("goals/add", { name: text, desc: confirmed.note || "" });
+        } else if (confirmed.domain === "knowledge") {
+            res = dispatch("knowledge/create", { title: text, summary: confirmed.note || "" });
+        } else if (confirmed.domain === "reflection") {
+            res = dispatch("reflections/createPeriod", { period: "daily", text: confirmed.note || text });
+        } else if (confirmed.domain === "habit") {
+            if (!confirmed.habitId) {
+                toast("Select a habit to log.", false, { tone: "warn", duration: 2200 });
+                return;
+            }
+            if (confirmed.durationMin) {
+                setAmount(confirmed.habitId, t, String(confirmed.durationMin));
+            } else {
+                toggleDone(confirmed.habitId, t);
+            }
+        }
+        if (confirmed.mood) {
+            dispatch("mood/log", {
+                date: t,
+                mood: confirmed.mood.value,
+                note: confirmed.note || "",
+            });
+        }
+        if (res && res.ok === false) {
+            toast(res.error || "Could not save voice entry.", false, { tone: "warn", duration: 2400 });
+            return;
+        }
+        toast(confirmed.domain === "task" && parsed.matchedTaskId ? "Task completed." : "Voice entry saved.", false, { tone: "ok", duration: 2200 });
+        render();
+    };
+    rec.onerror = () => {
+        toast("Couldn't hear that. You can type a reflection below.", false, { tone: "warn", duration: 2200 });
+    };
+    try { rec.start(); }
+    catch { toast("Couldn't start voice capture.", false, { tone: "warn", duration: 2200 }); }
+});
 onAction("data-explore-open", () => { ui.exploreHome = true; render(); });
 onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });
 onAction("data-roughon", () => { ui.roughOpen = false; setRoughDay(); });

@@ -188,8 +188,8 @@
     }
 
     .gbadge.ok {
-        background: var(--c);
-        color: var(--on-fill);
+        background: color-mix(in srgb, var(--c) 24%, var(--card));
+        color: var(--ink);
     }
 
     .skipbox {

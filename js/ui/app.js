@@ -1,4 +1,4 @@
-import { state, ui, getViewState } from "#domain/state.js";
+import { state, ui } from "#domain/state.js";
 import { openSec, norm, setPersistence } from "#domain/core.js";
 import { behindList } from "#domain/stats.js";
 import { TODAY, fmtClock, formatTime, hm2m, nowMin } from "#domain/time-math.js";
@@ -160,7 +160,6 @@ export const qv = deepLink.view;
 
 if (deepLink.share) {
     ui.view = "home";
-    openSec["home-brain"] = true;
 } else if (deepLink.view) {
     ui.view = deepLink.view;
 } else if (deepLink.action === "checkin" || deepLink.focus) {
@@ -170,24 +169,155 @@ registerAllCommands();
 
 onEvent("celebration/triggered", ev => triggerCelebration(ev.data));
 
-function applyShareTarget(share) {
-    const kbState = getViewState("knowledge", { showForm: false, editId: null, query: "", activeList: "", activeSmartList: "", showAll: false, urlPreview: null });
-    kbState.showForm = true;
-    openSec["home-brain"] = true;
-    render();
-    const form = document.getElementById("knowledge-create-form");
-    if (form) {
-        const urlEl = form.querySelector('[name="url"]');
-        const titleEl = form.querySelector('[name="title"]');
-        const summaryEl = form.querySelector('[name="summary"]');
-        const safeUrl = /^https?:\/\//i.test(share.url) ? share.url : "";
-        if (urlEl && safeUrl) { urlEl.value = safeUrl; }
-        if (titleEl && share.title) { titleEl.value = share.title; }
-        if (summaryEl && share.text) { summaryEl.value = share.text; }
-        form.scrollIntoView?.({ behavior: "smooth", block: "center" });
-        (titleEl || urlEl)?.focus?.({ preventScroll: true });
+function openShareSaveDialog(share) {
+    if (typeof document === "undefined" || !document.body) { return; }
+    const existing = document.getElementById("los-share-sheet");
+    if (existing) { existing.remove(); }
+    const safeUrl = /^https?:\/\//i.test(share.url || "") ? share.url : "";
+    const dialog = document.createElement("dialog");
+    dialog.id = "los-share-sheet";
+    dialog.className = "los-confirm-backdrop los-dialog";
+    dialog.setAttribute("aria-labelledby", "los-share-sheet-title");
+    dialog.innerHTML = "";
+    const form = document.createElement("form");
+    form.method = "dialog";
+    form.className = "los-confirm-card los-share-card";
+
+    const titleEl = document.createElement("h3");
+    titleEl.id = "los-share-sheet-title";
+    titleEl.className = "los-confirm-title";
+    titleEl.textContent = "Save shared item";
+
+    const mkField = (labelText, name, value, isTextarea = false) => {
+        const label = document.createElement("label");
+        label.className = "field";
+        const span = document.createElement("span");
+        span.className = "meta";
+        span.textContent = labelText;
+        const input = document.createElement(isTextarea ? "textarea" : "input");
+        if (!isTextarea) { input.type = name === "url" ? "url" : "text"; }
+        else { input.rows = 3; }
+        input.name = name;
+        input.value = value || "";
+        label.appendChild(span);
+        label.appendChild(input);
+        return { label, input };
+    };
+
+    const domainLabel = document.createElement("label");
+    domainLabel.className = "field";
+    const domainSpan = document.createElement("span");
+    domainSpan.className = "meta";
+    domainSpan.textContent = "Save to";
+    const domainSel = document.createElement("select");
+    domainSel.name = "domain";
+    for (const [val, lbl] of [
+        ["knowledge", "Brain (Idea / Link)"],
+        ["task", "Task"],
+        ["promise", "Promise"],
+        ["goal", "Goal"],
+        ["reflection", "Reflection"],
+    ]) {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = lbl;
+        domainSel.appendChild(opt);
     }
-    toast("Shared content ready to save.", false, { tone: "info", duration: 2400 });
+    domainLabel.appendChild(domainSpan);
+    domainLabel.appendChild(domainSel);
+
+    const titleField = mkField("Title", "title", share.title || "");
+    const urlField = mkField("URL", "url", safeUrl);
+    const noteField = mkField("Note", "summary", share.text || "", true);
+
+    const syncShareFields = () => {
+        const d = domainSel.value;
+        urlField.label.hidden = d !== "knowledge";
+        titleField.label.hidden = d === "reflection";
+    };
+    domainSel.addEventListener("change", syncShareFields);
+    syncShareFields();
+
+    const actions = document.createElement("div");
+    actions.className = "los-confirm-actions";
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "btn los-confirm-cancel";
+    cancelBtn.textContent = "Cancel";
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "submit";
+    saveBtn.className = "btn primary los-confirm-ok";
+    saveBtn.textContent = "Save";
+    actions.appendChild(cancelBtn);
+    actions.appendChild(saveBtn);
+
+    form.appendChild(titleEl);
+    form.appendChild(domainLabel);
+    form.appendChild(titleField.label);
+    form.appendChild(urlField.label);
+    form.appendChild(noteField.label);
+    form.appendChild(actions);
+    dialog.appendChild(form);
+    document.body.appendChild(dialog);
+
+    const useNativeModal = typeof dialog.showModal === "function";
+    const closeSheet = () => {
+        dialog.classList.remove("show");
+        if (useNativeModal && dialog.open) {
+            try { dialog.close(); } catch { /* ignore */ }
+        }
+        dialog.remove();
+    };
+
+    cancelBtn.addEventListener("click", closeSheet);
+    dialog.addEventListener("cancel", e => { e.preventDefault(); closeSheet(); });
+    dialog.addEventListener("click", e => { if (e.target === dialog) { closeSheet(); } });
+    form.addEventListener("submit", e => {
+        e.preventDefault();
+        const domain = domainSel.value;
+        const title = titleField.input.value.trim();
+        const url = urlField.input.value.trim();
+        const summary = noteField.input.value.trim();
+        const fallbackTitle = title || summary || url;
+        let res;
+        let okMsg;
+        if (domain === "task") {
+            res = dispatch("tasks/create", { title: fallbackTitle, notes: summary });
+            okMsg = "Saved to Tasks.";
+        } else if (domain === "promise") {
+            res = dispatch("promises/create", { title: fallbackTitle, notes: summary });
+            okMsg = "Saved to Promises.";
+        } else if (domain === "goal") {
+            res = dispatch("goals/add", { name: fallbackTitle, desc: summary });
+            okMsg = "Saved to Goals.";
+        } else if (domain === "reflection") {
+            res = dispatch("reflections/createPeriod", { period: "daily", text: summary || title || url });
+            okMsg = "Saved to Reflections.";
+        } else {
+            res = dispatch("knowledge/create", { title, url, summary });
+            okMsg = "Saved to Brain.";
+        }
+        if (res && res.ok) {
+            closeSheet();
+            toast(okMsg, false, { tone: "ok", duration: 2200 });
+            render();
+        } else {
+            toast(res?.error || "Could not save shared item.", false, { tone: "warn" });
+        }
+    });
+
+    if (useNativeModal) { dialog.showModal(); }
+    else {
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", "true");
+    }
+    dialog.classList.add("show");
+    (titleField.input || urlField.input).focus?.({ preventScroll: true });
+}
+
+function applyShareTarget(share) {
+    render();
+    openShareSaveDialog(share);
 }
 
 function applyDeepLinkAction() {

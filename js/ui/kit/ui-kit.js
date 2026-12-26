@@ -75,6 +75,22 @@ if (typeof document !== "undefined") {
 export let rendererFn = () => { };
 export function setRenderer(fn) { rendererFn = fn; }
 export function render() { rendererFn(); }
+
+/** Run a DOM update inside the View Transitions API when supported and motion is allowed. */
+export function withViewTransition(updateFn) {
+    if (typeof updateFn !== "function") { return; }
+    const reduced = typeof window !== "undefined"
+        && typeof window.matchMedia === "function"
+        && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced && typeof document !== "undefined" && typeof document.startViewTransition === "function") {
+        try {
+            return document.startViewTransition(() => updateFn());
+        } catch {
+            // Fall through to synchronous update if transition API rejects.
+        }
+    }
+    return updateFn();
+}
 /* true while a LAN sync is live (set by lan-sync.js) */
 
 /* Functions to run when the sync overlay closes. lan-sync.js registers its cleanup here. */

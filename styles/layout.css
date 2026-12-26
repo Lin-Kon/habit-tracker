@@ -93,6 +93,27 @@
         flex-wrap: nowrap;
     }
 
+    .cmd-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        font-weight: 700;
+        color: var(--ink);
+    }
+
+    .cmd-btn-key {
+        display: none;
+        font-size: .78rem;
+        color: var(--mute);
+    }
+
+    @media (min-width: 480px) {
+        .cmd-btn-key {
+            display: inline;
+        }
+    }
+
     .sub {
         margin: 0 0 16px;
         color: var(--mute);
@@ -487,6 +508,24 @@
         :root[data-surface="glass"] .bnav,
         :root[data-surface="glass"] .more-menu {
             backdrop-filter: var(--card-blur);
+        }
+    }
+
+    /* Ensure header utility icon buttons meet 44x44 px touch target minimum */
+    .hdr .navbtns #notif-btn,
+    .hdr .navbtns #settings-btn {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Progressive enhancement: container query context for primary content region */
+    @supports (container-type: inline-size) {
+        .today-primary,
+        .today-bento {
+            container-type: inline-size;
         }
     }
 }

@@ -1083,8 +1083,9 @@
 
     .wc.ok {
         border-color: var(--c);
-        background: var(--c);
-        color: var(--on-fill);
+        background: color-mix(in srgb, var(--c) 24%, var(--card));
+        color: var(--ink);
+        font-weight: 700;
     }
 
     .wc.part {
@@ -1507,6 +1508,8 @@
     }
 
     .today-disclosure {
+        min-width: 0;
+        max-width: 100%;
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: var(--r-xl);
@@ -1531,6 +1534,8 @@
 
     .today-disclosure-body {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 0;
         gap: 10px;
         margin-top: 10px;
     }
@@ -1752,6 +1757,48 @@
         :root[data-surface="glass"] .lvl,
         :root[data-surface="glass"] .date-pill {
             backdrop-filter: var(--card-blur);
+        }
+    }
+
+    .today-calm-next-row {
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+    }
+
+    /* Progressive enhancement: container queries for compact vs wide Today hero/cards */
+    @supports (container-type: inline-size) {
+        @container (max-width: 380px) {
+            .today-calm-next .row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .today-disclosure > summary {
+                flex-wrap: wrap;
+                gap: 6px;
+            }
+        }
+    }
+
+    /* Progressive enhancement: subtle scroll-linked card reveal when supported & motion allowed */
+    @media (prefers-reduced-motion: no-preference) {
+        @supports (animation-timeline: view()) {
+            .today-secondary .today-disclosure {
+                animation: los-scroll-reveal linear both;
+                animation-timeline: view();
+                animation-range: entry 0% cover 18%;
+            }
+        }
+    }
+
+    @keyframes los-scroll-reveal {
+        from {
+            opacity: 0.92;
+            transform: translateY(6px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
         }
     }
 }

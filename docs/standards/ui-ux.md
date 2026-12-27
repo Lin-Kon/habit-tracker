@@ -60,18 +60,7 @@ When mentor-linked themes are introduced:
 
 Mentor identity and visual-theme choice are related but distinct: a mentor can have a characteristic expression across light/dark and surface modes. If a future preset bundles them, describe the bundle as a user-selectable presentation preset and allow accessibility preferences to take precedence. Do not silently change the current `theme`, `surface`, or `accent` settings contract.
 
-### Personality-to-visual map (planned)
-
-The persona names, voice, philosophy, and dialogue examples belong to [Narrative Engine](../narrative/engine.md) and [Mentor Dialogue Trees](../narrative/mentor-dialogues.md). This map defines only the proposed visual translation; it does not declare that these narrative characters are selectable in the current app.
-
-| Mentor | Visual expression | Boundary |
-|---|---|---|
-| **Kael** | Compact, decisive composition; firm alignment and minimal ornament. | Directness must not become aggression, red-alert styling, or pressure to ignore constraints. |
-| **Dr. Aris Vane** | Ordered, measured composition; clear labels, evidence cues, and quiet analytical detail. | Do not present the character as a clinician or imply diagnosis or treatment. |
-| **Lila** | Softer botanical cues, more breathing room, and calm recovery emphasis. | Rest and recovery are legitimate actions, not a consolation state. |
-| **Silas** | Restrained shadowed detail and optional witty contrast; recognizable without turning the whole interface dark or theatrical. | Dark humor stays user-selected and must stop in sensitive or high-consequence moments unless the user explicitly opts in for those contexts. |
-
-These are art-direction proposals, not token values or current presets. They should use the existing theme and surface underneath and express identity through bounded mentor components, avatar, copy, and small motifs. Do not map a mentor to HUD, Glass, Hardware, or an accent by default; that would conflate character choice with accessibility and appearance preferences.
+The proposed personality-to-visual translation (Kael, Dr. Aris Vane, Lila, Silas) is tracked as a deferred draft in [Companion visual direction & Today Coach hub](../plans/companion-visual-direction.md#personality-to-visual-map-planned).
 
 ### Relationship and presence contract
 
@@ -79,16 +68,7 @@ The companion may refer to remembered context only when that context is present 
 
 The inspected implementation already stores mentor tone, closeness, honesty, and shared-secret count in `mentorState`; settings expose four tones and reactions for more-direct/gentler calibration. A separately customizable mentor name, avatar, and colour also exists. The product direction adds a separate cooperative default character and a selectable mentor roster, but neither that character nor the four narrative identities are selectable as such in the current Settings UI. Bond-linked visual evolution is also not implemented. Treat those as planned work. Do not describe closeness as AI memory or as a claim of real mutual attachment.
 
-### First end-to-end design prototype (planned)
-
-Prototype the **Cooperative Companion** (working title, final name undecided) through four connected moments before designing a full theme system:
-
-1. **First Today visit:** the mentor introduces a small shared goal or asks what the user wants to explore, with a clear way to skip. It earns interest through relevance, not a streak demand or cliffhanger.
-2. **Coach:** the same identity appears beside an optional, contextual prompt. The mentor collaborates on a next step and may suggest an interest or technique only when user context supports the connection.
-3. **Empty state:** with no reflection or activity to show, the mentor offers one useful starting choice and permission to leave it empty.
-4. **Recovery state:** after a missed habit, the mentor is present without disappointment, offers a smaller next step or rest choice, and leaves the record intact. It does not invoke streak loss as the relationship's measure.
-
-Show a seed-like initial identity and a few proposed later bond stages as a storyboard. Each stage should reveal more recognizable personality through a bounded avatar, companion card, or small motif; do not make the whole app's global background or semantic tokens change as a reward. Review the prototype in the current light/dark/HUD, surface, and contrast settings. The mentor marker must remain distinguishable without colour, keep the primary task visually dominant, and disappear cleanly when mentor expression is muted. This is a design acceptance case, not a claim that those screen treatments exist today.
+The planned **Cooperative Companion** storyboard and acceptance case live in [Companion visual direction & Today Coach hub](../plans/companion-visual-direction.md#first-end-to-end-design-prototype-planned).
 
 ## 3. Theme, surface, accent, and semantic colour
 
@@ -165,7 +145,39 @@ Use existing inline icon helpers and native text labels consistently. Icons supp
 
 ## 10. Information hierarchy and density
 
-Present the screen purpose and current context before secondary controls. Put the next useful action within the main content flow. Keep dense statistics scannable through labels, units, and comparison context. Avoid presenting estimates as exact values. Break long forms and reading content into meaningful sections; do not solve density by shrinking text below comfortable reading size.
+Present the screen purpose and current context before secondary controls. Put the next useful action within the main content flow. Keep dense statistics scannable through labels, units, and comparison context. Avoid presenting estimates as exact values. Break long forms and reading content into meaningful sections; do not solve density by shrinking text below comfortable reading size. For the 6-tier navigation taxonomy, max 1 level of in-page tabs (anti-tunnel rule), breadcrumbs vs. tabs, and 1–2 tap primary action rules, see [Structure, API readiness & navigation architecture standard](structure-and-navigation.md) §6.
+
+### Screen simplification checklist (calm hierarchy)
+
+> **Why this exists (do not regress):** Earlier AI-generated screens repeatedly wrapped every button, menu item, filter, and link in a bordered pill box (`.nb`) with resting drop shadows and verbose text labels next to obvious icons—making the app look dated, crowded, and impossible to scan ("lost at open sea"). Modern apps (e.g. Gemini, Linear, Notion) do the opposite: **color is scarce, most controls are borderless, and universal icons stand alone.** For concrete examples, the canonical anti-patterns table, and the pre-handoff checklist, see [UI Implementation Guide](ui-implementation.md).
+
+When building or simplifying any screen, follow these rules (implemented first on Memory Palace in `js/ui/views/view-memory-palace.js` and `styles/brain.css`):
+
+1. **4-tier button & link hierarchy (defined in `styles/components.css`):**
+   - **Primary (`.btn.primary`, `.add`):** Max **1** colored/filled, borderless button per screen/header for the single highest-priority action (e.g., **Send**, **Review (N)**, **+ New Palace**). Color must stay scarce so the eye lands immediately.
+   - **Secondary (`.btn`, `.nb`):** At most **1–2** quiet hairline-bordered buttons for real task/toggle actions beside a primary control (e.g., **Preview layout**, **Cancel**). Never wrap whole toolbars or menus in `.nb` borders.
+   - **Ghost (`.btn-ghost`):** Zero border and zero fill at rest with a soft hover tint—the **default** for menus, navigation items (`icon + text` with no box), back links (`‹ All Palaces`, `← Back`), `⋮` overflow triggers, drawer dismiss buttons (`Close`, `Hide`, `Clear`), and secondary utilities.
+   - **Inline link (`.link-btn`):** Zero box, accent color with underline on hover—for inline navigation jumps and reference links.
+2. **Icon-only controls for universal actions:** For actions modern users already recognize immediately (**search, filter, collapse/expand, close `×`, send, menu `⋮`, settings, back**), use a compact **icon-only `.btn-ghost`** with `aria-label` and `title` tooltip—do not add redundant text labels or heavy borders around them.
+3. **Contextual actions & overflow menu standard:** Always attach an overflow button to the **top-right corner** of the object or screen it controls—never place it in an empty bottom-right corner. Use the 4-level placement hierarchy below, and omit the menu when an object has no supported secondary actions.
+   - **Level 1 — Page/entity actions:** top-right of the page header, immediately after the primary CTA (e.g., *Palace options*, *Goal options*, *Plan options*).
+   - **Level 2 — Card actions:** top-right inside the card, aligned with its title (e.g., edit or archive an individual goal card).
+   - **Level 3 — Row/item actions:** right end of the item's own row (e.g., edit or delete a specific stop or habit).
+   - **Level 4 — Global actions:** app navigation, global settings, profile, and help—never mixed into an entity-specific overflow menu.
+   - **Button & menu contract:**
+     - Prefer vertical dots (`⋮`) and one shared icon-button primitive (`44×44px` min interactive area) with consistent hover, pressed, `focus-visible`, and disabled states.
+     - Use descriptive accessible names (e.g., `aria-label="More options for My Palace"`).
+     - Keep frequent, primary, and list actions visible outside the menu (*Review*, *Add*, *Search*, *Sort/Filter*, open item). Put only infrequent, object-specific management actions inside (*Rename*, *Edit details*, *Change cover*, *Duplicate*, *Archive*, and *Delete* **last** with visual separation and `confirmDialog()`).
+     - Open adjacent to the trigger without covering the title or primary action; stay within the viewport on mobile; support `Escape` to close, outside-click dismissal, and keyboard navigation.
+     - Only show actions actually supported by the current feature and permissions.
+     - Do not add a new overflow menu or placement variant without a documented reason.
+   - See [UI Implementation Guide](ui-implementation.md) for agent execution rules, concrete examples, distinct area compositions, and the review checklist.
+4. **Passive status as badges, not buttons:** Render pinned/status indicators (such as `★ Home`) beside the title as a quiet `.los-badge` rather than repeating them as loud toolbar buttons.
+5. **Collapse heavy libraries & secondary tools by default:** Wrap large reference browsers, template libraries, and power-user drawers in a closed `<details class="los-card mp-tool-card">` with a clear title and 1-line summary (e.g., *Reusable Templates & Scenarios* on the Palace gallery). Keep the main landing view focused on the user's own items.
+6. **Plain, action-first guidance:** Write mode hints, empty states, and subtitles in everyday language explaining *what to click next* rather than describing internal mechanics or database terms (e.g., *"Pick a zone to view, add, or edit stops. Tap Review when cards are due."* instead of *"High-density route ledger..."*).
+7. **In-place modals & scroll-to-form (DRY rule):** Never redirect a user away from their current screen only to open a collapsed form below the fold, and never duplicate form markup for quick capture. Present the same form inline on its owning view or inside a modal dialog when launched from a distant trigger; when revealing a form inline on the current page, scroll it smoothly into view and focus the first field. See [UI Implementation Guide](ui-implementation.md) §2 for the exact module APIs.
+8. **Shared list toolbar pattern:** For list screens needing search, filter, sort, or view switching, place one calm toolbar directly above the list it controls (outside the hero card) instead of permanent bordered pill rows. Offer only the needed slots: quiet search input with clear `×`, filter trigger with active-count badge and one-click reset, borderless sort control, and compact view toggle (`list` / `cards` / `compact`). Popovers open adjacent to their trigger and close on outside click or `Escape`. See [UI Implementation Guide](ui-implementation.md) §2–§3 for the shared primitive and positioning contract.
+9. **Reuse standard modern conventions across views:** When building or decluttering `Today`, `Plan`, `Insights`, or `Coach`, follow steps 1–8 instead of inventing custom layouts or wrapping every link in a box.
 
 ## 11. Responsive behavior
 
@@ -191,19 +203,7 @@ Support keyboard-only navigation, visible focus, meaningful headings and labels,
 
 These are UX acceptance contracts, not claims that every listed feature is complete. Screen implementation and tests decide implementation status.
 
-### Today as the Coach hub (planned)
-
-Today should tie the Life OS systems together without turning into a chat transcript or an endless habit list. A useful hierarchy is:
-
-1. **Current moment:** local time/day and user-reported mood, energy, or situation when provided. Label user report and inferred interpretation differently; let the user correct or dismiss an interpretation.
-2. **Coach read:** a short, grounded summary of what matters now and why, using no more than the context relevant to the next decision. Show uncertainty where the evidence is weak.
-3. **Next useful action:** one primary feasible suggestion based on due time, commitments, goal relevance, capacity, and stated context. Offer alternatives such as defer, scale down, rest, or revise the plan when appropriate.
-4. **Life dashboard:** compact progress and state for today's habits, schedule, tasks when implemented, goals, promises, timers, and learning/review items that are actually relevant today. Each item links to its owning screen.
-5. **Companion:** selected mentor identity, a small amount of personality, and optional guidance. If the Coach recommends another mentor based on intensity/preferences, make it an explicit suggestion; never switch the user's selected mentor silently.
-
-Example: when the user reports being in bed at 11 pm and says it is cold outside, the first action cannot be a missed morning run. A relevant choice might be rest, a short indoor option, or a plan for tomorrow. Do not claim a complete task list, weather feed, or emotion-analysis feature unless those sources exist and are enabled. Mood/energy check-ins and some day-context controls exist in the current app; the integrated Coach hub is a planned experience.
-
-The Coach's usefulness should appear as clarity and suitable actions, not as pressure to open more cards. A user should be able to accept, dismiss, or correct suggestions without losing access to their underlying records.
+The planned integrated **Today as the Coach hub** hierarchy is tracked as a deferred draft in [Companion visual direction & Today Coach hub](../plans/companion-visual-direction.md#today-as-the-coach-hub-planned).
 
 ## 14. Empty, loading, error, and recovery states
 

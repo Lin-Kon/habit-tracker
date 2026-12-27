@@ -12,7 +12,7 @@ source_of_truth: true
 
 # CSS System and Engineering Standard
 
-This document owns CSS implementation rules. User-facing visual meaning and UX contracts belong to the [UI/UX standard](ui-ux.md). Source code, registered stylesheets, tests, and package scripts remain authoritative for implementation. The inspected application uses native CSS without Sass, CSS-in-JS, Tailwind, or a component CSS framework.
+This document owns CSS implementation rules (layers, tokens, stylesheet ownership, selectors, and audits). User-facing visual meaning and UX contracts belong to the [UI/UX standard](ui-ux.md). Agent execution rules, area compositions, concrete examples, anti-patterns, and acceptance checklists belong to the [UI Implementation Guide](ui-implementation.md). Source code, registered stylesheets, tests, and package scripts remain authoritative for implementation. The inspected application uses native CSS without Sass, CSS-in-JS, Tailwind, or a component CSS framework.
 
 ## 1. Architecture and stylesheet ownership
 
@@ -37,6 +37,9 @@ Canonical component ownership:
 | `habits.css` | `.habit`, `.chk`, `.gbadge`, `.numin`, streak/sub-habit and timer controls. |
 | `management.css` | Profile, avatar, category, management forms, reorder controls. |
 | `overlays.css` | Sync sheet, media, adjustment controls, snackbars. |
+| `chat.css` | Companion chat shell, header, inbox home, and pinned banner. |
+| `chat-thread.css` | Companion chat message stream, empty state, bubbles, markdown, audio notes, and streaming indicators. |
+| `chat-composer.css` | Companion chat composer dock, filters, settings, pet stage, overlays, cards, and responsive rules. |
 | `coach.css` | Mentor chat, AI controls, chat bubbles, model controls. |
 | `brain.css` | Knowledge Bank, Connected Brain graph, Brain ↔ Limbs meter, Memory Palace studio and animated scenes. |
 | `layout.css` | Persistent app shell and navigation positioning. |
@@ -116,7 +119,7 @@ Prefer native CSS and existing tokens. Use modern features (`color-mix()`, `ligh
 
 ## 10. Automated CSS and visual verification
 
-`tools/check-css.mjs` enforces conventions, registration/layer rules, forbidden style patterns, and current size budgets. `tools/check-css-audit.mjs` reports inventory and rule metrics. `npm run css:audit -- --summary` is the requested concise audit command. `npm run check` includes CSS checks in the project workflow. Automated checks do not prove visual correctness.
+`tools/check-css.mjs` enforces conventions, registration/layer rules, forbidden style patterns, and current size budgets. `tools/check-css-audit.mjs` reports inventory and rule metrics. `npm run css:audit` is the requested concise audit command. `npm run check` includes CSS checks in the project workflow. Automated checks do not prove visual correctness.
 
 For a CSS change, run the requested static checks, then browser-based `npm run e2e:css-baseline` and relevant `npm run e2e` coverage when available. Review screenshots across theme, surface, accent, viewport, focus, contrast, text size, and motion combinations affected by the change. Record browser checks as unverified if they were not run. For docs-only work, do not alter source or claim browser visual verification.
 
@@ -125,6 +128,6 @@ For a CSS change, run the requested static checks, then browser-based `npm run e
 1. Identify the canonical owner and inspect selector usage in templates and dynamic class construction.
 2. Edit the smallest complete block, keeping states adjacent to the base selector.
 3. Use existing semantic tokens; update token ownership only when the meaning is genuinely shared.
-4. Run `npm run css:audit -- --summary` and `npm run check` after implementation changes.
+4. Run `npm run css:audit` and `npm run check` after implementation changes.
 5. Rebuild `styles/app.css` and the service-worker asset shell using project build scripts when producing a hosted artifact; do not treat generated output as source.
 6. Complete browser visual verification and report combinations not tested.

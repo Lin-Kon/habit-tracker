@@ -65,3 +65,11 @@ This document consolidates the former `docs/adr/0001`–`0009` files into one li
   - **Temporary pause only:** Research notes may be snoozed for `1`, `7`, or `30` days (`state.settings.scienceNotesPausedUntil`) and resume automatically—never permanently disabled.
   - **Locale-first, honest fallback:** Development defaults to `BD` / `bn-roman` (switchable to `bn` or `en`). Global research is explicitly labeled when local data is unavailable. **Never fabricate percentiles**—cohort stats require real opt-in cohorts with `MIN_COHORT_SIZE = 30`.
   - **Scoped AI context & modern touch UX:** Pass only screen-relevant context to AI. Use modern touch-first interactions (`js/ui/kit/swipe.js`, direct SVG manipulation, progressive disclosure) with full button and keyboard parity.
+
+## 10. Structure, anti-tunnel navigation, API readiness & static-first SaaS path *(2026-12-27)*
+
+- **Decision:**
+  - **Independent structure & API-ready JSON:** Model domain ownership, peer composition, ID-based relationships, and UI navigation separately. Keep each domain slice bounded (`js/domain/` → `js/application/*-commands.js` → `dispatch()` → `js/infrastructure/` adapter) with stable opaque IDs and serializable command payloads so a future backend API maps 1:1 from today's slices. See [Structure, API readiness & navigation architecture standard](../standards/structure-and-navigation.md).
+  - **Anti-tunnel visual hierarchy:** Cap in-page tabs at **1 level** (no tabs inside tabs), eliminate pass-through wrapper screens, and keep primary daily actions reachable in **1–2 taps**.
+  - **Static-first hosting, future admin & deferred premium:** Stay zero-server on GitHub Pages until revenue supports backend hosting. Move editable catalogs/presets/copy toward versioned data manifests (so a future admin panel can publish updates via the app's update notification flow without UI rewrites), and defer billing/paywalls until viability—evaluating any future optional tiers at a single adapter/command seam while keeping commerce rules aligned with Decision #7.
+- **Consequences:** The audit and cleanup were completed on 2026-12-27 and distilled into [Timeline](timeline.md). No paid server, admin backend, or billing UI is introduced during the current development phase.

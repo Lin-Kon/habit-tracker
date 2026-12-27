@@ -35,6 +35,7 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 | [Architecture](architecture.md) | Current code organization and enforced architectural boundaries |
 | [API and data](api.md) | Interface map; code and tests define exact behavior |
 | [AI integration](ai.md) | Single owner for model-agnostic AI direction, provider implementation, context, and permissions |
+| [Project status mirror](status.md) | Living quick-glance mirror of current health, slices, navigation hotspots, and deferred scope |
 
 ## Standards, guides & AI
 
@@ -46,7 +47,9 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 | [AI context contract](ai/context-contract.md) | Exact `coachContextSnapshot()` payload, caps, and privacy exclusions |
 | [Documentation standards](standards/documentation.md) | Governance policy, metadata, lifecycle, and checks |
 | [CSS system standard](standards/css.md) | Authoritative CSS ownership, primitives, cascade, responsive, motion, and accessibility rules |
-| [2027 Visual & UX Design Standard](standards/ui-ux.md) | Material depth, typography, spacing, emotional safety, and screen UX rules |
+| [Structure, API readiness & navigation standard](standards/structure-and-navigation.md) | Domain separation, ownership, JSON-to-API readiness, content-pack seams, and anti-tunnel navigation rules |
+| [Life OS Visual and UX Standard](standards/ui-ux.md) | Material depth, typography, spacing, emotional safety, and screen UX rules |
+| [UI Implementation Guide](standards/ui-implementation.md) | Agent execution rules, distinct area compositions, decision rules, examples, anti-patterns, and acceptance criteria |
 | [Vendoring & package maturity standard](standards/vendoring.md) | Ongoing promotion gates, contract tests, and migration rules for `@lin-kon/*` packages |
 
 ## Life phases & narrative
@@ -65,6 +68,7 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 | Plan | Lifecycle | Focus |
 |---|---|---|
 | [Evidence-first & living UX](plans/evidence-living-ux-plan.md) | Working (one-time) | Remaining online cohort percentile adapter, broader companion reactions, and Day Log swipe polish |
+| [Companion visual direction & Coach hub](plans/companion-visual-direction.md) | Deferred (`draft`) | Planned personality-to-visual map, Cooperative Companion prototype storyboard, and integrated Today Coach hub |
 | [First real-user validation study](plans/user-validation-study.md) | Deferred (`draft`) | 25-minute usability and Day-7 return study protocol (run once 5+ external testers are available) |
 
 ## History (`docs/history/`)

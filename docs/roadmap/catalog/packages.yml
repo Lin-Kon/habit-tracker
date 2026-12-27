@@ -47,12 +47,12 @@ features:
         system: shared
         status: implemented
         tier: growth
-        acceptance: [Zero host-app imports under js/ui/chat/core/, dedicated styles/chat.css, injected action bridge, conversation memory, built-in en/bn locale packs]
-        evidence: [js/ui/chat/core/chat-core.js, js/ui/chat/core/chat-actions.js, js/ui/chat/core/chat-locale.js, js/ui/chat/core/chat-memory.js, styles/chat.css]
+        acceptance: [Zero host-app imports under js/ui/chat/core/, dedicated styles/chat.css, styles/chat-thread.css, and styles/chat-composer.css, injected action bridge, conversation memory, built-in en/bn locale packs]
+        evidence: [js/ui/chat/core/chat-core.js, js/ui/chat/core/chat-actions.js, js/ui/chat/core/chat-locale.js, js/ui/chat/core/chat-memory.js, styles/chat.css, styles/chat-thread.css, styles/chat-composer.css]
       - id: PKG-CHAT-002
         title: Add downloadable central and locale intelligence packs when mature
         system: shared
         status: planned
         tier: horizon
-        acceptance: [Runtime pack loader registering packs via registerLocalePack(), extracted GitHub package synced to vendor/vendor-manifest.json]
+        acceptance: [Runtime pack loader registering packs via registerLocalePack(), standalone package.json, CHANGELOG.md, and GitHub Packages publish workflow, extracted GitHub package synced to vendor/vendor-manifest.json]
         evidence: [js/ui/chat/core/chat-locale.js, js/ui/chat/core/README.md, docs/history/timeline.md]

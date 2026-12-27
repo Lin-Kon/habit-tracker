@@ -27,7 +27,7 @@ If an active doc conflicts with code/tests, report the mismatch rather than inve
 | AI / provider work | [docs/ai.md](docs/ai.md), [docs/ai/context-contract.md](docs/ai/context-contract.md), [docs/features.md](docs/features.md) | `js/infrastructure/local-ai.js`, `js/domain/coach.js`, provider package, tests |
 | Bug fix or data change | [docs/api.md](docs/api.md), [docs/architecture.md](docs/architecture.md) | Code, normalization/import/sync paths, tests |
 | Setup, checks, or CI | [docs/development.md](docs/development.md), [docs/standards/documentation.md](docs/standards/documentation.md) | `package.json`, `tools/`, `.github/workflows/` |
-| CSS, UI design, or screen UX | [docs/standards/ui-ux.md](docs/standards/ui-ux.md), [docs/standards/css.md](docs/standards/css.md) | `styles/`, `js/ui/`, `tools/check-css.mjs`, `tools/check-css-audit.mjs` |
+| CSS, UI design, or screen UX | [docs/standards/ui-ux.md](docs/standards/ui-ux.md), [docs/standards/ui-implementation.md](docs/standards/ui-implementation.md), [docs/standards/css.md](docs/standards/css.md) | `styles/`, `js/ui/`, `tools/check-css.mjs`, `tools/check-css-audit.mjs` |
 | Documentation or roadmap | [docs/standards/documentation.md](docs/standards/documentation.md), [docs/README.md](docs/README.md) | Run `node tools/check-docs.mjs --json` for compact roadmap state |
 | Narrative / mentor / pet copy | [docs/narrative/engine.md](docs/narrative/engine.md), [docs/behavioral-engagement.md](docs/behavioral-engagement.md), [docs/ai.md](docs/ai.md) | Relevant file under `docs/narrative/` |
 
@@ -48,8 +48,11 @@ If an active doc conflicts with code/tests, report the mismatch rather than inve
   - `confirmDialog(message, { title, confirmLabel, cancelLabel, tone })` (`js/ui/kit/confirm.js`) instead of native `confirm()`.
   - `runBusy(el, fn)` (`js/ui/kit/ui-kit.js`) to guard async actions (`disabled` + `[aria-busy="true"]`).
   - `toast(text, undo, { tone, duration, onUndo })` (`js/ui/kit/toast.js`, tone: `"ok"` | `"warn"` | `"err"` | `"info"`).
-- **CSS guardrails (full rules in [docs/standards/css.md](docs/standards/css.md)):**
-  - Reuse existing primitives (`.los-card`/`.card`, `.add`/`.btn`, `.nb`, `.btn-danger`, `.los-badge`, `.los-bar`, `.los-list`, `.los-form-panel`) and semantic tokens from `styles/tokens.css`.
+  - `openFormDialog({ title, bodyHtml, focusSelector })` / `closeActiveFormDialog()` (`js/ui/kit/dialog.js`) to mount existing forms in-place instead of duplicating markup or redirecting to another screen.
+  - `listToolbar(config)` / `applyListQuery(items, opts)` (`js/ui/kit/list-toolbar.js`, `.los-toolbar` in `styles/components.css`) for calm borderless search, filter popover, sort select, and view toggle controls (see [docs/standards/ui-ux.md](docs/standards/ui-ux.md) §10).
+- **Calm modern UI & CSS guardrails ([docs/standards/ui-ux.md](docs/standards/ui-ux.md) §10, [docs/standards/css.md](docs/standards/css.md)):**
+  - **Do not repeat bordered button soup:** keep color scarce (max 1 filled `.btn.primary`/`.add` per screen), default menus/links/utilities to borderless `.btn-ghost`/`.link-btn` (`icon + text`, no box), and use icon-only `.btn-ghost` (`aria-label` + `title`) for universal icons (search, filter, collapse, close, send, `⋯`).
+  - Reuse existing primitives (`.los-card`/`.card`, `.add`/`.btn`, `.nb`, `.btn-ghost`, `.link-btn`, `.btn-danger`, `.los-badge`, `.los-bar`, `.los-list`, `.los-form-panel`) and semantic tokens from `styles/tokens.css`.
   - No append-only tail overrides, no `!important` cascade hacks, no duplicate base definitions, no colour literals outside `tokens.css`/`accessibility.css`, no `box-shadow: ... currentColor`, no undefined `var(--token)`, and no forbidden inline styles (gradients, colours, `box-shadow`, `backdrop-filter`) in `js/ui/**/*.js`.
   - Ask before changing global primitives, navigation, destructive actions, accessibility defaults, CSS ownership, or third-party visual dependencies.
 

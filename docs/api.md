@@ -12,7 +12,7 @@ source_of_truth: true
 
 # State and code interface map
 
-This is a navigation reference, not a generated API contract. Exact fields, validation, return values, and behavior are defined by the current code and tests. Check those sources before changing or relying on a signature.
+This is a navigation reference, not a generated API contract. Exact fields, validation, return values, and behavior are defined by the current code and tests. Check those sources before changing or relying on a signature. For forward-looking rules on domain ownership, stable IDs, ID-based relationships, serializable command boundaries, and versioned data packs for a future backend API and admin panel, see [Structure, API readiness & navigation architecture standard](standards/structure-and-navigation.md).
 
 ## Shared state
 
@@ -48,3 +48,24 @@ Prefer existing functions in the relevant command or logic module. Before docume
 ## Compatibility and data changes
 
 Data migration, backup import/export, and sync cleaning affect persisted shapes. Before removing or renaming a field, inspect `migrateState()` and `norm()` in `js/domain/core.js`, import/export code in `js/application/data-commands.js`, and the cleaners in `js/infrastructure/sync-core.js`; add or update tests for the intended compatibility behavior as part of the implementation change.
+
+## Future API resource map (`FEATURE_ARRAY_SLICES`)
+
+The 14 top-level feature array slices in `js/domain/state.js` map directly to their owning domain module, command module, and planned future REST resource (no backend exists yet; GitHub Pages stays zero-server per [Accepted decisions](history/decisions.md) §10):
+
+| State slice | Domain module | Command module / prefix | Future API resource |
+|---|---|---|---|
+| `tasks` | `js/domain/tasks.js` | `tasks/*` (`register-commands.js`) | `/api/tasks` |
+| `periodReflections` | `js/domain/period-reflections.js` | `reflections/*` (`review-commands.js`) | `/api/reflections` |
+| `periodPlans` | `js/domain/period-plans.js` | `plans/*` (`review-commands.js`) | `/api/plans` |
+| `knowledgeBank` | `js/domain/knowledge-bank.js` | `knowledge/*` (`knowledge-commands.js`) | `/api/knowledge` |
+| `promises` | `js/domain/promises.js` | `promises/*` (`promises-commands.js`) | `/api/promises` |
+| `cooldowns` | `js/domain/promises.js` | `promises/*` (`promises-commands.js`) | `/api/cooldowns` |
+| `likings` | `js/domain/mood.js` | `mood/*` (`promises-commands.js`) | `/api/likings` |
+| `moodLogs` | `js/domain/mood.js` | `mood/*` (`promises-commands.js`) | `/api/mood-logs` |
+| `experiments` | `js/domain/self-discovery.js` | `settings-commands.js` | `/api/experiments` |
+| `memoryPalaces` | `js/domain/memory-palace.js` | `knowledge-commands.js` | `/api/memory-palaces` |
+| `reviews` | `js/domain/reviews.js` | `reviews/*` (`review-commands.js`) | `/api/reviews` |
+| `notifications` | `js/domain/focus.js` | `notifications/*` (`focus-commands.js`) | `/api/notifications` |
+| `friends` | `js/domain/friends.js` | `friends/*` (`garden-commands.js`) | `/api/friends` |
+| `friendMessages` | `js/domain/friends.js` | `friends/*` (`garden-commands.js`) | `/api/friend-messages` |

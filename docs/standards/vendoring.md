@@ -12,7 +12,7 @@ source_of_truth: true
 
 # Formal vendoring & package maturity standard
 
-## Why this plan exists
+## Why this standard exists
 
 `@lin-kon/ai-provider` and `@lin-kon/qr-data-share` are **early baseline vendors**, not yet the ideal or final standard for reusable packages. Life OS now serves as ground zero for incubating richer modules (starting with the rich UI smart companion chatting system in `js/ui/chat/core/`). Before shifting any incubating module to GitHub Packages, every package must meet one consistent maturity bar.
 
@@ -30,10 +30,12 @@ source_of_truth: true
 - Add contract tests and explicit token docs where missing before bumping to `2.0.0`.
 - Keep `vendor/vendor-manifest.json` updated exclusively via `npm run sync:vendor`.
 
-## 3. Target Extraction Checklist (`@lin-kon/companion-chat`)
+## 3. Incubating Module Status (`@lin-kon/companion-chat`)
 
-- [x] Zero host-app imports under `js/ui/chat/core/`
-- [x] Dedicated `styles/chat.css` synced with `js/ui/load-styles.js` and `tools/check-css.mjs`
-- [x] Plug-and-play `createActionBridge`, `createChatMemory`, and `chat-locale.js` packs
-- [ ] Downloadable central & locale intelligence pack loader
-- [ ] Standalone `package.json`, `CHANGELOG.md`, and GitHub Packages publish workflow
+Completed baseline prerequisites:
+
+- Zero host-app imports under `js/ui/chat/core/`
+- Dedicated `styles/chat.css`, `styles/chat-thread.css`, and `styles/chat-composer.css` synced with `js/ui/load-styles.js` and `tools/check-css.mjs`
+- Plug-and-play `createActionBridge`, `createChatMemory`, and `chat-locale.js` packs
+
+Open extraction work (downloadable central/locale intelligence pack loader, standalone `package.json`, `CHANGELOG.md`, and GitHub Packages publish workflow) is tracked in [`docs/roadmap/catalog/packages.yml`](../roadmap/catalog/packages.yml) under `INCUBATING-CHAT` (`PKG-CHAT-002`).

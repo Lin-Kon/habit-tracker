@@ -103,15 +103,15 @@ Permanent owners like `architecture.md` remain authoritative over all working or
   1. **Inventory:** List every file under `docs/` with its folder, status, size, and open checkboxes.
   2. **Propose & confirm:** Agree on merges, renames (topic-based names, never phase numbers), and deletions before editing.
   3. **Preserve history:** Summarize each completed plan or milestone into `docs/history/timeline.md`, and record any evolved rules with a brief *History* note in `docs/history/decisions.md`. **Keep project snapshots (`docs/history/snapshots/`) verbatim**—never distill away or delete them during a reset, as they serve as immutable progress benchmarks over time.
+  4. **Consolidate & remove:** Merge overlapping specs, delete replaced files, and rewrite all inbound links and `docs/roadmap/catalog/*.yml` evidence paths.
+  5. **Update index:** Keep `docs/README.md` grouped into short scannable tables.
+  6. **Verify & checkpoint:** Run `node tools/check-docs.mjs --write-markdown`, `node tools/check-docs.mjs`, and `node tools/check.mjs`, then commit the reset as a single clean checkpoint.
 
 ### Project snapshot rule
 
 - **Create only when explicitly requested:** After a major milestone (new core subsystem, major refactor, or release) or a meaningful stretch of progress (~monthly or ~20–30 commits) so diffs show real movement.
 - **Skip creating:** Small bug fixes, copy/CSS tweaks, doc-only cleanups, or back-to-back sessions with little structural change.
 - **Never auto-delete:** Agents must never silently prune or delete snapshots. If `docs/history/snapshots/` becomes noisy (e.g., multiple same-week files or >10–12 entries), agents may *propose* pruning redundant entries and act only after explicit owner approval.
-  4. **Consolidate & remove:** Merge overlapping specs, delete replaced files, and rewrite all inbound links and `docs/roadmap/catalog/*.yml` evidence paths.
-  5. **Update index:** Keep `docs/README.md` grouped into short scannable tables.
-  6. **Verify & checkpoint:** Run `node tools/check-docs.mjs --write-markdown`, `node tools/check-docs.mjs`, and `node tools/check.mjs`, then commit the reset as a single clean checkpoint.
 
 ## Pull request checklist
 

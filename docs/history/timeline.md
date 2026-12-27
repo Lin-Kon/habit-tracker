@@ -14,6 +14,13 @@ source_of_truth: true
 
 Reverse-chronological digest of completed plans and point-in-time reviews formerly stored in `docs/archive/`. Full original files remain recoverable from git history.
 
+## 2026-12-27 — Standards cleanup, anti-tunnel navigation & API readiness *(formerly `navigation-and-api-hardening.md`)*
+
+- **Standards & governance:** Cleaned up `docs/standards/` (`documentation.md`, `css.md`, `vendoring.md`, `ui-ux.md`, `ui-implementation.md`, `docs/README.md`), split 3 planned UX sections into deferred `docs/plans/companion-visual-direction.md`, added Decision #10 in [Decisions](decisions.md), created [Structure, API readiness & navigation standard](../standards/structure-and-navigation.md), and added the living [Project status mirror](../status.md).
+- **Anti-tunnel UI & route cleanup:** Flattened `HAB_MANAGE_TABS` (`habit-manage.js`) and Memory Studio template catalog sub-tabs (`view-memory-palace.js`) into collapsible `<details>` disclosures; grouped 12 vertically stacked cards in **Profile → Companions** (`view-profile.js`) into 4 disclosures; consolidated duplicate `badgesView()` mounting to `Insights → Badges`; converted 3 Memory Palace filter rails (`palace-scene.js`, `palace-zones.js`) and Calendar/Reports/Habits toolbar switches (`view-calendar.js`, `view-reports.js`, `view-habits.js`) to explicit `role="group"` controls.
+- **API readiness (`14/14` `FEATURE_ARRAY_SLICES`):** Routed the last 2 direct `state.*` mutations in `js/ui/views/` (`palace-template-browser.js`) through `settings/addCustomSvgTemplate` and `settings/removeCustomSvgTemplate` (**0 remaining**); extracted `DEFAULT_FRIENDS` / `createDefaultFriends()` into `js/domain/friends.js`; added collision-safe/opaque IDs, `promiseId` back-refs, and timestamps across `promises`, `cooldowns`, `likings`, `experiments`, `memoryPalaces`, `notifications`, `friendMessages`, `moodLogs`, and `reviews`; and added the 1:1 future API resource map to [API and data](../api.md).
+- **Deferred follow-ups:** Browser E2E visual pass (`npm run e2e`), pilot extraction of hardcoded domain catalogs into versioned `pack-manifest.js` packs, and future backend/admin/premium work once hosted beyond GitHub Pages.
+
 ## 2026-12-26 — Hardening, Memory Palace overhaul, media/packs & docs reset
 
 - **Project snapshot ([`2026-12-26-project-snapshot.md`](snapshots/2026-12-26-project-snapshot.md)):** Senior engineering blank-canvas audit scored Life OS **7.4 / 10** across code, architecture, docs, psychology, UX, and future readiness, flagging defects that drove the same-day hardening sprint.

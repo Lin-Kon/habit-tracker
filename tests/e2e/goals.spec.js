@@ -51,6 +51,7 @@ test("a goal and an objective can be edited", async ({ page }) => {
     await page.locator("[data-xgnew]").first().click();
     await page.locator("#upc-name").fill("Original goal");
     await page.locator('#upc-form button[type="submit"]').click();
+    await expect(page.locator("#view")).toContainText("Original goal");
 
     await page.locator("#xo-name").fill("Original objective");
     await page.locator("#xo-mode").selectOption("num");

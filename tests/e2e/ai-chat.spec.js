@@ -62,6 +62,7 @@ test("toggling 'Show model in coach chat' off in Settings hides model UI in chat
     ]);
     await page.goto("/");
 
+    await page.locator("#menu-btn").click();
     await page.locator("#settings-btn").click();
     await page.locator('details[data-sec="ai"] > summary').click();
     const toggle = page.locator("[data-ai-show-model]");

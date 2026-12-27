@@ -21,15 +21,15 @@ test("a new habit can be added, and a duplicate name is refused under the name f
     await page.locator('[data-ptab="hab"]').click();
     await page.locator("[data-first-habit]").click();
 
-    await page.locator("#n").fill("Meditate");
-    await page.locator('#f button.add').click();
-    await expect(page.locator("#ferr")).toContainText("already used");
+    await page.locator("#upc-title").fill("Meditate");
+    await page.locator('#upc-form button[type="submit"]').click();
+    await expect(page.locator("#upc-err")).toContainText("already used");
 
-    await page.locator("#n").fill("Stretch");
-    await page.locator("#t").selectOption("num");
-    await expect(page.locator("#numopts")).toBeVisible();
-    await page.locator("#u").fill("minutes");
-    await page.locator('#f button.add').click();
+    await page.locator("#upc-title").fill("Stretch");
+    await page.locator("#upc-htype").selectOption("num");
+    await expect(page.locator("#upc-numopts")).toBeVisible();
+    await page.locator("#upc-unit").fill("minutes");
+    await page.locator('#upc-form button[type="submit"]').click();
     await expect(page.locator("#view")).toContainText("Stretch");
     expect(errors).toEqual([]);
 });

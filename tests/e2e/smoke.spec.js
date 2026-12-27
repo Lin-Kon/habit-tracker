@@ -60,13 +60,17 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await page.locator(".date-strip .date-pill").nth(5).click();
     await expect(page.locator("#view")).toContainText("Hide done");
     await tab(page, "plan").click();
-    await expect(page.locator('[data-ptab][aria-selected="true"]')).toHaveAttribute("data-ptab", "cal");
-    await page.locator('[data-ptab="hab"]').click();
+    await expect(page.locator("h2.los-sh-title")).toHaveText("Plan");
+    await page.locator('[data-ptab="hab"]').first().click();
+    await expect(page.locator("h2.los-sh-title")).toHaveText("Habits");
     await expect(page.locator("#hvsort")).toBeVisible();
-    await page.locator("button.nb[data-habmanage]").click();
+    await page.locator('details:has([aria-label="More options for Habits"]) > summary').click();
+    await page.locator("[data-habmanage]").click();
     await expect(page.locator(".hab-mgr")).toBeVisible();
-    await page.locator("button.nb[data-habmanage]").click();
-    await page.locator('[data-ptab="goals"]').click();
+    await page.locator('details:has([aria-label="More options for Habits"]) > summary').click();
+    await page.locator("[data-habmanage]").click();
+    await page.locator('[data-ptab="overview"]').click();
+    await page.locator('[data-ptab="goals"]').first().click();
     await expect(page.locator("#view")).toContainText("Pass the exam");
     await tab(page, "insights").click();
     await expect(page.locator("#view")).toContainText("Summary");
@@ -74,6 +78,7 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await expect(page.locator(".bd").first()).toBeAttached();
     await tab(page, "guide").click();
     await expect(page.locator("#view")).toBeVisible();
+    await page.locator("#menu-btn").click();
     await page.locator("#settings-btn").click();
     await expect(page.locator('details[data-sec="pref"]')).toBeAttached();
     await expect(page.locator('details[data-sec="pom"]')).toBeAttached();
@@ -84,6 +89,7 @@ test("every bottom-bar screen opens", async ({ page }) => {
 
 test("empty Today opens the new-habit form directly", async ({ page }) => {
     await page.goto("/");
+    await page.locator("#menu-btn").click();
     await page.locator("#settings-btn").click();
     await page.locator('details[data-sec="test"] > summary').click();
     await page.locator("[data-clear]").click();
@@ -94,13 +100,14 @@ test("empty Today opens the new-habit form directly", async ({ page }) => {
     await expect(page.locator(".home-ready")).toHaveCount(0);
     await expect(page.locator("[data-first-habit]")).toHaveText("Create your first habit");
     await page.locator("[data-first-habit]").click();
-    await expect(page.locator('[data-ptab][aria-selected="true"]')).toHaveAttribute("data-ptab", "hab");
-    await expect(page.locator("#f")).toBeVisible();
+    await expect(page.locator("h2.los-sh-title")).toHaveText("Habits");
+    await expect(page.locator("#upc-form")).toBeVisible();
 });
 
 test("the month calendar opens a day's detail", async ({ page }) => {
     await page.goto("/");
     await tab(page, "plan").click();
+    await page.locator('[data-ptab="cal"]').first().click();
     await page.locator('[data-cmode="month"]').click();
     const now = new Date();
     const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -124,6 +131,7 @@ test("a timer starts from Today and stops from the Log, saving the time", async 
 
 test("the mentor can be renamed and recoloured from Profile", async ({ page }) => {
     await page.goto("/");
+    await page.locator("#menu-btn").click();
     await page.locator("#avatar").click();
     await page.locator('[data-pftoggle="mentor"]').click();
     await page.locator("#mn-name").fill("Big Sis");
@@ -154,12 +162,17 @@ test.describe("offline support", () => {
     });
 });
 // npx playwright test tests/e2e/smoke.spec.js:120 --project=phone-chromium --trace on
-test("header date, More submenu, quick-adjust timer chips, and Make main switch work", async ({ page }) => {
+test("header menu, More submenu, quick-adjust timer chips, and Make main switch work", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#hdr-date")).not.toBeEmpty();
-    await expect(page.locator(".navbtns > :last-child")).toHaveId("avatar");
+    await expect(page.locator("#menu-btn")).toBeVisible();
+    await expect(page.locator("#hdr-date")).toHaveCount(0);
+    await expect(page.locator("#cmd-btn")).toBeVisible();
+    await expect(page.locator("#notif-btn")).toBeVisible();
 
+    await page.locator("#menu-btn").click();
+    await expect(page.locator("#avatar")).toBeVisible();
     await expect(page.locator("#settings-btn")).toBeVisible();
+    await page.locator("#menu-btn").click();
 
     await page.locator(".today-list-disclosure > summary").click();
     await page.locator('[data-ttoggle="e"]').first().scrollIntoViewIfNeeded();

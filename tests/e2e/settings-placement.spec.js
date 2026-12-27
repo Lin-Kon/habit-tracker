@@ -20,14 +20,17 @@ test("habit setup (templates on Habits; categories, times of day, budgets in Pla
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="hab"]').click();
 
-    // Templates stay directly accessible on Habits
-    await page.locator("button.nb[data-habmanage]").click();
+    // Templates stay directly accessible from the Habits overflow menu
+    await page.locator('details:has([aria-label="More options for Habits"]) > summary').click();
+    await page.locator("[data-habmanage]").click();
     await expect(page.locator(".hab-mgr")).toBeVisible();
     await expect(page.locator(".hab-mgr [data-tpl]").first()).toBeVisible();
-    await page.locator("button.nb[data-habmanage]").click();
+    await page.locator('details:has([aria-label="More options for Habits"]) > summary').click();
+    await page.locator("[data-habmanage]").click();
     await expect(page.locator(".hab-mgr")).toHaveCount(0);
 
     // Categories, Times of day, and Budgets live in Plan -> Settings
+    await page.locator('[data-ptab="overview"]').click();
     await page.locator('details:has([aria-label="More options for Plan"]) > summary').click();
     await page.locator("[data-plan-toggle-settings]").click();
 
@@ -68,6 +71,7 @@ test("off days & holidays live in Plan Settings, coach settings on Guide, and ti
     await expect(page.locator('details[data-sec="coach"] .set-badge')).toHaveText("Paused");
 
     // Header -> Settings: focused groups including Timer & Pomodoro settings
+    await page.locator('#menu-btn').click();
     await page.locator('#settings-btn').click();
     await expect(page.locator(".set-group")).toHaveCount(4);
     for (const id of ["pref", "pom", "a11y", "rem", "lock", "bak", "test", "rules"]) {

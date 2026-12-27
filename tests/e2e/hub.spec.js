@@ -38,12 +38,14 @@ test("Life OS features work across Home, Profile, and Settings", async ({ page }
     await expect(page.locator('section[aria-label="Focus Mode and Alerts"] [data-los-focus="0"]')).toBeVisible();
 
     // Profile -> Badges: XP, Level & Unlocks
+    await page.locator("#menu-btn").click();
     await page.locator("#avatar").click();
     await page.locator('[data-pftab="badges"]').click();
     await page.locator('[data-los-xp="15"]').click();
     await expect(page.locator('section[aria-label="Base Progression and Unlocks"]')).toContainText("15 XP");
 
     // Settings: Mentor Tone & Honesty
+    await page.locator("#menu-btn").click();
     await page.locator("#settings-btn").click();
     await page.locator('details[data-sec="mentor"] > summary').click();
     await page.locator("#los-tone").selectOption("dark_humor");
@@ -57,15 +59,16 @@ test("Promises consent, peer opt-in, Memory Palace recall, and Wrapped reviews w
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="promises"]').click();
     await page.locator("[data-los-promise-new-toggle]").first().click();
-    await page.locator('#los-promise-form input[name="title"]').fill("Read daily");
-    await page.locator('#los-promise-form button[type="submit"]').click();
-    await expect(page.locator("#toast")).toContainText("consent");
+    await page.locator('#upc-form input[name="title"]').fill("Read daily");
+    await page.locator('#upc-form button[type="submit"]').click();
+    await expect(page.locator("#upc-err")).toContainText("consent");
 
-    await page.locator('#los-promise-form input[name="consent"]').check();
-    await page.locator('#los-promise-form button[type="submit"]').click();
+    await page.locator('#upc-form input[name="consent"]').check();
+    await page.locator('#upc-form button[type="submit"]').click();
     await expect(page.locator('section[aria-label="Evidence-Gated Promises"]')).toContainText("Read daily");
 
     // Settings: Opt-in peer discovery toggle
+    await page.locator("#menu-btn").click();
     await page.locator("#settings-btn").click();
     await page.locator('details[data-sec="peers"] > summary').click();
     await page.locator('[data-los-peer-opt="1"]').click();

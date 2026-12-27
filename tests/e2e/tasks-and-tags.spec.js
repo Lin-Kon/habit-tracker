@@ -22,7 +22,7 @@ test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", 
 
     // Create task
     await page.locator("[data-task-new-toggle]").click();
-    const addForm = page.locator("#today-task-add-form");
+    const addForm = page.locator("#upc-form");
     await addForm.locator('input[name="title"]').fill("Write lab notes");
     await addForm.locator('input[name="estMinutes"]').fill("25");
     await addForm.locator('button[type="submit"]').click();
@@ -44,9 +44,9 @@ test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", 
     await row.locator('button[data-sub-del]').click();
     await expect(row).toContainText("No subtasks yet.");
 
-    // Inline edit
+    // Modal edit
     await row.locator('button[data-task-edit-toggle]').click();
-    const editForm = row.locator('form[data-task-edit-form]');
+    const editForm = page.locator("#upc-form");
     await editForm.locator('input[name="title"]').fill("Submit lab notes");
     await editForm.locator('button[type="submit"]').click();
     await expect(page.locator(".today-tasks")).toContainText("Submit lab notes");
@@ -60,7 +60,8 @@ test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", 
     await addForm.locator('input[name="title"]').fill("Evening stretch");
     await addForm.locator('button[type="submit"]').click();
     await page.locator('.task-row button[data-task-to-habit]').first().click();
-    await page.locator('[data-ptab="hab"]').click();
+    await page.locator('[data-ptab="overview"]').click();
+    await page.locator('[data-ptab="hab"]').first().click();
     await expect(page.locator("#view")).toContainText("Evening stretch");
 
     expect(errors).toEqual([]);
@@ -75,10 +76,11 @@ test("Habit tier selector saves priority tier", async ({ page }) => {
     await page.locator('[data-ptab="hab"]').click();
     await page.locator("[data-first-habit]").click();
 
-    await page.locator("#n").fill("Morning hydration");
-    await page.locator("#tier").selectOption("anchor");
-    await page.locator("#f .add").click();
+    await page.locator("#upc-title").fill("Morning hydration");
+    await page.locator("#upc-tier").selectOption("anchor");
+    await page.locator('#upc-form button[type="submit"]').click();
 
+    await page.locator("article", { hasText: "Morning hydration" }).getByRole("button", { name: "Edit" }).click();
     const tierSel = page.locator('.edit select[data-f="tier"]');
     await expect(tierSel).toHaveValue("anchor");
     await tierSel.selectOption("optional");
@@ -112,7 +114,7 @@ test("Task priority sorting and routine Task badge work together", async ({ page
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="tasks"]').click();
 
-    const addForm = page.locator("#today-task-add-form");
+    const addForm = page.locator("#upc-form");
     await page.locator("[data-task-new-toggle]").click();
     await addForm.locator('input[name="title"]').fill("Low priority errand");
     await addForm.locator('select[name="priority"]').selectOption("low");

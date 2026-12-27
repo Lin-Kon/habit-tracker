@@ -17,6 +17,7 @@ test("the sync sheet opens from Profile, closes, and the avatar face can be chan
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto("/");
+    await page.locator('#menu-btn').click();
     await page.locator('#avatar').click();
 
     await page.locator('[data-pftoggle="profile"]').click();

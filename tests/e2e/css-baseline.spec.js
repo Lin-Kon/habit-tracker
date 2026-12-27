@@ -57,6 +57,7 @@ test("light, dark, and accent states expose stable semantic surfaces", async ({ 
 });
 
 test("text, contrast, and reduced motion preferences are applied", async ({ page }) => {
+    await page.locator("#menu-btn").click();
     await page.locator("#settings-btn").click();
     await page.locator('details[data-sec="a11y"] summary').click();
     await page.locator("#a11yc").check();

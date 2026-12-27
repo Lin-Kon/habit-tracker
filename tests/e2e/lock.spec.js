@@ -17,6 +17,7 @@ test("reflections can be locked with a passphrase and unlocked again", async ({ 
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto("/");
+    await page.locator('#menu-btn').click();
     await page.locator('#settings-btn').click();
     await page.locator('details[data-sec="lock"] summary').click();
 

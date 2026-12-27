@@ -24,8 +24,10 @@ test("a habit can be edited, archived, restored and deleted", async ({ page }) =
     await page.locator('[data-edit="m"]').first().click();
     await expect(page.locator(".edit").first()).toBeVisible();
     await page.locator('[data-arch="m"]').first().click();
+    await page.getByRole("button", { name: /^Archived/ }).click();
     await expect(page.locator('[data-arch="m"]').first()).toContainText("Restore");
     await page.locator('[data-arch="m"]').first().click();
+    await page.getByRole("button", { name: /^Active/ }).click();
     await expect(page.locator('[data-arch="m"]').first()).toContainText("Archive");
 
     // delete takes two taps: the first arms it

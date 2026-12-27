@@ -28,9 +28,13 @@ for (const [label, view] of VIEWS) {
     test(`${label} has no serious or critical WCAG 2.2 AA violations`, async ({ page }) => {
         await page.goto("/");
         if (view === "set") {
+            await page.locator("#menu-btn").click();
             await page.locator("#settings-btn").click();
         } else if (view) {
             await page.locator(`.bnav button[data-view="${view}"]`).click();
+            if (view === "insights") {
+                await expect(page.locator('button[data-rng="30"]')).toBeVisible();
+            }
         }
         await page.waitForTimeout(150);
 

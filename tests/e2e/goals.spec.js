@@ -21,8 +21,8 @@ test("a goal and an objective can be added, completed and removed", async ({ pag
     await page.locator('[data-ptab="goals"]').click();
 
     await page.locator("[data-xgnew]").first().click();
-    await page.locator("#xg-name").fill("Pass the exam");
-    await page.locator("[data-xgsave]").first().click();
+    await page.locator("#upc-name").fill("Pass the exam");
+    await page.locator('#upc-form button[type="submit"]').click();
     await expect(page.locator("#view")).toContainText("Pass the exam");
 
     // the new goal opens with the objective form ready
@@ -32,7 +32,7 @@ test("a goal and an objective can be added, completed and removed", async ({ pag
     await expect(page.locator("#view")).toContainText("Finish the syllabus");
 
     await page.locator("[data-xocheck]").first().click();
-    await expect(page.locator("[data-xocheck]").first()).toContainText("Undo done");
+    await expect(page.locator("[data-xocheck]").first()).toHaveAttribute("aria-pressed", "true");
 
     // delete takes two taps: the first arms it
     await page.locator("[data-xgdel]").first().click();
@@ -49,19 +49,20 @@ test("a goal and an objective can be edited", async ({ page }) => {
     await page.locator('[data-ptab="goals"]').click();
 
     await page.locator("[data-xgnew]").first().click();
-    await page.locator("#xg-name").fill("Original goal");
-    await page.locator("[data-xgsave]").first().click();
+    await page.locator("#upc-name").fill("Original goal");
+    await page.locator('#upc-form button[type="submit"]').click();
 
     await page.locator("#xo-name").fill("Original objective");
     await page.locator("#xo-mode").selectOption("num");
     await page.locator("#xo-target").fill("10");
     await page.locator("#xo-unit").fill("pages");
     await page.locator("[data-xosave]").first().click();
+    await expect(page.locator("#view")).toContainText("Original objective");
 
     // edit the goal
     await page.locator("[data-xgedit]").first().click();
-    await page.locator("#xge-name").fill("Updated goal");
-    await page.locator("[data-xgeditsave]").first().click();
+    await page.locator("#upc-name").fill("Updated goal");
+    await page.locator('#upc-form button[type="submit"]').click();
     await expect(page.locator("#view")).toContainText("Updated goal");
 
     // edit the objective

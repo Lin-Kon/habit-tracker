@@ -239,6 +239,7 @@ test("per-habit visibility, public feed publishing without notes, and one-action
 
     // 1. Open the habit's edit panel on the Habits tab and set visibility to Public
     await page.locator('[data-edit="h_e2e_pub"]').click();
+    await page.locator("summary", { hasText: "Links & visibility" }).click();
     const visSelect = page.locator('select[data-hvis="h_e2e_pub"]');
     await expect(visSelect).toHaveValue("private");
 

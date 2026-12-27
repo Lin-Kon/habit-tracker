@@ -1,5 +1,6 @@
 import { state } from "#domain/state.js";
 import {
+    ALLOWED_MAX_PALACES,
     addLocus,
     addRoom,
     addRoomProp,
@@ -283,7 +284,18 @@ export function registerKnowledgeCommands() {
         ctx.emit("knowledge/packImported", { topic: res.topic, count: res.items.length, skippedDuplicates: res.skippedDuplicates });
         return res;
     });
+    const checkPalaceCap = () => {
+        const raw = Number(state.settings?.palacePrefs?.maxPalaces);
+        const max = ALLOWED_MAX_PALACES.includes(raw) ? raw : ALLOWED_MAX_PALACES[0];
+        const count = (state.memoryPalaces || []).length;
+        if (count >= max) {
+            return { ok: false, error: `Palace limit reached (${count}/${max}). Delete a palace or raise the cap in Admin Console.` };
+        }
+        return null;
+    };
     registerCommand("palace/create", (payload, ctx) => {
+        const capErr = checkPalaceCap();
+        if (capErr) { return capErr; }
         const res = createPalace(payload);
         if (!res.ok) { return res; }
         state.memoryPalaces.push(res.palace);
@@ -415,6 +427,8 @@ export function registerKnowledgeCommands() {
         return { ok: true };
     });
     registerCommand("palace/importPack", (payload, ctx) => {
+        const capErr = checkPalaceCap();
+        if (capErr) { return capErr; }
         const res = importPalacePack(payload?.rawPack, { today: payload?.today });
         if (!res.ok) { return res; }
         state.memoryPalaces.push(res.palace);

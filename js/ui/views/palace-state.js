@@ -1,5 +1,7 @@
-import { DEFAULT_DEV_LOCALE } from "#domain/memory-palace.js";
+import { ALLOWED_MAX_PALACES, DEFAULT_DEV_LOCALE } from "#domain/memory-palace.js";
 import { getViewState, state } from "#domain/state.js";
+import { openFormDialog } from "#ui/kit/dialog.js";
+import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* palace-state.js: Shared transient UI state, accent palette, and pure view helpers
@@ -25,10 +27,10 @@ export const CUE_PROMPTS = [
 ];
 
 export const MODE_DESCRIPTIONS = {
-  explore: "High-density route ledger for managing stops, bulk imports, and spaced-repetition metrics.",
-  recall: "Active recall sessions with leech warnings, reverse testing, and instant undo.",
-  knowledge: "Promote Knowledge Bank entries into palace stops for scheduled review.",
-  more: "Settings, offline JSON export/import, topic graph, and palace management.",
+  explore: "Pick a zone to view, add, or edit stops. Tap Review when cards are due.",
+  recall: "Test yourself from memory, then rate how well you knew it to schedule the next review.",
+  knowledge: "Move saved notes into a palace zone so they show up in your review queue.",
+  more: "Adjust daily review caps, generate sample decks, or export and import your palaces.",
 };
 
 export const palaceVs = () => getViewState("palace", { selectedPalaceId: null, highlightLocusId: null });
@@ -40,7 +42,12 @@ export const uiState = {
   viewMode: "auto", // "auto" | "gallery" | "palace"
   showCreateForm: false,
   selectedTemplate: "home",
+  createStoryText: "",
+  createNameText: "",
+  createSubtitleText: "",
+  createPreview: null,
   showMetaEdit: false,
+  showGallerySettings: false,
   showPalacePicker: false,
   showAddRoomForm: false,
   showSchematic: true,
@@ -89,6 +96,15 @@ export const uiState = {
   reviewedReviewsToday: 0,
   ignoreDailyCaps: false,
   scenePinPage: 1,
+  gallerySearch: "",
+  searchScopeFilter: "all", // "all" | "palaces" | "scenarios" | "zones" | "svg"
+  galleryFilter: "all", // "all" | "home" | "due" | "mastered"
+  gallerySort: "name", // "name" | "due" | "stops" | "mastery"
+  galleryView: "cards", // "cards" | "compact" | "list"
+  studioTab: "palaces", // "palaces" | "templates"
+  tplTab: "scenarios", // "scenarios" | "zones" | "svg"
+  tplFilter: "all",
+  tplSort: "name", // "name" | "name-desc" | "items"
 };
 
 export function reportResult(res, okMsg) {
@@ -116,9 +132,113 @@ export function getPalaceLocaleOpts() {
   };
 }
 
+export function getMaxPalaces() {
+  const raw = Number(state.settings?.palacePrefs?.maxPalaces);
+  return ALLOWED_MAX_PALACES.includes(raw) ? raw : ALLOWED_MAX_PALACES[0];
+}
+
 export function formatIntervalShort(days) {
   const d = Math.max(1, Math.round(Number(days) || 1));
   if (d >= 365) { return `${(d / 365).toFixed(1).replace(/\.0$/, "")}y`; }
   if (d >= 30) { return `${Math.round(d / 30)}mo`; }
   return `${d}d`;
+}
+
+/**
+ * Open a modal picker letting the user choose an existing palace (and optionally a zone,
+ * or "+ New palace") instead of silently targeting an arbitrary default.
+ */
+export function openTargetPickerDialog({
+  title = "Choose destination",
+  description = "",
+  confirmLabel = "Apply",
+  palaces = [],
+  requireZone = false,
+  allowNewPalace = false,
+  onConfirm,
+} = {}) {
+  if (!palaces.length && !allowNewPalace) { return; }
+  const defaultPalaceId = palaces.some(p => p.id === uiState.selectedPalaceId)
+    ? uiState.selectedPalaceId
+    : (palaces[0]?.id || "__new__");
+  const defaultPalace = palaces.find(p => p.id === defaultPalaceId) || null;
+  const defaultRooms = defaultPalace?.rooms || [];
+  const defaultRoomId = defaultRooms.some(r => r.id === uiState.selectedRoomId)
+    ? uiState.selectedRoomId
+    : (defaultRooms[0]?.id || "");
+  const initialBlocked = requireZone && defaultPalaceId !== "__new__" && !defaultRooms.length;
+
+  const bodyHtml = html`
+    <form class="mp-picker-form" style="display:grid;gap:12px">
+      ${description ? html`<p class="muted mp-subtitle" style="margin:0">${description}</p>` : ""}
+      <label class="mp-field">
+        <span class="mp-section-label">Palace</span>
+        <select name="palaceId" required>
+          ${allowNewPalace ? html`<option value="__new__">+ Create a new palace</option>` : ""}
+          ${palaces.map(p => html`<option value="${p.id}"${p.id === defaultPalaceId ? " selected" : ""}>${p.name}</option>`)}
+        </select>
+      </label>
+      ${requireZone ? html`
+        <label class="mp-field">
+          <span class="mp-section-label">Zone</span>
+          <select name="roomId" required${defaultRooms.length ? "" : " disabled"}>
+            ${defaultRooms.length
+              ? defaultRooms.map(r => html`<option value="${r.id}"${r.id === defaultRoomId ? " selected" : ""}>${r.name}</option>`)
+              : html`<option value="">No zones in this palace</option>`}
+          </select>
+        </label>` : ""}
+      <div class="mp-form-actions" style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="btn-ghost" data-mp-picker-cancel>Cancel</button>
+        <button type="submit" class="btn primary"${initialBlocked ? " disabled" : ""}>${confirmLabel}</button>
+      </div>
+    </form>`;
+
+  const close = openFormDialog({ title, bodyHtml, focusSelector: "select" });
+  const form = document.querySelector(".los-form-dialog .mp-picker-form");
+  if (!form) { return; }
+
+  const palaceSel = form.querySelector('select[name="palaceId"]');
+  const roomSel = form.querySelector('select[name="roomId"]');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const cancelBtn = form.querySelector("[data-mp-picker-cancel]");
+
+  if (requireZone && palaceSel && roomSel) {
+    palaceSel.addEventListener("change", () => {
+      const target = palaces.find(p => p.id === palaceSel.value);
+      const rooms = target?.rooms || [];
+      roomSel.replaceChildren();
+      if (rooms.length) {
+        for (const r of rooms) {
+          const opt = document.createElement("option");
+          opt.value = r.id;
+          opt.textContent = r.name;
+          roomSel.appendChild(opt);
+        }
+        roomSel.disabled = false;
+        if (submitBtn) { submitBtn.disabled = false; }
+      } else {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No zones in this palace";
+        roomSel.appendChild(opt);
+        roomSel.disabled = true;
+        if (submitBtn) { submitBtn.disabled = true; }
+      }
+    });
+  }
+
+  cancelBtn?.addEventListener("click", () => close());
+  form.addEventListener("submit", e => {
+    e.preventDefault();
+    const palaceId = palaceSel?.value || "";
+    const roomId = roomSel?.value || "";
+    close();
+    if (typeof onConfirm === "function") {
+      onConfirm({
+        isNewPalace: palaceId === "__new__",
+        palaceId: palaceId === "__new__" ? null : palaceId,
+        roomId: roomId || null,
+      });
+    }
+  });
 }

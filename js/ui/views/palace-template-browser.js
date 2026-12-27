@@ -6,14 +6,16 @@ import {
     searchSvgTemplates,
 } from "#domain/palace-template-catalog.js";
 import { state } from "#domain/state.js";
-import { commit } from "#application/commit.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
+import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
+import { listToolbar } from "#ui/kit/list-toolbar.js";
+import { paginationBar } from "#ui/kit/pagination.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { renderTemplateSvg } from "./palace-scene-art.js";
 import { sceneUi } from "./palace-scene-interactions.js";
-import { uiState } from "./palace-state.js";
+import { openTargetPickerDialog, uiState } from "./palace-state.js";
 
 /* palace-template-browser.js: Scalable, paginated browser & custom template creator
    for 180+ parametric SVG close-up templates across 12 categories. */
@@ -59,77 +61,122 @@ function templateCreatorForm() {
       </form>`;
 }
 
-function templateCard(t, hasPalaces) {
-    return html`
-      <article class="mp-mini-card">
-        <div class="mp-mini-thumb">
-          <svg viewBox="0 0 360 450" class="mp-gal-svg" aria-hidden="true">${renderTemplateSvg(t)}</svg>
-        </div>
-        <div class="mp-mini-meta">
-          <b>${t.shortName}</b>
-          <small class="muted">${t.categoryLabel} · ${t.styleLabel}${t.isCustom ? " · Custom" : ""}</small>
-          <div class="mp-controls">
-            <button type="button" class="nb mp-mini-btn" data-mpt-add-tpl="${t.id}"${hasPalaces ? "" : " disabled"}>+ Add to Zone</button>
-            ${t.isCustom ? html`<button type="button" class="nb mp-mini-btn" data-mpt-del-tpl="${t.id}" aria-label="Delete ${t.name}">×</button>` : ""}
-          </div>
-        </div>
-      </article>`;
+function templateItem(t, hasPalaces, viewMode = "cards", showDomainBadge = false) {
+    const isList = viewMode === "list";
+    return itemCard({
+        viewMode,
+        media: isList ? "" : html`<svg viewBox="0 0 360 450" class="mp-gal-svg" aria-hidden="true">${renderTemplateSvg(t)}</svg>`,
+        title: t.shortName,
+        badge: showDomainBadge ? html`<span class="los-badge">SVG Template</span>` : "",
+        description: `${t.categoryLabel} · ${t.styleLabel}${t.isCustom ? " · Custom" : ""}`,
+        actions: html`
+          <button type="button" class="btn-ghost${isList ? "" : " los-gal-open-btn"}" data-mpt-add-tpl="${t.id}"${hasPalaces ? "" : " disabled"}>+ Add to Zone</button>
+          ${t.isCustom ? html`<button type="button" class="btn-ghost" data-mpt-del-tpl="${t.id}" aria-label="Delete ${t.name}">×</button>` : ""}`,
+    });
 }
 
 function templateBrowserPager(res) {
-    if (res.totalPages <= 1) { return ""; }
-    return html`
-      <div class="mp-pager" aria-label="SVG template pagination">
-        <span class="muted mp-tabular">Showing ${res.items.length} of ${res.total} matching templates</span>
-        <div class="mp-stepper">
-          <button type="button" class="nb" data-mpt-page="${res.page - 1}"${res.page <= 1 ? " disabled" : ""}>‹ Prev</button>
-          <span class="mp-page-lbl mp-tabular">${res.page} / ${res.totalPages}</span>
-          <button type="button" class="nb" data-mpt-page="${res.page + 1}"${res.page >= res.totalPages ? " disabled" : ""}>Next ›</button>
-        </div>
-      </div>`;
+    return paginationBar({
+        page: res.page,
+        totalPages: res.totalPages,
+        total: res.total,
+        summary: `Showing ${res.items.length} of ${res.total} matching templates`,
+        attr: "data-mpt-page",
+        label: "SVG template pagination",
+        pageSize: browserState.pageSize,
+        pageSizeOptions: [12, 24, 48, 96],
+        pageSizeAttr: "data-mpt-page-size",
+        pageSizeLabel: "Templates per page",
+    });
 }
 
 function templateFilterBar(totalAll) {
-    return html`
-      <div class="mp-tpl-filters">
-        <input id="mpt-search" class="mp-search" type="search" value="${browserState.query}" placeholder="Search bookshelves, desks, lab racks, boards..." aria-label="Search SVG templates">
-        <select id="mpt-style-select" class="mp-page-size" aria-label="Filter by style">
-          <option value="all"${browserState.style === "all" ? " selected" : ""}>All styles</option>
-          ${TEMPLATE_STYLES.map(s => html`<option value="${s.id}"${browserState.style === s.id ? " selected" : ""}>${s.label}</option>`)}
-        </select>
-      </div>
-      <div class="mp-zone-rail" role="tablist" aria-label="SVG template categories">
-        <button type="button" role="tab" aria-selected="${String(browserState.category === "all")}" class="mp-zone-pill${browserState.category === "all" ? " on" : ""}" data-mpt-cat="all">All <span class="mp-pill-cnt">${totalAll}</span></button>
-        ${TEMPLATE_CATEGORIES.map(c => html`
-          <button type="button" role="tab" aria-selected="${String(browserState.category === c.id)}" class="mp-zone-pill${browserState.category === c.id ? " on" : ""}" data-mpt-cat="${c.id}">${c.label}</button>`)}
-      </div>`;
+    const activeCatCount = browserState.category !== "all" ? 1 : 0;
+    const catItems = [
+        { value: "all", label: "All categories", count: totalAll, active: browserState.category === "all" },
+        ...TEMPLATE_CATEGORIES.map(c => ({
+            value: c.id,
+            label: c.label,
+            active: browserState.category === c.id,
+        })),
+    ];
+    return listToolbar({
+        className: "mp-gal-toolbar",
+        label: "Filter SVG templates by category and style",
+        filter: {
+            label: "Filter by category",
+            title: "Category filter",
+            activeCount: activeCatCount,
+            attr: "data-mpt-cat",
+            resetAttr: "data-mpt-cat-reset",
+            resetLabel: "All categories",
+            items: catItems,
+        },
+        sort: {
+            id: "mpt-style-select",
+            value: browserState.style,
+            ariaLabel: "Filter by style",
+            attr: "data-mpt-style",
+            options: [
+                ["all", "All styles"],
+                ...TEMPLATE_STYLES.map(s => [s.id, s.label]),
+            ],
+        },
+        extra: html`<button type="button" class="btn-ghost" data-mpt-toggle-creator>${browserState.showCreator ? "Close" : "+ New SVG"}</button>`,
+    });
 }
 
-export function svgTemplateBrowser({ hasPalaces = true } = {}) {
+export function countSvgTemplateMatches(query = "") {
     const res = searchSvgTemplates({
         category: browserState.category,
         style: browserState.style,
-        query: browserState.query,
+        query,
+        page: 1,
+        pageSize: 1,
+        customTemplates: customTemplatesList(),
+    });
+    return res.total;
+}
+
+export function searchSvgTemplatePreview(query = "", limit = 6) {
+    const res = searchSvgTemplates({
+        category: "all",
+        style: "all",
+        query,
+        page: 1,
+        pageSize: limit,
+        customTemplates: customTemplatesList(),
+    });
+    return { items: res.items, total: res.total };
+}
+
+export function renderSvgTemplateItems(items, { hasPalaces = true, viewMode = "cards", showDomainBadge = true } = {}) {
+    return itemGrid({
+        viewMode,
+        items: items.map(t => templateItem(t, hasPalaces, viewMode, showDomainBadge)),
+    });
+}
+
+export function svgTemplateBrowser({ hasPalaces = true, query = "", isList = false, viewMode = "" } = {}) {
+    const mode = viewMode || (isList ? "list" : "cards");
+    const effectiveQuery = query !== undefined ? String(query) : browserState.query;
+    const showDomainBadge = Boolean(effectiveQuery.trim());
+    const res = searchSvgTemplates({
+        category: browserState.category,
+        style: browserState.style,
+        query: effectiveQuery,
         page: browserState.page,
         pageSize: browserState.pageSize,
         customTemplates: customTemplatesList(),
     });
-    const customCount = customTemplatesList().length;
 
     return html`
-      <div class="mp-tpl-block mp-tpl-browser">
-        <div class="mp-head">
-          <div>
-            <h4 class="mp-tpl-h">SVG Close-Up Template Catalog (${res.totalAll}${customCount ? ` · ${customCount} custom` : ""})</h4>
-            <p class="muted mp-subtitle">Browse 12 categories with pagination, search, and custom template creation.</p>
-          </div>
-          <button type="button" class="btn${browserState.showCreator ? "" : " primary"}" data-mpt-toggle-creator>${browserState.showCreator ? "Close" : "+ New SVG Template"}</button>
-        </div>
+      <div class="mp-tpl-library">
         ${templateCreatorForm()}
         ${templateFilterBar(res.totalAll)}
-        <div class="mp-tpl-mini-grid">
-          ${res.items.length ? res.items.map(t => templateCard(t, hasPalaces)) : html`<p class="muted mp-empty-hint">No templates match your filter.</p>`}
-        </div>
+        ${res.items.length
+            ? itemGrid({ viewMode: mode, items: res.items.map(t => templateItem(t, hasPalaces, mode, showDomainBadge)) })
+            : html`<p class="muted mp-empty-hint">No SVG templates match your search or filter.</p>`}
         ${templateBrowserPager(res)}
       </div>`;
 }
@@ -158,12 +205,34 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.mptBrow
             browserState.style = el.value || "all";
             browserState.page = 1;
             render();
+            return;
+        }
+        if (el && el.hasAttribute && el.hasAttribute("data-mpt-page-size")) {
+            const nextSize = Number(el.value);
+            if ([12, 24, 48, 96].includes(nextSize)) {
+                browserState.pageSize = nextSize;
+                browserState.page = 1;
+                render();
+            }
         }
     });
 }
 
+onAction("data-mpt-clear-search", () => {
+    browserState.query = "";
+    browserState.page = 1;
+    render();
+    document.getElementById("mpt-search")?.focus();
+});
+
 onAction("data-mpt-cat", el => {
     browserState.category = el.dataset.mptCat || "all";
+    browserState.page = 1;
+    render();
+});
+
+onAction("data-mpt-cat-reset", () => {
+    browserState.category = "all";
     browserState.page = 1;
     render();
 });
@@ -191,9 +260,7 @@ onSubmit("mp-custom-tpl-form", form => {
         toast(res.error || "Could not create template.", false, { tone: "err" });
         return;
     }
-    const existing = customTemplatesList();
-    state.settings.customSvgTemplates = [res.template, ...existing];
-    commit();
+    dispatch("settings/addCustomSvgTemplate", { template: res.template });
     browserState.category = "all";
     browserState.style = "all";
     browserState.query = "";
@@ -205,49 +272,56 @@ onSubmit("mp-custom-tpl-form", form => {
 
 onAction("data-mpt-del-tpl", el => {
     const id = el.dataset.mptDelTpl;
-    const existing = customTemplatesList();
-    state.settings.customSvgTemplates = existing.filter(t => t && t.id !== id);
-    commit();
+    dispatch("settings/removeCustomSvgTemplate", { id });
     toast("Custom template removed.", false, { tone: "ok" });
     render();
 });
 
-onAction("data-mpt-add-tpl", async el => {
+onAction("data-mpt-add-tpl", el => {
     const tplId = el.dataset.mptAddTpl;
     const tpl = getSvgTemplateById(tplId, customTemplatesList());
     if (!tpl) { return; }
     const palaces = state.memoryPalaces || [];
-    const targetPalace = palaces.find(p => p.id === uiState.selectedPalaceId) || palaces[0] || null;
-    if (!targetPalace) {
+    if (!palaces.length) {
         toast("Create a palace first to add an SVG template.", false, { tone: "info" });
         return;
     }
-    const targetRoom = (targetPalace.rooms || []).find(r => r.id === uiState.selectedRoomId) || targetPalace.rooms?.[0] || null;
-    if (!targetRoom) {
-        toast("Add a zone first before placing a template.", false, { tone: "info" });
-        return;
-    }
-    const res = await dispatch("palace/addProp", {
-        palaceId: targetPalace.id,
-        roomId: targetRoom.id,
-        kind: tpl.propKind || "bookshelf",
-        label: tpl.shortName || tpl.name,
-        templateId: tpl.id,
+    openTargetPickerDialog({
+        title: `Add SVG: ${tpl.shortName || tpl.name}`,
+        description: "Choose which palace and zone to place this close-up SVG prop into.",
+        confirmLabel: "Add to Zone",
+        palaces,
+        requireZone: true,
+        onConfirm: async ({ palaceId, roomId }) => {
+            const targetPalace = palaces.find(p => p.id === palaceId);
+            const targetRoom = (targetPalace?.rooms || []).find(r => r.id === roomId);
+            if (!targetPalace || !targetRoom) {
+                toast("Please select a valid palace and zone.", false, { tone: "err" });
+                return;
+            }
+            const res = await dispatch("palace/addProp", {
+                palaceId: targetPalace.id,
+                roomId: targetRoom.id,
+                kind: tpl.propKind || "bookshelf",
+                label: tpl.shortName || tpl.name,
+                templateId: tpl.id,
+            });
+            if (res?.ok && res.prop?.id) {
+                uiState.selectedPalaceId = targetPalace.id;
+                uiState.selectedRoomId = targetRoom.id;
+                uiState.viewMode = "palace";
+                uiState.activeTab = "explore";
+                uiState.mobileExplorePane = "map";
+                const vs = sceneUi();
+                vs.roomFilter = targetRoom.id;
+                vs.selectedPropId = res.prop.id;
+                vs.focusedPropId = res.prop.id;
+                vs.selectedLocusId = null;
+                toast(`Added "${tpl.shortName}" to ${targetRoom.name}.`, false, { tone: "ok" });
+                render();
+            } else if (res?.error) {
+                toast(res.error, false, { tone: "err" });
+            }
+        },
     });
-    if (res?.ok && res.prop?.id) {
-        uiState.selectedPalaceId = targetPalace.id;
-        uiState.selectedRoomId = targetRoom.id;
-        uiState.viewMode = "palace";
-        uiState.activeTab = "explore";
-        uiState.mobileExplorePane = "map";
-        const vs = sceneUi();
-        vs.roomFilter = targetRoom.id;
-        vs.selectedPropId = res.prop.id;
-        vs.focusedPropId = res.prop.id;
-        vs.selectedLocusId = null;
-        toast(`Added "${tpl.shortName}" to ${targetRoom.name}.`, false, { tone: "ok" });
-        render();
-    } else if (res?.error) {
-        toast(res.error, false, { tone: "err" });
-    }
 });

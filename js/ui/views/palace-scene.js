@@ -4,6 +4,7 @@ import { getPropVariants } from "#domain/palace-templates.js";
 import { getViewState, state } from "#domain/state.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
+import { paginationBar } from "#ui/kit/pagination.js";
 import { scienceNote } from "#ui/kit/science-note.js";
 import { PROP_PALETTE, PROP_SLOTS, propCloseupBackdrop, propInnerGraphic, renderTemplateSvg, sceneBackdrop } from "./palace-scene-art.js";
 import { SCENE_H, SCENE_W, clampCoord, domainToScene, resolvePalaceBackdropUrl, sceneUi } from "./palace-scene-interactions.js";
@@ -257,10 +258,10 @@ function sceneRoomTabs(rooms, activeRoomFilter) {
           </div>`;
     }
     return html`
-      <div class="mp-scene-rooms" role="tablist" aria-label="Scene room filter">
-        <button type="button" role="tab" aria-selected="${String(activeRoomFilter === "overview")}" class="mp-room-tab${activeRoomFilter === "overview" ? " on" : ""}" data-mps-room="overview">All</button>
+      <div class="mp-scene-rooms" role="group" aria-label="Scene room filter">
+        <button type="button" aria-pressed="${String(activeRoomFilter === "overview")}" class="mp-room-tab${activeRoomFilter === "overview" ? " on" : ""}" data-mps-room="overview">All</button>
         ${rooms.map(r => html`
-        <button type="button" role="tab" aria-selected="${String(activeRoomFilter === r.id)}" class="mp-room-tab${activeRoomFilter === r.id ? " on" : ""}" data-mps-room="${r.id}">${r.name} <span class="mp-tab-count">${(r.loci || []).length}</span></button>`)}
+        <button type="button" aria-pressed="${String(activeRoomFilter === r.id)}" class="mp-room-tab${activeRoomFilter === r.id ? " on" : ""}" data-mps-room="${r.id}">${r.name} <span class="mp-tab-count">${(r.loci || []).length}</span></button>`)}
       </div>`;
 }
 
@@ -383,16 +384,14 @@ function renderOverviewTile(room, i, layout, today) {
 }
 
 function renderOverviewPager(start, shownCount, total, page, totalPages) {
-    if (totalPages <= 1) { return ""; }
-    return html`
-      <div class="mp-pager mp-scene-pager" aria-label="Overview zone pagination">
-        <span class="muted mp-tabular">Zones ${start + 1}–${Math.min(total, start + shownCount)} of ${total}</span>
-        <div class="mp-stepper">
-          <button type="button" class="nb" data-mps-overview-page="${page - 1}"${page <= 1 ? " disabled" : ""}>‹ Prev</button>
-          <span class="mp-tabular">${page} / ${totalPages}</span>
-          <button type="button" class="nb" data-mps-overview-page="${page + 1}"${page >= totalPages ? " disabled" : ""}>Next ›</button>
-        </div>
-      </div>`;
+    return paginationBar({
+        page,
+        totalPages,
+        summary: `Zones ${start + 1}–${Math.min(total, start + shownCount)} of ${total}`,
+        attr: "data-mps-overview-page",
+        label: "Overview zone pagination",
+        className: "mp-scene-pager",
+    });
 }
 
 function renderOverviewSvg(ctx) {
@@ -544,19 +543,18 @@ function resolveSceneState(activePalace, allLoci, today) {
 }
 
 function scenePinPager(ctx) {
-    if (ctx.isOverview || ctx.pinPages <= 1) { return ""; }
+    if (ctx.isOverview) { return ""; }
     const start = ctx.pinStart + 1;
     const end = Math.min(ctx.scopedLoci.length, ctx.pinStart + ctx.visibleLoci.length);
     const scopeName = ctx.focusedProp ? ctx.focusedProp.label : (ctx.targetRoom?.name || "zone");
-    return html`
-      <div class="mp-pager mp-scene-pager" aria-label="Map pin pagination">
-        <span class="muted mp-tabular">Showing pins ${start}–${end} of ${ctx.scopedLoci.length} in ${scopeName} (max ${MAX_SCENE_PINS})</span>
-        <div class="mp-stepper">
-          <button type="button" class="nb" data-mps-pin-page="${ctx.pinPage - 1}"${ctx.pinPage <= 1 ? " disabled" : ""}>‹ Prev</button>
-          <span class="mp-tabular">${ctx.pinPage} / ${ctx.pinPages}</span>
-          <button type="button" class="nb" data-mps-pin-page="${ctx.pinPage + 1}"${ctx.pinPage >= ctx.pinPages ? " disabled" : ""}>Next ›</button>
-        </div>
-      </div>`;
+    return paginationBar({
+        page: ctx.pinPage,
+        totalPages: ctx.pinPages,
+        summary: `Showing pins ${start}–${end} of ${ctx.scopedLoci.length} in ${scopeName} (max ${MAX_SCENE_PINS})`,
+        attr: "data-mps-pin-page",
+        label: "Map pin pagination",
+        className: "mp-scene-pager",
+    });
 }
 
 if (typeof document !== "undefined" && !document.documentElement.dataset.mpsSceneBound) {
@@ -601,10 +599,10 @@ function sceneSwapTemplateDrawer(ctx) {
           <input id="mps-swap-search" class="mp-search" type="search" value="${vs.swapTplQuery || ""}" placeholder="Search 180+ templates..." aria-label="Search templates to swap">
           ${activeTplId ? html`<button type="button" class="nb" data-mps-set-tpl="" data-mps-prop-p="${ctx.activePalace.id}" data-mps-prop-r="${ctx.focusedProp.roomId}" data-mps-prop-id="${ctx.focusedProp.id}">Reset default</button>` : ""}
         </div>
-        <div class="mp-zone-rail" role="tablist" aria-label="Template category filter">
-          <button type="button" role="tab" aria-selected="${String((vs.swapTplCat || "all") === "all")}" class="mp-zone-pill${(vs.swapTplCat || "all") === "all" ? " on" : ""}" data-mps-swap-cat="all">All</button>
+        <div class="mp-zone-rail" role="group" aria-label="Template category filter">
+          <button type="button" aria-pressed="${String((vs.swapTplCat || "all") === "all")}" class="mp-zone-pill${(vs.swapTplCat || "all") === "all" ? " on" : ""}" data-mps-swap-cat="all">All</button>
           ${TEMPLATE_CATEGORIES.map(c => html`
-            <button type="button" role="tab" aria-selected="${String(vs.swapTplCat === c.id)}" class="mp-zone-pill${vs.swapTplCat === c.id ? " on" : ""}" data-mps-swap-cat="${c.id}">${c.label}</button>`)}
+            <button type="button" aria-pressed="${String(vs.swapTplCat === c.id)}" class="mp-zone-pill${vs.swapTplCat === c.id ? " on" : ""}" data-mps-swap-cat="${c.id}">${c.label}</button>`)}
         </div>
         <div class="mp-swap-grid">
           ${res.items.length ? res.items.map(t => html`
@@ -613,15 +611,13 @@ function sceneSwapTemplateDrawer(ctx) {
               <span class="mp-swap-name">${t.shortName}</span>
             </button>`) : html`<p class="muted mp-empty-hint">No matching templates.</p>`}
         </div>
-        ${res.totalPages > 1 ? html`
-          <div class="mp-pager" aria-label="Swap template pagination">
-            <span class="muted mp-tabular">${res.total} templates</span>
-            <div class="mp-stepper">
-              <button type="button" class="nb" data-mps-swap-page="${res.page - 1}"${res.page <= 1 ? " disabled" : ""}>‹ Prev</button>
-              <span class="mp-tabular">${res.page} / ${res.totalPages}</span>
-              <button type="button" class="nb" data-mps-swap-page="${res.page + 1}"${res.page >= res.totalPages ? " disabled" : ""}>Next ›</button>
-            </div>
-          </div>` : ""}
+        ${paginationBar({
+          page: res.page,
+          totalPages: res.totalPages,
+          summary: `${res.total} templates`,
+          attr: "data-mps-swap-page",
+          label: "Swap template pagination",
+        })}
       </div>`;
 }
 

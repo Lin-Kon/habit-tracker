@@ -30,28 +30,38 @@ const SESSION_MODES = [
 export function palaceQueueBar(loci = [], today = "", { showForecastToggle = true } = {}) {
   const st = computeQueueStats(loci, today);
   const items = [
-    { label: "New", value: st.newCount, cls: "mp-q-new", filter: "new" },
-    { label: "Learning", value: st.learning, cls: "mp-q-learning", filter: "learning" },
-    { label: "Due", value: st.due, cls: "mp-q-due", filter: "due" },
-    { label: "Overdue", value: st.overdue, cls: "mp-q-overdue", filter: "overdue" },
-    { label: "Leeches", value: st.leeches, cls: "mp-q-leech", filter: "leech" },
-    { label: "Mastered", value: st.mastered, cls: "mp-q-mastered", filter: "mastered" },
+    { label: "New", value: st.newCount, cls: "mp-q-new", filter: "new", desc: "Not reviewed yet — start here to learn them for the first time." },
+    { label: "Learning", value: st.learning, cls: "mp-q-learning", filter: "learning", desc: "Recently started and still settling into memory." },
+    { label: "Due", value: st.due, cls: "mp-q-due", filter: "due", desc: "Ready to review today to lock it in." },
+    { label: "Overdue", value: st.overdue, cls: "mp-q-overdue", filter: "overdue", desc: "Past its scheduled review date — good to catch up first." },
+    { label: "Leeches", value: st.leeches, cls: "mp-q-leech", filter: "leech", desc: "Missed repeatedly — try making the mental image more vivid." },
+    { label: "Mastered", value: st.mastered, cls: "mp-q-mastered", filter: "mastered", desc: "Reviewed well with long intervals between check-ins." },
   ];
+  const activeItem = uiState.activeTab === "explore" ? items.find(it => it.filter === uiState.filter) : null;
   return html`
     <div class="mp-queue-bar" role="region" aria-label="Spaced repetition queue">
       <div class="mp-queue-cells">
-        ${items.map(it => html`
-          <button type="button" class="mp-q-cell ${it.cls}${uiState.filter === it.filter && uiState.activeTab === "explore" ? " on" : ""}" data-mp-q-jump="${it.filter}">
-            <span class="mp-q-val mp-tabular">${it.value}</span>
-            <span class="mp-q-lbl">${it.label}</span>
-          </button>`)}
+        ${items.map(it => {
+          const active = uiState.filter === it.filter && uiState.activeTab === "explore";
+          const zero = !it.value;
+          return html`
+            <button type="button" class="mp-q-cell ${it.cls}${zero ? " is-zero" : ""}${active ? " on" : ""}" data-mp-q-jump="${it.filter}" aria-pressed="${String(active)}" title="${it.desc}">
+              <span class="mp-q-val mp-tabular">${it.value}</span>
+              <span class="mp-q-lbl">${it.label}</span>
+            </button>`;
+        })}
       </div>
       ${showForecastToggle ? html`
         <div class="mp-queue-meta">
-          <button type="button" class="nb${uiState.showForecast ? " on" : ""}" data-mp-toggle-forecast aria-expanded="${String(uiState.showForecast)}">${uiState.showForecast ? "Hide forecast" : "Load forecast"}</button>
+          <button type="button" class="btn-ghost${uiState.showForecast ? " on" : ""}" data-mp-toggle-forecast aria-expanded="${String(uiState.showForecast)}">${uiState.showForecast ? "Hide forecast" : "Load forecast"}</button>
           ${st.suspended ? html`<span class="muted mp-tabular">${st.suspended} paused</span>` : ""}
         </div>` : ""}
     </div>
+    ${activeItem ? html`
+      <div class="mp-q-note" role="status" aria-live="polite">
+        <span><b>${activeItem.value} ${activeItem.label}:</b> ${activeItem.desc}</span>
+        <button type="button" class="btn-ghost" data-mp-q-jump="all">Show all</button>
+      </div>` : ""}
     ${uiState.showForecast ? palaceForecastStrip(loci, today) : ""}`;
 }
 
@@ -98,8 +108,8 @@ export function palaceTourCard(tourItem, totalCount) {
       <div class="mp-head">
         <span class="los-badge los-badge-active mp-tabular">${rev ? "Reverse" : "Sequential"} · ${uiState.tourIndex + 1} / ${totalCount}</span>
         <span class="mp-controls">
-          <button type="button" class="nb${rev ? " on" : ""}" data-mp-tour-reverse aria-pressed="${String(rev)}" title="Toggle route direction">${rev ? "N → 1" : "1 → N"}</button>
-          <button type="button" class="nb" data-mp-tour="exit">Exit</button>
+          <button type="button" class="btn-ghost${rev ? " on" : ""}" data-mp-tour-reverse aria-pressed="${String(rev)}" title="Toggle route direction">${rev ? "N → 1" : "1 → N"}</button>
+          <button type="button" class="btn-ghost" data-mp-tour="exit">Exit</button>
         </span>
       </div>
       ${totalCount > 1 && totalCount <= 24 ? html`
@@ -281,12 +291,12 @@ function recallSessionToolbar(item, srs) {
       </div>
       <div class="mp-controls">
         ${srs ? html`<span class="meta mp-tabular" title="Configured in Settings">${orderLabels[srs.queueOrder] || srs.queueOrder}</span>` : ""}
-        <button type="button" class="nb${uiState.recallReverse ? " on" : ""}" data-mp-recall-reverse aria-pressed="${String(uiState.recallReverse)}" title="Prompt with Fact and recall Anchor/Zone">${uiState.recallReverse ? "Fact → Anchor" : "Anchor → Fact"}</button>
+        <button type="button" class="btn-ghost${uiState.recallReverse ? " on" : ""}" data-mp-recall-reverse aria-pressed="${String(uiState.recallReverse)}" title="Prompt with Fact and recall Anchor/Zone">${uiState.recallReverse ? "Fact → Anchor" : "Anchor → Fact"}</button>
         ${item ? html`
-          <button type="button" class="nb" data-mp-recall-bury="${item.locus.id}" title="Skip for this session (B)">Bury</button>
-          <button type="button" class="nb mp-zone-delete" data-mp-recall-suspend="${item.locus.id}" data-mp-recall-p="${item.palaceId}" title="Suspend card from future queues (S)">Suspend</button>
+          <button type="button" class="btn-ghost" data-mp-recall-bury="${item.locus.id}" title="Skip for this session (B)">Bury</button>
+          <button type="button" class="btn-ghost mp-zone-delete" data-mp-recall-suspend="${item.locus.id}" data-mp-recall-p="${item.palaceId}" title="Suspend card from future queues (S)">Suspend</button>
         ` : ""}
-        ${uiState.lastRecallUndo ? html`<button type="button" class="nb" data-mp-recall-undo title="Undo last rating (Ctrl+Z)">Undo</button>` : ""}
+        ${uiState.lastRecallUndo ? html`<button type="button" class="btn-ghost" data-mp-recall-undo title="Undo last rating (Ctrl+Z)">Undo</button>` : ""}
       </div>
     </div>`;
 }
@@ -307,9 +317,9 @@ function recallCapBanner(session) {
         ${buriedCount ? ` ${buriedCount} buried.` : ""}
       </span>
       <div class="mp-controls">
-        ${session.capped ? html`<button type="button" class="nb" data-mp-recall-override="1">Override caps</button>` : ""}
-        ${uiState.ignoreDailyCaps ? html`<button type="button" class="nb" data-mp-recall-override="0">Re-apply caps</button>` : ""}
-        ${buriedCount ? html`<button type="button" class="nb" data-mp-recall-unbury>Unbury all</button>` : ""}
+        ${session.capped ? html`<button type="button" class="btn-ghost" data-mp-recall-override="1">Override caps</button>` : ""}
+        ${uiState.ignoreDailyCaps ? html`<button type="button" class="btn-ghost" data-mp-recall-override="0">Re-apply caps</button>` : ""}
+        ${buriedCount ? html`<button type="button" class="btn-ghost" data-mp-recall-unbury>Unbury all</button>` : ""}
       </div>
     </div>`;
 }
@@ -332,7 +342,7 @@ function recallUpNextQueue(sessionItems, idx, queueShown) {
   const slice = sessionItems.slice(0, 60);
   return html`
     <div class="mp-queue-toggle">
-      <button type="button" class="nb" data-mp-recall-list aria-expanded="${String(queueShown)}">${queueShown ? "Hide queue" : `Up next (${sessionItems.length - 1})`}</button>
+      <button type="button" class="btn-ghost" data-mp-recall-list aria-expanded="${String(queueShown)}">${queueShown ? "Hide queue" : `Up next (${sessionItems.length - 1})`}</button>
     </div>
     ${queueShown ? html`
       <div class="mp-mini-queue">
@@ -373,8 +383,8 @@ export function palaceRecallDeck(dueLoci, masteryPct, allLoci = [], today = "") 
           <span class="muted mp-step-count mp-tabular">${masteryPct}% mastered${reviewedMeta}</span>
         </div>
         <div class="mp-stepper">
-          <button type="button" class="nb" data-mp-recall-step="-1"${idx <= 0 ? " disabled" : ""} aria-label="Previous card">‹</button>
-          <button type="button" class="nb" data-mp-recall-step="1"${idx >= sessionItems.length - 1 ? " disabled" : ""} aria-label="Next card">›</button>
+          <button type="button" class="btn-ghost" data-mp-recall-step="-1"${idx <= 0 ? " disabled" : ""} aria-label="Previous card" title="Previous card">‹</button>
+          <button type="button" class="btn-ghost" data-mp-recall-step="1"${idx >= sessionItems.length - 1 ? " disabled" : ""} aria-label="Next card" title="Next card">›</button>
         </div>
       </div>
       <div class="los-bar" aria-label="Palace mastery ${masteryPct}%"><span class="los-bar-fill" style="width:${masteryPct}%"></span></div>
@@ -587,9 +597,23 @@ onAction("data-mp-forecast-days", el => {
 
 onAction("data-mp-q-jump", el => {
   const f = el.dataset.mpQJump || "all";
-  uiState.filter = f;
+  const nextFilter = f !== "all" && uiState.filter === f && uiState.activeTab === "explore" ? "all" : f;
+  uiState.filter = nextFilter;
   uiState.activeTab = "explore";
+  uiState.mobileExplorePane = "list";
+  if (nextFilter !== "all") {
+    uiState.selectedRoomId = "all";
+    uiState.searchQuery = "";
+    uiState.page = 1;
+  }
   render();
+  if (nextFilter !== "all") {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.getElementById("mp-ledger-region")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  }
 });
 
 onAction("data-mp-recall-list", () => {

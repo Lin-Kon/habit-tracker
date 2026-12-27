@@ -6,7 +6,9 @@ import { state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { setPalacePref } from "#application/settings-commands.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { listToolbar } from "#ui/kit/list-toolbar.js";
+import { paginationBar } from "#ui/kit/pagination.js";
+import { onAction, onChange, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
 import { knowledgeGraphCard } from "./knowledge-graph-card.js";
@@ -55,6 +57,17 @@ const FILTER_OPTIONS = [
   { id: "mastered", label: "Mastered" },
   { id: "leech", label: "Leech" },
   { id: "suspended", label: "Suspended" },
+];
+
+const SORT_OPTIONS = [
+  ["order", "Route order"],
+  ["anchor", "Anchor"],
+  ["fact", "Fact"],
+  ["status", "Status"],
+  ["interval", "Interval"],
+  ["ease", "Ease"],
+  ["reps", "Reps"],
+  ["nextReview", "Next review"],
 ];
 
 const OPTIONAL_COLUMNS = [
@@ -269,7 +282,7 @@ function inlineEditRow(row, colSpan) {
           <input name="cue" type="text" value="${row.cue || ""}" placeholder="Cue (optional)" aria-label="Edit cue">
           <div class="mp-controls">
             <button type="submit" class="btn primary mp-act-btn">Save</button>
-            <button type="button" class="nb mp-act-btn" data-mp-edit-locus-cancel>Esc</button>
+            <button type="button" class="btn-ghost mp-act-btn" data-mp-edit-locus-cancel>Esc</button>
           </div>
         </form>
       </td>
@@ -280,13 +293,13 @@ function ledgerRowActions(row, canReorder) {
   return html`
     <td class="mp-td-act">
       <span class="mp-row-actions">
-        ${uiState.searchScope !== "all" ? html`<button type="button" class="nb mp-act-btn" title="Locate on Room Map" aria-label="Locate ${row.anchor} on map" data-mp-locate-pin="${row.id}" data-mp-locate-room="${row.roomId}">Map</button>` : ""}
+        ${uiState.searchScope !== "all" ? html`<button type="button" class="btn-ghost mp-act-btn" title="Locate on Room Map" aria-label="Locate ${row.anchor} on map" data-mp-locate-pin="${row.id}" data-mp-locate-room="${row.roomId}">Map</button>` : ""}
         ${canReorder ? html`
-          <button type="button" class="nb mp-act-btn" title="Move up" aria-label="Move ${row.anchor} up" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="-1"${row.roomOrder <= 1 ? " disabled" : ""}>↑</button>
-          <button type="button" class="nb mp-act-btn" title="Move down" aria-label="Move ${row.anchor} down" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="1"${row.roomOrder >= row.roomTotal ? " disabled" : ""}>↓</button>
+          <button type="button" class="btn-ghost mp-act-btn" title="Move up" aria-label="Move ${row.anchor} up" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="-1"${row.roomOrder <= 1 ? " disabled" : ""}>↑</button>
+          <button type="button" class="btn-ghost mp-act-btn" title="Move down" aria-label="Move ${row.anchor} down" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="1"${row.roomOrder >= row.roomTotal ? " disabled" : ""}>↓</button>
         ` : ""}
-        <button type="button" class="nb mp-act-btn" data-mp-edit-locus-open="${row.id}" aria-label="Edit ${row.anchor}">Edit</button>
-        <button type="button" class="nb mp-act-btn mp-zone-delete" data-mp-rm-locus="${row.id}" data-mp-rm-locus-p="${row.palaceId}" data-mp-rm-locus-r="${row.roomId}" aria-label="Delete ${row.anchor}">×</button>
+        <button type="button" class="btn-ghost mp-act-btn" data-mp-edit-locus-open="${row.id}" aria-label="Edit ${row.anchor}">Edit</button>
+        <button type="button" class="btn-ghost mp-act-btn mp-zone-delete" data-mp-rm-locus="${row.id}" data-mp-rm-locus-p="${row.palaceId}" data-mp-rm-locus-r="${row.roomId}" aria-label="Delete ${row.anchor}" title="Delete">×</button>
       </span>
     </td>`;
 }
@@ -351,7 +364,7 @@ function inspectorDrawer(row, today) {
       <aside class="mp-inspector-drawer" aria-label="Record inspector">
         <div class="mp-head">
           <h4>Inspector</h4>
-          <button type="button" class="nb mp-act-btn" data-mp-toggle-inspector>Close</button>
+          <button type="button" class="btn-ghost mp-act-btn" data-mp-toggle-inspector aria-label="Close inspector" title="Close">×</button>
         </div>
         <p class="muted mp-subtitle">Select any row (click Edit or press <kbd>e</kbd>) to inspect SM-2 metadata and edit without expanding the table.</p>
       </aside>`;
@@ -363,7 +376,7 @@ function inspectorDrawer(row, today) {
           <h4>${row.anchor}</h4>
           <p class="muted mp-subtitle">${row.roomName} · Stop #${row.roomOrder}</p>
         </div>
-        <button type="button" class="nb mp-act-btn" data-mp-edit-locus-cancel>Close</button>
+        <button type="button" class="btn-ghost mp-act-btn" data-mp-edit-locus-cancel aria-label="Close editor" title="Close">×</button>
       </div>
       <div class="mp-insp-stats mp-tabular">
         <span>${statusBadge(row, today)}</span>
@@ -421,7 +434,7 @@ function batchToolbar(activePalace, rooms, shownRows, paging) {
         <button type="button" class="nb" data-mp-batch-suspend="0" data-mp-palace-id="${activePalace.id}">Resume</button>
         <button type="button" class="nb" data-mp-batch-reset="${activePalace.id}">Reset SM-2</button>
         <button type="button" class="nb mp-zone-delete" data-mp-batch-delete="${activePalace.id}">Delete</button>
-        <button type="button" class="nb" data-mp-batch-clear>Clear</button>
+        <button type="button" class="btn-ghost" data-mp-batch-clear>Clear</button>
       </div>
     </div>`;
 }
@@ -480,7 +493,7 @@ function bulkPreviewContent(activePalace, targetRoomId) {
         <div class="mp-bulk-errors">
           <p class="mp-bulk-warn">Invalid line${parsed.skipped.length === 1 ? "" : "s"} (${parsed.skipped.length}): ${shownErrors.map(s => `#${s.line} (${s.reason})`).join(" · ")}</p>
           ${parsed.skipped.length > 6 ? html`
-            <button type="button" class="nb mp-act-btn" data-mp-bulk-toggle-errors>${uiState.bulkShowAllErrors ? "Show fewer" : `Show all ${parsed.skipped.length} errors`}</button>` : ""}
+            <button type="button" class="btn-ghost mp-act-btn" data-mp-bulk-toggle-errors>${uiState.bulkShowAllErrors ? "Show fewer" : `Show all ${parsed.skipped.length} errors`}</button>` : ""}
         </div>` : ""}
     </div>`;
 }
@@ -495,7 +508,7 @@ function bulkImportDrawer(activePalace, rooms, defaultRoomId) {
           <h4>Bulk Import (CSV / TSV / Markdown)</h4>
           <p class="muted mp-subtitle">Paste rows or upload a <code>.csv</code> / <code>.tsv</code> file: <code>Anchor | Fact | Cue</code>. Duplicates are checked by Anchor + Fact.</p>
         </div>
-        <button type="button" class="nb" data-mp-toggle-bulk>Close</button>
+        <button type="button" class="btn-ghost" data-mp-toggle-bulk aria-label="Close bulk import" title="Close">×</button>
       </div>
       <div class="mp-bulk-controls">
         <label class="mp-inline-field">Target zone
@@ -538,15 +551,15 @@ function zoneRail(rooms, activeRoomId, today) {
           })}
         </select>
         <div class="mp-stepper">
-          <button type="button" class="nb mp-act-btn" data-mp-zone-step="-1"${curIdx <= 0 ? " disabled" : ""} aria-label="Previous zone">‹</button>
-          <button type="button" class="nb mp-act-btn" data-mp-zone-step="1"${curIdx >= rooms.length - 1 ? " disabled" : ""} aria-label="Next zone">›</button>
+          <button type="button" class="btn-ghost mp-act-btn" data-mp-zone-step="-1"${curIdx <= 0 ? " disabled" : ""} aria-label="Previous zone" title="Previous zone">‹</button>
+          <button type="button" class="btn-ghost mp-act-btn" data-mp-zone-step="1"${curIdx >= rooms.length - 1 ? " disabled" : ""} aria-label="Next zone" title="Next zone">›</button>
         </div>
       </div>`;
   }
 
   return html`
-    <div class="mp-zone-rail" role="tablist" aria-label="Filter by zone">
-      <button type="button" role="tab" aria-selected="${String(isAll)}" class="mp-zone-pill${isAll ? " on" : ""}" data-mp-select-room="all">
+    <div class="mp-zone-rail" role="group" aria-label="Filter by zone">
+      <button type="button" aria-pressed="${String(isAll)}" class="mp-zone-pill${isAll ? " on" : ""}" data-mp-select-room="all">
         All zones <span class="mp-tabular mp-pill-cnt">${totalDue ? `${totalDue}/${totalPins}` : totalPins}</span>
       </button>
       ${rooms.map(r => {
@@ -554,7 +567,7 @@ function zoneRail(rooms, activeRoomId, today) {
         const rDue = rl.filter(l => !l.suspended && (!l.nextReview || l.nextReview <= today)).length;
         const on = !isAll && r.id === activeRoomId;
         return html`
-          <button type="button" role="tab" aria-selected="${String(on)}" class="mp-zone-pill${on ? " on" : ""}" style="--c:${ROOM_ACCENTS[r.color || "indigo"] || ROOM_ACCENTS.indigo}" data-mp-select-room="${r.id}">
+          <button type="button" aria-pressed="${String(on)}" class="mp-zone-pill${on ? " on" : ""}" style="--c:${ROOM_ACCENTS[r.color || "indigo"] || ROOM_ACCENTS.indigo}" data-mp-select-room="${r.id}">
             <span class="mp-room-dot" aria-hidden="true"></span>
             <span>${r.name}</span>
             <span class="mp-tabular mp-pill-cnt">${rDue ? `${rDue}/${rl.length}` : rl.length}</span>
@@ -573,12 +586,12 @@ function ledgerHeader(rooms, allPalaces, shownCount, scopedCount, showAddRoom) {
       </div>
       <div class="mp-controls">
         ${rooms.length ? html`
-          <button type="button" class="nb${uiState.showBulkImport ? " on" : ""}" data-mp-toggle-bulk aria-expanded="${String(uiState.showBulkImport)}">Bulk Import</button>
-          <button type="button" class="nb" data-mp-export="csv" title="Export current filtered view as CSV">CSV</button>
-          <button type="button" class="nb" data-mp-export="tsv" title="Export current filtered view as TSV">TSV</button>
-          <button type="button" class="nb${uiState.showSchematic ? " on" : ""}" data-mp-toggle-schematic aria-expanded="${String(uiState.showSchematic)}">${uiState.showSchematic ? "Hide Map" : "Map"}</button>
+          <button type="button" class="btn-ghost${uiState.showBulkImport ? " on" : ""}" data-mp-toggle-bulk aria-expanded="${String(uiState.showBulkImport)}">Bulk Import</button>
+          <button type="button" class="btn-ghost" data-mp-export="csv" title="Export current filtered view as CSV">CSV</button>
+          <button type="button" class="btn-ghost" data-mp-export="tsv" title="Export current filtered view as TSV">TSV</button>
+          <button type="button" class="btn-ghost${uiState.showSchematic ? " on" : ""}" data-mp-toggle-schematic aria-expanded="${String(uiState.showSchematic)}">${uiState.showSchematic ? "Hide Map" : "Map"}</button>
         ` : ""}
-        <button type="button" class="btn${showAddRoom ? "" : " primary"}" data-mp-toggle-add-room aria-expanded="${String(showAddRoom)}">${showAddRoom ? "Close" : "+ Zone"}</button>
+        <button type="button" class="btn" data-mp-toggle-add-room aria-expanded="${String(showAddRoom)}">${showAddRoom ? "Close" : "+ Zone"}</button>
       </div>
     </div>`;
 }
@@ -586,17 +599,51 @@ function ledgerHeader(rooms, allPalaces, shownCount, scopedCount, showAddRoom) {
 function ledgerToolbar() {
   const vc = uiState.visibleCols || {};
   return html`
-    <div class="mp-toolbar">
-      <div class="mp-status-filters" role="group" aria-label="Filter by SRS status">
-        ${FILTER_OPTIONS.map(opt => html`
-          <button type="button" class="mp-room-tab${uiState.filter === opt.id ? " on" : ""}" data-mp-filter="${opt.id}">${opt.label}</button>`)}
-      </div>
-      <div class="mp-controls">
-        <button type="button" class="nb${uiState.density === "compact" ? " on" : ""}" data-mp-toggle-density title="Toggle compact row density">${uiState.density === "compact" ? "Compact" : "Normal"}</button>
-        <button type="button" class="nb${uiState.showInspector ? " on" : ""}" data-mp-toggle-inspector title="Toggle side record inspector">Inspector</button>
-        <button type="button" class="nb${uiState.showColsMenu ? " on" : ""}" data-mp-toggle-cols aria-expanded="${String(uiState.showColsMenu)}">Columns</button>
-      </div>
-    </div>
+    ${listToolbar({
+      className: "mp-toolbar",
+      label: "Search, filter, sort, and view stops",
+      search: {
+        id: "mp-search",
+        value: uiState.searchQuery,
+        placeholder: "Search anchor, fact, cue, or zone...",
+        ariaLabel: "Search stops",
+        attr: "data-mp-search",
+        clearAttr: "data-mp-clear-search",
+        clearLabel: "Clear stop search",
+      },
+      filter: {
+        label: "Filter by SRS status",
+        title: "Filter stops",
+        activeCount: uiState.filter !== "all" ? 1 : 0,
+        attr: "data-mp-filter",
+        resetAttr: "data-mp-filter-reset",
+        resetLabel: "Show all stops",
+        items: FILTER_OPTIONS.map(opt => ({
+          value: opt.id,
+          label: opt.label,
+          active: uiState.filter === opt.id,
+        })),
+      },
+      sort: {
+        value: uiState.sortCol || "order",
+        options: SORT_OPTIONS,
+        ariaLabel: "Sort stops",
+        attr: "data-mp-sort-select",
+      },
+      view: {
+        value: uiState.density === "compact" ? "compact" : "list",
+        ariaLabel: "Row density",
+        attr: "data-mp-density",
+        options: [
+          { value: "list", label: "Normal rows" },
+          { value: "compact", label: "Compact rows" },
+        ],
+      },
+      extra: html`
+        <button type="button" class="btn-ghost${uiState.searchScope === "all" ? " on" : ""}" data-mp-search-scope aria-pressed="${String(uiState.searchScope === "all")}" title="Toggle between active palace and global library search">${uiState.searchScope === "all" ? "All palaces" : "This palace"}</button>
+        <button type="button" class="btn-ghost${uiState.showInspector ? " on" : ""}" data-mp-toggle-inspector title="Toggle side record inspector">Inspector</button>
+        <button type="button" class="btn-ghost${uiState.showColsMenu ? " on" : ""}" data-mp-toggle-cols aria-expanded="${String(uiState.showColsMenu)}">Columns</button>`,
+    })}
     ${uiState.showColsMenu ? html`
       <div class="mp-cols-bar" role="group" aria-label="Toggle visible columns">
         ${OPTIONAL_COLUMNS.map(col => html`
@@ -609,21 +656,18 @@ function ledgerToolbar() {
 
 function pagerBar(paging, totalShown) {
   if (!totalShown) { return ""; }
-  return html`
-    <div class="mp-pager" aria-label="Table pagination">
-      <span class="muted mp-tabular">Showing ${paging.start}–${paging.end} of ${totalShown}</span>
-      <div class="mp-controls">
-        <select id="mp-page-size" class="mp-page-size" aria-label="Rows per page">
-          ${PAGE_SIZES.map(ps => html`<option value="${ps.value}"${Number(uiState.pageSize) === ps.value ? " selected" : ""}>${ps.label}</option>`)}
-        </select>
-        ${paging.totalPages > 1 ? html`
-          <div class="mp-stepper">
-            <button type="button" class="nb mp-act-btn" data-mp-page="${paging.page - 1}"${paging.page <= 1 ? " disabled" : ""}>‹ Prev</button>
-            <span class="mp-tabular mp-page-lbl">${paging.page} / ${paging.totalPages}</span>
-            <button type="button" class="nb mp-act-btn" data-mp-page="${paging.page + 1}"${paging.page >= paging.totalPages ? " disabled" : ""}>Next ›</button>
-          </div>` : ""}
-      </div>
-    </div>`;
+  return paginationBar({
+    page: paging.page,
+    totalPages: paging.totalPages,
+    total: totalShown,
+    summary: `Showing ${paging.start}–${paging.end} of ${totalShown}`,
+    attr: "data-mp-page",
+    label: "Table pagination",
+    pageSize: uiState.pageSize,
+    pageSizeOptions: PAGE_SIZES,
+    pageSizeId: "mp-page-size",
+    pageSizeLabel: "Rows per page",
+  });
 }
 
 function mobileStopEditCard(row, cardCls) {
@@ -653,13 +697,13 @@ function mobileStopEditCard(row, cardCls) {
 function mobileStopActions(row, canReorder) {
   return html`
         <div class="mp-row-actions">
-          ${uiState.searchScope !== "all" ? html`<button type="button" class="nb mp-act-btn" title="Locate on Room Map" data-mp-locate-pin="${row.id}" data-mp-locate-room="${row.roomId}">Map</button>` : ""}
+          ${uiState.searchScope !== "all" ? html`<button type="button" class="btn-ghost mp-act-btn" title="Locate on Room Map" data-mp-locate-pin="${row.id}" data-mp-locate-room="${row.roomId}">Map</button>` : ""}
           ${canReorder ? html`
-            <button type="button" class="nb mp-act-btn" aria-label="Move ${row.anchor} up" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="-1"${row.roomOrder <= 1 ? " disabled" : ""}>↑</button>
-            <button type="button" class="nb mp-act-btn" aria-label="Move ${row.anchor} down" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="1"${row.roomOrder >= row.roomTotal ? " disabled" : ""}>↓</button>
+            <button type="button" class="btn-ghost mp-act-btn" aria-label="Move ${row.anchor} up" title="Move up" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="-1"${row.roomOrder <= 1 ? " disabled" : ""}>↑</button>
+            <button type="button" class="btn-ghost mp-act-btn" aria-label="Move ${row.anchor} down" title="Move down" data-mp-move-locus="${row.id}" data-mp-move-p="${row.palaceId}" data-mp-move-r="${row.roomId}" data-mp-move-dir="1"${row.roomOrder >= row.roomTotal ? " disabled" : ""}>↓</button>
           ` : ""}
-          <button type="button" class="nb mp-act-btn" data-mp-edit-locus-open="${row.id}">Edit</button>
-          <button type="button" class="nb mp-act-btn mp-zone-delete" data-mp-rm-locus="${row.id}" data-mp-rm-locus-p="${row.palaceId}" data-mp-rm-locus-r="${row.roomId}" aria-label="Delete ${row.anchor}">×</button>
+          <button type="button" class="btn-ghost mp-act-btn" data-mp-edit-locus-open="${row.id}">Edit</button>
+          <button type="button" class="btn-ghost mp-act-btn mp-zone-delete" data-mp-rm-locus="${row.id}" data-mp-rm-locus-p="${row.palaceId}" data-mp-rm-locus-r="${row.roomId}" aria-label="Delete ${row.anchor}" title="Delete">×</button>
         </div>`;
 }
 
@@ -833,7 +877,7 @@ function palaceSrsCard(activePalace) {
     </form>`;
 }
 
-function palaceSettingsCard() {
+export function palaceSettingsCard() {
   const prefs = state.settings?.palacePrefs || { showRoutePath: true, showLegend: true, recallScope: "all" };
   return html`
     <div class="mp-prefs-panel">
@@ -850,7 +894,7 @@ function palaceSettingsCard() {
         <input type="checkbox" data-mp-pref="useIllustratedBackdrop"${prefs.useIllustratedBackdrop !== false ? " checked" : ""}>
       </label>
       <label class="mp-pref-row">
-        <span class="mp-pref-copy"><b>Recall deck scope</b><small>Review only this palace or combine due items across all palaces.</small></span>
+        <span class="mp-pref-copy"><b>Recall deck scope</b><small>Review only the open palace or combine due items across all palaces.</small></span>
         <select data-mp-pref="recallScope" aria-label="Recall deck scope">
           <option value="all"${prefs.recallScope !== "active" ? " selected" : ""}>All palaces</option>
           <option value="active"${prefs.recallScope === "active" ? " selected" : ""}>Active palace only</option>
@@ -866,7 +910,7 @@ function palaceSettingsCard() {
       </label>
       <div class="mp-pref-row">
         <span class="mp-pref-copy"><b>Coach AI prompt</b><small>Copies structured bulk-import prompt using only your active palace context.</small></span>
-        <button type="button" class="nb" data-mp-copy-coach>Copy prompt</button>
+        <button type="button" class="btn-ghost" data-mp-copy-coach>Copy prompt</button>
       </div>
     </div>`;
 }
@@ -1454,10 +1498,36 @@ onAction("data-mp-search-scope", () => {
   render();
 });
 
+onAction("data-mp-clear-search", () => {
+  uiState.searchQuery = "";
+  uiState.page = 1;
+  uiState.focusedRowIndex = -1;
+  render();
+  document.getElementById("mp-search")?.focus();
+});
+
 onAction("data-mp-filter", el => {
   uiState.filter = el.dataset.mpFilter || "all";
   uiState.page = 1;
   uiState.focusedRowIndex = -1;
+  render();
+});
+
+onAction("data-mp-filter-reset", () => {
+  uiState.filter = "all";
+  uiState.page = 1;
+  uiState.focusedRowIndex = -1;
+  render();
+});
+
+onAction("data-mp-density", el => {
+  uiState.density = el.dataset.mpDensity === "compact" ? "compact" : "normal";
+  render();
+});
+
+onChange("data-mp-sort-select", el => {
+  uiState.sortCol = el.value || "order";
+  uiState.page = 1;
   render();
 });
 

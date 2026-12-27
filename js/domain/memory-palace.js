@@ -30,6 +30,7 @@ export const PROP_BOUNDS = { minX: 35, maxX: 365, minY: 54, maxY: 162 };
 
 export const DEFAULT_DEV_LOCALE = "BD";
 export const PALACE_LOCALE_STYLES = ["bn-roman", "bn", "en"];
+export const ALLOWED_MAX_PALACES = Object.freeze([3, 5, 10]);
 
 export const PALACE_TEMPLATES = [
     { id: "home", icon: "🏠", label: "Home Study", description: "Warm desk, doorway, and bookshelf zones for daily recall.", accent: "indigo", starterZones: ["Entryway", "Study Desk", "Bookshelf"] },
@@ -204,11 +205,15 @@ export function createPalace({
                     id: r.id,
                     name: r.name,
                     ...(r.color ? { color: r.color } : {}),
+                    ...(r.compass ? { compass: r.compass } : {}),
+                    ...(Number.isFinite(r.gridX) ? { gridX: r.gridX } : {}),
+                    ...(Number.isFinite(r.gridY) ? { gridY: r.gridY } : {}),
                     props: normalizeProps(r.props),
                     loci: r.loci || [],
                 }))
                 : [],
             createdAt,
+            updatedAt: new Date().toISOString(),
         },
     };
 }

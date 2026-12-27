@@ -1038,6 +1038,7 @@
     }
 
     .los-bar {
+        display: block;
         height: 7px;
         border-radius: 999px;
         background: var(--bg);
@@ -1046,6 +1047,7 @@
     }
 
     .los-bar-fill {
+        display: block;
         height: 100%;
         border-radius: 999px;
         background: var(--moss);
@@ -2155,6 +2157,289 @@
         align-items: center;
         gap: 2px;
         flex: none;
+    }
+
+    /* Plan index overview bento, agenda, and goal health rows. */
+    .los-plan-overview {
+        display: grid;
+        gap: 12px;
+    }
+
+    .los-plan-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    @media (min-width: 720px) {
+        .los-plan-grid {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .los-plan-tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        border: 1px solid var(--line);
+        border-radius: var(--r-xl, 14px);
+        background: var(--card);
+        transition: border-color .15s ease, background-color .15s ease, transform .12s ease;
+    }
+
+    .los-plan-tile:hover,
+    .los-plan-tile:focus-within {
+        border-color: color-mix(in srgb, var(--indigo) 45%, var(--line));
+    }
+
+    .los-plan-tile-open {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+        width: 100%;
+        padding: 12px;
+        border: 0;
+        border-radius: inherit;
+        background: transparent;
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .los-plan-tile-open:focus-visible {
+        outline: 2px solid var(--moss);
+        outline-offset: 2px;
+        border-radius: inherit;
+    }
+
+    .los-plan-tile-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        min-height: 24px;
+        padding-right: 30px;
+    }
+
+    .los-plan-tile-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: .92rem;
+        font-weight: 700;
+        color: var(--ink);
+        min-width: 0;
+    }
+
+    .los-plan-tile-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--indigo) 10%, var(--bg));
+        color: var(--indigo);
+        flex: none;
+    }
+
+    .los-plan-tile-desc {
+        display: block;
+        margin: 0;
+        font-size: .76rem;
+        line-height: 1.35;
+        color: var(--mute);
+    }
+
+    .los-plan-tile-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: auto;
+        padding-top: 2px;
+    }
+
+    .los-plan-add-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--mute);
+        cursor: pointer;
+        flex: none;
+        transition: background-color .14s ease, color .14s ease;
+    }
+
+    .los-plan-add-btn:hover,
+    .los-plan-add-btn:focus-visible {
+        background: color-mix(in srgb, var(--ink) 8%, transparent);
+        color: var(--ink);
+        outline: none;
+    }
+
+    .los-plan-cal-strip {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-xl, 14px);
+        background: var(--card);
+        color: inherit;
+        text-align: left;
+        cursor: pointer;
+        transition: border-color .15s ease, background-color .15s ease;
+    }
+
+    .los-plan-cal-strip:hover,
+    .los-plan-cal-strip:focus-visible {
+        border-color: color-mix(in srgb, var(--indigo) 45%, var(--line));
+        outline: none;
+    }
+
+    .los-plan-cal-main {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .los-plan-cal-copy {
+        display: grid;
+        gap: 1px;
+        min-width: 0;
+    }
+
+    .los-plan-cal-copy b {
+        font-size: .88rem;
+        color: var(--ink);
+    }
+
+    .los-plan-cal-copy small {
+        font-size: .75rem;
+        color: var(--mute);
+    }
+
+    .los-plan-card {
+        display: grid;
+        gap: 10px;
+    }
+
+    .los-plan-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .los-plan-agenda-group {
+        display: grid;
+        gap: 4px;
+    }
+
+    .los-plan-agenda-label {
+        font-size: .7rem;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: var(--mute);
+        padding: 2px 2px 0;
+    }
+
+    .los-plan-agenda-label.is-overdue {
+        color: var(--warn-ink, var(--amber));
+    }
+
+    .los-plan-agenda-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .los-plan-agenda-main {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .los-plan-check-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 1.5px solid var(--line);
+        border-radius: 6px;
+        background: transparent;
+        color: var(--mute);
+        cursor: pointer;
+        flex: none;
+        transition: border-color .14s ease, background-color .14s ease, color .14s ease;
+    }
+
+    .los-plan-check-btn:hover,
+    .los-plan-check-btn:focus-visible {
+        border-color: var(--emerald, var(--moss));
+        background: color-mix(in srgb, var(--emerald, var(--moss)) 12%, transparent);
+        color: var(--emerald, var(--moss));
+        outline: none;
+    }
+
+    .los-plan-agenda-title {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 2px 4px;
+        font-size: .86rem;
+        text-align: left;
+    }
+
+    .los-plan-agenda-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+    }
+
+    .los-plan-kind-tag {
+        font-size: .72rem;
+        color: var(--mute);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .los-plan-goal-row {
+        display: grid;
+        gap: 5px;
+    }
+
+    .los-plan-goal-meta {
+        font-size: .74rem;
+        color: var(--mute);
+    }
+
+    .los-plan-overdue-btn {
+        border: 0;
+        cursor: pointer;
+        font-variant-numeric: tabular-nums;
     }
 
     /* Living garden and pet controls. */

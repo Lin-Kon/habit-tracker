@@ -1,13 +1,10 @@
-import { baseProgressionCard, mentorBoundariesCard, mentorToneCard, narrativeRosterCard } from "./mentor-cards.js";
+import { baseProgressionCard, narrativeRosterCard } from "./mentor-cards.js";
 import { storyLibraryCard } from "./story-library-card.js";
 import { onboardingBeatsCard } from "./onboarding-beats-card.js";
 import { companionUnlocksCard } from "./companion-unlocks-card.js";
 import { mentorPresenceCard } from "./mentor-presence-card.js";
-import { mentorRecommendationsCard } from "./mentor-recommendations-card.js";
 import { supportPreferencesCard } from "./support-preferences-card.js";
-import { mentorOutcomesCard } from "./mentor-outcomes-card.js";
 import { discoveryCard } from "./discovery-card.js";
-import { lifePhaseCard } from "./life-phase-card.js";
 import { getSync } from "#application/ports.js";
 import { PAL, avatarSize, fmt } from "#ui/kit/ui-kit.js";
 import { state } from "#domain/state.js";
@@ -201,17 +198,20 @@ const syncTabView = (v, o, L) => html`
     ${howSyncWorks()}`;
 
 const companionsTabView = () => html`
+    <div class="gcard row" style="justify-content:space-between;align-items:center;gap:8px">
+        <div>
+            <b>Coach guidance, tone &amp; outcomes</b>
+            <p class="meta" style="margin:2px 0 0">Recommendations, mentor tone, boundaries, life phase, and usefulness log now live in Coach.</p>
+        </div>
+        <button type="button" class="btn-ghost" data-view="guide">Open Coach →</button>
+    </div>
     <details class="los-card pf-sec" data-sec="pf-comp-active" open>
         <summary><span class="set-sum"><span>Active companion &amp; unlocks</span><span class="meta">Presence, onboarding &amp; progress</span></span></summary>
         ${onboardingBeatsCard()}${companionUnlocksCard()}${mentorPresenceCard()}
     </details>
     <details class="los-card pf-sec" data-sec="pf-comp-prefs">
-        <summary><span class="set-sum"><span>Preferences, tone &amp; boundaries</span><span class="meta">How your companion communicates</span></span></summary>
-        ${supportPreferencesCard()}${mentorToneCard(undefined, { compact: true })}${mentorBoundariesCard()}
-    </details>
-    <details class="los-card pf-sec" data-sec="pf-comp-guidance">
-        <summary><span class="set-sum"><span>Guidance, life phase &amp; outcomes</span><span class="meta">Recommendations &amp; usefulness log</span></span></summary>
-        ${mentorOutcomesCard()}${lifePhaseCard()}${mentorRecommendationsCard()}
+        <summary><span class="set-sum"><span>Support preferences</span><span class="meta">Optional support-style hypotheses</span></span></summary>
+        ${supportPreferencesCard()}
     </details>
     <details class="los-card pf-sec" data-sec="pf-comp-stories">
         <summary><span class="set-sum"><span>Discovery, roster &amp; stories</span><span class="meta">Experiments, mentors &amp; story library</span></span></summary>

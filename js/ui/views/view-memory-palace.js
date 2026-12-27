@@ -283,12 +283,20 @@ function galleryPalaceCard(palace, today, homeId, showDomainBadge = false) {
   const tpl = getPalaceTemplate(palace.theme, getPalaceLocaleOpts());
   const accent = ROOM_ACCENTS[tpl.accent] || ROOM_ACCENTS.indigo;
   const isHome = homeId === palace.id;
+  const statusPill = st.due > 0
+    ? html`<span class="mp-gal-due-pill mp-tabular">${st.due} due</span>`
+    : (st.loci > 0 ? html`<span class="mp-gal-ok-pill">${st.pct}%</span>` : "");
+  const actionBtns = st.due > 0
+    ? html`
+        <button type="button" class="btn mp-gal-review-btn" data-mp-review-palace="${palace.id}">Review (${st.due})</button>
+        <button type="button" class="btn-ghost" data-mp-open-palace="${palace.id}">Open</button>`
+    : html`<button type="button" class="btn-ghost mp-gal-open-btn" data-mp-open-palace="${palace.id}">Open →</button>`;
   return html`
     <article class="los-card mp-gal-card mp-gal-owned${isHome ? " mp-gal-home" : ""}" style="--c:${accent}">
       <button type="button" class="mp-gal-thumb" data-mp-open-palace="${palace.id}" aria-label="Open ${palace.name}">
         <svg viewBox="0 0 360 450" class="mp-gal-svg" aria-hidden="true">${sceneBackdrop(palace.theme || "home")}</svg>
-        ${isHome ? html`<span class="mp-gal-home-pill">Home</span>` : ""}
-        ${st.due > 0 ? html`<span class="mp-gal-due-pill mp-tabular">${st.due} due</span>` : html`<span class="mp-gal-ok-pill">${st.pct}%</span>`}
+        ${isHome ? html`<span class="mp-gal-home-pill">★ Home</span>` : ""}
+        ${statusPill}
       </button>
       <div class="mp-gal-body">
         <div class="mp-gal-title-row">
@@ -301,12 +309,12 @@ function galleryPalaceCard(palace, today, homeId, showDomainBadge = false) {
           <span>·</span>
           <span>${st.loci} stops</span>
           <span>·</span>
-          <span>${st.pct}% mastered</span>
+          <span>${st.loci > 0 && st.due === 0 ? "Up to date" : `${st.pct}% mastered`}</span>
         </div>
         <div class="mp-gal-progress" aria-hidden="true"><span style="width:${st.pct}%;background:${accent}"></span></div>
         <div class="mp-gal-actions">
-          <button type="button" class="btn primary mp-gal-open-btn" data-mp-open-palace="${palace.id}">Open</button>
-          <button type="button" class="nb${isHome ? " on" : ""}" data-mp-set-home="${palace.id}" aria-pressed="${String(isHome)}">${isHome ? "★ Home" : "Set Home"}</button>
+          ${actionBtns}
+          <button type="button" class="btn-ghost mp-gal-home-btn${isHome ? " on" : ""}" data-mp-set-home="${palace.id}" aria-pressed="${String(isHome)}" aria-label="${isHome ? "Clear home palace" : "Set as home palace"}" title="${isHome ? "Clear home palace" : "Set as home palace"}">${isHome ? "★" : "☆"}</button>
         </div>
       </div>
     </article>`;
@@ -324,19 +332,20 @@ function galleryPalaceRow(palace, today, homeId, showDomainBadge = false) {
           <button type="button" class="mp-gal-name" data-mp-open-palace="${palace.id}">${palace.name}</button>
           ${showDomainBadge ? html`<span class="los-badge mp-owned-badge">Palace</span>` : ""}
           ${isHome ? html`<span class="los-badge mp-home-badge">★ Home</span>` : ""}
-          ${st.due > 0 ? html`<span class="los-badge los-badge-warn mp-tabular">${st.due} due</span>` : html`<span class="los-badge mp-tabular">${st.pct}%</span>`}
+          ${st.due > 0 ? html`<span class="los-badge los-badge-warn mp-tabular">${st.due} due</span>` : (st.loci > 0 ? html`<span class="los-badge mp-tabular">${st.pct}%</span>` : "")}
         </div>
         <div class="mp-gal-stats mp-tabular">
           <span>${st.rooms} zones</span>
           <span>·</span>
           <span>${st.loci} stops</span>
           <span>·</span>
-          <span>${st.pct}% mastered</span>
+          <span>${st.loci > 0 && st.due === 0 ? "Up to date" : `${st.pct}% mastered`}</span>
         </div>
       </div>
       <div class="mp-gal-row-actions">
-        <button type="button" class="btn-ghost" data-mp-set-home="${palace.id}" aria-pressed="${String(isHome)}" aria-label="${isHome ? "Clear home palace" : "Set as home palace"}" title="${isHome ? "Clear home palace" : "Set as home palace"}">${isHome ? "★" : "☆"}</button>
-        <button type="button" class="btn primary mp-gal-open-btn" data-mp-open-palace="${palace.id}">Open</button>
+        <button type="button" class="btn-ghost mp-gal-home-btn${isHome ? " on" : ""}" data-mp-set-home="${palace.id}" aria-pressed="${String(isHome)}" aria-label="${isHome ? "Clear home palace" : "Set as home palace"}" title="${isHome ? "Clear home palace" : "Set as home palace"}">${isHome ? "★" : "☆"}</button>
+        ${st.due > 0 ? html`<button type="button" class="btn mp-gal-review-btn" data-mp-review-palace="${palace.id}">Review</button>` : ""}
+        <button type="button" class="btn-ghost" data-mp-open-palace="${palace.id}">Open</button>
       </div>
     </article>`;
 }
@@ -662,7 +671,7 @@ function gallerySettingsView() {
     </section>`;
 }
 
-function galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue }) {
+function galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue, avgMastery }) {
   const createAttrs = atCap && !uiState.showCreateForm
     ? ` disabled aria-disabled="true" title="Palace limit reached (${palaces.length}/${maxPalaces}). Raise it in Admin Console."`
     : "";
@@ -685,13 +694,25 @@ function galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue }) {
           })}
         </div>
       </div>
-      <p class="muted mp-subtitle mp-tabular">${palaces.length}/${maxPalaces} palace${plural} · ${totalStops} stops · ${totalDue} due. Open a palace to review, or switch to Templates &amp; Scenarios.</p>
+      <div class="mp-gal-kpi-strip mp-tabular" aria-label="Studio summary">
+        <span class="mp-gal-kpi"><b>${palaces.length}/${maxPalaces}</b> palace${plural}</span>
+        <span aria-hidden="true">·</span>
+        <span class="mp-gal-kpi"><b>${totalStops}</b> stops</span>
+        ${totalStops > 0 ? html`<span aria-hidden="true">·</span><span class="mp-gal-kpi"><b>${avgMastery}%</b> mastered</span>` : ""}
+        ${totalDue > 0
+          ? html`<button type="button" class="mp-gal-kpi-due mp-tabular" data-mp-gal-filter-due>${totalDue} due</button>`
+          : (totalStops > 0 ? html`<span aria-hidden="true">·</span><span class="mp-gal-kpi">All caught up</span>` : "")}
+      </div>
     </div>`;
 }
 
 function galleryTabContent({ palaces, filteredPalaces, showTemplates, viewMode, today, homeId, onImported }) {
   const isListView = viewMode === "list";
   const gridCls = isListView ? "mp-gal-list" : (viewMode === "compact" ? "mp-gal-grid is-compact" : "mp-gal-grid");
+  const activeFilterObj = uiState.galleryFilter !== "all" ? GALLERY_FILTERS.find(f => f.value === uiState.galleryFilter) : null;
+  const activeFilterChip = activeFilterObj
+    ? html`<div class="row"><span class="mp-gal-active-filter">${activeFilterObj.label}<button type="button" class="mp-chip-x" data-mp-gal-filter-reset aria-label="Clear filter">×</button></span></div>`
+    : "";
   const palaceItems = filteredPalaces.length
     ? html`<div class="${gridCls}">${filteredPalaces.map(p => (isListView ? galleryPalaceRow : galleryPalaceCard)(p, today, homeId, false))}</div>`
     : html`<p class="muted mp-empty-hint">No palaces match your current search or filter.</p>`;
@@ -707,13 +728,17 @@ function galleryTabContent({ palaces, filteredPalaces, showTemplates, viewMode, 
     })}
     ${showTemplates
       ? reusableTemplatesSection(palaces.length > 0, "", viewMode)
-      : html`${palaces.length ? galleryToolbar() : ""}${palaces.length ? palaceItems : palaceEmptyState(onImported)}`}`;
+      : html`${palaces.length ? galleryToolbar() : ""}${activeFilterChip}${palaces.length ? palaceItems : palaceEmptyState(onImported)}`}`;
 }
 
 function palaceGalleryView({ palaces, today, homeId, onImported }) {
   if (uiState.showGallerySettings) { return gallerySettingsView(); }
-  const totalStops = palaces.reduce((sum, p) => sum + (p.rooms || []).reduce((s, r) => s + (r.loci || []).length, 0), 0);
-  const totalDue = palaces.reduce((sum, p) => sum + palaceStats(p, today).due, 0);
+  const allStats = palaces.map(p => palaceStats(p, today));
+  const totalStops = allStats.reduce((sum, st) => sum + st.loci, 0);
+  const totalDue = allStats.reduce((sum, st) => sum + st.due, 0);
+  const avgMastery = allStats.length
+    ? Math.round(allStats.reduce((sum, st) => sum + (st.loci > 0 ? st.pct * st.loci : 0), 0) / Math.max(1, totalStops))
+    : 0;
   const query = uiState.gallerySearch || "";
   const hasQuery = Boolean(query.trim());
   const filteredPalaces = filterGalleryPalaces(palaces, query, hasQuery, today, homeId);
@@ -743,7 +768,7 @@ function palaceGalleryView({ palaces, today, homeId, onImported }) {
     });
   return html`
     <section class="los-palace" aria-label="Memory Studio">
-      ${galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue })}
+      ${galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue, avgMastery })}
       ${universalStudioBar(viewMode)}
       ${uiState.showCreateForm ? createPalaceForm() : ""}
       ${content}
@@ -946,6 +971,16 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.mpShell
           try { next.setSelectionRange(next.value.length, next.value.length); } catch { /* noop */ }
         }
       }, 150);
+    }
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) { return; }
+    const tag = e.target?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) { return; }
+    const input = document.getElementById("mp-gal-search");
+    if (input) {
+      e.preventDefault();
+      input.focus();
     }
   });
 }
@@ -1206,6 +1241,16 @@ export function openCreatePalaceForm() {
 
 onAction("data-mp-open-palace", el => {
   openPalaceById(el.dataset.mpOpenPalace);
+});
+
+onAction("data-mp-review-palace", el => {
+  openPalaceById(el.dataset.mpReviewPalace, { tab: "recall" });
+});
+
+onAction("data-mp-gal-filter-due", () => {
+  uiState.studioTab = "palaces";
+  uiState.galleryFilter = uiState.galleryFilter === "due" ? "all" : "due";
+  render();
 });
 
 onAction("data-mp-show-gallery", () => {

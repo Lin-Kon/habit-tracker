@@ -73,3 +73,20 @@ This document consolidates the former `docs/adr/0001`–`0009` files into one li
   - **Anti-tunnel visual hierarchy:** Cap in-page tabs at **1 level** (no tabs inside tabs), eliminate pass-through wrapper screens, and keep primary daily actions reachable in **1–2 taps**.
   - **Static-first hosting, future admin & deferred premium:** Stay zero-server on GitHub Pages until revenue supports backend hosting. Move editable catalogs/presets/copy toward versioned data manifests (so a future admin panel can publish updates via the app's update notification flow without UI rewrites), and defer billing/paywalls until viability—evaluating any future optional tiers at a single adapter/command seam while keeping commerce rules aligned with Decision #7.
 - **Consequences:** The audit and cleanup were completed on 2026-12-27 and distilled into [Timeline](timeline.md). No paid server, admin backend, or billing UI is introduced during the current development phase.
+
+## 11. Three-tier settings, swappable Admin gate & Memory Studio UX laws *(2026-12-27)*
+
+- **Decision:**
+  - **Three-tier settings ownership:**
+    1. *Universal App Settings* (`view-settings.js`): theme, font size, language, quiet hours, backup/export, accessibility.
+    2. *Per-Domain Settings*: each module owns its own preferences drawer/tab. Memory Studio exposes `palaceSettingsCard()` from both an open palace's **Settings** tab and the top-level **Memory Studio** gallery `⋮` menu (so settings are reachable even with 0 palaces).
+    3. *Admin Console* (`view-admin.js`, lazy-loaded via `ui.view = "admin"`): app-wide panel for cross-module limits, feature caps, and diagnostics behind a single swappable seam (`js/infrastructure/admin-access.js` → `canAccessAdmin()`). Exposed from the global header (`#admin-btn` before `#notif-btn`) during the development phase.
+  - **Admin before auth:** Phase 1 gates the Admin Console behind `?admin=1` or `localStorage.lifeos_admin_dev = "1"`. It will grow over time to manage the whole app; when real authentication and API sync ship later for production (Phase 2), only the body of `canAccessAdmin()` changes to verify a signed role claim, and limits move to server-side enforcement. Client-side caps are UX guardrails only, not security.
+  - **Palace creation cap:** `state.settings.palacePrefs.maxPalaces` defaults to `3` with admin options `3`, `5`, and `10`. Enforced in both `palace/create` (covering manual, story, and sample generation) and `palace/importPack`.
+  - **Memory Studio gallery & Unified Search UX laws:**
+    - *Universal top bar* above tabs: single-row mobile search input + 3-mode view toggle (`cards`, `compact` 2-col mobile grid, `list`).
+    - *Unified Search Results Mode*: typing a query bypasses tabs and streams **Your Palaces (all)** → **Library** divider → **Scenarios (top 4)** → **Zone Layouts (top 4)** → **Close-Up SVGs (top 6)** with scope filter pills, domain badges, and `"See all N →"` expansion; clearing search restores Browse Mode on the previous tab.
+    - *Universal card/toolbar law*: borderless toolbars directly above `.mp-gal-grid` (or `.mp-gal-grid.is-compact` / `.mp-gal-list`) and `.los-card.mp-gal-card` across all tabs. Compact Zone Layout cards cap prop chips at `2` + `+N` overflow so descriptions stay readable.
+    - *Smart filter popovers*: auto-show filter search input when `items.length >= 8`, clamp height and flip upward within the viewport, and use opaque clipping on `.los-tb-pop`/`.los-tb-list`.
+    - *Visual hierarchy for owned vs library items*: owned Palace cards carry a 3px top accent stripe (`.mp-gal-owned`), subtle 4% accent tint, due pill, mastery bar, tinted `Palace` badge, and exclusive `btn primary` **Open** button; library items (Scenarios, Zone Layouts, Close-Up SVGs) remain flat neutral cards with `btn-ghost` actions.
+- **Consequences:** All Memory Studio layout laws, search UX, and admin cap policies stay documented in-repo independent of chat history. Server-side auth and backend enforcement remain deferred until API hosting ships.

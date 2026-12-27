@@ -60,7 +60,7 @@ Rules: max 1 level of in-page tabs, primary daily actions in 1–2 taps — see 
 ## 5. Deferred / not built yet
 
 - **Hosted backend API & database:** Deferred until financially viable; zero-server GitHub Pages stays default.
-- **Admin panel & dynamic remote updates:** Deferred; future updates will publish versioned packs matching `pack-manifest.js`.
+- **Admin panel & dynamic remote updates:** Local dev-mode **Admin Console** (`js/ui/views/view-admin.js`, gated by `js/infrastructure/admin-access.js`) now manages `maxPalaces` (`3`/`5`/`10`) and system diagnostics; real auth, server-side enforcement, and remote pack publishing remain deferred.
 - **Premium / optional packages:** Deferred; keep future checks at one adapter/command seam and aligned with [Accepted decisions](history/decisions.md) §7 (cosmetics only).
 - **Planned companion UX:** Storyboard and Today Coach hub specs live in [`docs/plans/companion-visual-direction.md`](plans/companion-visual-direction.md).
 - **Package extraction (`@lin-kon/companion-chat`):** Open items tracked in [`docs/roadmap/catalog/packages.yml`](roadmap/catalog/packages.yml) (`PKG-CHAT-002`).

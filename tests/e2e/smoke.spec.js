@@ -60,7 +60,7 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await page.locator(".date-strip .date-pill").nth(5).click();
     await expect(page.locator("#view")).toContainText("Hide done");
     await tab(page, "plan").click();
-    await expect(page.locator('[data-ptab][aria-pressed="true"]')).toHaveAttribute("data-ptab", "cal");
+    await expect(page.locator('[data-ptab][aria-selected="true"]')).toHaveAttribute("data-ptab", "cal");
     await page.locator('[data-ptab="hab"]').click();
     await expect(page.locator("#hvsort")).toBeVisible();
     await page.locator("[data-habmanage]").click();
@@ -94,7 +94,7 @@ test("empty Today opens the new-habit form directly", async ({ page }) => {
     await expect(page.locator(".home-ready")).toHaveCount(0);
     await expect(page.locator("[data-first-habit]")).toHaveText("Create your first habit");
     await page.locator("[data-first-habit]").click();
-    await expect(page.locator('[data-ptab][aria-pressed="true"]')).toHaveAttribute("data-ptab", "hab");
+    await expect(page.locator('[data-ptab][aria-selected="true"]')).toHaveAttribute("data-ptab", "hab");
     await expect(page.locator("#f")).toBeVisible();
 });
 

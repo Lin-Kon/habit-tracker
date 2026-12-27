@@ -34,6 +34,7 @@ import {
     setExperimentLearning,
 } from "#domain/self-discovery.js";
 import { TODAY, addDays, dayDiff, span } from "#domain/time-math.js";
+import { PLAN_LIMIT_DEFAULTS, PLAN_LIMIT_OPTIONS, RETENTION_DAY_OPTIONS, findExpiredRecords, normalizePlanPrefs } from "#domain/plan-agenda.js";
 import { computeSciencePauseUntil, markScienceNoteRead, snoozeScienceNote } from "#domain/science-notes.js";
 import { commit } from "./commit.js";
 
@@ -119,20 +120,45 @@ export function resumeAllSingleScienceNotes() {
     return { ok: true };
 }
 export function setPlanPref(key, value) {
-    const cur = state.settings.planPrefs || { statusDropdownThreshold: 5, agendaPreviewLimit: 4 };
-    if (key === "statusDropdownThreshold") {
+    const cur = normalizePlanPrefs(state.settings.planPrefs);
+    if (Object.prototype.hasOwnProperty.call(PLAN_LIMIT_OPTIONS, key)) {
         const n = Number(value);
-        state.settings.planPrefs = { ...cur, statusDropdownThreshold: [3, 4, 5, 6, 8].includes(n) ? n : 5 };
+        const allowed = PLAN_LIMIT_OPTIONS[key];
+        state.settings.planPrefs = { ...cur, [key]: allowed.includes(n) ? n : PLAN_LIMIT_DEFAULTS[key] };
         commit();
-        return { ok: true };
+        return { ok: true, value: state.settings.planPrefs[key] };
     }
-    if (key === "agendaPreviewLimit") {
+    if (key === "retentionNoiseDays" || key === "retentionClosedDays") {
         const n = Number(value);
-        state.settings.planPrefs = { ...cur, agendaPreviewLimit: [3, 4, 6, 8].includes(n) ? n : 4 };
+        state.settings.planPrefs = { ...cur, [key]: RETENTION_DAY_OPTIONS.includes(n) ? n : 0 };
         commit();
-        return { ok: true };
+        return { ok: true, value: state.settings.planPrefs[key] };
     }
     return { ok: false, error: `Unknown plan preference: ${key}` };
+}
+export function pruneExpiredRecords(today = TODAY()) {
+    const preview = findExpiredRecords(state, state.settings.planPrefs, today);
+    if (!preview.total) {
+        return { ok: true, removed: preview.counts, total: 0 };
+    }
+    if (preview.counts.notifications > 0) {
+        const drop = new Set(preview.notifications);
+        state.notifications = (state.notifications || []).filter(n => !drop.has(n));
+    }
+    if (preview.counts.adjLog > 0) {
+        const drop = new Set(preview.adjLog);
+        state.adjLog = (state.adjLog || []).filter(entry => !drop.has(entry));
+    }
+    if (preview.counts.completedTasks > 0) {
+        const drop = new Set(preview.completedTasks);
+        state.tasks = (state.tasks || []).filter(t => !drop.has(t));
+    }
+    if (preview.counts.closedPromises > 0) {
+        const drop = new Set(preview.closedPromises);
+        state.promises = (state.promises || []).filter(p => !drop.has(p));
+    }
+    commit();
+    return { ok: true, removed: preview.counts, total: preview.total };
 }
 export function setPalacePref(key, value) {
     const cur = state.settings.palacePrefs || { showRoutePath: true, showLegend: true, useIllustratedBackdrop: true, recallScope: "all", localeStyle: "bn-roman", homePalaceId: null };

@@ -157,3 +157,156 @@ export function planStatusCounts(items = [], getStatus, allowed = []) {
     }
     return counts;
 }
+
+export const PLAN_LIMIT_DEFAULTS = Object.freeze({
+    statusDropdownThreshold: 5,
+    agendaPreviewLimit: 6,
+    maxActiveHabits: 25,
+    maxActiveGoals: 10,
+    maxOpenTasks: 100,
+    maxActivePromises: 5,
+    retentionNoiseDays: 0,
+    retentionClosedDays: 0,
+});
+
+export const PLAN_LIMIT_OPTIONS = Object.freeze({
+    maxActiveHabits: Object.freeze([10, 15, 25, 50, 0]),
+    maxActiveGoals: Object.freeze([3, 5, 10, 20, 0]),
+    maxOpenTasks: Object.freeze([50, 100, 250, 500, 0]),
+    maxActivePromises: Object.freeze([1, 3, 5, 10, 0]),
+    statusDropdownThreshold: Object.freeze([3, 4, 5, 6, 8]),
+    agendaPreviewLimit: Object.freeze([3, 4, 6, 8]),
+});
+
+export const RETENTION_DAY_OPTIONS = Object.freeze([30, 90, 180, 365, 0]);
+
+export function normalizePlanPrefs(raw = {}) {
+    const src = raw && typeof raw === "object" ? raw : {};
+    const pick = (key, allowed) => {
+        const val = src[key];
+        if (val === undefined || val === null || val === "") { return PLAN_LIMIT_DEFAULTS[key]; }
+        const n = Number(val);
+        return allowed.includes(n) ? n : PLAN_LIMIT_DEFAULTS[key];
+    };
+    return {
+        statusDropdownThreshold: pick("statusDropdownThreshold", PLAN_LIMIT_OPTIONS.statusDropdownThreshold),
+        agendaPreviewLimit: pick("agendaPreviewLimit", PLAN_LIMIT_OPTIONS.agendaPreviewLimit),
+        maxActiveHabits: pick("maxActiveHabits", PLAN_LIMIT_OPTIONS.maxActiveHabits),
+        maxActiveGoals: pick("maxActiveGoals", PLAN_LIMIT_OPTIONS.maxActiveGoals),
+        maxOpenTasks: pick("maxOpenTasks", PLAN_LIMIT_OPTIONS.maxOpenTasks),
+        maxActivePromises: pick("maxActivePromises", PLAN_LIMIT_OPTIONS.maxActivePromises),
+        retentionNoiseDays: pick("retentionNoiseDays", RETENTION_DAY_OPTIONS),
+        retentionClosedDays: pick("retentionClosedDays", RETENTION_DAY_OPTIONS),
+    };
+}
+
+const PLAN_LIMIT_META = Object.freeze({
+    habit: { prefKey: "maxActiveHabits", label: "active habit" },
+    goal: { prefKey: "maxActiveGoals", label: "active goal" },
+    task: { prefKey: "maxOpenTasks", label: "open task" },
+    promise: { prefKey: "maxActivePromises", label: "active promise" },
+});
+
+export function checkPlanLimit(kind, currentCount, rawPrefs = {}) {
+    const meta = PLAN_LIMIT_META[kind];
+    if (!meta) {
+        return { ok: true, kind, current: Number(currentCount) || 0, max: 0, remaining: Infinity, unlimited: true };
+    }
+    const prefs = normalizePlanPrefs(rawPrefs);
+    const max = prefs[meta.prefKey];
+    const current = Math.max(0, Number(currentCount) || 0);
+    if (!max || max <= 0) {
+        return { ok: true, kind, current, max: 0, remaining: Infinity, unlimited: true };
+    }
+    const remaining = Math.max(0, max - current);
+    if (current >= max) {
+        return {
+            ok: false,
+            kind,
+            current,
+            max,
+            remaining: 0,
+            unlimited: false,
+            error: `Limit reached (${current}/${max} ${meta.label}s). Archive or complete one, or raise the limit in Developer Admin Console.`,
+        };
+    }
+    return { ok: true, kind, current, max, remaining, unlimited: false };
+}
+
+function isoDaysAgo(todayIso, days) {
+    const base = isoDateOf(todayIso);
+    if (!base || !days || days <= 0) { return ""; }
+    const [y, m, d] = base.split("-").map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    dt.setUTCDate(dt.getUTCDate() - days);
+    return dt.toISOString().slice(0, 10);
+}
+
+const itemDateOf = (item, keys) => {
+    if (!item || typeof item !== "object") { return ""; }
+    for (const k of keys) {
+        const val = item[k];
+        if (typeof val === "number" && Number.isFinite(val)) {
+            return new Date(val).toISOString().slice(0, 10);
+        }
+        const iso = isoDateOf(val);
+        if (iso) { return iso; }
+    }
+    return "";
+};
+
+/**
+ * Pure dry-run preview of records eligible for cleanup under the configured
+ * retention windows. Never includes habit daily logs, reflections, or palaces.
+ */
+export function findExpiredRecords(src = {}, rawPrefs = {}, today = "") {
+    const prefs = normalizePlanPrefs(rawPrefs);
+    const noiseCutoff = isoDaysAgo(today, prefs.retentionNoiseDays);
+    const closedCutoff = isoDaysAgo(today, prefs.retentionClosedDays);
+
+    const notifications = noiseCutoff
+        ? (Array.isArray(src.notifications) ? src.notifications : []).filter(n => {
+            const d = itemDateOf(n, ["createdAt", "at", "ts", "date"]);
+            return Boolean(d && d < noiseCutoff);
+        })
+        : [];
+    const adjLog = noiseCutoff
+        ? (Array.isArray(src.adjLog) ? src.adjLog : []).filter(entry => {
+            const d = itemDateOf(entry, ["date", "at", "ts", "createdAt"]);
+            return Boolean(d && d < noiseCutoff);
+        })
+        : [];
+    const completedTasks = closedCutoff
+        ? (Array.isArray(src.tasks) ? src.tasks : []).filter(t => {
+            if (!t || (t.status !== "completed" && t.status !== "cancelled")) { return false; }
+            const d = itemDateOf(t, ["completedAt", "updatedAt", "dueAt", "createdAt"]);
+            return Boolean(d && d < closedCutoff);
+        })
+        : [];
+    const closedPromises = closedCutoff
+        ? (Array.isArray(src.promises) ? src.promises : []).filter(p => {
+            if (!p || !["kept", "broken", "cancelled"].includes(p.status)) { return false; }
+            const d = itemDateOf(p, ["endDate", "updatedAt", "createdAt"]);
+            return Boolean(d && d < closedCutoff);
+        })
+        : [];
+
+    const counts = {
+        notifications: notifications.length,
+        adjLog: adjLog.length,
+        completedTasks: completedTasks.length,
+        closedPromises: closedPromises.length,
+    };
+    const total = counts.notifications + counts.adjLog + counts.completedTasks + counts.closedPromises;
+
+    return {
+        noiseCutoff,
+        closedCutoff,
+        notifications,
+        adjLog,
+        completedTasks,
+        closedPromises,
+        counts,
+        total,
+    };
+}

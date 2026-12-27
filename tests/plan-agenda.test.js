@@ -147,3 +147,65 @@ test("planStatusCounts counts items across allowed statuses and all", async () =
         cancelled: 1,
     });
 });
+
+test("normalizePlanPrefs and checkPlanLimit validate defaults, caps, and unlimited mode", async () => {
+    const { normalizePlanPrefs, checkPlanLimit } = await import("../js/domain/plan-agenda.js");
+    const def = normalizePlanPrefs();
+    assert.equal(def.maxActiveHabits, 25);
+    assert.equal(def.maxActiveGoals, 10);
+    assert.equal(def.maxOpenTasks, 100);
+    assert.equal(def.maxActivePromises, 5);
+    assert.equal(def.retentionNoiseDays, 0);
+    assert.equal(def.retentionClosedDays, 0);
+
+    const custom = normalizePlanPrefs({ maxActiveGoals: 3, retentionNoiseDays: 90, maxOpenTasks: 999 });
+    assert.equal(custom.maxActiveGoals, 3);
+    assert.equal(custom.retentionNoiseDays, 90);
+    assert.equal(custom.maxOpenTasks, 100);
+
+    assert.equal(checkPlanLimit("goal", 2, { maxActiveGoals: 3 }).ok, true);
+    const blocked = checkPlanLimit("goal", 3, { maxActiveGoals: 3 });
+    assert.equal(blocked.ok, false);
+    assert.match(blocked.error, /3\/3/);
+
+    const unlimited = checkPlanLimit("goal", 50, { maxActiveGoals: 0 });
+    assert.equal(unlimited.ok, true);
+    assert.equal(unlimited.unlimited, true);
+});
+
+test("findExpiredRecords flags only expired noise and closed records", async () => {
+    const { findExpiredRecords } = await import("../js/domain/plan-agenda.js");
+    const sample = {
+        notifications: [
+            { id: "n1", createdAt: "2026-08-01T10:00:00Z" },
+            { id: "n2", createdAt: "2026-12-20T10:00:00Z" },
+        ],
+        adjLog: [
+            { date: "2026-07-15" },
+            { date: "2026-12-25" },
+        ],
+        tasks: [
+            { id: "t1", status: "completed", completedAt: "2026-05-01T10:00:00Z" },
+            { id: "t2", status: "open", dueAt: "2026-05-01" },
+            { id: "t3", status: "cancelled", updatedAt: "2026-12-01T10:00:00Z" },
+        ],
+        promises: [
+            { id: "p1", status: "kept", endDate: "2026-04-01" },
+            { id: "p2", status: "active", endDate: "2026-04-01" },
+        ],
+    };
+
+    const disabled = findExpiredRecords(sample, { retentionNoiseDays: 0, retentionClosedDays: 0 }, "2026-12-28");
+    assert.equal(disabled.total, 0);
+
+    const preview = findExpiredRecords(sample, { retentionNoiseDays: 90, retentionClosedDays: 180 }, "2026-12-28");
+    assert.deepEqual(preview.counts, {
+        notifications: 1,
+        adjLog: 1,
+        completedTasks: 1,
+        closedPromises: 1,
+    });
+    assert.equal(preview.total, 4);
+    assert.equal(preview.completedTasks[0].id, "t1");
+    assert.equal(preview.closedPromises[0].id, "p1");
+});

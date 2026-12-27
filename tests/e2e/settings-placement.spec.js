@@ -63,11 +63,13 @@ test("off days & holidays live in Plan Settings, coach settings on Guide, and ti
     await expect(page.locator('details[data-sec="off"]')).toBeAttached();
     await expect(page.locator('details[data-sec="hol"]')).toBeAttached();
 
-    // Coach tab: Coach & privacy settings
+    // Coach tab -> Settings: Coach & privacy settings
     await page.locator('.bnav button[data-view="guide"]').click();
+    await expect(page.locator('details[data-sec="coach"]')).toHaveCount(0);
+    await page.locator('details:has([aria-label="More options for Coach"]) > summary').click();
+    await page.locator("[data-guide-toggle-settings]").click();
     await expect(page.locator('details[data-sec="coach"]')).toBeAttached();
-    await page.locator('details[data-sec="coach"] summary').click();
-    await page.locator("[data-coachtoggle]").click();
+    await page.locator('details[data-sec="coach"] [data-coachtoggle]').click();
     await expect(page.locator('details[data-sec="coach"] .set-badge')).toHaveText("Paused");
 
     // Header -> Settings: focused groups including Timer & Pomodoro settings

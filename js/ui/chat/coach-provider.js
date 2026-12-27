@@ -1,4 +1,5 @@
 import { state } from "#domain/state.js";
+import { gl } from "#domain/goals-logic.js";
 import { coachContextSnapshot } from "#domain/coach.js";
 import { normalizeMentorState } from "#domain/mentor-engine.js";
 import { recommendTechniques } from "#domain/techniques.js";
@@ -178,7 +179,7 @@ registerChatProvider({
             dateKey,
             habits: state.habits,
             tasks: state.tasks,
-            goals: state.goals,
+            goals: gl(),
             promises: state.promises,
             moods: state.moods,
             knowledgeBank: state.knowledgeBank,
@@ -190,7 +191,7 @@ registerChatProvider({
                 dateKey,
                 habits: state.habits,
                 tasks: state.tasks,
-                goals: state.goals,
+                goals: gl(),
                 promises: state.promises,
                 moods: state.moods,
                 settings: state.settings,

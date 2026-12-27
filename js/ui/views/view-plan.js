@@ -1,6 +1,8 @@
 import { state, ui } from "#domain/state.js";
-import { gl } from "#domain/goals-logic.js";
-import { planSummary } from "#domain/habits-logic.js";
+import { openSec } from "#domain/core.js";
+import { gl, goalProg } from "#domain/goals-logic.js";
+import { unifiedPlanCounts, upcomingAgendaItems } from "#domain/plan-agenda.js";
+import { TODAY, formatDate } from "#domain/time-math.js";
 import { setRollover, setWeekStart, setWeekend } from "#application/settings-commands.js";
 import { setHabitsViewMode } from "#application/habit-commands.js";
 
@@ -17,10 +19,12 @@ import { badgesView } from "./view-badges.js";
 import { calSetup } from "./calendar-setup.js";
 import { planManageSettings } from "./habit-manage.js";
 import { promisesCard, wrappedReviewsCard } from "./plan-cards.js";
+import { setPromiseStatusFilter } from "./promises-card.js";
+import { openPlanCreator } from "./plan-creator.js";
 import { calView } from "./view-calendar.js";
-import { goalsView } from "./view-goals.js";
-import { habitsScreen, iconPicker } from "./view-habits.js";
-import { tasksSection } from "./tasks-card.js";
+import { goalsView, setGoalStatusFilter } from "./view-goals.js";
+import { habitsScreen, iconPicker, setHabitStatusFilter } from "./view-habits.js";
+import { setTaskStatusFilter, tasksSection } from "./tasks-card.js";
 
 /* Lazy-load view-reports.js so startup skips report charts until opened. */
 let reportsMod = null;
@@ -45,8 +49,8 @@ export function loadReportsView() {
    Plan = Calendar, Habits, Tasks, Goals and Promises. Insights = Reports and Badges.
    Each keeps its own screens (calView, habitsView, goalsView, repView, badgesView); this file only adds the switch on top.
    The old view names (cal, hab, goals, rep) still work, so links and tests keep working. */
-export let planTab = "cal", insTab = "rep";
-export const PLAN_TABS = [["cal", "Calendar"], ["hab", "Habits"], ["tasks", "Tasks"], ["goals", "Goals"], ["promises", "Promises"]];
+export let planTab = "overview", insTab = "rep";
+export const PLAN_TABS = [["overview", "Overview"], ["cal", "Calendar"], ["hab", "Habits"], ["tasks", "Tasks"], ["goals", "Goals"], ["promises", "Promises"]];
 export const INS_TABS = [["rep", "Reports"], ["badges", "Badges"]];
 export const subSwitch = (list, cur, attr) => html`<div class="rng subsw" role="group" aria-label="Section switcher">${list.map(([v, l]) => html`<button class="tab" ${markup(attr)}="${v}" aria-pressed="${String(cur === v)}">${l}</button>`)}</div>`;
 
@@ -144,6 +148,15 @@ function planSearchBar(showViewToggle = true) {
             ],
         };
     }
+    const isManualSort = (state.settings.hv?.sort || "manual") === "manual";
+    if (showViewToggle && planTab === "hab" && isManualSort && !planSearchState.query.trim() && !ui.reorder) {
+        const anyOpen = state.cats.some(c => !state.settings.hcollapsed[c.id]);
+        const label = anyOpen ? "Collapse all categories" : "Expand all categories";
+        const icon = anyOpen
+            ? html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>`
+            : html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>`;
+        config.extra = html`<button type="button" class="btn-ghost los-tb-icon-btn" data-hall="${anyOpen ? "collapse" : "expand"}" aria-label="${label}" title="${label}">${icon}</button>`;
+    }
     return listToolbar(config);
 }
 
@@ -157,7 +170,7 @@ function renderPlanResultItems(items, { viewMode, badge, tab, getTitle, getDesc,
             badge: html`<span class="los-badge">${badge}</span>`,
             meta: getMeta ? getMeta(it) : "",
             description: getDesc ? getDesc(it) : "",
-            actions: html`<button type="button" class="btn-ghost${isList ? "" : " los-gal-open-btn"}" data-plan-jump="${tab}">Open</button>`,
+            actions: html`<button type="button" class="btn-ghost${isList ? "" : " los-gal-open-btn"}" data-plan-jump="${tab}" data-plan-item="${it.id || ""}">Open</button>`,
         })),
     });
 }
@@ -260,53 +273,216 @@ function planPrimaryAction(tab) {
     if (tab === "promises") {
         return html`<button type="button" class="btn primary" data-los-promise-new-toggle>+ New Promise</button>`;
     }
-    return html`<button type="button" class="btn primary" data-first-habit>+ New Habit</button>`;
+    if (tab === "hab") {
+        return html`<button type="button" class="btn primary" data-first-habit>+ New Habit</button>`;
+    }
+    return html`<button type="button" class="btn primary" data-plan-new="task">+ New Plan</button>`;
 }
 
-export function planView() {
-    if (planSearchState.showSettings) {
-        return planSettingsView();
+function upcomingAgendaStrip(items, today, { showEmpty = false } = {}) {
+    if (!items.length) {
+        if (!showEmpty) { return ""; }
+        return html`
+          <section class="los-card" aria-label="Upcoming plan agenda" style="display:grid;gap:8px">
+            <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+              <span class="meta"><b>Upcoming agenda</b></span>
+              <button type="button" class="btn-ghost" data-ptab="cal">Calendar →</button>
+            </div>
+            <p class="empty" style="margin:0">Nothing due yet. Add a due date to a task, goal, or promise to see it here.</p>
+          </section>`;
     }
-    const hCount = planSummary().habitCount;
-    const tCount = (state.tasks || []).filter(t => t && t.status === "open").length;
-    const gCount = gl().filter(g => g.status === "active").length;
-    const query = planSearchState.query.trim();
-    const overflowItems = [
-        planTab === "hab" ? { label: ui.habManage ? "Done with templates" : "Templates", attr: "data-habmanage" } : null,
-        planTab === "hab" ? { label: ui.reorder ? "Done reordering" : "Reorder", attr: "data-reorder" } : null,
-        { label: "Settings", attr: "data-plan-toggle-settings" },
-        query ? { label: "Clear search", attr: "data-plan-search-clear" } : null,
+    const limit = Number(state.settings?.planPrefs?.agendaPreviewLimit) || 4;
+    const shown = items.slice(0, limit);
+    return html`
+      <section class="los-card" aria-label="Upcoming plan agenda" style="display:grid;gap:8px">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+          <span class="meta"><b>Upcoming agenda</b> (${items.length})</span>
+          <button type="button" class="btn-ghost" data-ptab="cal">Calendar →</button>
+        </div>
+        <ul class="los-list" style="margin:0">
+          ${shown.map(it => {
+              const isOverdue = it.due < today;
+              const dateLabel = isOverdue ? `Overdue · ${formatDate(it.due)}` : (it.due === today ? "Today" : formatDate(it.due));
+              return html`
+                <li class="los-list-item row" style="justify-content:space-between;align-items:center;gap:8px">
+                  <button type="button" class="btn-ghost" data-plan-jump="${it.tab}" data-plan-item="${it.id}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                    <span aria-hidden="true">${it.icon}</span> ${it.title}
+                  </button>
+                  <span class="los-badge${isOverdue ? " los-badge-warn" : ""}" style="flex-shrink:0">${dateLabel}</span>
+                </li>`;
+          })}
+        </ul>
+      </section>`;
+}
+
+function planGoalSnapshotCard() {
+    const activeGoals = gl().filter(g => (g.status || "active") === "active");
+    if (!activeGoals.length) { return ""; }
+    const shown = activeGoals.slice(0, 3);
+    return html`
+      <section class="los-card" aria-label="Active goals progress" style="display:grid;gap:8px">
+        <div class="row" style="justify-content:space-between;align-items:center;gap:8px">
+          <span class="meta"><b>Active goals</b> (${activeGoals.length})</span>
+          <button type="button" class="btn-ghost" data-ptab="goals">All goals →</button>
+        </div>
+        <ul class="los-list" style="margin:0">
+          ${shown.map(g => {
+              const p = goalProg(g);
+              return html`
+                <li class="los-list-item" style="display:grid;gap:6px;align-items:stretch">
+                  <div class="mh" style="gap:8px">
+                    <button type="button" class="btn-ghost" data-plan-jump="goals" data-plan-item="${g.id}" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600">${g.name}</button>
+                    <span class="meta" style="font-variant-numeric:tabular-nums">${p}%</span>
+                  </div>
+                  <div class="los-bar"><div class="los-bar-fill" style="width:${p}%"></div></div>
+                </li>`;
+          })}
+        </ul>
+      </section>`;
+}
+
+function planOverviewView({ counts, agendaItems, today }) {
+    const archivedHabits = (state.habits || []).filter(h => h && h.type !== "group" && (h.archived || h.arch)).length;
+    const activeGoals = gl().filter(g => (g.status || "active") === "active");
+    const avgGoalPct = activeGoals.length
+        ? Math.round(activeGoals.reduce((s, g) => s + goalProg(g), 0) / activeGoals.length)
+        : 0;
+    const keptPromises = (state.promises || []).filter(p => p && p.status === "kept").length;
+    const overdueTasks = agendaItems.filter(it => it.tab === "tasks" && it.due < today).length;
+
+    const cards = [
+        itemCard({
+            viewMode: "compact",
+            title: "↻ Habits",
+            badge: html`<span class="los-badge${counts.habits ? " los-badge-active" : ""}">${counts.habits} active</span>`,
+            description: archivedHabits ? `Recurring routines · ${archivedHabits} archived` : "Recurring routines & 66-day cycles",
+            actions: html`<button type="button" class="btn-ghost" data-first-habit>+ Add</button><button type="button" class="btn-ghost" data-ptab="hab">Open →</button>`,
+        }),
+        itemCard({
+            viewMode: "compact",
+            title: "☑ Tasks",
+            badge: overdueTasks
+                ? html`<span class="los-badge los-badge-warn">${overdueTasks} overdue</span>`
+                : html`<span class="los-badge${counts.tasks ? " los-badge-active" : ""}">${counts.tasks} open</span>`,
+            description: "One-off actions & checklists",
+            actions: html`<button type="button" class="btn-ghost" data-task-new-toggle>+ Add</button><button type="button" class="btn-ghost" data-ptab="tasks">Open →</button>`,
+        }),
+        itemCard({
+            viewMode: "compact",
+            title: "◎ Goals",
+            badge: html`<span class="los-badge${counts.goals ? " los-badge-active" : ""}">${counts.goals} active</span>`,
+            description: activeGoals.length ? `Avg progress ${avgGoalPct}% across objectives` : "Outcomes with measurable objectives",
+            extra: activeGoals.length ? html`<div class="los-bar"><div class="los-bar-fill" style="width:${avgGoalPct}%"></div></div>` : "",
+            actions: html`<button type="button" class="btn-ghost" data-xgnew>+ Add</button><button type="button" class="btn-ghost" data-ptab="goals">Open →</button>`,
+        }),
+        itemCard({
+            viewMode: "compact",
+            title: "◇ Promises",
+            badge: html`<span class="los-badge${counts.promises ? " los-badge-active" : ""}">${counts.promises} active</span>`,
+            description: keptPromises ? `Time-bound stakes · ${keptPromises} kept` : "Time-bound commitments & stakes",
+            actions: html`<button type="button" class="btn-ghost" data-los-promise-new-toggle>+ Add</button><button type="button" class="btn-ghost" data-ptab="promises">Open →</button>`,
+        }),
     ];
-    const header = html`
+    return html`
+      <div style="display:grid;gap:12px">
+        ${itemGrid({ viewMode: "compact", items: cards })}
+        ${upcomingAgendaStrip(agendaItems, today, { showEmpty: true })}
+        ${planGoalSnapshotCard()}
+      </div>`;
+}
+
+const PLAN_PAGE_META = {
+    cal: { title: "Calendar", desc: "Schedule, due dates, and daily timeline." },
+    hab: { title: "Habits", desc: "Recurring routines and 66-day cycles." },
+    tasks: { title: "Tasks", desc: "One-off actions, steps, and deadlines." },
+    goals: { title: "Goals", desc: "Outcomes broken into measurable objectives." },
+    promises: { title: "Promises", desc: "Time-bound commitments with clear stakes." },
+};
+
+function planHero({ overdueBadge, overflowItems }) {
+    if (planTab !== "overview") {
+        const meta = PLAN_PAGE_META[planTab] || PLAN_PAGE_META.cal;
+        return html`
+          <div class="los-card los-section-header">
+            <div class="los-sh-top">
+              <div>
+                <div class="row" style="gap:6px;align-items:center">
+                  <button type="button" class="btn-ghost" data-ptab="overview" aria-label="Back to Plan overview">← Plan</button>
+                  <h2 class="los-sh-title">${meta.title}</h2>
+                </div>
+                <p class="meta" style="margin:2px 0 0">${meta.desc}</p>
+              </div>
+              <div class="los-sh-actions">
+                ${planPrimaryAction(planTab)}
+                ${overflowMenu({
+                    label: `More options for ${meta.title}`,
+                    items: overflowItems,
+                })}
+              </div>
+            </div>
+          </div>`;
+    }
+    return html`
       <div class="los-card los-section-header">
         <div class="los-sh-top">
-          <h2 class="los-sh-title">Plan</h2>
+          <div>
+            <h2 class="los-sh-title">Plan</h2>
+            <p class="meta" style="margin:2px 0 0">Habits, tasks, goals, and promises in one place.${overdueBadge ? html` ${overdueBadge}` : ""}</p>
+          </div>
           <div class="los-sh-actions">
-            ${planPrimaryAction(planTab)}
+            <button type="button" class="btn-ghost" data-chat-coach aria-label="Ask Coach to plan">✨ Coach</button>
+            ${planPrimaryAction("overview")}
             ${overflowMenu({
                 label: "More options for Plan",
                 items: overflowItems,
             })}
           </div>
         </div>
-        <p class="muted" style="margin:0;font-variant-numeric:tabular-nums">${hCount} active ${hCount === 1 ? "habit" : "habits"} · ${tCount} open ${tCount === 1 ? "task" : "tasks"} · ${gCount} active ${gCount === 1 ? "goal" : "goals"}</p>
       </div>`;
+}
+
+export function planView() {
+    if (planSearchState.showSettings) {
+        return planSettingsView();
+    }
+    const today = TODAY();
+    const agendaItems = upcomingAgendaItems({
+        tasks: state.tasks,
+        goals: gl(),
+        promises: state.promises,
+    });
+    const overdueTabs = [...new Set(agendaItems.filter(it => it.due < today).map(it => it.tab))];
+    const overdueTab = overdueTabs.length === 1 ? overdueTabs[0] : "cal";
+    const counts = unifiedPlanCounts({
+        habits: state.habits,
+        tasks: state.tasks,
+        goals: gl(),
+        promises: state.promises,
+        today,
+    });
+    const overdueBadge = counts.overdue > 0
+        ? html`<button type="button" class="los-badge los-badge-warn" data-ptab="${overdueTab}" style="cursor:pointer;border:0"><b>${counts.overdue}</b> overdue</button>`
+        : "";
+    const query = planSearchState.query.trim();
+    const overflowItems = [
+        { label: "New plan (any type)…", attr: "data-plan-new" },
+        planTab === "hab" ? { label: ui.habManage ? "Done with templates" : "Templates", attr: "data-habmanage" } : null,
+        planTab === "hab" ? { label: ui.reorder ? "Done reordering" : "Reorder", attr: "data-reorder" } : null,
+        { label: "Settings", attr: "data-plan-toggle-settings" },
+        query ? { label: "Clear search", attr: "data-plan-search-clear" } : null,
+    ];
+    const header = planHero({ overdueBadge, overflowItems });
     const vm = getPlanViewMode();
     const body = {
-        cal: calView,
-        hab: () => habitsScreen({ viewMode: vm }),
-        tasks: () => tasksSection({ viewMode: vm, showHeader: false }),
+        overview: () => planOverviewView({ counts, agendaItems, today }),
+        cal: () => calView(),
+        hab: () => habitsScreen({ viewMode: vm, showHeader: false }),
+        tasks: () => tasksSection({ viewMode: vm, showHeader: false, showStatusFilter: true }),
         goals: () => goalsView({ viewMode: vm, showHeaderAction: false }),
         promises: () => promisesCard(undefined, { viewMode: vm }),
-    }[planTab] || calView;
-    const tabs = segmentedTabs({
-        tabs: PLAN_TABS.map(([id, label]) => ({ id, label })),
-        activeId: planTab,
-        attr: "data-ptab",
-        label: "Plan sections",
-    });
-    const showViewToggle = Boolean(query) || planTab !== "cal";
-    return html`<div class="los-section-header">${header}${tabs}${planSearchBar(showViewToggle)}${query ? planSearchResults(query) : body()}</div>`;
+    }[planTab] || (() => planOverviewView({ counts, agendaItems, today }));
+    const showViewToggle = Boolean(query) || (planTab !== "cal" && planTab !== "overview");
+    return html`<div class="los-section-header">${header}${planSearchBar(showViewToggle)}${query ? planSearchResults(query) : body()}</div>`;
 }
 export function insightsView() {
     const tabs = segmentedTabs({
@@ -366,20 +542,60 @@ onAction("data-plan-view", el => {
     setHabitsViewMode(mode);
     render();
 });
-onAction("data-plan-jump", el => {
-    const tab = el.dataset.planJump;
-    if (["cal", "hab", "tasks", "goals", "promises"].includes(tab)) {
+export function openPlanTab(tab, itemId = "") {
+    if (["overview", "cal", "hab", "tasks", "goals", "promises"].includes(tab)) {
         planTab = tab;
+    }
+    if (itemId) {
+        if (tab === "hab") {
+            const h = (state.habits || []).find(x => x && x.id === itemId);
+            if (h) { setHabitStatusFilter((h.archived || h.arch) ? "archived" : "active"); }
+            ui.editing = itemId;
+        } else if (tab === "goals") {
+            const g = gl().find(x => x && x.id === itemId);
+            if (g) { setGoalStatusFilter(g.status || "active"); }
+            ui.gOpen = itemId;
+        } else if (tab === "tasks") {
+            const t = (state.tasks || []).find(x => x && x.id === itemId);
+            if (t) { setTaskStatusFilter(t.status || "open"); }
+            openSec[`tsk_${itemId}`] = true;
+        } else if (tab === "promises") {
+            const p = (state.promises || []).find(x => x && x.id === itemId);
+            if (p) { setPromiseStatusFilter(p.status || "active"); }
+        }
     }
     planSearchState.query = "";
     planSearchState.scope = "all";
     planSearchState.showSettings = false;
+    ui.exploreHome = false;
+    ui.view = "plan";
     render();
+}
+export function openInsightsTab(tab) {
+    if (["rep", "badges"].includes(tab)) {
+        insTab = tab;
+    }
+    ui.exploreHome = false;
+    ui.view = "insights";
+    render();
+}
+onAction("data-plan-jump", el => {
+    openPlanTab(el.dataset.planJump, el.dataset.planItem || "");
+});
+onAction("data-plan-new", el => {
+    const tabToKind = { hab: "habit", tasks: "task", goals: "goal", promises: "promise" };
+    const kind = el.dataset.planNew || tabToKind[planTab] || "task";
+    openPlanCreator({ kind, step: 1 });
+});
+onAction("data-goal-add-task", el => {
+    openPlanCreator({ kind: "task", step: 2, defaultGoalId: el.dataset.goalAddTask || "" });
+});
+onAction("data-cal-add-plan", el => {
+    openPlanCreator({ kind: "task", step: 2, defaultDue: el.dataset.calAddPlan || "" });
 });
 onAction("data-first-habit", () => {
-    const alreadyOnHabits = ui.view === "plan" && planTab === "hab" && !planSearchState.showSettings;
     planTab = "hab";
-    ui.showNew = alreadyOnHabits ? !ui.showNew : true;
+    ui.showNew = false;
     ui.habManage = "";
     ui.reorder = false;
     planSearchState.showSettings = false;
@@ -387,6 +603,7 @@ onAction("data-first-habit", () => {
     planSearchState.scope = "all";
     ui.view = "plan";
     render();
+    openPlanCreator({ kind: "habit", step: 2 });
 });
 onAction("data-ptab", el => {
     planTab = el.dataset.ptab;

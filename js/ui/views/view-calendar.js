@@ -1,7 +1,9 @@
 import { state, ui } from "#domain/state.js";
 import { calInfo, calRows, cellState } from "#domain/calendar-logic.js";
+import { gl } from "#domain/goals-logic.js";
 import { act, cycleEnd, dueOn, inWin, isDone, logged, patOf, safeColor, skipped, winStart } from "#domain/habits.js";
 import { HOLLBL, holidaysOn } from "#domain/holidays.js";
+import { planAgendaCountsByDate, planAgendaForDate } from "#domain/plan-agenda.js";
 import { bounds, dayStat } from "#domain/stats.js";
 import { TODAY, WD, addDays, fmt, monthShift, parse, pct, span, wdOrder, weekStartOf } from "#domain/time-math.js";
 
@@ -108,7 +110,27 @@ const detailCat = (r, d) => {
 };
 export function dayDetail(d, S) {
     const rows = calRows(S, x => dueOn(x, d) || logged(x, d) || skipped(x, d)), hols = holidaysOn(d);
-    return html`<div class="detail"><div class="nav" style="margin-bottom:4px"><b style="text-align:left">${fmt(d, { weekday: "long", day: "numeric", month: "long" })}</b><button class="nb" data-open="${d}">Open day</button></div>${hols.length ? html`<div class="dcat">Holidays</div>${hols.map(holidayRow)}` : ""}${rows.length ? "" : html`<p class="empty">Nothing scheduled this day.</p>`}${rows.map(r => detailCat(r, d))}</div>`;
+    const agenda = planAgendaForDate(d, { tasks: state.tasks || [], goals: gl(), promises: state.promises || [] });
+    const agendaBlock = agenda.total ? html`
+        <div class="dcat">Plan agenda</div>
+        ${agenda.tasks.map(t => html`<div class="dl"><span>☑ ${t.title}</span><b>${t.priority || "task"}</b></div>`)}
+        ${agenda.goals.map(g => html`<div class="dl"><span>◎ ${g.name}</span><b>Goal due</b></div>`)}
+        ${agenda.promises.map(p => html`<div class="dl"><span>◇ ${p.title}</span><b>${p.progress || 0}/${p.target || 1}</b></div>`)}
+    ` : "";
+    const nothing = !rows.length && !agenda.total;
+    return html`<div class="detail">
+        <div class="nav" style="margin-bottom:4px">
+            <b style="text-align:left">${fmt(d, { weekday: "long", day: "numeric", month: "long" })}</b>
+            <span class="row" style="gap:4px">
+                <button type="button" class="btn-ghost" data-cal-add-plan="${d}">+ Plan</button>
+                <button class="nb" data-open="${d}">Open day</button>
+            </span>
+        </div>
+        ${hols.length ? html`<div class="dcat">Holidays</div>${hols.map(holidayRow)}` : ""}
+        ${agendaBlock}
+        ${nothing ? html`<p class="empty">Nothing scheduled this day.</p>` : ""}
+        ${rows.map(r => detailCat(r, d))}
+    </div>`;
 }
 
 /* ---- the screen */
@@ -120,8 +142,14 @@ const MONTH_LEGEND = {
     all: "Dots show categories (filled = all done, faded = some, ring = none). Pink outline = holiday. Tap a day for details."
 };
 export function calView() {
-    if (!act().length) { return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>`; }
+    const hasOtherPlans = (state.tasks || []).some(t => t && t.status === "open")
+        || gl().some(g => g && g.status !== "done")
+        || (state.promises || []).some(p => p && p.status === "active");
+    if (!act().length && !hasOtherPlans) { return html`<p class="empty">No plans yet. Use <b>+ New plan</b> above to add a habit, task, goal, or promise.</p>`; }
     const S = calInfo(), wk = ui.calMode === "week", ws = weekStartOf(ui.calDate), bd = bounds();
+    const agendaSource = { tasks: state.tasks || [], goals: gl(), promises: state.promises || [] };
+    const agendaDates = wk ? span(ws, addDays(ws, 6)) : [];
+    const weekAgendaCount = wk ? Object.values(planAgendaCountsByDate(agendaDates, agendaSource)).reduce((s, x) => s + x.total, 0) : 0;
     const canPrev = wk ? addDays(ws, -1) >= bd.min : ui.calDate.slice(0, 7) > bd.minYM, canNext = wk ? addDays(ws, 7) <= bd.max : ui.calDate.slice(0, 7) < bd.maxYM;
     const modes = html`${segmentedTabs({
         tabs: [{ id: "week", label: "Week" }, { id: "month", label: "Month" }],
@@ -135,7 +163,7 @@ export function calView() {
     if (wk) {
         let n = 0, t = 0;
         span(ws, addDays(ws, 6)).forEach(d => { const s = dayStat(S.L, d); n += s.n; t += s.t; });
-        return html`${head}${weekGrid(S)}<p class="legend">${n} of ${t} habit-days done this week (${pct(n, t)}%). Numbers beside a category or group show how many of its habits were done that day. Tap a cell to open the day.</p>${lim}`;
+        return html`${head}${weekGrid(S)}<p class="legend">${n} of ${t} habit-days done this week (${pct(n, t)}%).${weekAgendaCount ? ` ${weekAgendaCount} ${weekAgendaCount === 1 ? "deadline" : "deadlines"} this week (tap Month → day for details).` : ""} Numbers beside a category or group show how many of its habits were done that day. Tap a cell to open the day.</p>${lim}`;
     }
     const lg = S.one ? MONTH_LEGEND.one : S.g ? MONTH_LEGEND.group : S.c ? MONTH_LEGEND.cat : MONTH_LEGEND.all;
     return html`${head}${monthGrid(S)}<p class="legend">${lg}</p>${ui.calPick && ui.calPick.slice(0, 7) === ui.calDate.slice(0, 7) ? dayDetail(ui.calPick, S) : ""}${lim}`;

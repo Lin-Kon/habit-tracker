@@ -1,7 +1,7 @@
 import { state } from "#domain/state.js";
 import { buildAdaptiveSchedule } from "#domain/scheduler.js";
 import { findDuplicateRoutineBlock, findOverlappingRoutineBlocks, formatOverlapWarning, getRoutinePreset, normalizeRoutineBlock, normalizeRoutineState, routineToBaseline } from "#domain/routine.js";
-import { createPromise, evaluatePromise, isCooldownActive } from "#domain/promises.js";
+import { archivePromise, cancelPromise, createPromise, evaluatePromise, isCooldownActive } from "#domain/promises.js";
 import { addLiking, logMoodEntry, removeLiking } from "#domain/mood.js";
 import { enqueueNotification } from "#domain/focus.js";
 import { addSubtask, createTask, removeSubtask, toggleSubtask, updateTask } from "#domain/tasks.js";
@@ -246,6 +246,24 @@ export function registerPromisesCommands() {
         });
         if (nRes.ok) { state.notifications = nRes.notifications; }
         return { ok: true, ...res };
+    });
+    registerCommand("promises/cancel", (payload, ctx) => {
+        const idx = state.promises.findIndex(p => p && p.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Promise not found." }; }
+        const res = cancelPromise(state.promises[idx]);
+        if (!res.ok) { return res; }
+        state.promises[idx] = res.promise;
+        ctx.emit("promise/cancelled", { id: res.promise.id });
+        return { ok: true, promise: res.promise };
+    });
+    registerCommand("promises/archive", (payload, ctx) => {
+        const idx = state.promises.findIndex(p => p && p.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Promise not found." }; }
+        const res = archivePromise(state.promises[idx]);
+        if (!res.ok) { return res; }
+        state.promises[idx] = res.promise;
+        ctx.emit("promise/archived", { id: res.promise.id });
+        return { ok: true, promise: res.promise };
     });
     registerCommand("promises/isCooldownActive", payload => ({
         ok: true,

@@ -212,10 +212,10 @@ export function row(h, d, o) {
         ${moreBtn}
     </div>`;
 
-    return html`<section class="${cls}" data-pat="${patOf(h)}" data-vitality="${vit.state}"${pact.active ? html` data-anchor="1"` : ""} style="--c:${safeColor(h.color)}">
+    return html`<section class="${cls}" data-pat="${patOf(h)}" data-vitality="${vit.state}"${pact.active ? html` data-anchor="1"` : ""}>
         <div class="top trow-split">
             <div class="grow trow-body-tap" data-nt="${h.id}" role="button" tabindex="0" aria-expanded="${String(!!open)}">
-                <div class="name">${ic(h)}${h.name}</div>
+                <div class="name">${h.name}</div>
                 <div class="meta">${T ? todayMeta(h, d) : m.join(" · ")}</div>
             </div>
             ${rightCol}
@@ -227,13 +227,13 @@ export function row(h, d, o) {
 
 export function groupCard(g, d, K, V) {
     const col = state.settings.collapsed["g" + g.id], n = K.filter(k => isDone(k, d)).length, ok = isDone(g, d);
-    return html`<section class="habit sm group" style="--c:${safeColor(g.color)}"><div class="top"><div class="gbadge${ok ? " ok" : ""}">${ok ? "✓" : n + "/" + K.length}</div><div class="grow"><div class="name">${ic(g)}${g.name}</div><div class="meta">${streakText(g, d)} · ${n} of ${K.length} done</div></div><button class="link" data-gc="${g.id}">${col ? "Show" : "Hide"}</button></div>${col ? "" : html`<div class="kids">${V.map(k => row(k, d))}</div>`}</section>`;
+    return html`<section class="habit sm group"><div class="top"><div class="gbadge${ok ? " ok" : ""}">${ok ? "✓" : n + "/" + K.length}</div><div class="grow"><div class="name">${g.name}</div><div class="meta">${streakText(g, d)} · ${n} of ${K.length} done</div></div><button class="link" data-gc="${g.id}">${col ? "Show" : "Hide"}</button></div>${col ? "" : html`<div class="kids">${V.map(k => row(k, d))}</div>`}</section>`;
 }
 export function behindHtml() {
     if (ui.sel !== TODAY() || state.rough[TODAY()]) { return ""; }
     const b = behindList();
     if (!b.length) { return ""; }
-    const items = b.map(x => html`${ic(x.h)}${x.h.name}${x.slot ? " (" + x.slot.name + ")" : ""}, due by ${formatTime(x.p.to)}`);
+    const items = b.map(x => html`${x.h.name}${x.slot ? " (" + x.slot.name + ")" : ""}, due by ${formatTime(x.p.to)}`);
     return html`<div class="behind">⏰ <b>Behind schedule:</b> ${items.map((it, i) => i ? html` · ${it}` : it)}</div>`;
 }
 export function cycleHtml() {

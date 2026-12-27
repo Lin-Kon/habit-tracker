@@ -201,3 +201,26 @@ export function isCooldownActive(cooldowns = [], type, today = new Date().toISOS
     if (!Array.isArray(cooldowns)) { return false; }
     return cooldowns.some(c => c && c.type === type && c.endsOn && today < c.endsOn);
 }
+
+export const PROMISE_STATUSES = ["active", "kept", "forgiven", "missed", "cancelled", "archived"];
+
+/**
+ * Cancel an active promise without applying a cooldown.
+ */
+export function cancelPromise(promise, now = new Date().toISOString()) {
+    if (!promise || promise.status !== "active") {
+        return { ok: false, error: "Only active promises can be cancelled." };
+    }
+    return { ok: true, promise: { ...promise, status: "cancelled", updatedAt: now } };
+}
+
+/**
+ * Archive any non-active promise (or move an active one out of the active list).
+ */
+export function archivePromise(promise, now = new Date().toISOString()) {
+    if (!promise) { return { ok: false, error: "Promise not found." }; }
+    if (promise.status === "archived") {
+        return { ok: false, error: "Promise is already archived." };
+    }
+    return { ok: true, promise: { ...promise, status: "archived", prevStatus: promise.status, updatedAt: now } };
+}

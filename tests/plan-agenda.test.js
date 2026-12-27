@@ -1,0 +1,149 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+    PLAN_KINDS,
+    goalById,
+    goalLinkedHabits,
+    goalLinkedTasks,
+    isoDateOf,
+    planAgendaCountsByDate,
+    planAgendaForDate,
+    unifiedPlanCounts,
+    upcomingAgendaItems,
+} from "../js/domain/plan-agenda.js";
+
+test("PLAN_KINDS exposes task, habit, goal, and promise metadata", () => {
+    const ids = PLAN_KINDS.map(k => k.id);
+    assert.deepEqual(ids, ["task", "habit", "goal", "promise"]);
+    for (const k of PLAN_KINDS) {
+        assert.ok(k.label && k.short && k.icon && k.summary);
+    }
+});
+
+test("isoDateOf extracts YYYY-MM-DD safely", () => {
+    assert.equal(isoDateOf("2026-12-27T23:59:59"), "2026-12-27");
+    assert.equal(isoDateOf("2026-12-27"), "2026-12-27");
+    assert.equal(isoDateOf("invalid"), "");
+    assert.equal(isoDateOf(null), "");
+});
+
+test("goal cross-link helpers resolve linked tasks and habits", () => {
+    const goals = [{ id: "g1", name: "Pass exam", obj: [{ id: "o1", name: "Read syllabus" }] }];
+    const tasks = [
+        { id: "t1", title: "Buy workbook", goalId: "g1", status: "open" },
+        { id: "t2", title: "Unlinked", goalId: null, status: "open" },
+    ];
+    const habits = [
+        { id: "h1", name: "Study 1h", obj: "o1" },
+        { id: "h2", name: "Walk", obj: "" },
+    ];
+
+    assert.equal(goalById("g1", goals)?.name, "Pass exam");
+    assert.equal(goalById("missing", goals), null);
+    assert.deepEqual(goalLinkedTasks("g1", tasks).map(t => t.id), ["t1"]);
+    assert.deepEqual(goalLinkedHabits(goals[0], habits).map(h => h.id), ["h1"]);
+});
+
+test("planAgendaForDate and planAgendaCountsByDate aggregate open deadlines", () => {
+    const sources = {
+        tasks: [
+            { id: "t1", title: "Submit draft", status: "open", dueAt: "2026-12-28T23:59:59" },
+            { id: "t2", title: "Already done", status: "completed", dueAt: "2026-12-28T23:59:59" },
+        ],
+        goals: [
+            { id: "g1", name: "Ship v1", status: "active", due: "2026-12-28" },
+            { id: "g2", name: "Old goal", status: "done", due: "2026-12-28" },
+        ],
+        promises: [
+            { id: "p1", title: "Read daily", status: "active", endDate: "2026-12-29", progress: 2, target: 5 },
+            { id: "p2", title: "Kept promise", status: "kept", endDate: "2026-12-29", progress: 5, target: 5 },
+        ],
+    };
+
+    const day28 = planAgendaForDate("2026-12-28", sources);
+    assert.equal(day28.total, 2);
+    assert.deepEqual(day28.tasks.map(t => t.id), ["t1"]);
+    assert.deepEqual(day28.goals.map(g => g.id), ["g1"]);
+    assert.equal(day28.promises.length, 0);
+
+    const counts = planAgendaCountsByDate(["2026-12-27", "2026-12-28", "2026-12-29"], sources);
+    assert.equal(counts["2026-12-27"], undefined);
+    assert.deepEqual(counts["2026-12-28"], { tasks: 1, goals: 1, promises: 0, total: 2 });
+    assert.deepEqual(counts["2026-12-29"], { tasks: 0, goals: 0, promises: 1, total: 1 });
+});
+
+test("unifiedPlanCounts counts all active plan types and overdue items", () => {
+    const counts = unifiedPlanCounts({
+        today: "2026-12-27",
+        habits: [
+            { id: "h1", type: "yes" },
+            { id: "h2", type: "group" },
+            { id: "h3", type: "num", archived: true },
+        ],
+        tasks: [
+            { id: "t1", status: "open", dueAt: "2026-12-20T23:59:59" },
+            { id: "t2", status: "open", dueAt: "2026-12-30T23:59:59" },
+            { id: "t3", status: "completed", dueAt: "2026-12-10T23:59:59" },
+        ],
+        goals: [
+            { id: "g1", status: "active", due: "2026-12-25" },
+            { id: "g2", status: "paused", due: "2026-12-20" },
+        ],
+        promises: [
+            { id: "p1", status: "active", endDate: "2026-12-26", progress: 1, target: 3 },
+            { id: "p2", status: "active", endDate: "2026-12-26", progress: 3, target: 3 },
+        ],
+    });
+
+    assert.deepEqual(counts, {
+        habits: 1,
+        tasks: 2,
+        goals: 1,
+        promises: 2,
+        overdue: 3,
+    });
+});
+
+test("upcomingAgendaItems aggregates and sorts open deadlines across plan types", () => {
+    const items = upcomingAgendaItems({
+        tasks: [
+            { id: "t1", title: "Submit draft", status: "open", dueAt: "2026-12-30T23:59:59" },
+            { id: "t2", title: "Done task", status: "completed", dueAt: "2026-12-20T23:59:59" },
+            { id: "t3", title: "No due date", status: "open", dueAt: null },
+        ],
+        goals: [
+            { id: "g1", name: "Ship v1", status: "active", due: "2026-12-28" },
+            { id: "g2", name: "Paused goal", status: "paused", due: "2026-12-22" },
+        ],
+        promises: [
+            { id: "p1", title: "Read daily", status: "active", endDate: "2026-12-29", progress: 2, target: 5 },
+            { id: "p2", title: "Already full", status: "active", endDate: "2026-12-21", progress: 5, target: 5 },
+        ],
+    });
+
+    assert.deepEqual(
+        items.map(it => [it.tab, it.id, it.due]),
+        [
+            ["goals", "g1", "2026-12-28"],
+            ["promises", "p1", "2026-12-29"],
+            ["tasks", "t1", "2026-12-30"],
+        ]
+    );
+});
+
+test("planStatusCounts counts items across allowed statuses and all", async () => {
+    const { planStatusCounts } = await import("../js/domain/plan-agenda.js");
+    const items = [
+        { id: "1", status: "open" },
+        { id: "2", status: "open" },
+        { id: "3", status: "completed" },
+        { id: "4", status: "cancelled" },
+    ];
+    assert.deepEqual(planStatusCounts(items, x => x.status, ["open", "completed", "deferred", "cancelled"]), {
+        all: 4,
+        open: 2,
+        completed: 1,
+        deferred: 0,
+        cancelled: 1,
+    });
+});

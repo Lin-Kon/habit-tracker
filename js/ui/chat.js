@@ -1,4 +1,5 @@
 import { state } from "#domain/state.js";
+import { gl } from "#domain/goals-logic.js";
 import { buildNewHabit, safeColor } from "#domain/habits.js";
 import { formatTime } from "#domain/time-math.js";
 import { dispatch } from "#application/dispatcher.js";
@@ -24,16 +25,24 @@ function formatMessageTime(value) {
 
 const lifeOsBridge = createActionBridge({
     queries: {
-        "habits.today": () => (state.habits || []).filter(Boolean).map(h => ({ id: h.id, name: h.name, streak: h.streak || 0 })),
-        "tasks.open": () => (state.tasks || []).filter(t => t && t.status !== "completed").map(t => ({ id: t.id, title: t.title })),
-        "goals.active": () => (state.goals || []).filter(g => g && !g.archived).map(g => ({ id: g.id, name: g.name })),
+        "habits.today": () => (state.habits || []).filter(h => h && !h.archived && !h.arch).map(h => ({ id: h.id, name: h.name, type: h.type, tier: h.tier || "growth", streak: h.streak || 0 })),
+        "tasks.open": () => (state.tasks || []).filter(t => t && t.status === "open").map(t => ({ id: t.id, title: t.title, priority: t.priority || "normal", dueAt: t.dueAt || null, goalId: t.goalId || null })),
+        "goals.active": () => gl().filter(g => g && g.status !== "done").map(g => ({ id: g.id, name: g.name, status: g.status || "active", due: g.due || null, objectives: (g.obj || []).length })),
+        "promises.active": () => (state.promises || []).filter(p => p && p.status === "active").map(p => ({ id: p.id, title: p.title, progress: p.progress || 0, target: p.target || 1, endDate: p.endDate || null })),
     },
     actions: {
         "task.create": {
             label: "Create task",
-            description: "Create a new task with { title, notes? }",
+            description: "Create a new task with { title, notes?, priority?, estMinutes?, dueAt?, goalId? }",
             validate: payload => Boolean(payload && String(payload.title || "").trim()),
-            execute: payload => dispatch("tasks/create", { title: String(payload.title).trim(), notes: String(payload.notes || "").trim() }),
+            execute: payload => dispatch("tasks/create", {
+                title: String(payload.title).trim(),
+                notes: String(payload.notes || "").trim(),
+                priority: payload.priority || "normal",
+                estMinutes: Number.isFinite(Number(payload.estMinutes)) && Number(payload.estMinutes) > 0 ? Number(payload.estMinutes) : null,
+                dueAt: payload.dueAt || null,
+                goalId: payload.goalId || null,
+            }),
         },
         "task.complete": {
             label: "Complete task",
@@ -43,17 +52,25 @@ const lifeOsBridge = createActionBridge({
         },
         "habit.create": {
             label: "Create habit",
-            description: "Create a new daily habit with { name, color? }",
+            description: "Create a new habit with { name, type?, unit?, target?, time?, tier?, cue?, obj?, color? }",
             validate: payload => Boolean(payload && String(payload.name || "").trim()),
             execute: payload => {
                 const defaultCat = state.cats?.[0]?.id || "general";
-                const habit = buildNewHabit({
+                const made = buildNewHabit({
                     name: String(payload.name).trim(),
+                    type: ["yes", "num", "time", "group"].includes(payload.type) ? payload.type : "yes",
                     cat: payload.cat || defaultCat,
-                    color: safeColor(payload.color || mentor().color),
-                    ft: "daily",
+                    unit: payload.unit || "",
+                    goal: Number.isFinite(Number(payload.target ?? payload.goal)) ? Number(payload.target ?? payload.goal) : undefined,
+                    time: payload.time || "",
                 });
-                return addHabit(habit);
+                if (made.error) { return { ok: false, error: made.error }; }
+                made.habit.color = safeColor(payload.color || mentor().color);
+                if (["anchor", "growth", "optional"].includes(payload.tier)) { made.habit.tier = payload.tier; }
+                if (payload.cue) { made.habit.cue = String(payload.cue).trim().slice(0, 140); }
+                if (payload.obj) { made.habit.obj = String(payload.obj).trim(); }
+                addHabit(made.habit);
+                return { ok: true, habit: made.habit };
             },
         },
         "goal.create": {
@@ -61,6 +78,18 @@ const lifeOsBridge = createActionBridge({
             description: "Create a new active goal with { name, desc?, due? }",
             validate: payload => Boolean(payload && String(payload.name || "").trim()),
             execute: payload => addGoal({ name: String(payload.name).trim(), desc: String(payload.desc || "").trim(), due: payload.due || "" }),
+        },
+        "promise.create": {
+            label: "Create promise",
+            description: "Create an evidence-gated promise with { title, target?, periodDays?, consequenceType? }",
+            validate: payload => Boolean(payload && String(payload.title || "").trim()),
+            execute: payload => dispatch("promises/create", {
+                title: String(payload.title).trim(),
+                target: Number(payload.target || 1),
+                periodDays: Number(payload.periodDays || 7),
+                consequenceType: payload.consequenceType === "timer_freeze" ? "timer_freeze" : "habit_cooldown",
+                consentAcknowledged: true,
+            }),
         },
         "knowledge.create": {
             label: "Save idea to Knowledge Bank",

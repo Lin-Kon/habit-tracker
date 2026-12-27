@@ -196,6 +196,20 @@ export async function routeLocalIntent(prompt, bridge) {
         }
     }
 
+    // 2a. Confirm-gated promise creation
+    const promiseMatch = text.match(/^(?:create|add|new|make)\s+promise\s+(.+)$/i);
+    if (promiseMatch) {
+        const title = promiseMatch[1].trim();
+        const card = bridge.propose("promise.create", { title, target: 1, periodDays: 7, consequenceType: "habit_cooldown" }, {
+            title: "Create promise",
+            subtitle: "Evidence-gated 7-day commitment (accepts bounded cooldown)",
+            items: [title],
+        });
+        if (card) {
+            return { content: "Ready to create this 7-day promise (1x target, bounded cooldown if missed; rough/illness days are protected). Tap **Confirm** or reply **confirm**.", card };
+        }
+    }
+
     // 2b. Confirm-gated knowledge note
     const ideaMatch = text.match(/^(?:save\s+idea|add\s+knowledge|save\s+note)\s+(.+)$/i);
     if (ideaMatch) {
@@ -288,6 +302,17 @@ export async function routeLocalIntent(prompt, bridge) {
             return {
                 content: items.length ? `You're tracking **${q.data.length}** active ${q.data.length === 1 ? "goal" : "goals"}.` : "No active goals yet.",
                 card: items.length ? { kind: "data", title: "Active goals", subtitle: `${q.data.length} in progress`, items, status: "done" } : null,
+            };
+        }
+    }
+
+    if (/\b(?:my\s+promises|active\s+promises|show\s+promises)\b/i.test(text)) {
+        const q = await bridge.runQuery("promises.active");
+        if (q.ok && Array.isArray(q.data)) {
+            const items = q.data.slice(0, 8).map(p => `${p.title} (${p.progress}/${p.target})`);
+            return {
+                content: items.length ? `You have **${q.data.length}** active ${q.data.length === 1 ? "promise" : "promises"}.` : "No active promises right now.",
+                card: items.length ? { kind: "data", title: "Active promises", subtitle: `${q.data.length} active`, items, status: "done" } : null,
             };
         }
     }

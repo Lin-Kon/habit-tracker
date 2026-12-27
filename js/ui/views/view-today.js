@@ -15,7 +15,7 @@ import { setTodayCategory, setTodaySort, skipOnboardingBeat } from "#application
 
 import { html } from "#ui/kit/template.js";
 import { onAction, onInput, ring } from "#ui/kit/ui-kit.js";
-import { ci, ic, row } from "./view-day.js";
+import { ci, row } from "./view-day.js";
 import { tasksSection } from "./tasks-card.js";
 import { momentCoachCard } from "./moment-coach-card.js";
 
@@ -65,7 +65,7 @@ export function todayHeader(all) {
         ? nextTask
             ? html`<span>Next task: <b>${nextTask.title}</b></span><button type="button" class="nb home-next-btn" data-task-complete="${nextTask.id}" aria-label="Complete ${nextTask.title}">✓ Done</button>`
             : "All scheduled habits are done. Rest well."
-        : html`<span>Next: <b>${ic(next)}${next.name}</b></span>${nextAction}`;
+        : html`<span>Next: <b>${next.name}</b></span>${nextAction}`;
     const note = coachOn() ? coachNote() : "";
     const m = coachOn() ? mentor() : null;
     const closure = dailyClosureLabel(done, all.length);

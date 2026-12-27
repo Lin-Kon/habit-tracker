@@ -2,6 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { periodOf } from "#domain/schedule-rules.js";
 import { gl } from "#domain/goals-logic.js";
+import { planStatusCounts } from "#domain/plan-agenda.js";
 import { ICONS, PAL, WINDOW, act, buildNewHabit, cycleEnd, dayNo, daysLeft, freq, freqLabel, habitFieldPlan, hasSlots, kids, nearEnd, newHabitFields, safeColor, startWindow } from "#domain/habits.js";
 import { habitsGroups, habitsOrder } from "#domain/habits-logic.js";
 import { TODAY, WD, fmt, wdOrder } from "#domain/time-math.js";
@@ -16,6 +17,8 @@ import { scienceNote } from "#ui/kit/science-note.js";
 import { ci, ic, typeLabel } from "./view-day.js";
 import { aiBuilder, aiEditPreview, aiNewPreview, applyAiBuilderToHabit } from "./habit-ai-builder.js";
 import { habManagePanel } from "./habit-manage.js";
+import { openPlanCreator } from "./plan-creator.js";
+import { planStatusBadge, planStatusBar } from "./plan-fields.js";
 
 /* view-habits.js: the Habits tab (compact grouped list, inline edit panel, new-habit form, reorder mode) plus shared pickers, drawn with html templates.
    habits-logic.js decide what is shown; this file draws it. The pickers take attr as attribute markup: a string, or a template result. */
@@ -64,39 +67,56 @@ export const newForm = () => {
     const w = startWindow();
     const { preview, status } = aiNewPreview();
     return html`
-        <form id="f" novalidate>
+        <form id="f" class="los-form-panel" novalidate style="display:grid;gap:10px">
             <input id="n" maxlength="60" placeholder="Habit name or e.g. 'Read 20 pages every weekday morning'" aria-label="Habit name" autocomplete="off">
-            <div class="ai-row">
-                <button type="button" class="btn-ai" data-ai-parse="1"${aiBuilder.busy ? " disabled" : ""}>
-                ${aiBuilder.busy === "parse" ? "⏳ Parsing…" : "✨ Parse (AI)"}</button>
-                <button type="button" class="btn-ai" data-ai-subtasks="1"${aiBuilder.busy ? " disabled" : ""}>
-                ${aiBuilder.busy === "subtasks" ? "⏳ Generating…" : "✨ Break into sub-habits (AI)"}</button>
-            </div>
-            ${status}${preview}
             <p class="err" id="ferr" role="alert" hidden></p>
-            ${catSel('id="cat"', state.cats[0].id)}
-            <label class="note" for="tier">Priority tier</label>
-            ${tierSel('id="tier"', "growth")}
-            <select id="t" aria-label="Habit type">
-                <option value="yes">Yes or no</option>
-                <option value="num">A number (minutes, glasses, pages…)</option>
-                <option value="time">A time of day (wake up, meals…)</option>
-                <option value="group">Group (checklist of sub-habits)</option>
-            </select>
-            <div class="row" id="numopts" hidden>
-                <input id="u" maxlength="14" placeholder="Unit, e.g. minutes" aria-label="Unit">
-                <input id="g" type="number" min="0" step="any" inputmode="decimal" placeholder="Daily goal (optional)" aria-label="Daily goal">
+            <div class="cols">
+                <div>
+                    <label class="note" for="cat">Category</label>
+                    ${catSel('id="cat"', state.cats[0].id)}
+                </div>
+                <div>
+                    <label class="note" for="tier">Priority tier</label>
+                    ${tierSel('id="tier"', "growth")}
+                </div>
+            </div>
+            <div class="cols">
+                <div>
+                    <label class="note" for="t">Tracking type</label>
+                    <select id="t" aria-label="Habit type">
+                        <option value="yes">Yes or no</option>
+                        <option value="num">A number (minutes, glasses, pages…)</option>
+                        <option value="time">A time of day (wake up, meals…)</option>
+                        <option value="group">Group (checklist of sub-habits)</option>
+                    </select>
+                </div>
+                <div id="sdwrap">
+                    <label class="note" for="sd">Start date</label>
+                    <input id="sd" type="date" value="${TODAY()}" min="${w.min}" max="${w.max}">
+                </div>
+            </div>
+            <div class="cols" id="numopts" hidden>
+                <div>
+                    <label class="note" for="u">Unit</label>
+                    <input id="u" maxlength="14" placeholder="e.g. minutes" aria-label="Unit">
+                </div>
+                <div>
+                    <label class="note" for="g">Daily goal (optional)</label>
+                    <input id="g" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 20" aria-label="Daily goal">
+                </div>
             </div>
             <div id="timeopts" hidden>
                 <label class="note" for="tt">On or before (optional)</label>
                 <input id="tt" type="time">
             </div>
-            <div id="sdwrap">
-                <label class="note" for="sd">Start date. Set once, up to 7 days back (to fill in the past) or 7 days ahead. It can’t be changed after the habit is added.</label>
-                <input id="sd" type="date" value="${TODAY()}" min="${w.min}" max="${w.max}">
+            ${status}${preview}
+            <div class="row wrap" style="justify-content:space-between;align-items:center;gap:8px">
+                <div class="row wrap" style="gap:6px">
+                    <button type="button" class="btn-ghost" data-ai-parse="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "parse" ? "⏳ Parsing…" : "✨ Parse (AI)"}</button>
+                    <button type="button" class="btn-ghost" data-ai-subtasks="1"${aiBuilder.busy ? " disabled" : ""}>${aiBuilder.busy === "subtasks" ? "⏳ Generating…" : "✨ Sub-habits"}</button>
+                </div>
+                <button class="add">Add habit</button>
             </div>
-            <p class="note">After adding, the edit panel opens so you can set how often, several sessions a day, a finish-by time, details and more.</p>
-            <button class="add">Add habit</button>
         </form>`;
 };
 
@@ -113,27 +133,50 @@ const frequencyFields = (x, P) => !P.group
 const mpuField = x => html`<label class="note">Minutes per check-in or per unit (optional, counts toward Reports time)</label><input data-f="mpu" data-id="${x.id}" type="number" min="0" step="any" value="${x.mpu || ""}" placeholder="e.g. 40 for a TV episode">`;
 const holidayField = x => html`<label class="chkrow"><input type="checkbox" data-f="holPause" data-id="${x.id}"${x.holPause ? " checked" : ""}> Pause on national holidays</label>`;
 const weeklyPauseField = x => html`<label class="chkrow"><input type="checkbox" data-f="weekPause" data-id="${x.id}"${x.weekPause ? " checked" : ""}> Lower the weekly goal on off days</label><p class="hint">With one day off in the week, a 3-a-week habit needs 2.</p>`;
-const iconAndColour = x => html`<details data-sec="ic${x.id}"${openSec["ic" + x.id] ? " open" : ""}><summary>Icon and colour</summary>${iconPicker(html`data-hic="${x.id}" data-v`, x.icon || "", true)}${swatches(html`data-ec="${x.id}" data-c`, x.color)}</details>`;
-const panelActions = x => html`<div class="bar"><span></span><span><button class="link" data-arch="${x.id}">${x.archived ? "Restore" : "Archive"}</button> <button class="link" data-rm="${x.id}">${ui.armed === x.id ? "Tap again to delete all its data" : "Delete"}</button></span></div>`;
+const panelActions = x => html`<div class="bar" style="padding-top:8px;border-top:1px solid var(--line)"><span class="meta">${x.archived ? "Archived" : "Active"}</span><span class="row" style="gap:6px"><button type="button" class="btn-ghost" data-arch="${x.id}">${x.archived ? "Restore" : "Archive"}</button><button type="button" class="btn-ghost" data-rm="${x.id}">${ui.armed === x.id ? "Tap again to delete" : "Delete"}</button></span></div>`;
 
 const cueField = x => html`<label class="note">Cue trigger (optional)</label><input data-f="cue" data-id="${x.id}" maxlength="140" value="${x.cue || ""}" placeholder="After I make coffee, I will..." aria-label="Cue trigger">`;
 
-function editPanelOptions(x, P) {
-    return html`
-        ${!P.group ? cueField(x) : ""}
-        ${targetFields(x, P)}
-        ${P.numeric ? tinyField(x) : ""}
-        ${P.sessions ? slotsUI(x) : ""}
-        ${P.timer ? timerField(x) : ""}
-        ${frequencyFields(x, P)}
-        ${P.minutesPerUnit ? mpuField(x) : ""}
-        ${P.holidayPause ? holidayField(x) : ""}
-        ${P.weeklyPause ? weeklyPauseField(x) : ""}
-        ${cycUI(x)}
+const habitDetailHint = x => (x.desc || x.cue || x.tiny) ? html`<span class="meta"> · set</span>` : "";
+const habitSessionHint = x => {
+    if (hasSlots(x)) { return html`<span class="meta"> · ${x.slots.length} sessions</span>`; }
+    if (x.timer) { return html`<span class="meta"> · timer on</span>`; }
+    if (x.holPause || x.weekPause || x.mpu) { return html`<span class="meta"> · configured</span>`; }
+    return "";
+};
+
+function habitAdvancedSections(x, P) {
+    const scheduleExtras = !P.group && (P.sessions || P.timer || P.minutesPerUnit || P.holidayPause || P.weeklyPause);
+    const linksContent = html`
+        ${P.showGroupPicker ? html`<div>${groupPicker(x, P)}</div>` : ""}
         ${habitExtras(x)}
-        ${habitVisibilityPanel(x)}
-        ${iconAndColour(x)}
-        ${panelActions(x)}`;
+        ${habitVisibilityPanel(x)}`;
+    const showLinks = P.showGroupPicker || (x.type !== "group" && (gl().some(g => g.obj.length) || P.background || state.account?.enabled));
+    return html`
+        <details class="los-disclosure" data-sec="dt${x.id}"${openSec["dt" + x.id] ? " open" : ""}>
+            <summary><b>Details & cue</b>${habitDetailHint(x)}</summary>
+            <div style="display:grid;gap:8px;margin-top:6px">
+                <textarea data-f="desc" data-id="${x.id}" rows="2" maxlength="300" placeholder="What counts, chapters, or notes…" aria-label="Details">${x.desc || ""}</textarea>
+                ${!P.group ? cueField(x) : ""}
+                ${P.numeric ? tinyField(x) : ""}
+            </div>
+        </details>
+        ${scheduleExtras ? html`
+        <details class="los-disclosure" data-sec="ss${x.id}"${openSec["ss" + x.id] ? " open" : ""}>
+            <summary><b>Sessions, timer & pauses</b>${habitSessionHint(x)}</summary>
+            <div style="display:grid;gap:8px;margin-top:6px">
+                ${P.sessions ? slotsUI(x) : ""}
+                ${P.timer ? timerField(x) : ""}
+                ${P.minutesPerUnit ? mpuField(x) : ""}
+                ${P.holidayPause ? holidayField(x) : ""}
+                ${P.weeklyPause ? weeklyPauseField(x) : ""}
+            </div>
+        </details>` : ""}
+        ${showLinks ? html`
+        <details class="los-disclosure" data-sec="lk${x.id}"${openSec["lk" + x.id] ? " open" : ""}>
+            <summary><b>Links & visibility</b>${x.obj ? html`<span class="meta"> · linked</span>` : ""}</summary>
+            <div style="display:grid;gap:8px;margin-top:6px">${linksContent}</div>
+        </details>` : ""}`;
 }
 
 export function editPanel(x) {
@@ -141,22 +184,24 @@ export function editPanel(x) {
     const { editSub, aiLabel } = aiEditPreview(x.id);
 
     return html`
-        <div class="edit" style="--c:${safeColor(x.color)}">
+        <div class="edit" style="display:grid;gap:10px">
             <div class="ai-name-row">
                 <input data-f="name" data-id="${x.id}" value="${x.name}" maxlength="60" aria-label="Habit name">
-                <button type="button" class="btn-ai" data-ai-edit-subtasks="${x.id}"${aiBuilder.busy ? " disabled" : ""}>${aiLabel}</button>
+                <button type="button" class="btn-ghost" data-ai-edit-subtasks="${x.id}"${aiBuilder.busy ? " disabled" : ""}>${aiLabel}</button>
             </div>
             ${editSub}
-            <textarea data-f="desc" data-id="${x.id}" rows="2" maxlength="300" placeholder="Details (optional): what counts, chapters, targets…" aria-label="Details">${x.desc || ""}</textarea>
             <div class="cols">
                 <div>
                     <label class="note">Category${P.parent ? " (from group)" : ""}</label>
                     ${catSel(html`data-f="cat" data-id="${x.id}"${P.parent ? " disabled" : ""}`, x.cat)}
                 </div>
-                <div>${groupPicker(x, P)}</div>
+                ${!P.group ? html`<div><label class="note">Priority tier</label>${tierSel(html`data-f="tier" data-id="${x.id}"`, x.tier || "growth")}</div>` : html`<div>${groupPicker(x, P)}</div>`}
             </div>
-            ${!P.group ? html`<div><label class="note">Priority tier</label>${tierSel(html`data-f="tier" data-id="${x.id}"`, x.tier || "growth")}</div>` : ""}
-            ${editPanelOptions(x, P)}
+            ${targetFields(x, P)}
+            ${frequencyFields(x, P)}
+            ${cycUI(x)}
+            ${habitAdvancedSections(x, P)}
+            ${panelActions(x)}
         </div>`;
 }
 
@@ -174,20 +219,70 @@ export function reorderView() {
 }
 
 /* ---- the list */
-/* The parts of a row's second line, joined with a dot. Plain text is escaped; a template result goes in as it is. */
-const joinMeta = parts => parts.filter(Boolean).map((p, i) => i ? html` · ${p}` : p);
-const habitMeta = x => joinMeta([typeLabel(x), x.type === "group" ? "" : freqLabel(x), cycNote(x), x.by && !hasSlots(x) && periodOf(x.by) ? "by " + periodOf(x.by).name.toLowerCase() : "", x.timer ? "⏱ timer" : "", x.mpu && !x.timer ? x.mpu + " min each" : ""]);
+const habitSummary = x => [typeLabel(x), x.type === "group" ? "" : freqLabel(x)].filter(Boolean).join(" · ");
+const HABIT_STATUS_OPTIONS = [
+    ["active", "Active"],
+    ["archived", "Archived"],
+    ["all", "All"],
+];
+let habitStatusFilter = "active";
+
+export function setHabitStatusFilter(status) {
+    habitStatusFilter = ["active", "archived", "all"].includes(status) ? status : "active";
+}
+
+function habitGoalLink(x) {
+    if (!x.obj) { return null; }
+    for (const g of gl()) {
+        if (!Array.isArray(g.obj)) { continue; }
+        const o = g.obj.find(item => item && item.id === x.obj);
+        if (o) { return { goal: g, obj: o }; }
+    }
+    return null;
+}
+
+function habitBadge(x, isArch) {
+    if (isArch) { return planStatusBadge("Archived", ""); }
+    if (x.tier === "anchor") { return planStatusBadge("Anchor", "active"); }
+    if (x.tier === "optional") { return planStatusBadge("Optional", ""); }
+    return "";
+}
+
+function habitChips(x) {
+    const chips = [];
+    if (x.type !== "group" && x.created > TODAY()) {
+        chips.push(planStatusBadge("Starts " + fmt(x.created, { day: "numeric", month: "short" }), ""));
+    } else if (x.type !== "group" && nearEnd(x)) {
+        chips.push(planStatusBadge("⚠ " + leftText(x), "warn"));
+    }
+    if (x.by && !hasSlots(x) && periodOf(x.by)) {
+        chips.push(planStatusBadge("by " + periodOf(x.by).name.toLowerCase(), ""));
+    }
+    if (x.timer) {
+        chips.push(planStatusBadge("⏱ Timer", ""));
+    } else if (x.mpu) {
+        chips.push(planStatusBadge(`${x.mpu} min each`, ""));
+    }
+    const link = habitGoalLink(x);
+    if (link) {
+        chips.push(html`<button type="button" class="btn-ghost" data-plan-jump="goals" data-plan-item="${link.goal.id}">◎ ${link.goal.name} · ${link.obj.name}</button>`);
+    }
+    if (!chips.length) { return ""; }
+    return html`<div class="row wrap" style="gap:6px;align-items:center;margin-top:4px">${chips}</div>`;
+}
+
 const hrow = (x, kid, viewMode = "list") => {
     const isEditing = ui.editing === x.id;
+    const isArch = Boolean(x.archived || x.arch);
     return itemCard({
         viewMode,
         className: kid ? "kid" : "",
-        style: `--c:${safeColor(x.color)}`,
         expanded: isEditing,
-        title: html`${ic(x)}${x.name}`,
-        description: habitMeta(x),
-        extra: isEditing ? editPanel(x) : "",
-        actions: html`${nearEnd(x) ? html`<button class="link" data-extend="${x.id}">Add 66 days</button>` : ""}<button class="link" data-edit="${x.id}">${isEditing ? "Close" : "Edit"}</button>`,
+        title: x.name,
+        badge: habitBadge(x, isArch),
+        description: habitSummary(x),
+        extra: isEditing ? editPanel(x) : habitChips(x),
+        actions: html`${nearEnd(x) ? html`<button class="btn-ghost" data-extend="${x.id}">Add 66 days</button>` : ""}<button class="btn-ghost" data-edit="${x.id}">${isEditing ? "Close" : "Edit"}</button>`,
     });
 };
 const withKids = (b, viewMode = "list") => [hrow(b.habit, false, viewMode), ...b.kids.map(k => hrow(k, true, viewMode))];
@@ -195,8 +290,8 @@ const listSection = (key, icon, name, color, items, viewMode = "list") => {
     const col = state.settings.hcollapsed[key];
     return html`<button class="cat" data-hcc="${key}" aria-expanded="${String(!col)}"><i style="background:${color}"></i>${icon}${name}<small>${items.length} ${col ? "▸" : "▾"}</small></button>${col ? "" : itemGrid({ viewMode, items: items.flatMap(b => withKids(b, viewMode)) })}`;
 };
-export function habitsView(all = state.habits, viewMode = "list") {
-    const newBtn = ui.reorder ? "" : html`<button type="button" class="add" data-newtoggle>${ui.showNew ? "Cancel" : "+ New habit"}</button>`;
+export function habitsView(all = state.habits, viewMode = "list", { showHeader = true, sortControl = "" } = {}) {
+    const newBtn = ui.reorder ? "" : html`<button type="button" class="add" data-newtoggle>+ New habit</button>`;
     const actions = html`<span class="row"><button type="button" class="nb" data-habmanage aria-expanded="${String(!!ui.habManage)}">${ui.habManage ? "Done" : "Templates"}</button><button type="button" class="nb" data-reorder>${ui.reorder ? "Done" : "Reorder"}</button></span>`;
     const activeCount = all.filter(h => h.type !== "group" && !h.archived && !h.arch).length;
     const archivedCount = all.filter(h => h.type !== "group" && (h.archived || h.arch)).length;
@@ -209,35 +304,70 @@ export function habitsView(all = state.habits, viewMode = "list") {
             note: "Add a habit below or start from a template under Templates.",
             cta: newBtn,
         })
-        : pageHero({
-            visual: html`<span class="page-hero-icon" aria-hidden="true">✓</span>`,
-            title: "Your habits",
-            topAction: actions,
-            note: `${activeCount} active${archivedCount ? ` · ${archivedCount} archived` : ""}`,
-            ariaLabel: "Habits summary",
-        });
+        : showHeader
+            ? pageHero({
+                visual: html`<span class="page-hero-icon" aria-hidden="true">✓</span>`,
+                title: "Your habits",
+                topAction: actions,
+                note: `${activeCount} active${archivedCount ? ` · ${archivedCount} archived` : ""}`,
+                ariaLabel: "Habits summary",
+            })
+            : "";
     if (ui.reorder) { return html`${hero}${reorderView()}`; }
     const mgr = habManagePanel();
-    const form = ui.showNew ? newForm() : "";
+    if (!all.length) { return html`${hero}${mgr}<p class="empty">No habits yet. Use the button above, or start from a template under Manage.</p>`; }
+    const counts = planStatusCounts(all.filter(h => h.type !== "group"), h => (h.archived || h.arch) ? "archived" : "active", ["active", "archived"]);
     const model = habitsGroups(all);
-    if (!all.length) { return html`${hero}${mgr}${form}<p class="empty">No habits yet. Use the button above, or start from a template under Manage.</p>`; }
-    const anyOpen = state.cats.some(c => !state.settings.hcollapsed[c.id]);
     const archived = model.find(s => s.key === "_arch");
+    const activeGroups = model.filter(s => s.key !== "_arch");
+    const showActive = habitStatusFilter === "all" || habitStatusFilter === "active";
+    const showArchived = habitStatusFilter === "all" || habitStatusFilter === "archived";
+    const statusBar = planStatusBar({
+        options: HABIT_STATUS_OPTIONS.filter(([v]) => v === "active" || v === "all" || counts[v] > 0 || habitStatusFilter === v),
+        active: habitStatusFilter,
+        attr: "data-hab-status",
+        counts,
+        label: "Filter habits by status",
+        extra: sortControl,
+    });
+    const isGrouped = (state.settings.hv?.sort || "manual") === "manual";
     const note = scienceNote("habitFormation", { label: "Why consistency beats perfection", compact: true });
-    const expandAll = html`<p style="text-align:right;margin:0"><button class="link" data-hall="${anyOpen ? "collapse" : "expand"}">${anyOpen ? "Collapse all" : "Expand all"}</button></p>`;
-    const groups = model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, safeColor(s.category.color), s.items, viewMode));
-    return html`${hero}${mgr}${form}${note}${expandAll}${groups}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items, viewMode) : ""}`;
+    let content;
+    let emptyFiltered;
+    if (isGrouped) {
+        const groups = showActive ? activeGroups.map(s => listSection(s.key, ci(s.category), s.category.name, safeColor(s.category.color), s.items, viewMode)) : [];
+        const archSection = showArchived && archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items, viewMode) : "";
+        emptyFiltered = (showActive && !activeGroups.length && !showArchived) || (showArchived && !archived && !showActive);
+        content = html`${groups}${archSection}`;
+    } else {
+        const flatItems = all.filter(h => {
+            if (h.type === "group") { return false; }
+            const isArch = Boolean(h.archived || h.arch);
+            return isArch ? showArchived : showActive;
+        });
+        emptyFiltered = flatItems.length === 0;
+        content = flatItems.length
+            ? itemGrid({ viewMode, items: flatItems.map(h => hrow(h, Boolean(h.parent), viewMode)) })
+            : "";
+    }
+    return html`${hero}${mgr}${statusBar}${content}${emptyFiltered ? html`<p class="empty">No ${habitStatusFilter} habits.</p>` : ""}${note}`;
 }
 /* ---- Habits: view modes and sorting (sorting only changes the order shown; the saved manual order is untouched) */
 export const HV_SORTS = [["manual", "Manual order"], ["az", "A to Z"], ["time", "Time of day"], ["spent", "Most time, last 30 days"], ["streak", "Best streak"], ["new", "Newest first"]];
 export const HV_MODES = [["list", "List"], ["cards", "Cards"], ["compact", "Compact"]];
-/* Habits screen: sort bar + list driven by the universal Plan view mode (falls back to saved hv.mode). */
-export function habitsScreen({ viewMode = "" } = {}) {
+/* Habits screen: status + collapse all + quiet sort on one row, driven by the universal Plan view mode. */
+export function habitsScreen({ viewMode = "", showHeader = true } = {}) {
     if (ui.reorder) { return habitsView(); }
     const hv = state.settings.hv, list = habitsOrder(state.habits, hv);
     const mode = viewMode || hv.mode || "list";
-    return html`<div class="hvbar" style="justify-content:flex-end"><select id="hvsort" aria-label="Sort habits">${HV_SORTS.map(([v, l]) => html`<option value="${v}"${hv.sort === v ? " selected" : ""}>${l}</option>`)}</select></div>${habitsView(list, mode)}`;
+    const sortControl = html`<select id="hvsort" class="los-tb-sort" aria-label="Sort habits">${HV_SORTS.map(([v, l]) => html`<option value="${v}"${hv.sort === v ? " selected" : ""}>${l}</option>`)}</select>`;
+    return habitsView(list, mode, { showHeader, sortControl });
 }
+
+onAction("data-hab-status", el => {
+    habitStatusFilter = el.dataset.habStatus || "active";
+    render();
+});
 
 /* ---- edit panel extras: the objective a habit supports, and whether it can run in the background */
 export const objOpts = cur => gl().filter(g => g.obj.length).map(g => html`<optgroup label="${g.name}">${g.obj.map(o => html`<option value="${o.id}"${o.id === cur ? " selected" : ""}>${o.name}</option>`)}</optgroup>`);
@@ -339,7 +469,10 @@ onSubmit("f", () => {
 });
 /* ---- what is open, armed or shown is the screen's own state; the rest are commands */
 onAction("data-edit", el => { const id = el.dataset.edit; ui.editing = ui.editing === id ? null : id; ui.armed = null; render(); });
-onAction("data-newtoggle", () => { ui.showNew = !ui.showNew; ui.habManage = ""; render(); });
+onAction("data-newtoggle", () => {
+    ui.habManage = "";
+    openPlanCreator({ kind: "habit", step: 2 });
+});
 onAction("data-reorder", () => { ui.reorder = !ui.reorder; ui.showNew = false; ui.habManage = ""; render(); });
 onAction("data-showoff", () => { ui.showOff = !ui.showOff; render(); });
 onAction("data-ec", el => {

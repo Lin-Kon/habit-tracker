@@ -1,7 +1,9 @@
-import { state, getViewState } from "#domain/state.js";
+import { state } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
+import { gl } from "#domain/goals-logic.js";
 import { buildNewHabit } from "#domain/habits.js";
-import { TASK_PRIORITIES, normalizePriority, sortTasksByPriority, subtaskProgress } from "#domain/tasks.js";
+import { goalById, planStatusCounts } from "#domain/plan-agenda.js";
+import { normalizePriority, sortTasksByPriority, subtaskProgress } from "#domain/tasks.js";
 import { formatDate } from "#domain/time-math.js";
 
 import { addHabit } from "#application/habit-commands.js";
@@ -11,47 +13,48 @@ import { burstConfetti } from "#ui/kit/celebrate.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
-import { scienceNote } from "#ui/kit/science-note.js";
+import { onAction, render } from "#ui/kit/ui-kit.js";
+import { openPlanCreator, openPlanEditor } from "./plan-creator.js";
+import { PRIORITY_LABELS, planStatusBadge, planStatusBar } from "./plan-fields.js";
 
-/* tasks-card.js: one-off tasks (create, edit, priority ordering, complete, delete),
-   inline subtasks checklist, and one-tap convert-to-habit. Mounted by Today and Plan. */
+/* tasks-card.js: Unified Tasks list/card collection with status filters (open, completed,
+   deferred, cancelled, all), inline subtasks checklist, and modal create/edit via plan-creator.js. */
 
-const taskUi = () => getViewState("tasks", { showForm: false });
-const editOpen = new Set();
-const PRIORITY_LABELS = { high: "High", normal: "Normal", low: "Low" };
+const TASK_STATUS_OPTIONS = [
+    ["open", "Open"],
+    ["completed", "Completed"],
+    ["deferred", "Deferred"],
+    ["cancelled", "Cancelled"],
+    ["all", "All"],
+];
+const TASK_STATUS_KEYS = ["open", "completed", "deferred", "cancelled"];
+const TASK_STATUS_META = {
+    open: ["Open", "active"],
+    completed: ["Completed", "active"],
+    deferred: ["Deferred", "warn"],
+    cancelled: ["Cancelled", ""],
+};
 
-function prioritySelect(cur = "normal", ariaLabel = "Task priority") {
-    const val = normalizePriority(cur);
-    return html`<select name="priority" aria-label="${ariaLabel}">${TASK_PRIORITIES.map(p => html`<option value="${p}"${val === p ? " selected" : ""}>${PRIORITY_LABELS[p]}</option>`)}</select>`;
-}
+let taskStatusFilter = "open";
 
-function taskEditForm(task, prio, dueIso) {
-    return html`<form class="los-form-panel" data-task-edit-form="${task.id}">
-        <input name="title" value="${task.title}" maxlength="120" required aria-label="Edit task title">
-        <div class="cols">
-            ${prioritySelect(prio, "Edit task priority")}
-            <input name="estMinutes" type="number" min="1" max="480" value="${task.estMinutes || ""}" placeholder="Minutes" aria-label="Edit estimated minutes">
-        </div>
-        <div class="cols">
-            <input name="dueAt" type="date" value="${dueIso}" aria-label="Edit due date">
-            <button type="submit" class="btn">Save</button>
-        </div>
-    </form>`;
+export function setTaskStatusFilter(status) {
+    taskStatusFilter = TASK_STATUS_KEYS.includes(status) || status === "all" ? status : "open";
 }
 
 function taskSubtasks(task, subs, prog, secKey) {
+    const pct = prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
     return html`<details class="los-disclosure" data-sec="${secKey}"${openSec[secKey] ? " open" : ""}>
         <summary>${prog.total ? `Subtasks (${prog.done}/${prog.total})` : "Subtasks"}</summary>
+        ${prog.total ? html`<div class="los-bar" style="margin:6px 0"><div class="los-bar-fill" style="width:${pct}%"></div></div>` : ""}
         ${subs.length
-            ? html`<ul class="los-list">${subs.map(s => html`<li class="los-list-item mh">
+            ? html`<ul class="los-list" style="margin-top:6px">${subs.map(s => html`<li class="los-list-item mh">
                 <label class="chkrow"><input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}> ${s.done ? html`<s>${s.title}</s>` : s.title}</label>
-                <button type="button" class="link" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
+                <button type="button" class="btn-ghost" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
             </li>`)}</ul>`
             : html`<p class="hint">No subtasks yet.</p>`}
-        <form class="row wrap" data-sub-add="${task.id}">
+        <form class="row wrap" data-sub-add="${task.id}" style="margin-top:6px;gap:6px">
             <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}">
-            <button type="submit" class="nb">Add step</button>
+            <button type="submit" class="btn-ghost">Add step</button>
         </form>
     </details>`;
 }
@@ -60,8 +63,11 @@ export function taskRow(task, viewMode = "list") {
     const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
     const prog = subtaskProgress(task);
     const secKey = `tsk_${task.id}`;
-    const isEditing = editOpen.has(task.id);
+    const status = task.status || "open";
+    const isOpen = status === "open";
+    const [statusLabel, statusTone] = TASK_STATUS_META[status] || [status, ""];
     const prio = normalizePriority(task.priority);
+    const linkedGoal = goalById(task.goalId, gl());
     const dueIso = typeof task.dueAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(task.dueAt) ? task.dueAt.slice(0, 10) : "";
     const meta = [
         task.estMinutes ? `${task.estMinutes} min` : "",
@@ -69,56 +75,101 @@ export function taskRow(task, viewMode = "list") {
         prog.total ? `${prog.done}/${prog.total} steps` : "",
     ].filter(Boolean).join(" · ");
 
+    const badge = !isOpen
+        ? planStatusBadge(statusLabel, statusTone)
+        : (prio !== "normal" ? planStatusBadge(PRIORITY_LABELS[prio], prio === "high" ? "active" : "") : "");
+
+    const goalChip = linkedGoal
+        ? html`<div class="row wrap" style="gap:4px;align-items:center;margin-top:2px"><span class="meta">Goal:</span><button type="button" class="btn-ghost" data-plan-jump="goals" data-plan-item="${linkedGoal.id}">◎ ${linkedGoal.name}</button></div>`
+        : "";
+
+    const actions = isOpen
+        ? html`
+            <button type="button" class="btn-ghost" data-task-edit-toggle="${task.id}">Edit</button>
+            <button type="button" class="btn-ghost" data-task-status-set="${task.id}" data-next-status="deferred">Defer</button>
+            <button type="button" class="btn-ghost" data-task-to-habit="${task.id}">Make habit</button>
+            <button type="button" class="btn-ghost" data-task-status-set="${task.id}" data-next-status="cancelled">Cancel</button>
+            <button type="button" class="btn-ghost" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>`
+        : html`
+            <button type="button" class="btn-ghost" data-task-status-set="${task.id}" data-next-status="open">Reopen</button>
+            <button type="button" class="btn-ghost" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>`;
+
     return itemCard({
         viewMode,
         className: "task-row",
-        expanded: isEditing || subs.length > 0,
-        title: html`<button type="button" class="chk" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}" style="vertical-align:middle;margin-right:6px"></button>${task.title}`,
-        badge: prio !== "normal" ? html`<span class="los-badge${prio === "high" ? " los-badge-active" : ""}">${PRIORITY_LABELS[prio]}</span>` : "",
+        expanded: subs.length > 0 || Boolean(openSec[secKey]),
+        title: isOpen
+            ? html`<button type="button" class="chk" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}" style="vertical-align:middle;margin-right:6px"></button>${task.title}`
+            : (status === "completed" ? html`<s>${task.title}</s>` : task.title),
+        badge,
         description: meta,
-        extra: html`${isEditing ? taskEditForm(task, prio, dueIso) : ""}${taskSubtasks(task, subs, prog, secKey)}`,
-        actions: html`
-            <button type="button" class="link" data-task-edit-toggle="${task.id}">${isEditing ? "Close" : "Edit"}</button>
-            <button type="button" class="link" data-task-to-habit="${task.id}">Make habit</button>
-            <button type="button" class="link" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>`,
+        extra: html`${goalChip}${task.notes ? html`<p class="desc">${task.notes}</p>` : ""}${isOpen || subs.length ? taskSubtasks(task, subs, prog, secKey) : ""}`,
+        actions,
     });
 }
 
-export function tasksSection({ viewMode = "list", showHeader = true } = {}) {
-    const tasks = sortTasksByPriority((state.tasks || []).filter(task => task && task.status === "open"));
+export function tasksSection({ viewMode = "list", showHeader = true, showStatusFilter = false } = {}) {
+    const allTasks = (Array.isArray(state.tasks) ? state.tasks : []).filter(Boolean);
+    const activeFilter = showStatusFilter ? taskStatusFilter : "open";
+    const counts = planStatusCounts(allTasks, t => t.status || "open", TASK_STATUS_KEYS);
+    const visible = activeFilter === "all"
+        ? allTasks
+        : allTasks.filter(t => (t.status || "open") === activeFilter);
+    const tasks = sortTasksByPriority(visible);
+
+    const statusBar = showStatusFilter
+        ? planStatusBar({
+            options: TASK_STATUS_OPTIONS.filter(([v]) => v === "open" || v === "all" || counts[v] > 0 || taskStatusFilter === v),
+            active: taskStatusFilter,
+            attr: "data-task-status",
+            counts,
+            label: "Filter tasks by status",
+        })
+        : "";
+
+    const emptyMsg = allTasks.length === 0
+        ? "No tasks yet. Use + New task to add a one-off task and keep it out of your recurring habits."
+        : `No ${activeFilter === "all" ? "" : activeFilter + " "}tasks.`;
+
     return html`<section class="today-tasks" aria-label="Tasks">
         ${showHeader ? html`<div class="row" style="justify-content:space-between;align-items:center">
             <h2 class="tsec">Tasks${tasks.length ? html` <span class="meta">(${tasks.length})</span>` : ""}</h2>
-            <button type="button" class="nb" data-task-new-toggle>${taskUi().showForm ? "Cancel" : "+ New task"}</button>
+            <button type="button" class="nb" data-task-new-toggle>+ New task</button>
         </div>` : ""}
-        ${taskUi().showForm ? html`<form id="today-task-add-form" class="los-form-panel">
-            <input name="title" placeholder="Add a one-off task…" maxlength="120" required aria-label="Task title">
-            <div class="cols">
-                ${prioritySelect("normal", "Task priority")}
-                <input name="estMinutes" type="number" min="1" max="480" placeholder="Minutes" aria-label="Estimated minutes">
-            </div>
-            <div class="cols">
-                <input name="dueAt" type="date" aria-label="Due date">
-                <button type="submit" class="btn">+ Add task</button>
-            </div>
-            ${scienceNote("implementationIntentions", { label: "Why specific plans work", compact: true })}
-        </form>` : ""}
+        ${statusBar}
         ${tasks.length
             ? itemGrid({ viewMode, items: tasks.map(t => taskRow(t, viewMode)) })
-            : (!taskUi().showForm ? html`<p class="empty">No open tasks. Add a one-off task above to keep it out of your recurring habits.</p>` : "")}
+            : html`<p class="empty">${emptyMsg}</p>`}
     </section>`;
 }
 
 onAction("data-task-new-toggle", () => {
-    const vs = taskUi();
-    vs.showForm = !vs.showForm;
-    render();
+    openPlanCreator({ kind: "task", step: 2 });
 });
 
 onAction("data-task-edit-toggle", el => {
     const id = el.dataset.taskEditToggle;
-    if (editOpen.has(id)) { editOpen.delete(id); } else { editOpen.add(id); }
+    if (!id) { return; }
+    openPlanEditor({ kind: "task", id });
+});
+
+onAction("data-task-status", el => {
+    taskStatusFilter = el.dataset.taskStatus || "open";
     render();
+});
+
+onAction("data-task-status-set", el => {
+    const id = el.dataset.taskStatusSet;
+    const status = el.dataset.nextStatus;
+    if (!id || !status) { return; }
+    const res = dispatch("tasks/update", { id, patch: { status } });
+    if (res?.ok) {
+        const label = status === "open" ? "Task reopened." : status === "deferred" ? "Task deferred." : status === "cancelled" ? "Task cancelled." : "Task updated.";
+        toast(label, false, { tone: status === "open" ? "ok" : "warn" });
+        render();
+    } else if (res?.error) {
+        toast(res.error, false, { tone: "err" });
+    }
 });
 
 onAction("data-task-complete", el => {
@@ -126,7 +177,6 @@ onAction("data-task-complete", el => {
     const res = dispatch("tasks/complete", { id: el.dataset.taskComplete });
     if (res?.ok) {
         burstConfetti(el, { intensity: "normal" });
-        editOpen.delete(el.dataset.taskComplete);
         toast(task?.title ? `Completed “${task.title}”.` : "Task completed.", false, { tone: "ok" });
         render();
     }
@@ -134,7 +184,7 @@ onAction("data-task-complete", el => {
 
 onAction("data-task-del", el => {
     const res = dispatch("tasks/delete", { id: el.dataset.taskDel });
-    if (res?.ok) { editOpen.delete(el.dataset.taskDel); toast("Task deleted.", false, { tone: "warn" }); render(); }
+    if (res?.ok) { toast("Task deleted.", false, { tone: "warn" }); render(); }
 });
 
 onAction("data-task-to-habit", el => {
@@ -151,7 +201,6 @@ onAction("data-task-to-habit", el => {
     if (made.error) { toast(made.error); return; }
     addHabit(made.habit);
     dispatch("tasks/complete", { id: task.id });
-    editOpen.delete(task.id);
     burstConfetti(el, { intensity: "normal" });
     toast(`Converted “${task.title}” into a habit.`, false, { tone: "ok" });
     render();
@@ -160,20 +209,6 @@ onAction("data-task-to-habit", el => {
 onAction("data-sub-del", el => {
     const res = dispatch("tasks/subtask/remove", { taskId: el.dataset.subDel, subtaskId: el.dataset.subId });
     if (res?.ok) { toast("Step removed."); render(); }
-});
-
-onSubmit("today-task-add-form", form => {
-    const fd = new FormData(form);
-    const estRaw = Number(fd.get("estMinutes"));
-    const dueRaw = String(fd.get("dueAt") || "").trim();
-    const res = dispatch("tasks/create", {
-        title: String(fd.get("title") || "").trim(),
-        priority: normalizePriority(String(fd.get("priority") || "normal")),
-        estMinutes: Number.isFinite(estRaw) && estRaw > 0 ? estRaw : null,
-        dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
-    });
-    if (res?.ok) { taskUi().showForm = false; form.reset(); toast("Task added."); render(); }
-    else if (res?.error) { toast(res.error); }
 });
 
 if (typeof document !== "undefined" && !document.documentElement.dataset.taskSubBound) {
@@ -193,24 +228,6 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.taskSub
     document.addEventListener("submit", e => {
         const form = e.target;
         if (!(form instanceof HTMLFormElement)) { return; }
-        if (form.dataset.taskEditForm) {
-            e.preventDefault();
-            const fd = new FormData(form);
-            const estRaw = Number(fd.get("estMinutes"));
-            const dueRaw = String(fd.get("dueAt") || "").trim();
-            const res = dispatch("tasks/update", {
-                id: form.dataset.taskEditForm,
-                patch: {
-                    title: String(fd.get("title") || "").trim(),
-                    priority: normalizePriority(String(fd.get("priority") || "normal")),
-                    estMinutes: Number.isFinite(estRaw) && estRaw > 0 ? estRaw : null,
-                    dueAt: dueRaw ? `${dueRaw}T23:59:59` : null,
-                },
-            });
-            if (res?.ok) { editOpen.delete(form.dataset.taskEditForm); toast("Task updated.", false, { tone: "ok" }); render(); }
-            else if (res?.error) { toast(res.error, false, { tone: "err" }); }
-            return;
-        }
         if (form.dataset.subAdd) {
             e.preventDefault();
             const fd = new FormData(form);

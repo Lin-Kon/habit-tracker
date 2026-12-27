@@ -1,31 +1,26 @@
 import { ui } from "#domain/state.js";
-import { addGoal, editGoal, setGoalStatus, deleteGoal, addObjective, editObjective, toggleObjectiveDone, setObjectiveProgress, deleteObjective} from "#application/goals-commands.js";
+import { setGoalStatus, deleteGoal, addObjective, editObjective, toggleObjectiveDone, setObjectiveProgress, deleteObjective } from "#application/goals-commands.js";
 
 import { burstConfetti, pulseConfirm } from "#ui/kit/celebrate.js";
 import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
+import { openPlanCreator, openPlanEditor } from "./views/plan-creator.js";
 
 /* goals.js: everything the Goals screen changes. Goals hold objectives; objectives are measured by check, count or amount.
    Each action is registered with the shared action table (ui-kit.js), so this file is the single place for goal behaviour. */
 /* ---- goals */
-onAction("data-xgnew", () => { ui.gNew = !ui.gNew; render(); });
-onAction("data-xgsave", () => {
-    const res = addGoal({
-        name: document.getElementById("xg-name").value,
-        desc: document.getElementById("xg-desc").value,
-        due: document.getElementById("xg-due").value,
+onAction("data-xgnew", () => {
+    openPlanCreator({
+        kind: "goal",
+        step: 2,
+        onCreated: res => {
+            if (res?.item?.id) {
+                ui.gOpen = res.item.id;
+                ui.gObjNew = res.item.id;
+            }
+        },
     });
-    if (!res.ok) {
-        if (res.error)
-            {toast(res.error);}
-        return;
-    }
-    ui.gOpen = res.goal.id;
-    ui.gNew = false;
-    ui.gObjNew = res.goal.id;
-    render();
-    toast("Goal added. Now add an objective you can measure.");
 });
 onAction("data-xgopen", el => {
     ui.gOpen = ui.gOpen === el.dataset.xgopen ? null : el.dataset.xgopen;
@@ -36,23 +31,9 @@ onAction("data-xgopen", el => {
     render();
 });
 onAction("data-xgedit", el => {
-    ui.gEdit = ui.gEdit === el.dataset.xgedit ? null : el.dataset.xgedit;
-    render();
-});
-onAction("data-xgeditsave", el => {
-    const res = editGoal(el.dataset.xgeditsave, {
-        name: document.getElementById("xge-name").value,
-        desc: document.getElementById("xge-desc").value,
-        due: document.getElementById("xge-due").value,
-    });
-    if (!res.ok) {
-        if (res.error)
-            {toast(res.error);}
-        return;
-    }
-    ui.gEdit = null;
-    render();
-    toast("Goal updated.");
+    const id = el.dataset.xgedit;
+    if (!id) { return; }
+    openPlanEditor({ kind: "goal", id });
 });
 /* data-xgstat holds the new status, data-xg the goal id */
 onAction("data-xgstat", el => {
@@ -126,7 +107,7 @@ onAction("data-xoeditsave", el => {
     toast("Objective updated.", false, { tone: "ok" });
 });
 onAction("data-xocheck", el => {
-    const wasDone = /undo/i.test(el.textContent || "");
+    const wasDone = el.getAttribute("aria-pressed") === "true" || el.classList.contains("on") || /undo/i.test(el.textContent || "");
     toggleObjectiveDone(el.dataset.xocheck);
     if (!wasDone) {
         burstConfetti(el, { intensity: "normal" });

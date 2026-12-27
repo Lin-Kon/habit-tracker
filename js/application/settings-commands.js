@@ -118,6 +118,22 @@ export function resumeAllSingleScienceNotes() {
     commit();
     return { ok: true };
 }
+export function setPlanPref(key, value) {
+    const cur = state.settings.planPrefs || { statusDropdownThreshold: 5, agendaPreviewLimit: 4 };
+    if (key === "statusDropdownThreshold") {
+        const n = Number(value);
+        state.settings.planPrefs = { ...cur, statusDropdownThreshold: [3, 4, 5, 6, 8].includes(n) ? n : 5 };
+        commit();
+        return { ok: true };
+    }
+    if (key === "agendaPreviewLimit") {
+        const n = Number(value);
+        state.settings.planPrefs = { ...cur, agendaPreviewLimit: [3, 4, 6, 8].includes(n) ? n : 4 };
+        commit();
+        return { ok: true };
+    }
+    return { ok: false, error: `Unknown plan preference: ${key}` };
+}
 export function setPalacePref(key, value) {
     const cur = state.settings.palacePrefs || { showRoutePath: true, showLegend: true, useIllustratedBackdrop: true, recallScope: "all", localeStyle: "bn-roman", homePalaceId: null };
     if (key === "showRoutePath" || key === "showLegend" || key === "useIllustratedBackdrop") {

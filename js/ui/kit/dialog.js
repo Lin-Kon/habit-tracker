@@ -27,6 +27,7 @@ export function openFormDialog({
         return () => {};
     }
     if (activeClose) { activeClose(); }
+    document.querySelectorAll?.("dialog.los-form-dialog.leaving").forEach(el => el.remove());
 
     const prevFocus = document.activeElement;
     const dialog = document.createElement("dialog");
@@ -59,6 +60,7 @@ export function openFormDialog({
             try { dialog.close(); } catch { /* ignore */ }
         }
         setTimeout(() => {
+            if (!dialog.isConnected) { return; }
             const shouldRestoreFocus = !document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement);
             dialog.remove();
             if (shouldRestoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected !== false) {

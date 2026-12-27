@@ -28,7 +28,7 @@ This document defines what `coachContextSnapshot()` in `js/domain/coach.js` curr
 | Rough / rest day flag | `state.rough[today]` (`2` = rest day, truthy = rough day) | Omitted on normal days |
 | Today summary | Count of due habits done vs. total due (`YYYY-MM-DD`) | Single line |
 | Remaining today | Names of due habits not done and not skipped | Max **6** names |
-| Open tasks | Count of open tasks (`dueDate <= today` count) + due/overdue task titles | Max **5** titles |
+| Open tasks | Count of open tasks (`isoDateOf(tk.dueAt) <= today` count) + due/overdue task titles | Max **5** titles |
 | Active goals | Count of active goals + titles | Max **4** titles |
 | Active promises | Count of active promises + titles | Max **4** titles |
 | Habit & goal history | Active non-group habits: target/unit (or `yes/no`), today status (`done`, `skipped`, `partial(v)`, `pending`, `not-due`), 7-day & 30-day completion ratios, current streak, best streak | Max **15** habits |

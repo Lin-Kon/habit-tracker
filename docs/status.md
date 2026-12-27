@@ -12,7 +12,7 @@ source_of_truth: false
 
 # Project status mirror
 
-This is a **living, quick-glance mirror** of the current condition of Life OS (last audited **2026-12-27**). It owns no policy and never overrides source code, tests, or owner docs. For immutable historical benchmarks see [`docs/history/snapshots/`](history/snapshots/); for completed refactoring milestones see [`docs/history/timeline.md`](history/timeline.md).
+This is a **living, quick-glance mirror** of the current condition of Life OS (last audited **2026-12-28**). It owns no policy and never overrides source code, tests, or owner docs. For immutable historical benchmarks see [`docs/history/snapshots/`](history/snapshots/); for completed refactoring milestones see [`docs/history/timeline.md`](history/timeline.md).
 
 ## 1. Snapshot at a glance
 
@@ -21,9 +21,9 @@ This is a **living, quick-glance mirror** of the current condition of Life OS (l
 | Hosting & runtime | Static browser app on **GitHub Pages** (zero paid server) | [Architecture](architecture.md) |
 | State schema | `STATE_VERSION = 8` (IndexedDB + fallback storage) | `js/domain/state.js` |
 | Roadmap progress | **142/144** scoped deliverables implemented (**99%**) across 35 capabilities | [Roadmap](roadmap/README.md) |
-| CSS health | 14 source files, 225,859 / 240,000 bytes (largest: `brain.css` 42,445 / 50,000 bytes) | [CSS standard](standards/css.md) |
+| CSS health | 14 source files, 253,113 / 260,000 bytes (largest: `components.css` 59,634 / 60,000 bytes) | [CSS standard](standards/css.md) |
 | Managed docs | Validated via `node tools/check-docs.mjs` (metadata, links, table columns, roadmap paths) | [Documentation standards](standards/documentation.md) |
-| Codebase shape | 78 `js/domain/*.js`, 25 `js/application/*.js`, 53 `js/ui/views/*.js` | [API & data](api.md) |
+| Codebase shape | 81 `js/domain/*.js`, 26 `js/application/*.js`, 56 `js/ui/views/*.js`, 19 `js/ui/kit/*.js` | [API & data](api.md) |
 
 ## 2. State slices & domain separation
 
@@ -60,7 +60,7 @@ Rules: max 1 level of in-page tabs, primary daily actions in 1–2 taps — see 
 ## 5. Deferred / not built yet
 
 - **Hosted backend API & database:** Deferred until financially viable; zero-server GitHub Pages stays default.
-- **Admin panel & dynamic remote updates:** Local dev-mode **Admin Console** (`js/ui/views/view-admin.js`, gated by `js/infrastructure/admin-access.js`) now manages `maxPalaces` (`3`/`5`/`10`) and system diagnostics; real auth, server-side enforcement, and remote pack publishing remain deferred.
+- **Admin panel & dynamic remote updates:** Local dev-mode **Admin Console** (`js/ui/views/view-admin.js`, gated by `js/infrastructure/admin-access.js`) now manages `maxPalaces` (`3`/`5`/`10`), plan caps (`maxActiveHabits`, `maxActiveGoals`, `maxOpenTasks`, `maxActivePromises`), display thresholds (`statusDropdownThreshold`, `agendaPreviewLimit`), retention policies and pruning (`retentionNoiseDays`, `retentionClosedDays`, `pruneExpiredRecords`), and system diagnostics; real auth, server-side enforcement, and remote pack publishing remain deferred.
 - **Premium / optional packages:** Deferred; keep future checks at one adapter/command seam and aligned with [Accepted decisions](history/decisions.md) §7 (cosmetics only).
 - **Planned companion UX:** Storyboard and Today Coach hub specs live in [`docs/plans/companion-visual-direction.md`](plans/companion-visual-direction.md).
 - **Package extraction (`@lin-kon/companion-chat`):** Open items tracked in [`docs/roadmap/catalog/packages.yml`](roadmap/catalog/packages.yml) (`PKG-CHAT-002`).

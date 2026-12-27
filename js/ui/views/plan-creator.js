@@ -352,6 +352,16 @@ onSubmit("upc-form", form => {
     handleCreatorSubmit(new FormData(form));
 });
 
+function getActiveRoot() {
+    const root = document.getElementById("upc-root");
+    if (!root) { return null; }
+    const dlg = root.closest?.("dialog");
+    if (dlg && (dlg.classList?.contains("leaving") || (typeof dlg.showModal === "function" && !dlg.open))) {
+        return null;
+    }
+    return root;
+}
+
 export function openPlanCreator({ kind = "task", step = 1, title = "", defaultGoalId = "", defaultDue = "", onCreated = null } = {}) {
     creatorState = {
         mode: "create",
@@ -363,7 +373,7 @@ export function openPlanCreator({ kind = "task", step = 1, title = "", defaultGo
         defaultDue: String(defaultDue || ""),
         onCreated: typeof onCreated === "function" ? onCreated : null,
     };
-    const root = document.getElementById("upc-root");
+    const root = getActiveRoot();
     if (root) {
         syncRootInPlace({ focus: creatorState.step === 2 ? "#upc-title" : "#upc-title-seed" });
         return;
@@ -388,7 +398,7 @@ export function openPlanEditor({ kind = "task", id = "", onSaved = null } = {}) 
         defaultDue: "",
         onCreated: typeof onSaved === "function" ? onSaved : null,
     };
-    const root = document.getElementById("upc-root");
+    const root = getActiveRoot();
     if (root) {
         syncRootInPlace({ focus: kind === "goal" ? "#upc-name" : "#upc-title" });
         return;

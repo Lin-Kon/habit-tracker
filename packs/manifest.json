@@ -10,6 +10,106 @@
       "bytes": 513,
       "sha256": "cd12d88f5ceb66809860f644214c7ae4215bebc5a81af1a67072e32ce1d03d6c",
       "label": "English starter strings"
+    },
+    {
+      "id": "habit-templates",
+      "category": "samples",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/samples/habit-templates.json",
+      "bytes": 10251,
+      "sha256": "d3c1dd909f77bac14cf24c3c617be463430677c8c9014e1a43ea2d898cb1b3a7",
+      "label": "Starter habit templates"
+    },
+    {
+      "id": "sample-habits",
+      "category": "samples",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/samples/habits-sample.json",
+      "bytes": 90591,
+      "sha256": "7533c158554a20d88d40a4c53fd4f47412927f257fd1a6f10c7f6be3b0d8d03f",
+      "label": "Sample habits, goals & notifications"
+    },
+    {
+      "id": "sample-lifeos",
+      "category": "samples",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/samples/lifeos-sample.json",
+      "bytes": 28031,
+      "sha256": "a0be64aea8e4bad092118daee5a90c9288bb98d1b5dec7750782afe9125782d4",
+      "label": "Sample Life OS workspace data"
+    },
+    {
+      "id": "sample-palace",
+      "category": "samples",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/samples/palace-sample.json",
+      "bytes": 19446,
+      "sha256": "efc9359e3a1dc98a250864c1d8bf64a27dca5bc225043731ce5b34fb8223aef0",
+      "label": "Sample memory palaces"
+    },
+    {
+      "id": "sample-social",
+      "category": "samples",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/samples/social-sample.json",
+      "bytes": 4355,
+      "sha256": "c184b377b34685dfdfc35d8035c9a18142a8959470411ce4d0e03daec3a37da7",
+      "label": "Sample friends, messages & garden"
+    },
+    {
+      "id": "locale-friend-dialogue",
+      "category": "locales",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/locales/friend-dialogue.json",
+      "bytes": 11139,
+      "sha256": "e2a321d18b75dfe3befdf6161a2d9376a3c35ca2d07b83c3605ce460d3c394f4",
+      "label": "Friend dialogue lines"
+    },
+    {
+      "id": "locale-pet-cat",
+      "category": "locales",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/locales/pet-cat.json",
+      "bytes": 1855,
+      "sha256": "6c72ab76d88c0dfb520e2066cb39f799e4f5b1518d893f2906c745ca7ac64264",
+      "label": "Cat companion dialogue (Tom)"
+    },
+    {
+      "id": "locale-pet-dog",
+      "category": "locales",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/locales/pet-dog.json",
+      "bytes": 1828,
+      "sha256": "ba1fdc68db7275255ed055d2949a32866a99a0b437191ebd565a822f65c55594",
+      "label": "Dog companion dialogue (Biscuit)"
+    },
+    {
+      "id": "locale-pet-snake",
+      "category": "locales",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/locales/pet-snake.json",
+      "bytes": 1820,
+      "sha256": "0b4352c6271f654c4754a12a9983c0633ff8180b48352d1bc1bb2d9840bcd6e6",
+      "label": "Snake companion dialogue (Noodle)"
+    },
+    {
+      "id": "locale-pet-bird",
+      "category": "locales",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/locales/pet-bird.json",
+      "bytes": 1739,
+      "sha256": "13a604a01848c7e88006f83f97d52b0c2f59a4b5cf9d22a39a6746afbf6f83fa",
+      "label": "Bird companion dialogue (Peep)"
     }
   ]
 }

@@ -1,0 +1,464 @@
+{
+  "memoryPalaces": [
+    {
+      "id": "mp_sample_home",
+      "name": "Childhood Home",
+      "theme": "home",
+      "createdAt": "2026-12-06",
+      "rooms": [
+        {
+          "id": "rm_sample_door",
+          "name": "Front Porch & Door",
+          "color": "amber",
+          "loci": [
+            {
+              "id": "loc_sample_1",
+              "anchor": "Brass Doorknob",
+              "cue": "👁️ A glowing neon key spinning mid-air and shooting sparks when touched",
+              "fact": "SM-2 spaced repetition: quality < 3 resets reps to 0 and interval to 1 day; quality >= 3 scales interval by ease factor.",
+              "knowledgeId": null,
+              "intervalDays": 1,
+              "ease": 2.5,
+              "reps": 0,
+              "nextReview": "2026-12-27",
+              "lastReview": null,
+              "attempts": 0
+            },
+            {
+              "id": "loc_sample_2",
+              "anchor": "Coir Welcome Mat",
+              "cue": "✋ Warm golden sand pouring upward from the bristles into your shoes",
+              "fact": "Minimum Viable Floor: logging even 1–2 reps or 2 minutes on rough days preserves habit identity without breaking continuity.",
+              "knowledgeId": "kb_sample_min_viable",
+              "intervalDays": 1,
+              "ease": 2.36,
+              "reps": 1,
+              "nextReview": "2026-12-26",
+              "lastReview": "2026-12-25",
+              "attempts": 2
+            }
+          ]
+        },
+        {
+          "id": "rm_sample_study",
+          "name": "Study Desk",
+          "color": "indigo",
+          "loci": [
+            {
+              "id": "loc_sample_3",
+              "anchor": "Green Banker's Lamp",
+              "cue": "🔊 Vibrating and humming like a giant brass tuning fork on the oak desk",
+              "fact": "Dependency rule: domain -> application -> infrastructure -> ui (domain stays pure JS with zero DOM or browser APIs).",
+              "knowledgeId": null,
+              "intervalDays": 3,
+              "ease": 2.6,
+              "reps": 2,
+              "nextReview": "2026-12-27",
+              "lastReview": "2026-12-24",
+              "attempts": 2
+            },
+            {
+              "id": "loc_sample_4",
+              "anchor": "Wall Bookshelf",
+              "cue": "📚 Leather-bound books flapping like birds and dropping bookmarks like feathers",
+              "fact": "Active Recall + Spacing: closing notes to retrieve an answer strengthens memory traces far more than passive re-reading.",
+              "knowledgeId": "kb_sample_active_recall",
+              "intervalDays": 8,
+              "ease": 2.7,
+              "reps": 3,
+              "nextReview": "2026-12-31",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            },
+            {
+              "id": "loc_sample_5",
+              "anchor": "Fountain Pen Tray",
+              "cue": "🖋️ Ink bottles bubbling like miniature volcanoes and writing formulas in the air",
+              "fact": "Feynman Technique: explain a concept in plain language, spot gaps where you hesitate, then return to the source.",
+              "knowledgeId": null,
+              "intervalDays": 6,
+              "ease": 2.5,
+              "reps": 2,
+              "nextReview": "2026-12-29",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            }
+          ]
+        },
+        {
+          "id": "rm_sample_kitchen",
+          "name": "Kitchen Counter",
+          "color": "emerald",
+          "loci": [
+            {
+              "id": "loc_sample_6",
+              "anchor": "Whistling Kettle",
+              "cue": "👃 Sharp smell of roasted coffee beans erupting from the spout in purple steam",
+              "fact": "If-Then Implementation Intention: 'After [existing daily anchor], I will do [tiny 2-minute step].'",
+              "knowledgeId": "kb_sample_if_then",
+              "intervalDays": 14,
+              "ease": 2.8,
+              "reps": 4,
+              "nextReview": "2027-01-06",
+              "lastReview": "2026-12-23",
+              "attempts": 4
+            },
+            {
+              "id": "loc_sample_7",
+              "anchor": "Spice Rack",
+              "cue": "🌶️ Glass jars ringing like church bells every time a timer finishes",
+              "fact": "Pomodoro + Buffer Rule: leave 15–20% slack in daily time blocks so one overrun does not collapse the schedule.",
+              "knowledgeId": null,
+              "intervalDays": 4,
+              "ease": 2.46,
+              "reps": 2,
+              "nextReview": "2026-12-27",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mp_sample_library",
+      "name": "Grand Reading Hall",
+      "theme": "library",
+      "createdAt": "2026-12-15",
+      "rooms": [
+        {
+          "id": "rm_sample_foyer",
+          "name": "Marble Entrance",
+          "color": "pink",
+          "loci": [
+            {
+              "id": "loc_sample_8",
+              "anchor": "Stone Lion Statue",
+              "cue": "🦁 Roaring Shakespearean sonnets while juggling flaming fountain pens",
+              "fact": "Subjunctive mood: use 'were' instead of 'was' for hypothetical or contrary-to-fact wishes (e.g., 'If I were you').",
+              "knowledgeId": "kb_sample_subjunctive",
+              "intervalDays": 1,
+              "ease": 2.5,
+              "reps": 0,
+              "nextReview": "2026-12-27",
+              "lastReview": null,
+              "attempts": 0
+            },
+            {
+              "id": "loc_sample_9",
+              "anchor": "Grandfather Clock",
+              "cue": "⏰ Pendulum swinging a giant silver semicolon back and forth",
+              "fact": "Semicolon usage: joins two closely related independent clauses without a coordinating conjunction.",
+              "knowledgeId": null,
+              "intervalDays": 3,
+              "ease": 2.5,
+              "reps": 2,
+              "nextReview": "2026-12-27",
+              "lastReview": "2026-12-24",
+              "attempts": 2
+            }
+          ]
+        },
+        {
+          "id": "rm_sample_archive",
+          "name": "Mezzanine Reading Gallery",
+          "color": "indigo",
+          "loci": [
+            {
+              "id": "loc_sample_10",
+              "anchor": "Stained-Glass Rose Window",
+              "cue": "🌈 Colored light beams projecting timelines of Romantic and Victorian poets onto the floor",
+              "fact": "Lyrical Ballads (1798) by Wordsworth and Coleridge marks the conventional start of English Romanticism.",
+              "knowledgeId": null,
+              "intervalDays": 7,
+              "ease": 2.6,
+              "reps": 3,
+              "nextReview": "2026-12-30",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            },
+            {
+              "id": "loc_sample_11",
+              "anchor": "Brass Ladder on Rails",
+              "cue": "🪜 Sliding across towering shelves at lightning speed whenever a modifier dangles",
+              "fact": "Dangling modifier: place the participial phrase immediately next to the noun performing the action.",
+              "knowledgeId": null,
+              "intervalDays": 2,
+              "ease": 2.36,
+              "reps": 1,
+              "nextReview": "2026-12-26",
+              "lastReview": "2026-12-24",
+              "attempts": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mp_sample_garden",
+      "name": "Botanical Conservatory",
+      "theme": "nature",
+      "createdAt": "2026-12-19",
+      "rooms": [
+        {
+          "id": "rm_sample_atrium",
+          "name": "Glass Fern Atrium",
+          "color": "moss",
+          "loci": [
+            {
+              "id": "loc_sample_12",
+              "anchor": "Koi Pond Bridge",
+              "cue": "🐟 Koi fish leaping out of the water wearing tiny stopwatches",
+              "fact": "Ultradian rhythm: human focus naturally cycles in ~90-minute waves followed by a 15–20 minute recovery trough.",
+              "knowledgeId": null,
+              "intervalDays": 5,
+              "ease": 2.55,
+              "reps": 2,
+              "nextReview": "2026-12-28",
+              "lastReview": "2026-12-23",
+              "attempts": 2
+            }
+          ]
+        },
+        {
+          "id": "rm_sample_observatory",
+          "name": "Upper Spiral Observatory",
+          "color": "amber",
+          "loci": [
+            {
+              "id": "loc_sample_13",
+              "anchor": "Brass Astrolabe",
+              "cue": "🔭 Spinning constellations that lock into place when a weekly promise is kept",
+              "fact": "Evidence-gated promises: cap weekly commitments at <= 1.2x recent baseline effort to avoid all-or-nothing burnout.",
+              "knowledgeId": null,
+              "intervalDays": 11,
+              "ease": 2.75,
+              "reps": 3,
+              "nextReview": "2027-01-03",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mp_sample_dsa",
+      "name": "Algorithm Observatory",
+      "theme": "observatory",
+      "createdAt": "2026-12-17",
+      "rooms": [
+        {
+          "id": "rm_sample_arrays",
+          "name": "Arrays & Hashing Hall",
+          "color": "indigo",
+          "loci": [
+            {
+              "id": "loc_sample_14",
+              "anchor": "Sliding Glass Gate",
+              "cue": "🪟 Two glowing magnets sliding smoothly across a rail, expanding right and snapping left whenever a duplicate flashes red",
+              "fact": "Sliding Window: expand the right pointer to include elements, shrink the left pointer while the Window invariant is violated — O(n) total time since each element enters and leaves at most once.",
+              "knowledgeId": null,
+              "intervalDays": 1,
+              "ease": 2.5,
+              "reps": 0,
+              "nextReview": "2026-12-27",
+              "lastReview": null,
+              "attempts": 0
+            },
+            {
+              "id": "loc_sample_15",
+              "anchor": "Copper Locker Wall",
+              "cue": "🗄️ Keys teleporting directly into numbered slots in a heartbeat, clattering down a chain when two keys collide",
+              "fact": "Hash Map complexity: average O(1) lookup, insert, and delete; worst-case O(n) under heavy hash collisions or before rehashing at the load-factor threshold.",
+              "knowledgeId": null,
+              "intervalDays": 1,
+              "ease": 2.36,
+              "reps": 1,
+              "nextReview": "2026-12-26",
+              "lastReview": "2026-12-25",
+              "attempts": 2
+            },
+            {
+              "id": "loc_sample_16",
+              "anchor": "Brass Number Line",
+              "cue": "📏 Two surveyors marching inward from opposite ends until their measuring tapes meet at the target mark",
+              "fact": "Two Pointers on sorted data: converge left/right pointers inward to test sums or pairs in O(n) time and O(1) extra space instead of O(n^2) nested loops.",
+              "knowledgeId": null,
+              "intervalDays": 6,
+              "ease": 2.6,
+              "reps": 3,
+              "nextReview": "2026-12-29",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            },
+            {
+              "id": "loc_sample_17",
+              "anchor": "Running Ledger Desk",
+              "cue": "📒 A cumulative tally stamp printing each cell's sum so any slice is subtracted instantly without recounting",
+              "fact": "Prefix Sum: build P[i+1] = P[i] + a[i] in O(n) so any contiguous range sum [l, r] is answered in O(1) via P[r+1] - P[l].",
+              "knowledgeId": null,
+              "intervalDays": 12,
+              "ease": 2.75,
+              "reps": 4,
+              "nextReview": "2027-01-04",
+              "lastReview": "2026-12-23",
+              "attempts": 4
+            }
+          ]
+        },
+        {
+          "id": "rm_sample_linear",
+          "name": "Stacks & Linked Lists Deck",
+          "color": "amber",
+          "loci": [
+            {
+              "id": "loc_sample_18",
+              "anchor": "Spring-Loaded Plate Tower",
+              "cue": "🍽️ Smaller plates popping off in a shower of sparks the instant a heavier plate drops onto the stack",
+              "fact": "Monotonic Stack: maintains elements in strictly increasing or decreasing order to solve next-greater/smaller element and span problems in O(n) amortized time.",
+              "knowledgeId": null,
+              "intervalDays": 3,
+              "ease": 2.5,
+              "reps": 2,
+              "nextReview": "2026-12-27",
+              "lastReview": "2026-12-24",
+              "attempts": 2
+            },
+            {
+              "id": "loc_sample_19",
+              "anchor": "Spiral Track Bridge",
+              "cue": "🐢 A steady tortoise and a sprinting hare lapping each other on a glowing closed loop until they collide",
+              "fact": "Floyd's Cycle Detection: slow moves 1 step and fast moves 2 steps (O(n) time, O(1) space). Reset one pointer to head after collision; advancing both by 1 meets at the cycle entry.",
+              "knowledgeId": null,
+              "intervalDays": 1,
+              "ease": 2.5,
+              "reps": 0,
+              "nextReview": "2026-12-27",
+              "lastReview": null,
+              "attempts": 0
+            },
+            {
+              "id": "loc_sample_20",
+              "anchor": "Twin Dispatch Tubes",
+              "cue": "🌬️ One tube sends ripples outward layer-by-layer; the other plunges straight down to the deepest floor",
+              "fact": "BFS vs DFS: BFS uses a queue and guarantees the shortest path in unweighted graphs; DFS uses a stack/recursion and excels at topological sort, cycles, and backtracking.",
+              "knowledgeId": null,
+              "intervalDays": 7,
+              "ease": 2.65,
+              "reps": 3,
+              "nextReview": "2026-12-30",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            }
+          ]
+        },
+        {
+          "id": "rm_sample_graphs",
+          "name": "Trees, Heaps & Graphs Dome",
+          "color": "emerald",
+          "loci": [
+            {
+              "id": "loc_sample_21",
+              "anchor": "Pyramid Bell Rack",
+              "cue": "🔔 Tiny bells sink downward quickly from the bottom up, locking the whole pyramid in linear time",
+              "fact": "Binary Heap: push/pop run in O(log n) via sift-up/sift-down; bottom-up build-heap runs in O(n) because most nodes sit near the leaves with small heights.",
+              "knowledgeId": null,
+              "intervalDays": 2,
+              "ease": 2.36,
+              "reps": 1,
+              "nextReview": "2026-12-26",
+              "lastReview": "2026-12-24",
+              "attempts": 2
+            },
+            {
+              "id": "loc_sample_22",
+              "anchor": "Star-Map Compass",
+              "cue": "🧭 A golden compass greedily locking the closest unvisited star — halting with a red alarm if a negative edge appears",
+              "fact": "Dijkstra's Algorithm: greedy shortest path for non-negative edge weights in O((V + E) log V) using a min-heap. Use Bellman-Ford (O(VE)) when negative weights exist.",
+              "knowledgeId": null,
+              "intervalDays": 4,
+              "ease": 2.46,
+              "reps": 2,
+              "nextReview": "2026-12-27",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            },
+            {
+              "id": "loc_sample_23",
+              "anchor": "Zero-Gate Turnstile",
+              "cue": "🚪 Nodes with zero incoming arrows march through the turnstile, snapping open the locks on their downstream neighbors",
+              "fact": "Kahn's Topological Sort: enqueue all vertices with in-degree 0, pop and decrement neighbors' in-degrees in O(V + E). If popped count < V, the directed graph has a cycle.",
+              "knowledgeId": null,
+              "intervalDays": 8,
+              "ease": 2.7,
+              "reps": 3,
+              "nextReview": "2026-12-31",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            },
+            {
+              "id": "loc_sample_24",
+              "anchor": "Rope-Bound Lanterns",
+              "cue": "🏮 Pulling a dangling lantern straight toward the root while merging the smaller cluster into the taller one",
+              "fact": "Disjoint Set Union (Union-Find): combining path compression with union by rank/size gives O(alpha(n)) amortized time per find/union — nearly O(1).",
+              "knowledgeId": null,
+              "intervalDays": 14,
+              "ease": 2.8,
+              "reps": 4,
+              "nextReview": "2027-01-06",
+              "lastReview": "2026-12-23",
+              "attempts": 4
+            }
+          ]
+        },
+        {
+          "id": "rm_sample_dp",
+          "name": "Sorting, Search & DP Vault",
+          "color": "pink",
+          "loci": [
+            {
+              "id": "loc_sample_25",
+              "anchor": "Halving Telescope",
+              "cue": "🔭 Every click halves the starfield cleanly around mid = lo + floor((hi - lo) / 2) with zero integer overflow",
+              "fact": "Binary Search: O(log n) time on monotonic predicates. Always verify the loop invariant (whether hi is inclusive or exclusive) and compute mid as lo + Math.floor((hi - lo) / 2).",
+              "knowledgeId": null,
+              "intervalDays": 5,
+              "ease": 2.55,
+              "reps": 2,
+              "nextReview": "2026-12-28",
+              "lastReview": "2026-12-23",
+              "attempts": 2
+            },
+            {
+              "id": "loc_sample_26",
+              "anchor": "Twin Sorting Scales",
+              "cue": "⚖️ One scale zips sorted cards together stably in O(n) extra room; the other partitions in-place with a randomized pivot",
+              "fact": "MergeSort vs QuickSort: MergeSort guarantees O(n log n) worst-case and is stable with O(n) extra space; QuickSort averages O(n log n) in-place (O(log n) stack) but worst-cases O(n^2) on bad pivots.",
+              "knowledgeId": null,
+              "intervalDays": 1,
+              "ease": 2.5,
+              "reps": 0,
+              "nextReview": "2026-12-27",
+              "lastReview": null,
+              "attempts": 0
+            },
+            {
+              "id": "loc_sample_27",
+              "anchor": "Three-Pane Chalkboard",
+              "cue": "🧮 Three glowing boxes light up in order: State, Transition, Base Case — turning exponential recursion into a tidy table",
+              "fact": "Dynamic Programming checklist: (1) define the state and its meaning, (2) write the recurrence/transition, (3) set base cases, then pick top-down memoization or bottom-up tabulation.",
+              "knowledgeId": null,
+              "intervalDays": 9,
+              "ease": 2.7,
+              "reps": 3,
+              "nextReview": "2027-01-01",
+              "lastReview": "2026-12-23",
+              "attempts": 3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

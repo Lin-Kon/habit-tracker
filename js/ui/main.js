@@ -115,6 +115,10 @@ const mediaPort = {
     listCachedPackUrls: () => packLoader.listCachedPackUrls(),
     deletePack: url => packLoader.deletePack(url),
     clearAllPacks: () => packLoader.clearAllPacks(),
+    loadPackCatalog: (url, opts) => packLoader.loadPackCatalog(url, opts),
+    loadPackById: (id, opts) => packLoader.loadPackById(id, opts),
+    loadBestPack: (category, locale, opts) => packLoader.loadBestPack(category, locale, opts),
+    loadJsonPack: (manifest, opts) => packLoader.loadJsonPack(manifest, opts),
 };
 
 const aiPort = {

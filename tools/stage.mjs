@@ -10,7 +10,9 @@ const assets = [
     "icon-180.png",
     "js",
     "styles",
-    "vendor"
+    "vendor",
+    "assets",
+    "packs"
 ];
 
 fs.rmSync(outDir, { recursive: true, force: true });

@@ -2,6 +2,9 @@ import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import {
     loadJsonPack,
+    loadPackCatalog,
+    loadPackById,
+    loadBestPack,
     listCachedPackUrls,
     deletePack,
     clearAllPacks
@@ -22,7 +25,10 @@ function makeFakeCaches() {
     return {
         async open() {
             return {
-                async match(url) { return bucket.get(url) || null; },
+                async match(url) {
+                    const hit = bucket.get(url);
+                    return hit ? hit.clone() : null;
+                },
                 async put(url, res) { bucket.set(url, res); },
                 async keys() { return [...bucket.keys()].map(url => ({ url })); },
                 async delete(url) { return bucket.delete(url); }
@@ -116,4 +122,54 @@ test("loadJsonPack caches network response, serves cache, supports forceRefresh,
     await loadJsonPack(VALID_MANIFEST, { fetchImpl });
     assert.equal(await clearAllPacks(), true);
     assert.deepEqual(await listCachedPackUrls(), []);
+});
+
+test("loadPackCatalog, loadPackById, and loadBestPack resolve, cache, and report missing packs", async () => {
+    Object.defineProperty(globalThis, "caches", { configurable: true, value: makeFakeCaches() });
+
+    const catalog = {
+        version: "1.0.0",
+        packs: [
+            { id: "locale-en", category: "locales", locale: "en", version: "1.0.0", url: "./packs/locales/en.json" },
+            { id: "sample-social", category: "samples", locale: "en", version: "1.0.0", url: "./packs/samples/social-sample.json" },
+        ],
+    };
+    const payloads = {
+        "./packs/manifest.json": catalog,
+        "./packs/locales/en.json": { locale: "en", strings: { hello: "hi" } },
+        "./packs/samples/social-sample.json": { friends: [{ id: "mira" }] },
+    };
+    const fetchCalls = [];
+    const fetchImpl = async url => {
+        fetchCalls.push(url);
+        if (!(url in payloads)) { return { ok: false, status: 404 }; }
+        return new Response(JSON.stringify(payloads[url]), { status: 200 });
+    };
+
+    const cat1 = await loadPackCatalog(undefined, { fetchImpl });
+    assert.equal(cat1.ok, true);
+    assert.equal(cat1.source, "network");
+    assert.equal(cat1.packs.length, 2);
+
+    const cat2 = await loadPackCatalog(undefined, { fetchImpl });
+    assert.equal(cat2.ok, true);
+    assert.equal(cat2.source, "cache");
+    assert.deepEqual(fetchCalls, ["./packs/manifest.json"]);
+
+    const byId = await loadPackById("sample-social", { fetchImpl, verifyHash: false });
+    assert.equal(byId.ok, true);
+    assert.deepEqual(byId.data, { friends: [{ id: "mira" }] });
+
+    const missing = await loadPackById("does-not-exist", { fetchImpl });
+    assert.equal(missing.ok, false);
+    assert.match(missing.error, /not found/i);
+
+    const best = await loadBestPack("locales", "bn-BD", { fetchImpl, verifyHash: false });
+    assert.equal(best.ok, true);
+    assert.equal(best.manifest.id, "locale-en");
+    assert.deepEqual(best.data, { locale: "en", strings: { hello: "hi" } });
+
+    const noCat = await loadBestPack("media", "en", { fetchImpl });
+    assert.equal(noCat.ok, false);
+    assert.match(noCat.error, /No pack available/i);
 });

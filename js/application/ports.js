@@ -133,6 +133,10 @@ let _media = {
     listCachedPackUrls: async () => [],
     deletePack: async () => false,
     clearAllPacks: async () => false,
+    loadPackCatalog: async () => ({ ok: false, offline: true, error: "Pack catalog unavailable." }),
+    loadPackById: async () => ({ ok: false, offline: true, error: "Pack loader unavailable." }),
+    loadBestPack: async () => ({ ok: false, offline: true, error: "Pack loader unavailable." }),
+    loadJsonPack: async () => ({ ok: false, offline: true, error: "Pack loader unavailable." }),
 };
 
 /** Register infrastructure adapters at app startup (composition root). */

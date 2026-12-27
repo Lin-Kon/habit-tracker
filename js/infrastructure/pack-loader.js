@@ -2,9 +2,10 @@
    offline intelligence packs. Stored in a dedicated CacheStorage bucket (`lifeos-packs-v1`),
    strictly separate from `sw.js` precache so core updates never re-download heavy packs. */
 
-import { validatePackManifest } from "#domain/pack-manifest.js";
+import { selectBestPack, validatePackManifest } from "#domain/pack-manifest.js";
 
 export const PACK_CACHE_NAME = "lifeos-packs-v1";
+export const DEFAULT_PACK_CATALOG_URL = "./packs/manifest.json";
 
 function toHex(buf) {
     return Array.from(new Uint8Array(buf), b => b.toString(16).padStart(2, "0")).join("");
@@ -104,4 +105,85 @@ export async function clearAllPacks() {
         return false;
     }
     return caches.delete(PACK_CACHE_NAME);
+}
+
+/**
+ * Load the pack catalog (`./packs/manifest.json` by default), serving from
+ * `lifeos-packs-v1` CacheStorage when cached.
+ */
+export async function loadPackCatalog(url = DEFAULT_PACK_CATALOG_URL, {
+    fetchImpl = (...args) => fetch(...args),
+    forceRefresh = false,
+} = {}) {
+    const cache = await openPackCache();
+    if (cache && !forceRefresh) {
+        const cached = await cache.match(url);
+        if (cached) {
+            const catalog = await cached.json();
+            return { ok: true, source: "cache", url, catalog, packs: Array.isArray(catalog?.packs) ? catalog.packs : [] };
+        }
+    }
+
+    let response;
+    try {
+        response = await fetchImpl(url);
+    } catch (err) {
+        return { ok: false, offline: true, error: err?.message || "Failed to fetch pack catalog." };
+    }
+    if (!response || !response.ok) {
+        return { ok: false, error: `Pack catalog request failed (${response?.status || "unknown"}).` };
+    }
+
+    const text = await response.text();
+    let catalog;
+    try {
+        catalog = JSON.parse(text);
+    } catch {
+        return { ok: false, error: "Pack catalog is not valid JSON." };
+    }
+    const packs = Array.isArray(catalog?.packs) ? catalog.packs : [];
+
+    if (cache && typeof Response === "function") {
+        await cache.put(url, new Response(text, {
+            headers: { "Content-Type": "application/json" },
+        }));
+    }
+
+    return { ok: true, source: "network", url, catalog, packs };
+}
+
+/**
+ * Resolve a pack entry by ID from the catalog and load it with SHA-256 verification.
+ */
+export async function loadPackById(id, {
+    catalogUrl = DEFAULT_PACK_CATALOG_URL,
+    fetchImpl = (...args) => fetch(...args),
+    verifyHash = true,
+    forceRefresh = false,
+} = {}) {
+    const cat = await loadPackCatalog(catalogUrl, { fetchImpl, forceRefresh });
+    if (!cat.ok) { return cat; }
+    const entry = cat.packs.find(p => p && p.id === id);
+    if (!entry) {
+        return { ok: false, error: `Pack not found in catalog: ${id}` };
+    }
+    return loadJsonPack(entry, { fetchImpl, verifyHash, forceRefresh });
+}
+
+/**
+ * Select the best matching pack for a category and locale from the catalog and load it.
+ */
+export async function loadBestPack(category, locale = "en", {
+    catalogUrl = DEFAULT_PACK_CATALOG_URL,
+    fetchImpl = (...args) => fetch(...args),
+    verifyHash = true,
+    forceRefresh = false,
+} = {}) {
+    const cat = await loadPackCatalog(catalogUrl, { fetchImpl, forceRefresh });
+    if (!cat.ok) { return cat; }
+    const entry = selectBestPack(cat.packs, category, locale);
+    if (!entry) {
+        return { ok: false, error: `No pack available for category: ${category}` };
+    }
+    return loadJsonPack(entry, { fetchImpl, verifyHash, forceRefresh });
 }

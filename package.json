@@ -15,6 +15,7 @@
     "start": "node tools/serve.mjs 8000",
     "build": "node tools/build-css.mjs && node tools/build-sw.mjs",
     "css:build": "node tools/build-css.mjs",
+    "packs:build": "node tools/build-packs.mjs",
     "sw": "node tools/build-sw.mjs",
     "sync:vendor": "node tools/sync-vendor.mjs && npm run sw",
     "lint": "eslint .",

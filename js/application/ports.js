@@ -139,14 +139,20 @@ let _media = {
     loadJsonPack: async () => ({ ok: false, offline: true, error: "Pack loader unavailable." }),
 };
 
+let _admin = {
+    canAccessAdmin: () => false,
+    setAdminDevMode: () => false,
+};
+
 /** Register infrastructure adapters at app startup (composition root). */
-export function registerInfra({ store, vault, sync, ai, peerDiscovery, media } = {}) {
+export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin } = {}) {
     if (store) { _store = { ..._store, ...store }; }
     if (vault) { _vault = { ..._vault, ...vault }; }
     if (sync) { _sync = { ..._sync, ...sync }; }
     if (ai) { _ai = { ..._ai, ...ai }; }
     if (peerDiscovery) { _peerDiscovery = { ..._peerDiscovery, ...peerDiscovery }; }
     if (media) { _media = { ..._media, ...media }; }
+    if (admin) { _admin = { ..._admin, ...admin }; }
 }
 
 export const getStore = () => _store;
@@ -155,6 +161,7 @@ export const getSync = () => _sync;
 export const getAI = () => _ai;
 export const getPeerDiscovery = () => _peerDiscovery;
 export const getMedia = () => _media;
+export const getAdmin = () => _admin;
 
 let cloudPort = null;
 export function registerCloud(adapter) { cloudPort = adapter; }

@@ -63,7 +63,7 @@ export const state = {
     place: { country: "BD" },
     scienceNotesPausedUntil: null,
     scienceNoteState: {},
-    palacePrefs: { showRoutePath: true, showLegend: true, recallScope: "all", localeStyle: "bn-roman" },
+    palacePrefs: { showRoutePath: true, showLegend: true, recallScope: "all", localeStyle: "bn-roman", maxPalaces: 3 },
     guidanceIntensity: { tier: "balanced", locked: false, updatedAt: null }
   },
 };

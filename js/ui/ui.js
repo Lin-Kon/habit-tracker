@@ -45,6 +45,24 @@ function loadPalaceView() {
     return `<section class="gcard"><p class="meta">Loading Memory Palace…</p></section>`;
 }
 
+let adminMod = null;
+let adminLoading = false;
+function loadAdminView() {
+    if (adminMod) {
+        return adminMod.adminView();
+    }
+    if (!adminLoading) {
+        adminLoading = true;
+        import("#ui/views/view-admin.js").then(m => {
+            adminMod = m;
+            if (ui.view === "admin") { renderScreen(); }
+        }).catch(() => {
+            adminLoading = false;
+        });
+    }
+    return `<section class="gcard"><p class="meta">Loading Admin Console…</p></section>`;
+}
+
 /* ui.js: render(), the More menu and in-app navigation history (Back and Forward buttons, kept in sync with the browser history when it is available). */
 function focusKey(root) {
     const el = document.activeElement;
@@ -127,7 +145,8 @@ export function renderScreen() {
         cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations",
         guide: "Guidance, small steps and achievements",
         hab: "Add, edit and archive", set: "Preferences, display, lock and backup",
-        goals: "Goals, objectives and progress", more: "More from Life OS"
+        goals: "Goals, objectives and progress", more: "More from Life OS",
+        admin: "Limits, diagnostics and admin controls"
     };
     document.getElementById("sub").textContent = subs[ui.view];
     const hd = document.getElementById("hdr-date");
@@ -144,6 +163,7 @@ export function renderScreen() {
     syncNotifications();
     const screens = {
         palace: loadPalaceView,
+        admin: loadAdminView,
         prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),
         cal: calView, rep: () => loadReportsView() + overlapBlock(), guide: guideView, hab: habitsScreen,

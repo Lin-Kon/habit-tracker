@@ -2,7 +2,6 @@ import { ui } from "#domain/state.js";
 import { onBadgesUnlocked } from "#domain/badges.js";
 import { act, isDone } from "#domain/habits.js";
 import { holReset } from "#domain/holidays.js";
-import { TODAY, fmt } from "#domain/time-math.js";
 
 import { onCommit } from "#application/commit.js";
 import { dispatch } from "#application/dispatcher.js";
@@ -85,18 +84,20 @@ function restoreFocus(root, fk) {
 
 let lastView = null;
 
-function syncProps(oldEl, newEl) {
+function syncProps(oldEl, newEl, prevAttrVal) {
     const tag = oldEl.tagName;
     if (tag === "INPUT") {
         if (oldEl.type === "checkbox" || oldEl.type === "radio") {
             if (oldEl.checked !== newEl.checked) { oldEl.checked = newEl.checked; }
         } else if (oldEl !== document.activeElement && oldEl.value !== newEl.value) {
-            oldEl.value = newEl.value;
+            const nextAttrVal = newEl.getAttribute("value");
+            if (prevAttrVal !== nextAttrVal) { oldEl.value = newEl.value; }
         }
     } else if (tag === "TEXTAREA" && oldEl !== document.activeElement) {
-        if (oldEl.value !== newEl.value) { oldEl.value = newEl.value; }
+        if (oldEl.value !== newEl.value && prevAttrVal !== newEl.textContent) { oldEl.value = newEl.value; }
     } else if (tag === "SELECT" && oldEl !== document.activeElement) {
-        if (oldEl.value !== newEl.value) { oldEl.value = newEl.value; }
+        const nextAttrVal = newEl.querySelector("option[selected]")?.getAttribute("value") ?? null;
+        if (oldEl.value !== newEl.value && prevAttrVal !== nextAttrVal) { oldEl.value = newEl.value; }
     }
 }
 
@@ -116,10 +117,18 @@ function morphChildren(oldParent, newParent) {
         } else if (o.nodeName.toLowerCase() === "svg") {
             if (o.outerHTML !== n.outerHTML) { oldParent.replaceChild(n, o); }
         } else {
+            const oTag = o.tagName;
+            const prevAttrVal = oTag === "INPUT"
+                ? o.getAttribute("value")
+                : oTag === "TEXTAREA"
+                    ? o.textContent
+                    : oTag === "SELECT"
+                        ? (o.querySelector("option[selected]")?.getAttribute("value") ?? null)
+                        : null;
             for (const a of [...o.attributes]) { if (!n.hasAttribute(a.name)) { o.removeAttribute(a.name); } }
             for (const a of [...n.attributes]) { if (o.getAttribute(a.name) !== a.value) { o.setAttribute(a.name, a.value); } }
             morphChildren(o, n);
-            syncProps(o, n);
+            syncProps(o, n, prevAttrVal);
         }
     }
 }
@@ -141,20 +150,24 @@ export function renderScreen() {
     const subs = {
         prof: "Your profile and device sync", home: "Focus now, track the rest",
         day: A.length ? n + " of " + A.length + " done" : "No habits yet",
-        plan: "Calendar, habits and goals", insights: "Reports and achievements",
+        plan: "", insights: "Reports and achievements",
         cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations",
         guide: "Guidance, small steps and achievements",
         hab: "Add, edit and archive", set: "Preferences, display, lock and backup",
         goals: "Goals, objectives and progress", more: "More from Life OS",
         admin: "Limits, diagnostics and admin controls"
     };
-    document.getElementById("sub").textContent = subs[ui.view];
-    const hd = document.getElementById("hdr-date");
-    if (hd) {
-        const isMobile = typeof matchMedia === "function" && matchMedia("(max-width: 767px)").matches;
-        hd.textContent = isMobile
-            ? fmt(TODAY(), { weekday: "short", day: "numeric", month: "short" })
-            : fmt(TODAY(), { weekday: "long", day: "numeric", month: "short" });
+    const subEl = document.getElementById("sub");
+    if (subEl) {
+        const subText = subs[ui.view] || "";
+        subEl.textContent = subText;
+        subEl.hidden = !subText;
+    }
+    const appMenu = document.getElementById("app-menu");
+    const menuBtn = document.getElementById("menu-btn");
+    if (appMenu && !appMenu.hidden) {
+        appMenu.hidden = true;
+        menuBtn?.setAttribute("aria-expanded", "false");
     }
     // document.getElementById("back").disabled = navIdx <= 0;
     // document.getElementById("fwd").disabled = navIdx >= navList.length - 1;
@@ -202,3 +215,39 @@ onBadgesUnlocked(fresh => {
     });
     toast("🏆 Badge unlocked: " + names);
 });
+
+if (typeof document !== "undefined" && !document.documentElement.dataset.appMenuBound) {
+    document.documentElement.dataset.appMenuBound = "1";
+    const closeAppMenu = () => {
+        const menu = document.getElementById("app-menu");
+        const btn = document.getElementById("menu-btn");
+        if (menu && !menu.hidden) {
+            menu.hidden = true;
+            btn?.setAttribute("aria-expanded", "false");
+        }
+    };
+    document.addEventListener("click", e => {
+        const target = e.target;
+        const btn = target instanceof Element ? target.closest("[data-app-menu-toggle]") : null;
+        if (btn) {
+            const menu = document.getElementById("app-menu");
+            if (!menu) { return; }
+            const open = menu.hidden;
+            menu.hidden = !open;
+            btn.setAttribute("aria-expanded", String(open));
+            return;
+        }
+        const menu = document.getElementById("app-menu");
+        if (!menu || menu.hidden) { return; }
+        if (target instanceof Element && target.closest("#app-menu [role='menuitem']")) {
+            closeAppMenu();
+            return;
+        }
+        if (!(target instanceof Element && target.closest("#app-menu"))) {
+            closeAppMenu();
+        }
+    });
+    document.addEventListener("keydown", e => {
+        if (e.key === "Escape") { closeAppMenu(); }
+    });
+}

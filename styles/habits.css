@@ -6,9 +6,8 @@
         margin-bottom: 12px;
         padding: 14px 16px;
         border: var(--card-border);
-        border-left: 6px solid var(--c);
         border-radius: var(--r-card);
-        background: color-mix(in srgb, var(--c) var(--card-tint), var(--card-bg));
+        background: var(--card-bg);
         box-shadow: var(--card-rim), var(--shadow-soft);
     }
 
@@ -348,7 +347,6 @@
         margin-bottom: 6px;
         padding: 10px 12px;
         border: 1px solid var(--line);
-        border-left: 6px solid var(--c);
         border-radius: var(--r-lg);
         background: var(--card);
     }

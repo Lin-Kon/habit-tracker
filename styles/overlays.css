@@ -467,6 +467,53 @@
         font: inherit;
     }
 
+    .los-palette-pills {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+
+    .los-palette-pills::-webkit-scrollbar { display: none; }
+
+    .los-palette-pill {
+        flex: none;
+        padding: 4px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--mute);
+        font: inherit;
+        font-size: .78rem;
+        font-weight: 500;
+        cursor: pointer;
+    }
+
+    .los-palette-pill.on {
+        border-color: var(--moss);
+        background: var(--miss);
+        color: var(--moss);
+        font-weight: 600;
+    }
+
+    .los-palette-group-title {
+        padding: 8px 10px 2px;
+        font-size: .72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--mute);
+    }
+
+    .los-palette-item-copy { display: grid; gap: 1px; min-width: 0; }
+    .los-palette-label, .los-palette-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .los-palette-sub { font-size: .78rem; color: var(--mute); }
+    .los-palette-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+    .los-palette-edit-btn { padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--r-sm); background: transparent; color: var(--mute); font: inherit; font-size: .74rem; cursor: pointer; }
+    .los-palette-edit-btn:hover { color: var(--moss); border-color: var(--moss); }
+
     .los-palette-list {
         display: grid;
         gap: 4px;

@@ -401,12 +401,15 @@
     }
 
     .date-pill,
-    .tab,
     .nb,
     .add,
     .btn,
     .qchip {
         transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab {
+        transition: transform 0.12s ease, border-color 0.15s ease;
     }
 
     .date-pill:active,

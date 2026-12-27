@@ -1,18 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird chirping happily after seeds">
   <style>
-    .chirp { animation: happyBob 2.2s ease-in-out infinite; }
-    .note { animation: noteFloat 2.4s ease-in-out infinite; }
-    @keyframes happyBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-    @keyframes noteFloat { 0%, 100% { opacity: 0.3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-6px); } }
-    @media (prefers-reduced-motion: reduce) { .chirp, .note { animation: none; } }
+    .bob { animation: bob 2.8s ease-in-out infinite; }
+    .hop { animation: hop 1.15s ease-in-out infinite; }
+    .sway { transform-origin: 80px 128px; animation: sway 3s ease-in-out infinite; }
+    .breathe { transform-origin: 80px 120px; animation: breathe 3.4s ease-in-out infinite; }
+    .tail { transform-origin: 108px 116px; animation: wag 1.4s ease-in-out infinite; }
+    .float { animation: floatUp 2.4s ease-in-out infinite; }
+    .float2 { animation: floatUp 2.4s ease-in-out 0.8s infinite; }
+    .zzz { animation: zzzRise 2.6s ease-in-out infinite; }
+    .steam { animation: floatUp 2.2s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-9px) scale(0.97, 1.03); } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+    @keyframes wag { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg); } }
+    @keyframes floatUp { 0%, 100% { opacity: 0.3; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-6px); } }
+    @keyframes zzzRise { 0%, 100% { opacity: 0.25; transform: translate(0, 2px); } 50% { opacity: 0.95; transform: translate(5px, -7px); } }
+    
+    @media (prefers-reduced-motion: reduce) { .bob,.hop,.sway,.breathe,.tail,.float,.float2,.zzz,.steam { animation: none; } }
   </style>
-  <g class="chirp">
-    <ellipse cx="76" cy="88" rx="30" ry="31" fill="#60a5fa" fill-opacity="0.45" stroke="currentColor" stroke-width="3.5"/>
-    <path d="M62 86 Q78 82 86 96 Q72 104 62 86 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M84 74 Q89 69 94 74" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    <polygon points="104,72 117,75 105,78" fill="#e0a030" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-    <polygon points="104,80 116,83 105,85" fill="#e0a030" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-  </g>
-  <ellipse cx="80" cy="134" rx="22" ry="7" fill="#e0a030" stroke="currentColor" stroke-width="2.8"/>
-  <text class="note" x="118" y="56" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="18">♪</text>
+  <rect x="6" y="6" width="148" height="148" rx="34" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2.5"/>
+  <ellipse cx="80" cy="136" rx="44" ry="9" fill="#0f172a" fill-opacity="0.08"/>
+  <g class="bob">
+      <path d="M54 102 L34 94 L38 106 L34 114 L56 112 Z" fill="#2563eb" stroke="#263241" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M72 56 Q70 42 78 48 Q82 38 86 54" fill="#2563eb" stroke="#263241" stroke-width="2.4" stroke-linejoin="round"/>
+      <ellipse cx="78" cy="88" rx="31" ry="32" fill="#60a5fa" stroke="#263241" stroke-width="3"/>
+      <ellipse cx="88" cy="96" rx="18" ry="20" fill="#eff6ff"/>
+      <path d="M57 86 Q76 80 84 97 Q69 109 57 90 Z" fill="#2563eb" stroke="#263241" stroke-width="2.6" stroke-linejoin="round"/>
+      <ellipse cx="86" cy="80" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.45"/>
+    <ellipse cx="86" cy="80" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.45"/>
+      <path d="M84 72 Q89 66 94 72" fill="none" stroke="#263241" stroke-width="2.8" stroke-linecap="round"/>
+      <polygon points="106,72 122,77 106,83" fill="#f59e0b" stroke="#263241" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M68 119 L65 130 M72 119 L72 130 M86 119 L86 130 M90 119 L93 130" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+    </g><text class="float" x="116" y="54" fill="#2563eb" font-family="system-ui, sans-serif" font-weight="800" font-size="20">♪</text>
+           <ellipse cx="80" cy="133" rx="22" ry="6.5" fill="#f59e0b" stroke="#263241" stroke-width="2.4"/>
 </svg>

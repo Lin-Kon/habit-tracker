@@ -1,15 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Noodle the snake slithering in a playful figure-eight">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Noodle the snake swaying playfully">
   <style>
-    .slither { animation: wiggle 1.4s ease-in-out infinite; }
-    @keyframes wiggle { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(5px); } }
-    @media (prefers-reduced-motion: reduce) { .slither { animation: none; } }
+    .bob { animation: bob 2.8s ease-in-out infinite; }
+    .hop { animation: hop 1.15s ease-in-out infinite; }
+    .sway { transform-origin: 80px 128px; animation: sway 3s ease-in-out infinite; }
+    .breathe { transform-origin: 80px 120px; animation: breathe 3.4s ease-in-out infinite; }
+    .tail { transform-origin: 108px 116px; animation: wag 1.4s ease-in-out infinite; }
+    .float { animation: floatUp 2.4s ease-in-out infinite; }
+    .float2 { animation: floatUp 2.4s ease-in-out 0.8s infinite; }
+    .zzz { animation: zzzRise 2.6s ease-in-out infinite; }
+    .steam { animation: floatUp 2.2s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-9px) scale(0.97, 1.03); } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+    @keyframes wag { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg); } }
+    @keyframes floatUp { 0%, 100% { opacity: 0.3; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-6px); } }
+    @keyframes zzzRise { 0%, 100% { opacity: 0.25; transform: translate(0, 2px); } 50% { opacity: 0.95; transform: translate(5px, -7px); } }
+    
+    @media (prefers-reduced-motion: reduce) { .bob,.hop,.sway,.breathe,.tail,.float,.float2,.zzz,.steam { animation: none; } }
   </style>
-  <g class="slither">
-    <path d="M36 120 C56 136, 98 136, 114 118 C128 102, 52 104, 52 88 C52 74, 92 78, 84 62" fill="none" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>
-    <path d="M36 120 C56 136, 98 136, 114 118 C128 102, 52 104, 52 88 C52 74, 92 78, 84 62" fill="none" stroke="#7fc08c" stroke-width="12" stroke-linecap="round"/>
-    <ellipse cx="82" cy="54" rx="18" ry="14" fill="#7fc08c" stroke="currentColor" stroke-width="3.5"/>
-    <circle cx="74" cy="51" r="3.5" fill="currentColor"/>
-    <circle cx="90" cy="51" r="3.5" fill="currentColor"/>
-    <path d="M76 59 Q82 64 88 59" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
-  </g>
+  <rect x="6" y="6" width="148" height="148" rx="34" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="2.5"/>
+  <ellipse cx="80" cy="136" rx="44" ry="9" fill="#0f172a" fill-opacity="0.08"/>
+  <g class="hop">
+      <ellipse cx="80" cy="124" rx="44" ry="13" fill="#52b788" stroke="#263241" stroke-width="3"/>
+      <ellipse cx="80" cy="124" rx="30" ry="5" fill="#d8f3dc" fill-opacity="0.7"/>
+      <ellipse cx="80" cy="107" rx="35" ry="13" fill="#52b788" stroke="#263241" stroke-width="3"/>
+      <ellipse cx="80" cy="107" rx="22" ry="4.5" fill="#d8f3dc" fill-opacity="0.7"/>
+      <ellipse cx="80" cy="91" rx="24" ry="11" fill="#52b788" stroke="#263241" stroke-width="3"/>
+      <circle cx="52" cy="122" r="3.2" fill="#2d6a4f"/>
+      <circle cx="108" cy="122" r="3.2" fill="#2d6a4f"/>
+      <circle cx="58" cy="105" r="3" fill="#2d6a4f"/>
+      <circle cx="102" cy="105" r="3" fill="#2d6a4f"/>
+      <ellipse cx="80" cy="64" rx="20" ry="15" fill="#52b788" stroke="#263241" stroke-width="3"/>
+      <circle cx="72" cy="56" r="2.5" fill="#2d6a4f"/>
+      <circle cx="88" cy="56" r="2.5" fill="#2d6a4f"/>
+      <ellipse cx="65" cy="68" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.45"/>
+    <ellipse cx="95" cy="68" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.45"/>
+      <circle cx="72" cy="63" r="4.4" fill="#263241"/>
+    <circle cx="88" cy="63" r="4.4" fill="#263241"/>
+    <circle cx="70.7" cy="61.7" r="1.4" fill="#ffffff"/>
+    <circle cx="86.7" cy="61.7" r="1.4" fill="#ffffff"/>
+      <path d="M74 71 Q80 76 86 71" fill="none" stroke="#263241" stroke-width="2.4" stroke-linecap="round"/>
+    </g><path d="M80 77 L80 87 M80 87 L76 91 M80 87 L84 91" fill="none" stroke="#fb7185" stroke-width="2.4" stroke-linecap="round"/><path class="float" d="M120 42 L121.68 46.32 L126 48 L121.68 49.68 L120 54 L118.32 49.68 L114 48 L118.32 46.32 Z" fill="#fbbf24" stroke="#263241" stroke-width="1.2" stroke-linejoin="round"/>
 </svg>

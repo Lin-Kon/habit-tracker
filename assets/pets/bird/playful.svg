@@ -1,17 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird fluttering joyfully">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird hopping playfully">
   <style>
-    .flutter { animation: hover 0.9s ease-in-out infinite; }
-    .wing { transform-origin: 74px 82px; animation: flap 0.45s ease-in-out infinite; }
-    @keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
-    @keyframes flap { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-28deg); } }
-    @media (prefers-reduced-motion: reduce) { .flutter, .wing { animation: none; } }
+    .bob { animation: bob 2.8s ease-in-out infinite; }
+    .hop { animation: hop 1.15s ease-in-out infinite; }
+    .sway { transform-origin: 80px 128px; animation: sway 3s ease-in-out infinite; }
+    .breathe { transform-origin: 80px 120px; animation: breathe 3.4s ease-in-out infinite; }
+    .tail { transform-origin: 108px 116px; animation: wag 1.4s ease-in-out infinite; }
+    .float { animation: floatUp 2.4s ease-in-out infinite; }
+    .float2 { animation: floatUp 2.4s ease-in-out 0.8s infinite; }
+    .zzz { animation: zzzRise 2.6s ease-in-out infinite; }
+    .steam { animation: floatUp 2.2s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-9px) scale(0.97, 1.03); } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+    @keyframes wag { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg); } }
+    @keyframes floatUp { 0%, 100% { opacity: 0.3; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-6px); } }
+    @keyframes zzzRise { 0%, 100% { opacity: 0.25; transform: translate(0, 2px); } 50% { opacity: 0.95; transform: translate(5px, -7px); } }
+    
+    @media (prefers-reduced-motion: reduce) { .bob,.hop,.sway,.breathe,.tail,.float,.float2,.zzz,.steam { animation: none; } }
   </style>
-  <g class="flutter">
-    <path d="M46 92 L28 98 L44 104 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <ellipse cx="80" cy="86" rx="29" ry="30" fill="#60a5fa" fill-opacity="0.45" stroke="currentColor" stroke-width="3.5"/>
-    <path class="wing" d="M62 84 Q76 66 90 86 Q76 96 62 84 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <circle cx="92" cy="72" r="4" fill="currentColor"/>
-    <polygon points="107,72 120,76 107,80" fill="#e0a030" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M72 114 L70 124 M88 114 L90 124" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-  </g>
+  <rect x="6" y="6" width="148" height="148" rx="34" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2.5"/>
+  <ellipse cx="80" cy="136" rx="44" ry="9" fill="#0f172a" fill-opacity="0.08"/>
+  <g class="hop">
+      <path d="M54 102 L34 94 L38 106 L34 114 L56 112 Z" fill="#2563eb" stroke="#263241" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M72 56 Q70 42 78 48 Q82 38 86 54" fill="#2563eb" stroke="#263241" stroke-width="2.4" stroke-linejoin="round"/>
+      <ellipse cx="78" cy="88" rx="31" ry="32" fill="#60a5fa" stroke="#263241" stroke-width="3"/>
+      <ellipse cx="88" cy="96" rx="18" ry="20" fill="#eff6ff"/>
+      <path d="M56 84 Q38 66 48 54 Q62 66 68 84 Z" fill="#2563eb" stroke="#263241" stroke-width="2.6" stroke-linejoin="round"/>
+      <ellipse cx="86" cy="80" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.45"/>
+    <ellipse cx="86" cy="80" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.45"/>
+      <circle cx="89" cy="72" r="4.2" fill="#263241"/><circle cx="87.6" cy="70.6" r="1.4" fill="#ffffff"/>
+      <polygon points="106,72 122,77 106,83" fill="#f59e0b" stroke="#263241" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M68 119 L65 130 M72 119 L72 130 M86 119 L86 130 M90 119 L93 130" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+    </g><path class="float" d="M40 40 L41.68 44.32 L46 46 L41.68 47.68 L40 52 L38.32 47.68 L34 46 L38.32 44.32 Z" fill="#fbbf24" stroke="#263241" stroke-width="1.2" stroke-linejoin="round"/><path class="float2" d="M124 57 L125.4 60.6 L129 62 L125.4 63.4 L124 67 L122.6 63.4 L119 62 L122.6 60.6 Z" fill="#fbbf24" stroke="#263241" stroke-width="1.2" stroke-linejoin="round"/>
 </svg>

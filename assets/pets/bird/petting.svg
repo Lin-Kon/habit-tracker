@@ -1,17 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird puffing up for a head scritch">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Peep the bird cuddling while being petted">
   <style>
-    .puff { animation: cozyBounce 2s ease-in-out infinite; }
-    .heart { transform-origin: 118px 54px; animation: pulseHeart 1.8s ease-in-out infinite; }
-    @keyframes cozyBounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-    @keyframes pulseHeart { 0%, 100% { transform: scale(0.92); opacity: 0.75; } 50% { transform: scale(1.12); opacity: 1; } }
-    @media (prefers-reduced-motion: reduce) { .puff, .heart { animation: none; } }
+    .bob { animation: bob 2.8s ease-in-out infinite; }
+    .hop { animation: hop 1.15s ease-in-out infinite; }
+    .sway { transform-origin: 80px 128px; animation: sway 3s ease-in-out infinite; }
+    .breathe { transform-origin: 80px 120px; animation: breathe 3.4s ease-in-out infinite; }
+    .tail { transform-origin: 108px 116px; animation: wag 1.4s ease-in-out infinite; }
+    .float { animation: floatUp 2.4s ease-in-out infinite; }
+    .float2 { animation: floatUp 2.4s ease-in-out 0.8s infinite; }
+    .zzz { animation: zzzRise 2.6s ease-in-out infinite; }
+    .steam { animation: floatUp 2.2s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-9px) scale(0.97, 1.03); } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+    @keyframes wag { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg); } }
+    @keyframes floatUp { 0%, 100% { opacity: 0.3; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-6px); } }
+    @keyframes zzzRise { 0%, 100% { opacity: 0.25; transform: translate(0, 2px); } 50% { opacity: 0.95; transform: translate(5px, -7px); } }
+    
+    @media (prefers-reduced-motion: reduce) { .bob,.hop,.sway,.breathe,.tail,.float,.float2,.zzz,.steam { animation: none; } }
   </style>
-  <g class="puff">
-    <circle cx="80" cy="90" r="32" fill="#60a5fa" fill-opacity="0.5" stroke="currentColor" stroke-width="3.5"/>
-    <path d="M64 88 Q80 84 88 98 Q74 106 64 88 Z" fill="#60a5fa" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M86 76 Q91 71 96 76" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-    <ellipse cx="94" cy="83" rx="4" ry="2.5" fill="#f472b6" fill-opacity="0.7"/>
-    <polygon points="110,77 120,80 110,83" fill="#e0a030" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-  </g>
-  <path class="heart" d="M118 62 C118 62, 108 54, 108 48 C108 44, 111 41, 115 41 C117 41, 118 43, 118 43 C118 43, 119 41, 121 41 C125 41, 128 44, 128 48 C128 54, 118 62, 118 62 Z" fill="#f472b6" stroke="currentColor" stroke-width="2"/>
+  <rect x="6" y="6" width="148" height="148" rx="34" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2.5"/>
+  <ellipse cx="80" cy="136" rx="44" ry="9" fill="#0f172a" fill-opacity="0.08"/>
+  <g class="sway">
+      <path d="M54 102 L34 94 L38 106 L34 114 L56 112 Z" fill="#2563eb" stroke="#263241" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M72 56 Q70 42 78 48 Q82 38 86 54" fill="#2563eb" stroke="#263241" stroke-width="2.4" stroke-linejoin="round"/>
+      <ellipse cx="78" cy="88" rx="31" ry="32" fill="#60a5fa" stroke="#263241" stroke-width="3"/>
+      <ellipse cx="88" cy="96" rx="18" ry="20" fill="#eff6ff"/>
+      <path d="M57 86 Q76 80 84 97 Q69 109 57 90 Z" fill="#2563eb" stroke="#263241" stroke-width="2.6" stroke-linejoin="round"/>
+      <ellipse cx="86" cy="80" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.8"/>
+    <ellipse cx="86" cy="80" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.8"/>
+      <path d="M84 72 Q89 66 94 72" fill="none" stroke="#263241" stroke-width="2.8" stroke-linecap="round"/>
+      <polygon points="106,72 122,77 106,83" fill="#f59e0b" stroke="#263241" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M68 119 L65 130 M72 119 L72 130 M86 119 L86 130 M90 119 L93 130" stroke="#f59e0b" stroke-width="3.2" stroke-linecap="round"/>
+    </g><path class="float" d="M38 58 C29.6 50.8 29.6 43 38 49.6 C46.4 43 46.4 50.8 38 58 Z" fill="#f472b6" stroke="#263241" stroke-width="1.5" stroke-linejoin="round"/><path class="float2" d="M122 50 C112.2 41.6 112.2 32.5 122 40.2 C131.8 32.5 131.8 41.6 122 50 Z" fill="#f472b6" stroke="#263241" stroke-width="1.5" stroke-linejoin="round"/>
 </svg>

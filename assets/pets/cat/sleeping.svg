@@ -1,21 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Tom the cat sleeping soundly">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160" role="img" aria-label="Tom the cat sleeping peacefully">
   <style>
-    .curl { transform-origin: 80px 115px; animation: sleepBreathe 4s ease-in-out infinite; }
-    .z1 { animation: floatZ 3s ease-in-out infinite; }
-    .z2 { animation: floatZ 3s ease-in-out 1.2s infinite; }
-    @keyframes sleepBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03, 1.05); } }
-    @keyframes floatZ { 0%, 100% { opacity: 0.2; transform: translate(0, 0); } 50% { opacity: 0.9; transform: translate(4px, -8px); } }
-    @media (prefers-reduced-motion: reduce) { .curl, .z1, .z2 { animation: none; } }
+    .bob { animation: bob 2.8s ease-in-out infinite; }
+    .hop { animation: hop 1.15s ease-in-out infinite; }
+    .sway { transform-origin: 80px 128px; animation: sway 3s ease-in-out infinite; }
+    .breathe { transform-origin: 80px 120px; animation: breathe 3.4s ease-in-out infinite; }
+    .tail { transform-origin: 108px 116px; animation: wag 1.4s ease-in-out infinite; }
+    .float { animation: floatUp 2.4s ease-in-out infinite; }
+    .float2 { animation: floatUp 2.4s ease-in-out 0.8s infinite; }
+    .zzz { animation: zzzRise 2.6s ease-in-out infinite; }
+    .steam { animation: floatUp 2.2s ease-in-out infinite; }
+    @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    @keyframes hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 45% { transform: translateY(-9px) scale(0.97, 1.03); } }
+    @keyframes sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+    @keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.97); } }
+    @keyframes wag { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(12deg); } }
+    @keyframes floatUp { 0%, 100% { opacity: 0.3; transform: translateY(2px); } 50% { opacity: 1; transform: translateY(-6px); } }
+    @keyframes zzzRise { 0%, 100% { opacity: 0.25; transform: translate(0, 2px); } 50% { opacity: 0.95; transform: translate(5px, -7px); } }
+    
+    @media (prefers-reduced-motion: reduce) { .bob,.hop,.sway,.breathe,.tail,.float,.float2,.zzz,.steam { animation: none; } }
   </style>
-  <g class="curl">
-    <ellipse cx="80" cy="114" rx="44" ry="25" fill="#94a3b8" fill-opacity="0.4" stroke="currentColor" stroke-width="3.5"/>
-    <path d="M46 118 C64 134, 108 134, 118 112" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
-    <circle cx="66" cy="96" r="21" fill="#94a3b8" fill-opacity="0.5" stroke="currentColor" stroke-width="3.5"/>
-    <path d="M48 84 L48 66 L61 77 Z" fill="#94a3b8" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M84 84 L84 66 L71 77 Z" fill="#94a3b8" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
-    <path d="M56 97 Q60 101 64 97" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
-    <path d="M69 97 Q73 101 77 97" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+  <rect x="6" y="6" width="148" height="148" rx="34" fill="#eef2ff" stroke="#c7d2fe" stroke-width="2.5"/>
+  <ellipse cx="80" cy="136" rx="44" ry="9" fill="#0f172a" fill-opacity="0.08"/>
+  <g class="breathe">
+      <ellipse cx="82" cy="112" rx="40" ry="22" fill="#94a3b8" stroke="#263241" stroke-width="3"/>
+           <ellipse cx="82" cy="117" rx="22" ry="12" fill="#f1f5f9"/>
+           <path d="M118 112 Q132 104 128 122 Q122 132 104 128" fill="none" stroke="#64748b" stroke-width="8" stroke-linecap="round"/>
+      <g>
+        <path d="M58 76 L53 52 L73 69 Z" fill="#94a3b8" stroke="#263241" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M60 73 L57 59 L69 70 Z" fill="#fda4af"/>
+        <path d="M102 76 L107 52 L87 69 Z" fill="#94a3b8" stroke="#263241" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M100 73 L103 59 L91 70 Z" fill="#fda4af"/>
+        <circle cx="80" cy="90" r="25" fill="#94a3b8" stroke="#263241" stroke-width="3"/>
+        <path d="M74 69 L74 78 M80 67 L80 79 M86 69 L86 78" stroke="#64748b" stroke-width="2.6" stroke-linecap="round"/>
+        <ellipse cx="64" cy="96" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.5"/>
+    <ellipse cx="96" cy="96" rx="6" ry="3.5" fill="#fb7185" fill-opacity="0.5"/>
+        <path d="M65 89 Q70 93 75 89" fill="none" stroke="#263241" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M85 89 Q90 93 95 89" fill="none" stroke="#263241" stroke-width="2.6" stroke-linecap="round"/>
+        <polygon points="77,95 83,95 80,99" fill="#fb7185"/>
+        <path d="M74 101 Q80 106 86 101" fill="none" stroke="#263241" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M56 93 L44 91 M56 98 L44 100 M104 93 L116 91 M104 98 L116 100" stroke="#263241" stroke-width="1.8" stroke-linecap="round"/>
+      </g>
+    </g><g class="zzz" fill="#6366f1" font-family="ui-rounded, system-ui, sans-serif" font-weight="800">
+    <text x="110" y="56" font-size="14">z</text>
+    <text x="121" y="45" font-size="18">Z</text>
   </g>
-  <text class="z1" x="104" y="66" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="16">z</text>
-  <text class="z2" x="118" y="50" fill="currentColor" font-family="sans-serif" font-weight="700" font-size="21">Z</text>
 </svg>

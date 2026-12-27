@@ -1,5 +1,6 @@
 import { ui } from "#domain/state.js";
 import { dueText, gl, goalColor, goalHistorySummary, goalProg, goalsOrder, objLinked, objProg } from "#domain/goals-logic.js";
+import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { html } from "#ui/kit/template.js";
 import { pageHero, ring } from "#ui/kit/ui-kit.js";
 import { scienceNote } from "#ui/kit/science-note.js";
@@ -77,11 +78,10 @@ function goalHistoryDisclosure(g) {
     if (!hist.count || !hist.latest) { return ""; }
     return html`<details class="los-disclosure"><summary><b>Change history</b> (${hist.count})</summary><p class="meta">Last change (${hist.latest.at}): replaced ${hist.replacedFields.join(", ")} · carried forward ${hist.carriesForwardCount} objective${hist.carriesForwardCount === 1 ? "" : "s"} at ${hist.latest.carriesForward.progress}% progress. Previous title: “${hist.latest.previous.name}”.</p></details>`;
 }
-export function goalCard(g, i) {
+export function goalCard(g, i, viewMode = "list") {
     const p = goalProg(g), open = ui.gOpen === g.id, col = goalColor(i), st = g.status;
     const meta = [st === "done" ? "Done" : st === "paused" ? "Paused" : "", dueText(g.due), g.obj.length + (g.obj.length === 1 ? " objective" : " objectives")].filter(Boolean).join(" · ");
-    return html`<section class="habit sm" style="--c:${col}"><div class="top">${ring(p, col, 54, "g:" + g.id)}<div class="grow"><div class="name">${g.name}</div><div class="meta">${meta}</div></div><button class="link" data-xgopen="${g.id}">${open ? "Close" : "Open"}</button></div>${open
-        ? html`
+    const panel = open ? html`
         <div class="pnl">${ui.gEdit === g.id ? goalForm(g) : g.desc ? html`
             <p class="desc">${g.desc}</p>` : ""}
             ${g.obj.length ? g.obj.map(objCard) : html`
@@ -95,10 +95,18 @@ export function goalCard(g, i) {
                 <button class="link" data-xg="${g.id}" data-xgstat="${st === "done" ? "active" : "done"}">${st === "done" ? "Reopen" : "Mark goal done"}</button>
                 <button class="link" data-xgdel="${g.id}">${ui.gArm === "g" + g.id ? "Tap again to delete" : "Delete goal"}</button>
             </div>
-        </div>`
-        : ""}</section>`;
+        </div>` : "";
+    return itemCard({
+        viewMode,
+        style: `--c:${col}`,
+        expanded: open,
+        title: html`<span style="display:inline-flex;align-items:center;gap:8px">${ring(p, col, 36, "g:" + g.id)}<span>${g.name}</span></span>`,
+        description: meta,
+        extra: panel,
+        actions: html`<button class="link" data-xgopen="${g.id}">${open ? "Close" : "Open"}</button>`,
+    });
 }
-export function goalsView() {
+export function goalsView({ viewMode = "list", showHeaderAction = true } = {}) {
     const goals = gl();
     const newBtn = html`<button type="button" class="add" data-xgnew>${ui.gNew ? "Cancel" : "+ New goal"}</button>`;
     const form = ui.gNew ? goalForm() : "";
@@ -109,7 +117,7 @@ export function goalsView() {
             titleId: "goals-empty-title",
             title: "Start with one goal",
             note: "Break an outcome into measurable objectives, then link your habits to them.",
-            cta: newBtn,
+            cta: showHeaderAction ? newBtn : "",
         })}${form}`;
     }
     const active = goals.filter(g => g.status !== "done" && g.status !== "paused");
@@ -119,10 +127,10 @@ export function goalsView() {
     const hero = pageHero({
         visual: ring(avgPct, doneAll ? "var(--emerald)" : "var(--moss)", 58, "goals-hero"),
         title: "Your goals",
-        topAction: newBtn,
+        topAction: showHeaderAction ? newBtn : "",
         note: `${active.length} active · ${done} done · ${goals.length} total`,
         doneAll,
         ariaLabel: "Goals summary",
     });
-    return html`${hero}${form}${scienceNote("goalSetting", { label: "Why specific goals work", compact: true })}${goalsOrder().map(x => goalCard(x.g, x.i))}`;
+    return html`${hero}${form}${scienceNote("goalSetting", { label: "Why specific goals work", compact: true })}${itemGrid({ viewMode, items: goalsOrder().map(x => goalCard(x.g, x.i, viewMode)) })}`;
 }

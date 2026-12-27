@@ -7,18 +7,28 @@ import { catErr, onAction, onChange, onInput, onSubmit, render } from "#ui/kit/u
 import { applyTpl } from "../actions.js";
 import { ci } from "./view-day.js";
 
-/* habit-manage.js: Habits tab Manage panel (Categories, Templates, Times of day, Daily budgets). */
-const HAB_MANAGE_TABS = [["cats", "Categories"], ["tpl", "Templates"], ["tod", "Times of day"], ["bud", "Budgets"]];
+/* habit-manage.js: Shared Habit setup panels (Categories, Templates, Times of day, Daily budgets). */
 
 const categoryRow = (c, iconPicker) => html`
     <div class="crow">
         <button type="button" class="ico" data-cip="${c.id}" aria-label="Change icon of ${c.name}">${c.icon || "＋"}</button>
         <input type="color" data-cf="color" data-cid="${c.id}" value="${c.color}" aria-label="Colour of ${c.name}">
         <input data-cf="name" data-cid="${c.id}" value="${c.name}" maxlength="30" aria-label="Category name">
-        <button type="button" class="link" data-cdel="${c.id}">${ui.armed === "c" + c.id ? "Tap again" : "Delete"}</button>
+        <button type="button" class="btn-ghost" data-cdel="${c.id}">${ui.armed === "c" + c.id ? "Tap again" : "Delete"}</button>
     </div>
     ${ui.iconEdit === c.id ? iconPicker(html`data-cic="${c.id}" data-v`, c.icon, false) : ""}`;
-const categoriesPanel = iconPicker => html`<div class="set-body">${state.cats.map(c => categoryRow(c, iconPicker))}<form id="cfm" class="crow"><input id="cn" maxlength="30" placeholder="New category" aria-label="New category name"><button class="add">Add</button></form><p class="err" id="cerr" role="alert" hidden></p><p class="hint">To change the order of categories and habits, use Reorder above.</p></div>`;
+const categoriesPanel = iconPicker => html`
+    <div class="set-body">
+        <div class="los-prefs-panel">
+            ${state.cats.map(c => categoryRow(c, iconPicker))}
+            <form id="cfm" class="crow">
+                <input id="cn" maxlength="30" placeholder="New category" aria-label="New category name">
+                <button type="submit" class="btn">Add</button>
+            </form>
+            <p class="err" id="cerr" role="alert" hidden></p>
+            <p class="hint">To change the order of categories and habits, open Reorder from the Habits menu.</p>
+        </div>
+    </div>`;
 const templatesPanel = () => {
     const packs = TEMPLATES.filter(t => t.kind !== "life_area");
     const areas = TEMPLATES.filter(t => t.kind === "life_area");
@@ -44,46 +54,61 @@ const periodRow = (p, i) => html`
     </div>`;
 const periodsPanel = () => html`
     <div class="set-body">
-        <p class="note">Used for “finish by” deadlines. Periods follow each other with no gaps or overlaps, each at least 30 minutes. 
-            Late night starts at 00:00 and the last period ends at 23:59.</p>
-        ${state.periods.map(periodRow)}
+        <div class="los-prefs-panel">
+            <p class="hint" style="margin:0">Used for “finish by” deadlines. Periods follow each other with no gaps or overlaps (at least 30 min each, from 00:00 to 23:59).</p>
+            ${state.periods.map(periodRow)}
+        </div>
     </div>`;
 const budgetRow = c => html`
-    <div class="crow">
-        <span class="grow">${ci(c)}${c.name}</span>
-        <input type="number" min="0" step="5" data-bud="${c.id}" value="
-            ${(state.settings.budgets || {})[c.id] || ""}" placeholder="no limit" aria-label="Daily minutes for ${c.name}" style="width:120px">
-    </div>`;
+    <label class="los-pref-row">
+        <span class="los-pref-copy"><b>${ci(c)}${c.name}</b><small>Daily limit in minutes</small></span>
+        <input type="number" min="0" step="5" data-bud="${c.id}" value="${(state.settings.budgets || {})[c.id] || ""}" placeholder="No limit" aria-label="Daily minutes for ${c.name}" style="width:120px">
+    </label>`;
 const budgetsPanel = () => html`
     <div class="set-body">
-        <p class="note">Set a daily time limit per category, in minutes. Going over shows a gentle note on the Log tab. Nothing is blocked.</p>
-        ${state.cats.map(budgetRow)}
-        <label class="chkrow">
-        <input type="checkbox" id="prm"${state.settings.prompts !== false ? " checked" : ""}> Show gentle prompts on the Log tab</label>
+        <div class="los-prefs-panel">
+            <p class="hint" style="margin:0">Going over a daily limit shows a gentle note on the Log tab. Nothing is blocked.</p>
+            ${state.cats.map(budgetRow)}
+            <label class="los-pref-row">
+                <span class="los-pref-copy"><b>Gentle prompts</b><small>Show budget notes on the Log tab.</small></span>
+                <input type="checkbox" id="prm"${state.settings.prompts !== false ? " checked" : ""}>
+            </label>
+        </div>
     </div>`;
 
-export function habManagePanel(iconPicker) {
-    if (!ui.habManage) { return ""; }
-    const panels = {
-        cats: () => categoriesPanel(iconPicker),
-        tpl: templatesPanel,
-        tod: periodsPanel,
-        bud: budgetsPanel,
-    };
+/* habit-manage.js: Shared Habit setup panels.
+   Categories, Times of day, and Budgets live in Plan -> Settings via planManageSettings().
+   Templates stay under Habits via habManagePanel(). */
+export function planManageSettings(iconPicker) {
+    const budgetCount = Object.values(state.settings.budgets || {}).filter(v => Number(v) > 0).length;
+    const tabs = [
+        ["cats", "Categories", `${state.cats.length} total`, () => categoriesPanel(iconPicker)],
+        ["tod", "Times of day", `${state.periods.length} periods`, periodsPanel],
+        ["bud", "Budgets", budgetCount ? `${budgetCount} set` : "No limits", budgetsPanel],
+    ];
     return html`
-        <section class="gcard hab-mgr" aria-label="Habit setup and categories">
-            ${HAB_MANAGE_TABS.map(([id, label]) => {
-                const open = ui.habManage === id;
-                return html`
-                <details data-sec="hmg-${id}"${open ? " open" : ""}>
-                    <summary data-hmgtab="${id}"><span class="set-sum"><span>${label}</span></span></summary>
-                    ${open ? panels[id]() : ""}
-                </details>`;
-            })}
+        <div class="cal-setup">
+            <h2 class="set-group">Habits &amp; schedule</h2>
+            ${tabs.map(([id, label, badge, renderPanel]) => html`
+                <details data-sec="pset-${id}">
+                    <summary><span class="set-sum"><span>${label}</span><span class="set-badge">${badge}</span></span></summary>
+                    ${renderPanel()}
+                </details>`)}
+        </div>`;
+}
+
+export function habManagePanel() {
+    if (!ui.habManage) { return ""; }
+    return html`
+        <section class="gcard hab-mgr" aria-label="Habit templates">
+            <details data-sec="hmg-tpl" open>
+                <summary><span class="set-sum"><span>Templates</span></span></summary>
+                ${templatesPanel()}
+            </details>
         </section>`;
 }
 
-onAction("data-habmanage", () => { ui.habManage = ui.habManage ? "" : "cats"; ui.showNew = false; ui.reorder = false; ui.armed = null; render(); });
+onAction("data-habmanage", () => { ui.habManage = ui.habManage ? "" : "tpl"; ui.showNew = false; ui.reorder = false; ui.armed = null; render(); });
 onAction("data-hmgtab", (el, e) => { e?.preventDefault(); ui.habManage = el.dataset.hmgtab; ui.armed = null; render(); });
 onAction("data-tpl", el => applyTpl(el.dataset.tpl));
 onAction("data-cip", el => { ui.iconEdit = ui.iconEdit === el.dataset.cip ? null : el.dataset.cip; render(); });

@@ -8,6 +8,7 @@ import { addHabit } from "#application/habit-commands.js";
 import { dispatch } from "#application/dispatcher.js";
 
 import { burstConfetti } from "#ui/kit/celebrate.js";
+import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
@@ -55,7 +56,7 @@ function taskSubtasks(task, subs, prog, secKey) {
     </details>`;
 }
 
-export function taskRow(task) {
+export function taskRow(task, viewMode = "list") {
     const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
     const prog = subtaskProgress(task);
     const secKey = `tsk_${task.id}`;
@@ -68,31 +69,28 @@ export function taskRow(task) {
         prog.total ? `${prog.done}/${prog.total} steps` : "",
     ].filter(Boolean).join(" · ");
 
-    return html`<section class="habit sm task-row">
-        <div class="top">
-            <button type="button" class="chk" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}"></button>
-            <div class="grow">
-                <div class="name">${task.title}${prio !== "normal" ? html` <span class="los-badge${prio === "high" ? " los-badge-active" : ""}">${PRIORITY_LABELS[prio]}</span>` : ""}</div>
-                ${meta ? html`<div class="meta">${meta}</div>` : ""}
-            </div>
-            <div class="row wrap">
-                <button type="button" class="link" data-task-edit-toggle="${task.id}">${isEditing ? "Close" : "Edit"}</button>
-                <button type="button" class="link" data-task-to-habit="${task.id}">Make habit</button>
-                <button type="button" class="link" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>
-            </div>
-        </div>
-        ${isEditing ? taskEditForm(task, prio, dueIso) : ""}
-        ${taskSubtasks(task, subs, prog, secKey)}
-    </section>`;
+    return itemCard({
+        viewMode,
+        className: "task-row",
+        expanded: isEditing || subs.length > 0,
+        title: html`<button type="button" class="chk" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}" style="vertical-align:middle;margin-right:6px"></button>${task.title}`,
+        badge: prio !== "normal" ? html`<span class="los-badge${prio === "high" ? " los-badge-active" : ""}">${PRIORITY_LABELS[prio]}</span>` : "",
+        description: meta,
+        extra: html`${isEditing ? taskEditForm(task, prio, dueIso) : ""}${taskSubtasks(task, subs, prog, secKey)}`,
+        actions: html`
+            <button type="button" class="link" data-task-edit-toggle="${task.id}">${isEditing ? "Close" : "Edit"}</button>
+            <button type="button" class="link" data-task-to-habit="${task.id}">Make habit</button>
+            <button type="button" class="link" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>`,
+    });
 }
 
-export function tasksSection() {
+export function tasksSection({ viewMode = "list", showHeader = true } = {}) {
     const tasks = sortTasksByPriority((state.tasks || []).filter(task => task && task.status === "open"));
     return html`<section class="today-tasks" aria-label="Tasks">
-        <div class="row" style="justify-content:space-between;align-items:center">
+        ${showHeader ? html`<div class="row" style="justify-content:space-between;align-items:center">
             <h2 class="tsec">Tasks${tasks.length ? html` <span class="meta">(${tasks.length})</span>` : ""}</h2>
             <button type="button" class="nb" data-task-new-toggle>${taskUi().showForm ? "Cancel" : "+ New task"}</button>
-        </div>
+        </div>` : ""}
         ${taskUi().showForm ? html`<form id="today-task-add-form" class="los-form-panel">
             <input name="title" placeholder="Add a one-off task…" maxlength="120" required aria-label="Task title">
             <div class="cols">
@@ -105,7 +103,9 @@ export function tasksSection() {
             </div>
             ${scienceNote("implementationIntentions", { label: "Why specific plans work", compact: true })}
         </form>` : ""}
-        ${tasks.map(taskRow)}
+        ${tasks.length
+            ? itemGrid({ viewMode, items: tasks.map(t => taskRow(t, viewMode)) })
+            : (!taskUi().showForm ? html`<p class="empty">No open tasks. Add a one-off task above to keep it out of your recurring habits.</p>` : "")}
     </section>`;
 }
 

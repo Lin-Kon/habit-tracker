@@ -8,6 +8,7 @@ import { TODAY, WD, fmt, wdOrder } from "#domain/time-math.js";
 
 import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, setHabitField, setHabitFlag, setHabitIcon, setHabitsSort, setHabitsViewMode, setSlotDeadline, toggleArchived, toggleCategoryCollapsed, toggleWeekday } from "#application/habit-commands.js";
 
+import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { formErr, onAction, onChange, onInput, onSubmit, pageHero, render, runBusy } from "#ui/kit/ui-kit.js";
@@ -176,15 +177,27 @@ export function reorderView() {
 /* The parts of a row's second line, joined with a dot. Plain text is escaped; a template result goes in as it is. */
 const joinMeta = parts => parts.filter(Boolean).map((p, i) => i ? html` · ${p}` : p);
 const habitMeta = x => joinMeta([typeLabel(x), x.type === "group" ? "" : freqLabel(x), cycNote(x), x.by && !hasSlots(x) && periodOf(x.by) ? "by " + periodOf(x.by).name.toLowerCase() : "", x.timer ? "⏱ timer" : "", x.mpu && !x.timer ? x.mpu + " min each" : ""]);
-const hrow = (x, kid) => html`<div class="hrow${kid ? " kid" : ""}" style="--c:${safeColor(x.color)}"><div class="grow"><div class="name">${ic(x)}${x.name}</div><div class="meta">${habitMeta(x)}</div></div>${nearEnd(x) ? html`<button class="link" data-extend="${x.id}">Add 66 days</button>` : ""}<button class="link" data-edit="${x.id}">${ui.editing === x.id ? "Close" : "Edit"}</button></div>${ui.editing === x.id ? editPanel(x) : ""}`;
-const withKids = b => html`${hrow(b.habit, false)}${b.kids.map(k => hrow(k, true))}`;
-const listSection = (key, icon, name, color, items) => {
-    const col = state.settings.hcollapsed[key];
-    return html`<button class="cat" data-hcc="${key}" aria-expanded="${String(!col)}"><i style="background:${color}"></i>${icon}${name}<small>${items.length} ${col ? "▸" : "▾"}</small></button>${col ? "" : items.map(withKids)}`;
+const hrow = (x, kid, viewMode = "list") => {
+    const isEditing = ui.editing === x.id;
+    return itemCard({
+        viewMode,
+        className: kid ? "kid" : "",
+        style: `--c:${safeColor(x.color)}`,
+        expanded: isEditing,
+        title: html`${ic(x)}${x.name}`,
+        description: habitMeta(x),
+        extra: isEditing ? editPanel(x) : "",
+        actions: html`${nearEnd(x) ? html`<button class="link" data-extend="${x.id}">Add 66 days</button>` : ""}<button class="link" data-edit="${x.id}">${isEditing ? "Close" : "Edit"}</button>`,
+    });
 };
-export function habitsView(all = state.habits) {
+const withKids = (b, viewMode = "list") => [hrow(b.habit, false, viewMode), ...b.kids.map(k => hrow(k, true, viewMode))];
+const listSection = (key, icon, name, color, items, viewMode = "list") => {
+    const col = state.settings.hcollapsed[key];
+    return html`<button class="cat" data-hcc="${key}" aria-expanded="${String(!col)}"><i style="background:${color}"></i>${icon}${name}<small>${items.length} ${col ? "▸" : "▾"}</small></button>${col ? "" : itemGrid({ viewMode, items: items.flatMap(b => withKids(b, viewMode)) })}`;
+};
+export function habitsView(all = state.habits, viewMode = "list") {
     const newBtn = ui.reorder ? "" : html`<button type="button" class="add" data-newtoggle>${ui.showNew ? "Cancel" : "+ New habit"}</button>`;
-    const actions = html`<span class="row"><button type="button" class="nb" data-habmanage aria-expanded="${String(!!ui.habManage)}">${ui.habManage ? "Done" : "Manage"}</button><button type="button" class="nb" data-reorder>${ui.reorder ? "Done" : "Reorder"}</button>${ui.reorder ? "" : html`<button type="button" class="nb" data-newtoggle>${ui.showNew ? "Cancel" : "+ New"}</button>`}</span>`;
+    const actions = html`<span class="row"><button type="button" class="nb" data-habmanage aria-expanded="${String(!!ui.habManage)}">${ui.habManage ? "Done" : "Templates"}</button><button type="button" class="nb" data-reorder>${ui.reorder ? "Done" : "Reorder"}</button></span>`;
     const activeCount = all.filter(h => h.type !== "group" && !h.archived && !h.arch).length;
     const archivedCount = all.filter(h => h.type !== "group" && (h.archived || h.arch)).length;
     const hero = !all.length && !ui.reorder
@@ -193,7 +206,7 @@ export function habitsView(all = state.habits) {
             icon: "＋",
             titleId: "habits-empty-title",
             title: "Start with one small habit",
-            note: "Add a habit below or start from a template under Manage.",
+            note: "Add a habit below or start from a template under Templates.",
             cta: newBtn,
         })
         : pageHero({
@@ -204,7 +217,7 @@ export function habitsView(all = state.habits) {
             ariaLabel: "Habits summary",
         });
     if (ui.reorder) { return html`${hero}${reorderView()}`; }
-    const mgr = habManagePanel(iconPicker);
+    const mgr = habManagePanel();
     const form = ui.showNew ? newForm() : "";
     const model = habitsGroups(all);
     if (!all.length) { return html`${hero}${mgr}${form}<p class="empty">No habits yet. Use the button above, or start from a template under Manage.</p>`; }
@@ -212,17 +225,18 @@ export function habitsView(all = state.habits) {
     const archived = model.find(s => s.key === "_arch");
     const note = scienceNote("habitFormation", { label: "Why consistency beats perfection", compact: true });
     const expandAll = html`<p style="text-align:right;margin:0"><button class="link" data-hall="${anyOpen ? "collapse" : "expand"}">${anyOpen ? "Collapse all" : "Expand all"}</button></p>`;
-    const groups = model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, safeColor(s.category.color), s.items));
-    return html`${hero}${mgr}${form}${note}${expandAll}${groups}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items) : ""}`;
+    const groups = model.filter(s => s.key !== "_arch").map(s => listSection(s.key, ci(s.category), s.category.name, safeColor(s.category.color), s.items, viewMode));
+    return html`${hero}${mgr}${form}${note}${expandAll}${groups}${archived ? listSection("_arch", "", "Archived", "var(--mute)", archived.items, viewMode) : ""}`;
 }
 /* ---- Habits: view modes and sorting (sorting only changes the order shown; the saved manual order is untouched) */
 export const HV_SORTS = [["manual", "Manual order"], ["az", "A to Z"], ["time", "Time of day"], ["spent", "Most time, last 30 days"], ["streak", "Best streak"], ["new", "Newest first"]];
 export const HV_MODES = [["list", "List"], ["cards", "Cards"], ["compact", "Compact"]];
-/* Habits screen: the sort and view bar, then the list in the chosen order. The saved manual order is untouched. */
-export function habitsScreen() {
+/* Habits screen: sort bar + list driven by the universal Plan view mode (falls back to saved hv.mode). */
+export function habitsScreen({ viewMode = "" } = {}) {
     if (ui.reorder) { return habitsView(); }
     const hv = state.settings.hv, list = habitsOrder(state.habits, hv);
-    return html`<div class="hvbar"><div class="rng" role="group" aria-label="Habits view mode">${HV_MODES.map(([v, l]) => html`<button class="tab" data-xhvm="${v}" aria-pressed="${String(hv.mode === v)}">${l}</button>`)}</div><select id="hvsort" aria-label="Sort habits">${HV_SORTS.map(([v, l]) => html`<option value="${v}"${hv.sort === v ? " selected" : ""}>${l}</option>`)}</select></div><div class="hv hv-${hv.mode}">${habitsView(list)}</div>`;
+    const mode = viewMode || hv.mode || "list";
+    return html`<div class="hvbar" style="justify-content:flex-end"><select id="hvsort" aria-label="Sort habits">${HV_SORTS.map(([v, l]) => html`<option value="${v}"${hv.sort === v ? " selected" : ""}>${l}</option>`)}</select></div>${habitsView(list, mode)}`;
 }
 
 /* ---- edit panel extras: the objective a habit supports, and whether it can run in the background */

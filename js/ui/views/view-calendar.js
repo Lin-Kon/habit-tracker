@@ -6,10 +6,10 @@ import { bounds, dayStat } from "#domain/stats.js";
 import { TODAY, WD, addDays, fmt, monthShift, parse, pct, span, wdOrder, weekStartOf } from "#domain/time-math.js";
 
 import { html } from "#ui/kit/template.js";
+import { segmentedTabs } from "#ui/kit/segmented-tabs.js";
 import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 import { onSwipe } from "#ui/kit/swipe.js";
 import { ci, ic, valText } from "./view-day.js";
-import { calSetup } from "./calendar-setup.js";
 
 /* view-calendar.js: the Calendar tab (week grid by category, group and habit; month overview; day detail), drawn with html templates.
    calendar-logic.js decides what each cell shows; this file draws it. Browsing is limited by bounds(). */
@@ -112,28 +112,33 @@ export function dayDetail(d, S) {
 }
 
 /* ---- the screen */
-const calNav = (lbl, canPrev, canNext) => html`<div class="nav" data-cal-nav-swipe><button class="nb" data-cnav="-1" ${canPrev ? "" : "disabled "}aria-label="Previous">‹</button><b>${lbl}</b><button class="nb" data-ctoday>Today</button><button class="nb" data-cnav="1" ${canNext ? "" : "disabled "}aria-label="Next">›</button></div>`;
+const calNav = (lbl, canPrev, canNext) => html`<div class="nav" data-cal-nav-swipe><button type="button" class="btn-ghost" data-cnav="-1" ${canPrev ? "" : "disabled "}aria-label="Previous" title="Previous">‹</button><b>${lbl}</b><button type="button" class="btn-ghost" data-ctoday>Today</button><button type="button" class="btn-ghost" data-cnav="1" ${canNext ? "" : "disabled "}aria-label="Next" title="Next">›</button></div>`;
 const MONTH_LEGEND = {
-    one: "Each cell shows what you logged. Colour shows done days.",
-    group: "Each dot is a sub-habit of the group: filled when done, ring when not. Shading shows how much of the group was done.",
-    cat: "Each dot is a habit: filled when done, ring when not. Shading shows overall completion.",
-    all: "Each dot is a category: filled when all its habits are done, faded when some are, ring when none. Shading shows overall completion. Choose a group in the menu to see its sub-habits, or tap a day to see categories and groups by name. Holidays are marked with a pink outline. Home-country holidays are dimmed. Tap a day to see its holidays and your custom days."
+    one: "Each cell shows what you logged. Colour marks done days.",
+    group: "Dots show sub-habits (filled = done, ring = not). Shading shows group completion.",
+    cat: "Dots show habits (filled = done, ring = not). Shading shows overall completion.",
+    all: "Dots show categories (filled = all done, faded = some, ring = none). Pink outline = holiday. Tap a day for details."
 };
 export function calView() {
-    if (!act().length) { return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>${calSetup()}`; }
+    if (!act().length) { return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>`; }
     const S = calInfo(), wk = ui.calMode === "week", ws = weekStartOf(ui.calDate), bd = bounds();
     const canPrev = wk ? addDays(ws, -1) >= bd.min : ui.calDate.slice(0, 7) > bd.minYM, canNext = wk ? addDays(ws, 7) <= bd.max : ui.calDate.slice(0, 7) < bd.maxYM;
-    const modes = html`<div class="rng" role="group" aria-label="Calendar view mode"><button class="tab" data-cmode="week" aria-pressed="${String(wk)}">Week</button><button class="tab" data-cmode="month" aria-pressed="${String(!wk)}">Month</button></div>${scopeSel("calScope", ui.calScope)}`;
+    const modes = html`${segmentedTabs({
+        tabs: [{ id: "week", label: "Week" }, { id: "month", label: "Month" }],
+        activeId: wk ? "week" : "month",
+        attr: "data-cmode",
+        label: "Calendar view mode",
+    })}${scopeSel("calScope", ui.calScope)}`;
     const lbl = wk ? fmt(ws, { day: "numeric", month: "short" }) + " – " + fmt(addDays(ws, 6), { day: "numeric", month: "short" }) : parse(ui.calDate).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     const head = html`${modes}${calNav(lbl, canPrev, canNext)}`;
     const lim = html`<p class="legend">You can browse from ${fmt(bd.min, { month: "short", year: "numeric" })} to ${fmt(bd.max, { month: "short", year: "numeric" })}. Habits only appear inside their 66-day cycle.</p>`;
     if (wk) {
         let n = 0, t = 0;
         span(ws, addDays(ws, 6)).forEach(d => { const s = dayStat(S.L, d); n += s.n; t += s.t; });
-        return html`${head}${weekGrid(S)}<p class="legend">${n} of ${t} habit-days done this week (${pct(n, t)}%). Numbers beside a category or group show how many of its habits were done that day. Tap a cell to open the day.</p>${lim}${calSetup()}`;
+        return html`${head}${weekGrid(S)}<p class="legend">${n} of ${t} habit-days done this week (${pct(n, t)}%). Numbers beside a category or group show how many of its habits were done that day. Tap a cell to open the day.</p>${lim}`;
     }
     const lg = S.one ? MONTH_LEGEND.one : S.g ? MONTH_LEGEND.group : S.c ? MONTH_LEGEND.cat : MONTH_LEGEND.all;
-    return html`${head}${monthGrid(S)}<p class="legend">${lg}</p>${ui.calPick && ui.calPick.slice(0, 7) === ui.calDate.slice(0, 7) ? dayDetail(ui.calPick, S) : ""}${lim}${calSetup()}`;
+    return html`${head}${monthGrid(S)}<p class="legend">${lg}</p>${ui.calPick && ui.calPick.slice(0, 7) === ui.calDate.slice(0, 7) ? dayDetail(ui.calPick, S) : ""}${lim}`;
 }
 
 /* ---- Calendar: week or month, stepping between periods, and picking a day */

@@ -14,51 +14,56 @@ const offDayRow = d => html`
             ${fmt(d, { day: "numeric", month: "short", year: "numeric" })}
         </span>
         <span class="grow">${state.settings.days[d].n || "Off day"}</span>
-        <button type="button" class="link" data-offdel="${d}">Remove</button>
+        <button type="button" class="btn-ghost" data-offdel="${d}">Remove</button>
     </div>`;
 
 function offSection() {
     const L = Object.keys(state.settings.days || {}).sort(), G = state.settings.grace || { max: 6, days: {} };
     return html`
         <div class="set-body">
-            <p class="note">Off days are dates you choose. They are left out of your habits, and streaks are kept. Use a range for a trip or a longer leave.</p>
-            <form id="offf" class="offform">
-                <div class="crow">
-                    <input type="date" id="offd" aria-label="Start date">
-                    <button type="button" class="link" id="offr" data-offr aria-pressed="false">+ Make it a range</button>
-                </div>
-                <div class="crow" id="offtowrap" hidden>
-                    <label class="note">To</label>
-                    <input type="date" id="offd2" aria-label="End date">
-                </div>
-                <div class="crow">
-                    <select id="offk" aria-label="Type">
-                        <option value="off">Personal off-day</option>
-                        <option value="holiday">Holiday</option>
+            <div class="los-prefs-panel">
+                <p class="hint" style="margin:0">Off days are left out of your habits while keeping your streaks. Use a range for a trip or leave.</p>
+                <form id="offf" class="offform">
+                    <div class="crow">
+                        <input type="date" id="offd" aria-label="Start date">
+                        <button type="button" class="btn-ghost" id="offr" data-offr aria-pressed="false">+ Make it a range</button>
+                    </div>
+                    <div class="crow" id="offtowrap" hidden>
+                        <label class="note">To</label>
+                        <input type="date" id="offd2" aria-label="End date">
+                    </div>
+                    <div class="crow">
+                        <select id="offk" aria-label="Type">
+                            <option value="off">Personal off-day</option>
+                            <option value="holiday">Holiday</option>
+                        </select>
+                        <input id="offn" maxlength="40" placeholder="Name (optional)" aria-label="Name">
+                        <button type="submit" class="btn">Add</button>
+                    </div>
+                </form>
+                <p class="err" id="offerr" role="alert" hidden></p>
+                ${L.length ? L.map(offDayRow) : html`<p class="empty">No off days yet.</p>`}
+                <label class="los-pref-row">
+                    <span class="los-pref-copy"><b>Grace days</b><small>Per 66-day cycle for medical, personal, or work reasons.</small></span>
+                    <select id="gmax" aria-label="Grace days per 66 days">${[3, 4, 5, 6, 7, 8, 9, 10].map(n => html`
+                        <option value="${n}"${G.max === n ? " selected" : ""}>${n}</option>`)}
                     </select>
-                    <input id="offn" maxlength="40" placeholder="Name (optional)" aria-label="Name">
-                    <button class="add">Add</button>
-                </div>
-            </form>
-            <p class="err" id="offerr" role="alert" hidden></p>
-            ${L.length ? L.map(offDayRow) : html`
-            <p class="empty">No off days yet.</p>`}
-            <label class="note" for="gmax">Grace days per 66 days (for medical, personal or work reasons)</label>
-            <select id="gmax">${[3, 4, 5, 6, 7, 8, 9, 10].map(n => html`
-                <option value="${n}"${G.max === n ? " selected" : ""}>${n}</option>`)}
-            </select>
+                </label>
+            </div>
         </div>`;
 }
 
 function holSettings() {
     const P = state.settings.place || {}, Y = parse(TODAY()).getFullYear(), years = [Y, Y + 1], ov = state.settings.holOverride || {}, off = state.settings.holOff || {};
-    const countrySel = (id, cur, none, label) => html`
-        <label class="note" for="${id}">${label}</label>
-        <select id="${id}">
-            <option value="">${none}</option>
-            ${Object.keys(HOLIDAY_PACKS).map(c => html`
-            <option value="${c}"${cur === c ? " selected" : ""}>${HOLIDAY_PACKS[c].name}</option>`)}
-        </select>`;
+    const countrySel = (id, cur, none, title, desc) => html`
+        <label class="los-pref-row">
+            <span class="los-pref-copy"><b>${title}</b><small>${desc}</small></span>
+            <select id="${id}" aria-label="${title}">
+                <option value="">${none}</option>
+                ${Object.keys(HOLIDAY_PACKS).map(c => html`
+                <option value="${c}"${cur === c ? " selected" : ""}>${HOLIDAY_PACKS[c].name}</option>`)}
+            </select>
+        </label>`;
     const dateInputs = (key, h) => html`
         <div class="hdates">
             ${years.map(y => {
@@ -85,12 +90,13 @@ function holSettings() {
     const block = (code, label) => HOLIDAY_PACKS[code] ? html`<p class="meta"><b>${HOLIDAY_PACKS[code].name} (${label})</b></p>${HOLIDAY_PACKS[code].holidays.map(h => row(code, h))}` : "";
     return html`
         <div class="set-body">
-            <p class="note">Holidays are shown on the calendar. They change your habits only if you turn on “Pause on national holidays” in a habit’s edit panel. 
-            Moon-based dates are blank until you enter them from the official notice.</p>
-            ${countrySel("hcur", P.country || "", "No country set", "Current country")}
-            ${countrySel("hhome", P.home || "", "No home country", "Home country (shown dimmed, never pauses habits)")}
-            ${block(P.country, "current")}
-            ${P.home && P.home !== P.country ? block(P.home, "home") : ""}
+            <div class="los-prefs-panel">
+                <p class="hint" style="margin:0">Holidays only pause habits when “Pause on national holidays” is enabled in a habit’s edit panel. Moon-based dates stay blank until entered.</p>
+                ${countrySel("hcur", P.country || "", "No country set", "Current country", "Shown on the calendar and used for pause rules.")}
+                ${countrySel("hhome", P.home || "", "No home country", "Home country", "Shown dimmed on the calendar; never pauses habits.")}
+                ${block(P.country, "current")}
+                ${P.home && P.home !== P.country ? block(P.home, "home") : ""}
+            </div>
         </div>`;
 }
 

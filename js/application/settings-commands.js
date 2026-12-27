@@ -1,5 +1,6 @@
 import { state } from "#domain/state.js";
 import { save } from "#domain/core.js";
+import { ALLOWED_MAX_PALACES } from "#domain/memory-palace.js";
 import { catNameTaken, safeColor, PAL } from "#domain/habits.js";
 import { manualOff } from "#domain/holidays.js";
 import { setOffDay, periodNameError, periodStartError, fixTo } from "#domain/schedule-rules.js";
@@ -138,6 +139,13 @@ export function setPalacePref(key, value) {
     if (key === "localeStyle") {
         const nextStyle = ["bn-roman", "bn", "en"].includes(value) ? value : "bn-roman";
         state.settings.palacePrefs = { ...cur, localeStyle: nextStyle };
+        commit();
+        return { ok: true };
+    }
+    if (key === "maxPalaces") {
+        const parsed = Number(value);
+        const nextMax = ALLOWED_MAX_PALACES.includes(parsed) ? parsed : ALLOWED_MAX_PALACES[0];
+        state.settings.palacePrefs = { ...cur, maxPalaces: nextMax };
         commit();
         return { ok: true };
     }

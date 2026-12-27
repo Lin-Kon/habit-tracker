@@ -1,12 +1,14 @@
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { dispatch } from "#application/dispatcher.js";
 import { burstConfetti } from "#ui/kit/celebrate.js";
+import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* promises-card.js: Evidence-Gated Promises creation, progress, and evaluation card. */
 let promiseFilter = "all";
+let showPromiseForm = false;
 
 const PROMISE_PRESETS = [
   { label: "📖 Read 10m", title: "Read 10 minutes", target: 5, periodDays: 7, consequenceType: "timer_freeze" },
@@ -25,7 +27,7 @@ function reportResult(res, okMsg) {
   }
 }
 
-export function promisesCard(vm = buildLifeOsViewModel()) {
+export function promisesCard(vm = buildLifeOsViewModel(), { viewMode = "list" } = {}) {
   const active = vm.activePromises || [];
   const past = vm.pastPromises || [];
   const filtered = promiseFilter === "all"
@@ -57,10 +59,11 @@ export function promisesCard(vm = buildLifeOsViewModel()) {
           </div>
         </div>
 
+        ${showPromiseForm ? html`
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center">
           <span class="meta" style="margin-right:2px">Quick templates:</span>
           ${PROMISE_PRESETS.map((preset, idx) => html`
-            <button type="button" class="nb" data-los-preset="${idx}" style="font-size:.82rem;padding:4px 10px">${preset.label}</button>`)}
+            <button type="button" class="btn-ghost" data-los-preset="${idx}">${preset.label}</button>`)}
         </div>
 
         <form id="los-promise-form" class="los-form-panel">
@@ -98,9 +101,12 @@ export function promisesCard(vm = buildLifeOsViewModel()) {
 
           <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="meta">Evidence-gated: targets above your recent baseline are automatically blocked.</span>
-            <button type="submit" class="btn primary">Create Promise</button>
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn-ghost" data-los-promise-new-toggle>Cancel</button>
+              <button type="submit" class="btn primary">Create Promise</button>
+            </div>
           </div>
-        </form>
+        </form>` : ""}
 
         <div style="display:grid;gap:8px">
           <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -116,52 +122,49 @@ export function promisesCard(vm = buildLifeOsViewModel()) {
           ${filtered.length === 0 ? html`
             <p class="muted" style="margin:4px 0">
               ${active.length === 0
-        ? "No active promises yet. Pick a quick template above or craft a custom commitment."
+        ? html`No active promises yet. ${showPromiseForm ? "Pick a quick template above or craft a custom commitment." : html`<button type="button" class="link-btn" data-los-promise-new-toggle>Create your first promise</button>`}`
         : "No promises match this filter."}
-            </p>` : filtered.map(p => {
-          const progress = Number(p.progress || 0);
-          const target = Math.max(1, Number(p.target || 1));
-          const pct = Math.min(100, Math.round((progress / target) * 100));
-          const rem = daysLeft(p.endDate);
-          const remLabel = rem === null ? `due ${p.endDate}` : rem <= 0 ? "due today" : `${rem}d left`;
-          const cLabel = p.consequenceType === "timer_freeze" ? "🧊 1d timer freeze" : "⏸️ 7d habit cooldown";
-          const isFull = progress >= target;
-          const loggedToday = Number(p.periodDays || 1) > 1 && target <= Number(p.periodDays || 1) && p.lastLoggedDate === vm.today;
-          const logDisabled = isFull || loggedToday;
-          const logLabel = isFull ? "Full" : loggedToday ? "Logged today" : "+1 Log";
-          return html`
-                  <div class="los-list-item" style="flex-direction:column;align-items:stretch;gap:8px">
-                    <div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-                      <div>
-                        <b>${p.title}</b>
-                        <div class="meta" style="margin-top:2px">${progress}/${target} completed · ${remLabel} · ${cLabel}</div>
-                      </div>
-                      <div class="row" style="gap:6px">
-                        <button type="button" class="btn primary" data-los-log-promise="${p.id}"${logDisabled ? " disabled" : ""}>${logLabel}</button>
-                        <button type="button" class="btn" data-los-eval-promise="${p.id}">${isFull ? "Complete" : "Evaluate"}</button>
-                      </div>
-                    </div>
-                    <div class="los-bar">
-                      <div class="los-bar-fill" style="width:${pct}%"></div>
-                    </div>
-                  </div>`;
-        })}
+            </p>` : itemGrid({
+              viewMode,
+              items: filtered.map(p => {
+                const progress = Number(p.progress || 0);
+                const target = Math.max(1, Number(p.target || 1));
+                const pct = Math.min(100, Math.round((progress / target) * 100));
+                const rem = daysLeft(p.endDate);
+                const remLabel = rem === null ? `due ${p.endDate}` : rem <= 0 ? "due today" : `${rem}d left`;
+                const cLabel = p.consequenceType === "timer_freeze" ? "🧊 1d timer freeze" : "⏸️ 7d habit cooldown";
+                const isFull = progress >= target;
+                const loggedToday = Number(p.periodDays || 1) > 1 && target <= Number(p.periodDays || 1) && p.lastLoggedDate === vm.today;
+                const logDisabled = isFull || loggedToday;
+                const logLabel = isFull ? "Full" : loggedToday ? "Logged today" : "+1 Log";
+                return itemCard({
+                  viewMode,
+                  title: p.title,
+                  description: `${progress}/${target} completed · ${remLabel} · ${cLabel}`,
+                  extra: html`<div class="los-bar"><div class="los-bar-fill" style="width:${pct}%"></div></div>`,
+                  actions: html`
+                    <button type="button" class="btn" data-los-log-promise="${p.id}"${logDisabled ? " disabled" : ""}>${logLabel}</button>
+                    <button type="button" class="btn-ghost" data-los-eval-promise="${p.id}">${isFull ? "Complete" : "Evaluate"}</button>`,
+                });
+              }),
+            })}
         </div>
 
         ${filteredPast.length > 0 ? html`
           <div style="display:grid;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--line)">
             <span class="meta"><b>Past Commitments</b> (${filteredPast.length})</span>
-            ${filteredPast.slice().reverse().map(p => {
-          const statusBadge = p.status === "kept" ? "✅ Kept" : p.status === "forgiven" ? "🛡️ Forgiven" : "⚠️ Missed";
-          return html`
-                  <div class="los-list-item">
-                    <div>
-                      <b>${p.title}</b>
-                      <div class="meta">${p.progress || 0}/${p.target} · ended ${p.endDate}</div>
-                    </div>
-                    <span class="los-badge">${statusBadge}</span>
-                  </div>`;
-        })}
+            ${itemGrid({
+              viewMode,
+              items: filteredPast.slice().reverse().map(p => {
+                const statusBadge = p.status === "kept" ? "✅ Kept" : p.status === "forgiven" ? "🛡️ Forgiven" : "⚠️ Missed";
+                return itemCard({
+                  viewMode,
+                  title: p.title,
+                  description: `${p.progress || 0}/${p.target} · ended ${p.endDate}`,
+                  badge: html`<span class="los-badge">${statusBadge}</span>`,
+                });
+              }),
+            })}
           </div>` : ""}
       </section>`;
 }
@@ -176,7 +179,7 @@ onSubmit("los-promise-form", form => {
     consentAcknowledged: fd.get("consent") === "on",
   });
   reportResult(res, "Promise created");
-  if (res && res.ok) { form.reset(); }
+  if (res && res.ok) { form.reset(); showPromiseForm = false; render(); }
 });
 
 onAction("data-los-log-promise", el => {
@@ -230,4 +233,14 @@ onAction("data-los-period", el => {
 onAction("data-los-pfilter", el => {
   promiseFilter = el.dataset.losPfilter || "all";
   render();
+});
+
+onAction("data-los-promise-new-toggle", () => {
+  showPromiseForm = !showPromiseForm;
+  render();
+  if (showPromiseForm) {
+    const titleEl = document.getElementById("los-promise-title");
+    titleEl?.scrollIntoView?.({ block: "center" });
+    titleEl?.focus?.();
+  }
 });

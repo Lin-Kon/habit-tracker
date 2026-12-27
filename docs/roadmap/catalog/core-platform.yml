@@ -45,13 +45,13 @@ features:
         acceptance: [Open the main app areas from the shared navigation, preserve clear active-screen and back navigation behavior]
         evidence: [js/ui/kit/nav.js, js/ui/ui.js, tests]
       - id: APP-003
-        title: Quick-jump Ctrl+K command palette and Web Share Target
+        title: Quick-jump Ctrl+K adaptive search palette and Web Share Target
         system: shared
         status: implemented
         tier: growth
         depends_on: [APP-002]
-        acceptance: [Open a keyboard-accessible Ctrl+K command palette to navigate or trigger common actions and accept shared text/URLs via the Web Share Target manifest entry]
-        evidence: [js/ui/kit/command-palette.js, js/ui/app.js, manifest.webmanifest]
+        acceptance: [Open a keyboard-accessible Ctrl+K search and quick-action palette with scrollable category count pills, context-aware time-of-day/live-state suggestions, recent/popular personalization, direct create actions, optional inline Edit, and Web Share Target manifest support]
+        evidence: [js/domain/global-search.js, js/ui/kit/command-palette.js, js/ui/app.js, manifest.webmanifest, tests/global-search.test.js]
 
   - id: USER-IDENTITY
     title: User profile and onboarding

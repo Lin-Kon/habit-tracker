@@ -26,10 +26,10 @@ App data is held in the shared mutable `state` object from `js/domain/state.js` 
 
 | Layer | Main responsibilities | Examples |
 |---|---|---|
-| `domain` | Rules, state, dates, and screen-independent computations; modules are checked for Node importability and browser API use | `core.js`, `state.js`, `*-logic.js`, `hub-logic.js`, `timer-logic.js`, `coach.js`, `scheduler.js`, `promises.js`, `mood.js`, `memory-palace.js`, `reviews.js`, `techniques.js`, `focus.js`, `mentor-engine.js`, `base.js` |
+| `domain` | Rules, state, dates, and screen-independent computations; modules are checked for Node importability and browser API use | `core.js`, `state.js`, `*-logic.js`, `hub-logic.js`, `timer-logic.js`, `coach.js`, `scheduler.js`, `promises.js`, `mood.js`, `memory-palace.js`, `reviews.js`, `techniques.js`, `focus.js`, `mentor-engine.js`, `base.js`, `global-search.js`, `intelligence-context.js` |
 | `application` | Actions that change app data and coordinate commits | `commit.js`, `dispatcher.js`, `register-commands.js`, `garden-commands.js`, `promises-commands.js`, `review-commands.js`, `knowledge-commands.js`, `focus-commands.js`, `*-commands.js` |
 | `infrastructure` | Storage, AI provider access, encryption, and sync adapters | `store.js`, `local-ai.js`, `vault.js`, `sync-core.js`, `peer-discovery.js` |
-| `ui` | Browser rendering, event handling, navigation, and screen modules | `ui.js`, `view-*.js`, `home-cards.js`, `plan-cards.js`, `mentor-cards.js`, `social-cards.js`, `view-memory-palace.js`, `chat.js`, `app.js`, `kit/celebrate.js` |
+| `ui` | Browser rendering, event handling, navigation, and screen modules | `ui.js`, `view-*.js`, `home-cards.js`, `plan-cards.js`, `mentor-cards.js`, `social-cards.js`, `view-memory-palace.js`, `chat.js`, `app.js`, `kit/celebrate.js`, `kit/command-palette.js` |
 
 The architecture spans `js/domain/`, `js/application/`, `js/infrastructure/`, and `js/ui/` (plus `js/shared/` where present) under `tools/check-layers.mjs`, with zero `KNOWN` layer violations. Update that checker when files move or are added; do not use older layer diagrams in archived context documents as the current definition.
 
@@ -43,7 +43,7 @@ The state object is mutable. The architecture checker enforces imports and other
 
 `js/infrastructure/local-ai.js` is the app-facing adapter to the separately vendored provider package. Coach chat is opened from the UI and receives context assembled by `coachContextSnapshot()` in `js/domain/coach.js`. AI calls happen through the selected provider. The product requirement is that core use does not require these calls; see [AI integration](ai.md) for current provider gaps and [the product direction](product.md) for intent.
 
-The target product separates the **Core Engine** (data and rules), an **Intelligence Layer** (context building, memory retrieval, tool execution, and response generation), and an **AI Provider Layer** (cloud, custom API, or local model). Only the provider adapter and narrower coach context path are established in current code; the full intelligence layer remains a target. AI initiated writes must use normal core commands and require explicit user approval before execution.
+The target product separates the **Core Engine** (data and rules), an **Intelligence Layer** (context building, memory retrieval, tool execution, and response generation), and an **AI Provider Layer** (cloud, custom API, or local model). In current code, `js/domain/intelligence-context.js` provides the shared pure context snapshot (`buildAppContext()`) and typed composable signals (`getContextSignals()`), currently consumed by `js/ui/kit/command-palette.js` + `js/domain/global-search.js` (planned for incremental adoption across Coach, Today, and Notifications). The provider adapter and narrower coach context path are also established; the full multi-module intelligence layer remains a target. AI initiated writes must use normal core commands and require explicit user approval before execution.
 
 The repository also contains browser storage, vault encryption, QR sharing, and LAN sync modules. Their exact data formats and security behavior should be documented from the implementation when a detailed protocol reference is needed; older context files contain unverified or guessed specifics.
 

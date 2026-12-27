@@ -131,6 +131,8 @@ export function registerAllCommands() {
     wrapLegacy("settings/setAccessibility", settingsCmd.setAccessibility, p => [p?.field, p?.value]);
     wrapLegacy("settings/setTodaySort", settingsCmd.setTodaySort, p => [p?.sort]);
     wrapLegacy("settings/setTodayCategory", settingsCmd.setTodayCategory, p => [p?.cat]);
+    wrapLegacy("settings/addCustomSvgTemplate", settingsCmd.addCustomSvgTemplate, p => [p?.template]);
+    wrapLegacy("settings/removeCustomSvgTemplate", settingsCmd.removeCustomSvgTemplate, p => [p?.id]);
 
     // Timer commands
     wrapLegacy("timer/startMain", timerCmd.startMain, p => [p?.habitId, p?.opts]);

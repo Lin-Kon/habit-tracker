@@ -56,7 +56,7 @@ const scopeSelect = (S, A, groups) => html`
         <optgroup label="Habits">${A.filter(x => x.type !== "group").map(x => scopeOption(x.id, x.name, S.one === x))}</optgroup>
     </select>`;
 const RANGES = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [0, "All time"]];
-const rangeTabs = () => html`<div class="rng">${RANGES.map(([v, l]) => html`<button class="tab" data-rng="${v}" aria-pressed="${String(ui.rng === v)}">${l}</button>`)}</div>`;
+const rangeTabs = () => html`<div class="rng" role="group" aria-label="Report time range">${RANGES.map(([v, l]) => html`<button class="tab" data-rng="${v}" aria-pressed="${String(ui.rng === v)}">${l}</button>`)}</div>`;
 
 /* ---- cards and rows */
 const statCard = ([value, label]) => html`<div class="stat"><b>${value}</b><small>${label}</small></div>`;

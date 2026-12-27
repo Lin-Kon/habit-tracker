@@ -7,6 +7,7 @@ import { getVault } from "#application/ports.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { confirmDialog } from "#ui/kit/confirm.js";
+import { closeActiveFormDialog } from "#ui/kit/dialog.js";
 import { toast } from "#ui/kit/toast.js";
 import { voiceButton } from "#ui/kit/voice-input.js";
 import { summarizeButton } from "#ui/kit/summarize-button.js";
@@ -113,7 +114,7 @@ function listFilterPills(lists, smartLists, activeList, activeSmartList) {
     </div>`;
 }
 
-function knowledgeCreateForm(urlPreview) {
+export function knowledgeCreateForm(urlPreview) {
   return html`
     <form id="knowledge-create-form" class="reflection-form">
       <label class="note" for="kb-create-url">Web link (optional)</label>
@@ -392,6 +393,7 @@ onSubmit("knowledge-create-form", async form => {
     if (res?.ok) {
       kbUi().showForm = false;
       kbUi().urlPreview = null;
+      closeActiveFormDialog();
       toast(res.item?.platform ? `Saved ${res.item.platform} link.` : "Idea saved.", false, { tone: "ok" });
       form.reset();
       render();

@@ -3,6 +3,7 @@ import { openSec } from "#domain/core.js";
 import { toggleSleep } from "#application/home-commands.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "./template.js";
+import { openFormDialog } from "./dialog.js";
 import { render, onAction } from "./ui-kit.js";
 import { toast } from "./toast.js";
 import { navPush } from "./nav.js";
@@ -20,6 +21,19 @@ function goView(view) {
     render();
 }
 
+function revealSection(secSelector, focusSelector) {
+    setTimeout(() => {
+        const sec = document.querySelector(secSelector);
+        if (sec && typeof sec.scrollIntoView === "function") {
+            sec.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+        const target = (focusSelector && document.querySelector(focusSelector)) || null;
+        if (target && typeof target.focus === "function") {
+            try { target.focus(); } catch { /* ignore */ }
+        }
+    }, 0);
+}
+
 function buildCommands() {
     const isSleep = Boolean(state.settings?.sleep?.active);
     const focusOn = Boolean(state.focusMode?.active);
@@ -35,11 +49,13 @@ function buildCommands() {
             id: "new-idea",
             label: "Capture idea or link",
             hint: "Brain",
-            run: () => {
-                openSec["home-brain"] = true;
-                getViewState("knowledge", {}).showForm = true;
-                goView("home");
-                setTimeout(() => document.getElementById("kb-create-url")?.focus?.({ preventScroll: true }), 0);
+            run: async () => {
+                const { knowledgeCreateForm } = await import("#ui/views/knowledge-cards.js");
+                openFormDialog({
+                    title: "Capture idea or link",
+                    bodyHtml: knowledgeCreateForm(null),
+                    focusSelector: "#kb-create-url",
+                });
             },
         },
         {
@@ -50,6 +66,7 @@ function buildCommands() {
                 openSec["home-reflect"] = true;
                 getViewState("homeCards", {}).showReflForm = true;
                 goView("home");
+                revealSection('[data-sec="home-reflect"]', '[data-sec="home-reflect"] textarea, [data-sec="home-reflect"] input');
             },
         },
         {
@@ -60,6 +77,7 @@ function buildCommands() {
                 openSec["home-reflect"] = true;
                 getViewState("homeCards", {}).showPlanForm = true;
                 goView("home");
+                revealSection('[data-sec="home-reflect"]', '[data-sec="home-reflect"] input, [data-sec="home-reflect"] textarea');
             },
         },
         {
@@ -69,6 +87,7 @@ function buildCommands() {
             run: () => {
                 openSec.qtimer = true;
                 goView("home");
+                revealSection('[data-sec="qtimer"]', '[data-sec="qtimer"] button, [data-sec="qtimer"] input');
             },
         },
         {

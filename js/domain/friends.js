@@ -2,6 +2,16 @@ import { FRIEND_RECOMMENDATIONS, INTENT_REPLIES, STYLE_GREETINGS } from "./dialo
 import { gardenStageLabel } from "./garden.js";
 import { PET_PROFILES } from "./dialogue/pet-dialogue.js";
 
+export const DEFAULT_FRIENDS = Object.freeze([
+    Object.freeze({ id: "mira", name: "Mira", emoji: "🪴", style: "curious", line: "No agenda today. We can just look around." }),
+    Object.freeze({ id: "orin", name: "Orin", emoji: "🦊", style: "playful", line: "I found a small detail worth noticing." }),
+    Object.freeze({ id: "sana", name: "Sana", emoji: "🕯️", style: "quiet", line: "You can sit here for a while. Nothing needs fixing." }),
+]);
+
+export function createDefaultFriends(now = new Date().toISOString()) {
+    return DEFAULT_FRIENDS.map(friend => ({ ...friend, createdAt: now, updatedAt: now }));
+}
+
 export function detectFriendIntent(text = "") {
     const s = String(text || "").toLowerCase();
     if (/(rest|tired|exhaust|sleep|quiet|break|slow|calm|heavy|rough|sad|stress|anxious)/.test(s)) { return "rest"; }

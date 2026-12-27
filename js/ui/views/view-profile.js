@@ -16,7 +16,6 @@ import { badgeState, metrics } from "#domain/badges.js";
 import { profileTitleForTotal, roleBadgesForHabits } from "#domain/identity.js";
 import { swatches } from "./view-habits.js";
 import { mentor, mentorEditor } from "../mentor.js";
-import { badgesView } from "./view-badges.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, render, selectBox } from "#ui/kit/ui-kit.js";
 import { setLifePhase } from "#application/settings-commands.js";
@@ -201,6 +200,24 @@ const syncTabView = (v, o, L) => html`
     ${thisDeviceCard(v, o)}
     ${howSyncWorks()}`;
 
+const companionsTabView = () => html`
+    <details class="los-card pf-sec" data-sec="pf-comp-active" open>
+        <summary><span class="set-sum"><span>Active companion &amp; unlocks</span><span class="meta">Presence, onboarding &amp; progress</span></span></summary>
+        ${onboardingBeatsCard()}${companionUnlocksCard()}${mentorPresenceCard()}
+    </details>
+    <details class="los-card pf-sec" data-sec="pf-comp-prefs">
+        <summary><span class="set-sum"><span>Preferences, tone &amp; boundaries</span><span class="meta">How your companion communicates</span></span></summary>
+        ${supportPreferencesCard()}${mentorToneCard(undefined, { compact: true })}${mentorBoundariesCard()}
+    </details>
+    <details class="los-card pf-sec" data-sec="pf-comp-guidance">
+        <summary><span class="set-sum"><span>Guidance, life phase &amp; outcomes</span><span class="meta">Recommendations &amp; usefulness log</span></span></summary>
+        ${mentorOutcomesCard()}${lifePhaseCard()}${mentorRecommendationsCard()}
+    </details>
+    <details class="los-card pf-sec" data-sec="pf-comp-stories">
+        <summary><span class="set-sum"><span>Discovery, roster &amp; stories</span><span class="meta">Experiments, mentors &amp; story library</span></span></summary>
+        ${discoveryCard()}${narrativeRosterCard()}${storyLibraryCard()}
+    </details>`;
+
 const PROFILE_TABS = [["badges", "🏅 Badges"], ["companions", "🌱 Companions"], ["sync", "🔄 Sync & devices"]];
 
 export function profileView() {
@@ -216,9 +233,9 @@ export function profileView() {
         </div>
         <div role="tabpanel">
             ${profileTab === "badges"
-                ? html`${baseProgressionCard()}${identityBadgesCard()}${badgesView()}`
+                ? html`${baseProgressionCard()}${identityBadgesCard()}<div class="gcard row" style="justify-content:space-between;align-items:center"><div><b>🏅 Milestones &amp; Badges</b><p class="meta" style="margin:2px 0 0">Full streak and focus badge collection lives in Insights.</p></div><button type="button" class="btn-ghost" data-view="badges">Open in Insights →</button></div>`
                 : profileTab === "companions"
-                    ? html`${onboardingBeatsCard()}${companionUnlocksCard()}${mentorPresenceCard()}${supportPreferencesCard()}${mentorOutcomesCard()}${discoveryCard()}${lifePhaseCard()}${mentorRecommendationsCard()}${mentorToneCard(undefined, { compact: true })}${mentorBoundariesCard()}${narrativeRosterCard()}${storyLibraryCard()}`
+                    ? companionsTabView()
                     : syncTabView(v, o, L)}
         </div>`;
 }

@@ -3,6 +3,7 @@
 
 import { defaultAccountState, defaultCirclesState } from "#domain/account-rules.js";
 import { normalizeInventory } from "#domain/cosmetics.js";
+import { createDefaultFriends } from "#domain/friends.js";
 
 export const STATE_VERSION = 8;
 export const DOMAIN_MAP_SLICES = ["badges", "plan", "reflections", "rough", "rest"];
@@ -33,7 +34,7 @@ export const state = {
   notifications: [],
   tasks: [],
   knowledgeBank: [],
-  friends: [{ id: "mira", name: "Mira", emoji: "🪴", style: "curious", line: "No agenda today. We can just look around." }, { id: "orin", name: "Orin", emoji: "🦊", style: "playful", line: "I found a small detail worth noticing." }, { id: "sana", name: "Sana", emoji: "🕯️", style: "quiet", line: "You can sit here for a while. Nothing needs fixing." }],
+  friends: createDefaultFriends(),
   friendMessages: [],
   periodReflections: [],
   periodPlans: [],

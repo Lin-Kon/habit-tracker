@@ -222,7 +222,7 @@ export const HV_MODES = [["list", "List"], ["cards", "Cards"], ["compact", "Comp
 export function habitsScreen() {
     if (ui.reorder) { return habitsView(); }
     const hv = state.settings.hv, list = habitsOrder(state.habits, hv);
-    return html`<div class="hvbar"><div class="rng">${HV_MODES.map(([v, l]) => html`<button class="tab" data-xhvm="${v}" aria-pressed="${String(hv.mode === v)}">${l}</button>`)}</div><select id="hvsort" aria-label="Sort habits">${HV_SORTS.map(([v, l]) => html`<option value="${v}"${hv.sort === v ? " selected" : ""}>${l}</option>`)}</select></div><div class="hv hv-${hv.mode}">${habitsView(list)}</div>`;
+    return html`<div class="hvbar"><div class="rng" role="group" aria-label="Habits view mode">${HV_MODES.map(([v, l]) => html`<button class="tab" data-xhvm="${v}" aria-pressed="${String(hv.mode === v)}">${l}</button>`)}</div><select id="hvsort" aria-label="Sort habits">${HV_SORTS.map(([v, l]) => html`<option value="${v}"${hv.sort === v ? " selected" : ""}>${l}</option>`)}</select></div><div class="hv hv-${hv.mode}">${habitsView(list)}</div>`;
 }
 
 /* ---- edit panel extras: the objective a habit supports, and whether it can run in the background */

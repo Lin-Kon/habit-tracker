@@ -123,7 +123,7 @@ export function calView() {
     if (!act().length) { return html`<p class="empty">No habits yet. Add some in the Habits tab or start from a template under Manage.</p>${calSetup()}`; }
     const S = calInfo(), wk = ui.calMode === "week", ws = weekStartOf(ui.calDate), bd = bounds();
     const canPrev = wk ? addDays(ws, -1) >= bd.min : ui.calDate.slice(0, 7) > bd.minYM, canNext = wk ? addDays(ws, 7) <= bd.max : ui.calDate.slice(0, 7) < bd.maxYM;
-    const modes = html`<div class="rng"><button class="tab" data-cmode="week" aria-pressed="${String(wk)}">Week</button><button class="tab" data-cmode="month" aria-pressed="${String(!wk)}">Month</button></div>${scopeSel("calScope", ui.calScope)}`;
+    const modes = html`<div class="rng" role="group" aria-label="Calendar view mode"><button class="tab" data-cmode="week" aria-pressed="${String(wk)}">Week</button><button class="tab" data-cmode="month" aria-pressed="${String(!wk)}">Month</button></div>${scopeSel("calScope", ui.calScope)}`;
     const lbl = wk ? fmt(ws, { day: "numeric", month: "short" }) + " – " + fmt(addDays(ws, 6), { day: "numeric", month: "short" }) : parse(ui.calDate).toLocaleDateString(undefined, { month: "long", year: "numeric" });
     const head = html`${modes}${calNav(lbl, canPrev, canNext)}`;
     const lim = html`<p class="legend">You can browse from ${fmt(bd.min, { month: "short", year: "numeric" })} to ${fmt(bd.max, { month: "short", year: "numeric" })}. Habits only appear inside their 66-day cycle.</p>`;

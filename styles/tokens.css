@@ -158,17 +158,17 @@ so the order no longer depends on which stylesheet is linked first. */
         --r-cta: 999px;
         --r-btn: var(--r-lg);
 
-        /* Default Bento: calm matte controls */
+        /* Default Bento: calm flat modern controls */
         --btn-bg: var(--card);
-        --btn-bg-hover: color-mix(in srgb, var(--ink) 4%, var(--card));
+        --btn-bg-hover: color-mix(in srgb, var(--ink) 5%, var(--card));
         --btn-border: 1px solid var(--line);
-        --btn-shadow: var(--shadow-soft);
-        --btn-shadow-hover: var(--shadow-lift);
-        --btn-pressed-bg: color-mix(in srgb, var(--moss) 14%, var(--card));
+        --btn-shadow: none;
+        --btn-shadow-hover: none;
+        --btn-pressed-bg: color-mix(in srgb, var(--moss) 12%, var(--card));
         --btn-pressed-shadow: none;
         --btn-press-y: 0px;
         --btn-primary-bg: var(--moss);
-        --btn-primary-shadow: var(--shadow-soft);
+        --btn-primary-shadow: none;
     }
 
     /* 2027 Liquid Glass: translucent frosted surfaces + luminous rim + glowing selected tint */

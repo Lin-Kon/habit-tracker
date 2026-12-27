@@ -94,6 +94,8 @@ export function enqueueNotification(notifications = [], focusMode = DEFAULT_FOCU
         kind: String(kind || "info"),
         actionView: String(actionView || ""),
         at,
+        createdAt: at,
+        updatedAt: at,
         status: silenced ? "deferred" : "queued",
         read: false,
     };

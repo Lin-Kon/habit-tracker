@@ -87,8 +87,9 @@ export function generateWrappedReview({
             ? `${totalCompletions} effort check-ins logged this period.`
             : "Fresh slate — pick one tiny win to kick off the next period.";
 
+    const now = new Date().toISOString();
     return {
-        id: `rev_${kind}_${label || new Date().toISOString().slice(0, 10)}`,
+        id: `rev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         period: kind,
         label: label || kind,
         headline,
@@ -98,7 +99,8 @@ export function generateWrappedReview({
         wins,
         blindSpots,
         proposals,
-        createdAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
     };
 }
 

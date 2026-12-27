@@ -33,8 +33,11 @@ export function logMoodEntry(entries = [], {
         ? existing.note
         : String(existing?.note || "").trim();
     const entry = {
+        id: existing?.id || `mood_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         date,
         at: recordCheckIn ? at : (existing?.at || at),
+        createdAt: existing?.createdAt || at,
+        updatedAt: at,
         mood: recordCheckIn ? clampScale(mood) : (existing?.mood ?? clampScale(mood)),
         energy: recordCheckIn ? clampScale(energy) : (existing?.energy ?? clampScale(energy)),
         tags: tagsList,
@@ -83,11 +86,16 @@ export function addLiking(likings = [], { id, category = "general", label, weigh
     if (!label || typeof label !== "string" || !label.trim()) {
         return { ok: false, error: "Liking label is required.", likings };
     }
+    const now = new Date().toISOString();
+    const targetId = id || `lk_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const existing = Array.isArray(likings) ? likings.find(l => l && l.id === targetId) : null;
     const clean = {
-        id: id || `lk_${Date.now()}`,
+        id: targetId,
         category: String(category || "general").trim().toLowerCase(),
         label: label.trim(),
         weight: Math.max(1, Math.min(5, Math.round(Number(weight) || 1))),
+        createdAt: existing?.createdAt || now,
+        updatedAt: now,
     };
     const next = Array.isArray(likings) ? [...likings.filter(l => l && l.id !== clean.id), clean] : [clean];
     return { ok: true, liking: clean, likings: next };

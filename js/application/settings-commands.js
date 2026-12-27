@@ -649,3 +649,25 @@ export function restorePatternObservations() {
     commit();
     return { ok: true };
 }
+
+/* ---- custom Memory Palace SVG templates */
+export function addCustomSvgTemplate(template) {
+    if (!template || typeof template !== "object" || !template.id) {
+        return { ok: false, error: "Invalid custom SVG template." };
+    }
+    const existing = Array.isArray(state.settings.customSvgTemplates) ? state.settings.customSvgTemplates : [];
+    state.settings.customSvgTemplates = [template, ...existing.filter(t => t && t.id !== template.id)];
+    commit();
+    return { ok: true, template };
+}
+
+export function removeCustomSvgTemplate(id) {
+    const cleanId = String(id || "").trim();
+    if (!cleanId) {
+        return { ok: false, error: "Template id is required." };
+    }
+    const existing = Array.isArray(state.settings.customSvgTemplates) ? state.settings.customSvgTemplates : [];
+    state.settings.customSvgTemplates = existing.filter(t => t && t.id !== cleanId);
+    commit();
+    return { ok: true };
+}

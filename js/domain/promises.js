@@ -107,9 +107,10 @@ export function createPromise({
         };
     }
 
-    const start = startDate || new Date().toISOString().slice(0, 10);
+    const now = new Date().toISOString();
+    const start = startDate || now.slice(0, 10);
     const promise = {
-        id: id || `prm_${Date.now()}`,
+        id: id || `prm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         title: title.trim(),
         target: numericTarget,
         progress: 0,
@@ -122,6 +123,8 @@ export function createPromise({
         consentAcknowledged: true,
         status: "active",
         evidenceSnapshot: evidence,
+        createdAt: now,
+        updatedAt: now,
     };
 
     return { ok: true, promise };
@@ -178,11 +181,14 @@ export function evaluatePromise(promise, {
         outcome: "missed",
         status: "missed",
         cooldown: {
+            id: `cld_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            promiseId: promise.id || null,
             type: consequence.id,
             label: consequence.label,
             startsOn: today,
             endsOn: addDaysIso(today, consequence.durationDays),
             reason: `Missed promise: ${promise.title}`,
+            createdAt: new Date().toISOString(),
         },
         message: `Promise missed. Bounded consequence applied: ${consequence.label} until ${addDaysIso(today, consequence.durationDays)}.`,
     };

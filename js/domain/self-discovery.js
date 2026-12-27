@@ -31,6 +31,7 @@ export function normalizeExperiments(raw) {
                 : [],
             learning: String(e.learning || "").trim().slice(0, 300),
             createdAt: String(e.createdAt || new Date().toISOString()),
+            updatedAt: String(e.updatedAt || e.createdAt || new Date().toISOString()),
         }));
 }
 
@@ -39,14 +40,16 @@ export function createExperiment(rawList, { question, idea = "" } = {}) {
     const q = String(question || "").trim();
     if (!q) { return { ok: false, error: "Enter a question or curiosity to explore.", list: normalizeExperiments(rawList) }; }
     const list = normalizeExperiments(rawList);
+    const now = new Date().toISOString();
     const exp = {
-        id: `exp-${Date.now().toString(36)}-${list.length}`,
+        id: `exp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         question: q.slice(0, 140),
         idea: String(idea || "").trim().slice(0, 200),
         status: "active",
         observations: [],
         learning: "",
-        createdAt: new Date().toISOString(),
+        createdAt: now,
+        updatedAt: now,
     };
     return { ok: true, experiment: exp, list: [exp, ...list] };
 }

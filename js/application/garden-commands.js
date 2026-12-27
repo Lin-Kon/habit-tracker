@@ -77,8 +77,10 @@ export function registerGardenCommands() {
         const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies, { garden: state.garden });
 
         const now = new Date().toISOString();
-        const message = { id: `msg-${Date.now()}`, friendId: friend.id, from: "user", text: vault.vaultOn() ? "" : text, at: now };
-        const reply = { id: `msg-${Date.now()}-reply`, friendId: friend.id, from: "friend", text: vault.vaultOn() ? "" : replyText, intent, at: new Date().toISOString() };
+        const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        const message = { id: msgId, friendId: friend.id, from: "user", text: vault.vaultOn() ? "" : text, at: now, createdAt: now };
+        const replyAt = new Date().toISOString();
+        const reply = { id: `${msgId}-reply`, friendId: friend.id, from: "friend", text: vault.vaultOn() ? "" : replyText, intent, at: replyAt, createdAt: replyAt };
         state.friendMessages.push(message, reply);
         if (vault.vaultOn()) {
             vault.fieldSet(message, "text", vault.friendMsgKey(message), text);

@@ -278,6 +278,22 @@ function palaceModeTabs({ dueCount, kbCount }) {
   });
 }
 
+function galleryHomeBtn(palaceId, isHome) {
+  const label = isHome ? "Clear home palace" : "Set as home palace";
+  return html`<button type="button" class="btn-ghost mp-gal-home-btn${isHome ? " on" : ""}" data-mp-set-home="${palaceId}" aria-pressed="${String(isHome)}" aria-label="${label}" title="${label}">${isHome ? "★" : "☆"}</button>`;
+}
+
+function galleryStatsRow(st) {
+  return html`
+    <div class="mp-gal-stats mp-tabular">
+      <span>${st.rooms} zones</span>
+      <span>·</span>
+      <span>${st.loci} stops</span>
+      <span>·</span>
+      <span>${st.loci > 0 && st.due === 0 ? "Up to date" : `${st.pct}% mastered`}</span>
+    </div>`;
+}
+
 function galleryPalaceCard(palace, today, homeId, showDomainBadge = false) {
   const st = palaceStats(palace, today);
   const tpl = getPalaceTemplate(palace.theme, getPalaceLocaleOpts());
@@ -304,17 +320,11 @@ function galleryPalaceCard(palace, today, homeId, showDomainBadge = false) {
           ${showDomainBadge ? html`<span class="los-badge mp-owned-badge">Palace</span>` : ""}
         </div>
         <p class="muted mp-gal-sub">${palace.subtitle || tpl.description}</p>
-        <div class="mp-gal-stats mp-tabular">
-          <span>${st.rooms} zones</span>
-          <span>·</span>
-          <span>${st.loci} stops</span>
-          <span>·</span>
-          <span>${st.loci > 0 && st.due === 0 ? "Up to date" : `${st.pct}% mastered`}</span>
-        </div>
+        ${galleryStatsRow(st)}
         <div class="mp-gal-progress" aria-hidden="true"><span style="width:${st.pct}%;background:${accent}"></span></div>
         <div class="mp-gal-actions">
           ${actionBtns}
-          <button type="button" class="btn-ghost mp-gal-home-btn${isHome ? " on" : ""}" data-mp-set-home="${palace.id}" aria-pressed="${String(isHome)}" aria-label="${isHome ? "Clear home palace" : "Set as home palace"}" title="${isHome ? "Clear home palace" : "Set as home palace"}">${isHome ? "★" : "☆"}</button>
+          ${galleryHomeBtn(palace.id, isHome)}
         </div>
       </div>
     </article>`;
@@ -334,16 +344,10 @@ function galleryPalaceRow(palace, today, homeId, showDomainBadge = false) {
           ${isHome ? html`<span class="los-badge mp-home-badge">★ Home</span>` : ""}
           ${st.due > 0 ? html`<span class="los-badge los-badge-warn mp-tabular">${st.due} due</span>` : (st.loci > 0 ? html`<span class="los-badge mp-tabular">${st.pct}%</span>` : "")}
         </div>
-        <div class="mp-gal-stats mp-tabular">
-          <span>${st.rooms} zones</span>
-          <span>·</span>
-          <span>${st.loci} stops</span>
-          <span>·</span>
-          <span>${st.loci > 0 && st.due === 0 ? "Up to date" : `${st.pct}% mastered`}</span>
-        </div>
+        ${galleryStatsRow(st)}
       </div>
       <div class="mp-gal-row-actions">
-        <button type="button" class="btn-ghost mp-gal-home-btn${isHome ? " on" : ""}" data-mp-set-home="${palace.id}" aria-pressed="${String(isHome)}" aria-label="${isHome ? "Clear home palace" : "Set as home palace"}" title="${isHome ? "Clear home palace" : "Set as home palace"}">${isHome ? "★" : "☆"}</button>
+        ${galleryHomeBtn(palace.id, isHome)}
         ${st.due > 0 ? html`<button type="button" class="btn mp-gal-review-btn" data-mp-review-palace="${palace.id}">Review</button>` : ""}
         <button type="button" class="btn-ghost" data-mp-open-palace="${palace.id}">Open</button>
       </div>

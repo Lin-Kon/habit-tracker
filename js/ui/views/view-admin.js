@@ -153,24 +153,8 @@ function retentionSelectRow({ prefKey, title, subtitle, value }) {
       </label>`;
 }
 
-function adminLimitsCard(palaceCount, maxPalaces) {
-    const prefs = normalizePlanPrefs(state.settings?.planPrefs);
-    const today = TODAY();
-    const counts = unifiedPlanCounts({
-        habits: state.habits,
-        tasks: state.tasks,
-        goals: gl(),
-        promises: state.promises,
-        today,
-    });
-    const preview = findExpiredRecords(state, prefs, today);
-    const hasRetention = prefs.retentionNoiseDays > 0 || prefs.retentionClosedDays > 0;
-    const previewSummary = hasRetention
-        ? `Eligible now: ${preview.counts.notifications} notifications, ${preview.counts.adjLog} adj logs, ${preview.counts.completedTasks} closed tasks, ${preview.counts.closedPromises} closed promises.`
-        : "Set a retention window above to preview eligible records. Daily habit logs, reflections, and palaces are never auto-deleted.";
-
+function adminCapsCard(counts, prefs, palaceCount, maxPalaces) {
     return html`
-      <div class="los-section-header">
         <div class="los-card">
           <div class="los-pref-copy">
             <b>Active Plan &amp; Resource Caps</b>
@@ -228,7 +212,15 @@ function adminLimitsCard(palaceCount, maxPalaces) {
                 unitLabel: "items",
             })}
           </div>
-        </div>
+        </div>`;
+}
+
+function adminRetentionCard(prefs, preview) {
+    const hasRetention = prefs.retentionNoiseDays > 0 || prefs.retentionClosedDays > 0;
+    const previewSummary = hasRetention
+        ? `Eligible now: ${preview.counts.notifications} notifications, ${preview.counts.adjLog} adj logs, ${preview.counts.completedTasks} closed tasks, ${preview.counts.closedPromises} closed promises.`
+        : "Set a retention window above to preview eligible records. Daily habit logs, reflections, and palaces are never auto-deleted.";
+    return html`
         <div class="los-card">
           <div class="los-pref-copy">
             <b>Data Retention &amp; Cleanup</b>
@@ -261,7 +253,24 @@ function adminLimitsCard(palaceCount, maxPalaces) {
               </div>
             </div>
           </div>
-        </div>
+        </div>`;
+}
+
+function adminLimitsCard(palaceCount, maxPalaces) {
+    const prefs = normalizePlanPrefs(state.settings?.planPrefs);
+    const today = TODAY();
+    const counts = unifiedPlanCounts({
+        habits: state.habits,
+        tasks: state.tasks,
+        goals: gl(),
+        promises: state.promises,
+        today,
+    });
+    const preview = findExpiredRecords(state, prefs, today);
+    return html`
+      <div class="los-section-header">
+        ${adminCapsCard(counts, prefs, palaceCount, maxPalaces)}
+        ${adminRetentionCard(prefs, preview)}
       </div>`;
 }
 

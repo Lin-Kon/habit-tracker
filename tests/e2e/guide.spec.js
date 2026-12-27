@@ -20,7 +20,7 @@ test("the questionnaire steps forward and back, and a rest day can be set and un
     await page.goto("/");
     await page.locator('.bnav button[data-view="guide"]').click();
     // with a saved profile the questionnaire opens at its first question
-    await page.locator("[data-obstart]").first().click();
+    await page.locator('[data-obstart]:visible').first().click();
     await expect(page.locator("#view")).toContainText("First, a little about you");
     await page.locator("[data-obback]").first().click();
     await expect(page.locator("#view")).toContainText("Let me get to know you");

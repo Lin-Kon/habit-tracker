@@ -55,12 +55,13 @@ export function openFormDialog({
         }
         dialog.classList.remove("show");
         dialog.classList.add("leaving");
+        if (useNativeModal && dialog.open) {
+            try { dialog.close(); } catch { /* ignore */ }
+        }
         setTimeout(() => {
-            if (useNativeModal && dialog.open) {
-                try { dialog.close(); } catch { /* ignore */ }
-            }
+            const shouldRestoreFocus = !document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement);
             dialog.remove();
-            if (prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected !== false) {
+            if (shouldRestoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected !== false) {
                 try { prevFocus.focus({ preventScroll: true }); } catch { /* ignore */ }
             }
             if (typeof onClose === "function") { onClose(); }

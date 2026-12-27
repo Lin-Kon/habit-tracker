@@ -243,7 +243,7 @@ test("buildReviewQueue enforces daily caps, priority ordering, bury list, and sr
     const cfg = normalizeSrsConfig({ newPerDay: 1, maxReviewsPerDay: 2, queueOrder: "overdue" });
     assert.deepEqual(cfg, { newPerDay: 1, maxReviewsPerDay: 2, queueOrder: "overdue" });
 
-    let { palace } = createPalace({ name: "Cardio", srsConfig: cfg });
+    const { palace } = createPalace({ name: "Cardio", srsConfig: cfg });
     assert.deepEqual(palace.srsConfig, cfg);
     const meta = updatePalaceMeta(palace, { srsConfig: { queueOrder: "ease" } });
     assert.equal(meta.palace.srsConfig.queueOrder, "ease");

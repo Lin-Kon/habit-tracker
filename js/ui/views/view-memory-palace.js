@@ -1173,13 +1173,39 @@ onAction("data-mp-select-palace", el => {
   render();
 });
 
-onAction("data-mp-open-palace", el => {
-  uiState.selectedPalaceId = el.dataset.mpOpenPalace;
+export function openPalaceById(palaceId, { roomId = "", tab = "explore", showMetaEdit = false } = {}) {
+  if (!palaceId) { return; }
+  uiState.selectedPalaceId = palaceId;
   uiState.viewMode = "palace";
-  uiState.activeTab = "explore";
+  uiState.activeTab = ["explore", "recall", "knowledge", "more"].includes(tab) ? tab : "explore";
   uiState.showPalacePicker = false;
+  uiState.showCreateForm = false;
+  uiState.showMetaEdit = Boolean(showMetaEdit);
   resetPalaceViewState();
+  if (roomId) { uiState.selectedRoomId = roomId; }
   render();
+}
+
+export function openPalaceTab(tab = "explore") {
+  uiState.activeTab = ["explore", "recall", "knowledge", "more"].includes(tab) ? tab : "explore";
+  uiState.viewMode = "palace";
+  uiState.showPalacePicker = false;
+  uiState.showCreateForm = false;
+  uiState.showMetaEdit = false;
+  render();
+}
+
+export function openCreatePalaceForm() {
+  uiState.viewMode = "gallery";
+  uiState.showCreateForm = true;
+  uiState.showMetaEdit = false;
+  uiState.showGallerySettings = false;
+  uiState.showPalacePicker = false;
+  render();
+}
+
+onAction("data-mp-open-palace", el => {
+  openPalaceById(el.dataset.mpOpenPalace);
 });
 
 onAction("data-mp-show-gallery", () => {

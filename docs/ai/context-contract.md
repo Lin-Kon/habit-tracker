@@ -23,9 +23,14 @@ This document defines what `coachContextSnapshot()` in `js/domain/coach.js` curr
 | Coach name & tone | `state.settings.mentor.name` (default `"Big Bro"`), `state.profile.tone` (default `"warm"`) | Single line |
 | User name | `state.profile.name` | Omitted if empty |
 | Life stage | `state.profile.role` | Omitted if empty |
+| Life phase | `state.settings.lifePhase` | Omitted if empty |
+| Latest mood | Most recent `YYYY-MM-DD` score in `state.moods` (numeric score `/5`, no notes) | Single line; omitted if empty |
 | Rough / rest day flag | `state.rough[today]` (`2` = rest day, truthy = rough day) | Omitted on normal days |
 | Today summary | Count of due habits done vs. total due (`YYYY-MM-DD`) | Single line |
 | Remaining today | Names of due habits not done and not skipped | Max **6** names |
+| Open tasks | Count of open tasks (`dueDate <= today` count) + due/overdue task titles | Max **5** titles |
+| Active goals | Count of active goals + titles | Max **4** titles |
+| Active promises | Count of active promises + titles | Max **4** titles |
 | Habit & goal history | Active non-group habits: target/unit (or `yes/no`), today status (`done`, `skipped`, `partial(v)`, `pending`, `not-due`), 7-day & 30-day completion ratios, current streak, best streak | Max **15** habits |
 
 ## Excluded from context by default

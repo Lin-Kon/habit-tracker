@@ -1,5 +1,101 @@
-/* coach.css: modular companion chat dialog (inbox home + unified thread view) and AI controls. */
+/* coach.css: Coach hub layout, editorial mentor note, starter plan grid,
+   companion chat dialog entry button, and AI controls. */
 @layer components {
+
+    /* ---- Coach Hub: Mentor Note & Editorial Surfaces */
+    .los-coach-note {
+        display: grid;
+        gap: 10px;
+        padding: 16px 18px;
+        border-radius: var(--r-xl);
+        border: 1px solid color-mix(in srgb, var(--moss) 24%, var(--line));
+        border-left: 3px solid var(--moss);
+        background: color-mix(in srgb, var(--moss) 7%, var(--card));
+    }
+
+    .los-coach-note-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .los-coach-avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        flex-shrink: 0;
+        background: color-mix(in srgb, var(--moss) 14%, var(--card));
+        border: 1px solid color-mix(in srgb, var(--moss) 28%, var(--line));
+    }
+
+    .los-coach-note-who {
+        display: grid;
+        line-height: 1.25;
+    }
+
+    .los-coach-note-who b {
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+    .los-coach-note-text {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--ink);
+    }
+
+    .los-coach-wisdom {
+        margin: 0;
+        padding-top: 10px;
+        border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+        font-size: 12.5px;
+        line-height: 1.45;
+        color: var(--mute);
+        font-style: italic;
+    }
+
+    /* ---- Coach Responsive Grids */
+    .los-coach-grid,
+    .los-coach-step-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    @media (min-width: 720px) {
+        .los-coach-grid,
+        .los-coach-step-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    /* ---- Weekly Letter Surface */
+    .los-coach-letter {
+        display: grid;
+        gap: 10px;
+        border-left: 3px solid color-mix(in srgb, var(--amber) 70%, var(--line));
+        background: color-mix(in srgb, var(--amber) 4%, var(--card));
+    }
+
+    .los-coach-letter p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.55;
+    }
+
+    /* ---- Coach Settings */
+    .los-coach-ai-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
 
     /* ---- Companion Chat Entry Button */
     .mentor-chat-btn {

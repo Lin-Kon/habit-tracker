@@ -79,7 +79,7 @@ export function mentorRecommendationsCard() {
         category: activeCategory,
         prefs: state.settings.mentorRecommendations,
     });
-    const visibleItems = showAll ? res.items : res.items.slice(0, 6);
+    const visibleItems = showAll ? res.items : res.items.slice(0, 3);
 
     return html`
         <section class="los-card" aria-label="Mentor-shaped Recommendations">
@@ -101,9 +101,9 @@ export function mentorRecommendationsCard() {
             ${renderTopicCorrections(res.prefs)}
             ${visibleItems.length ? html`
                 <ul class="los-list">${visibleItems.map(renderRecommendationItem)}</ul>
-                ${res.items.length > 6 ? html`
+                ${res.items.length > 3 ? html`
                     <div class="row wrap" style="gap:8px;margin-top:8px">
-                        <button type="button" class="btn" data-rec-more="1">${showAll ? "Show fewer" : `Show all ${res.items.length} matches`}</button>
+                        <button type="button" class="btn-ghost" data-rec-more="1">${showAll ? "Show fewer" : `Show all ${res.items.length} matches`}</button>
                     </div>` : ""}
             ` : html`<p class="muted">No recommendations match those filters right now. Try clearing muted topics or restoring dismissed picks.</p>`}
             <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">

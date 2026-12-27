@@ -6,6 +6,8 @@ import { TODAY, addDays, dayDiff, hmFmt, parse, pct, span, weekStartOf } from ".
 import { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS, TONES, WISDOM } from "./coach-catalog.js";
 import { adjustToneForIntensity } from "./intensity.js";
 import { selfEchoLine, weekdayPeakDiscovery } from "./discoveries.js";
+import { gl } from "./goals-logic.js";
+import { isoDateOf } from "./plan-agenda.js";
 
 export { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS, TONES, WISDOM };
 
@@ -129,9 +131,9 @@ export function attentionPrompts() {
     return out.slice(0, 2);
 }
 
-/* Compact, privacy-safe summary of today's state and habit/goal history for the local AI coach. */
+/* Compact, privacy-safe summary of today's state across Life OS domains for the AI coach. */
 export function coachContextSnapshot() {
-    const t = TODAY(), p = state.profile || {}, m = state.settings.mentor || {};
+    const t = TODAY(), p = state.profile || {}, m = state.settings?.mentor || {};
     const d7 = addDays(t, -6), d30 = addDays(t, -29);
     const active = act().filter(h => h.type !== "group");
     const due = active.filter(h => vis(h, t) && (isWeekly(h) || isDue(h, t)));
@@ -150,13 +152,33 @@ export function coachContextSnapshot() {
         return `- ${h.name} (${goal}): today=${status}, 7d=${s7.dn}/${s7.el}(${p7}%), 30d=${s30.dn}/${s30.el}(${p30}%), streak=${cur}d, best=${best}d`;
     });
 
+    const openTasks = (Array.isArray(state.tasks) ? state.tasks : []).filter(tk => tk && tk.status === "open");
+    const dueOrOverdueTasks = openTasks.filter(tk => {
+        const due = isoDateOf(tk.dueAt);
+        return Boolean(due && due <= t);
+    });
+    const activeGoals = gl().filter(g => g && (g.status || "active") === "active");
+    const activePromises = (Array.isArray(state.promises) ? state.promises : []).filter(pr => pr && pr.status === "active");
+    const moodKeys = Object.keys(state.moods || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+    const latestMoodKey = moodKeys.length ? moodKeys[moodKeys.length - 1] : null;
+    const latestMoodRaw = latestMoodKey ? state.moods[latestMoodKey] : null;
+    const latestMoodScore = typeof latestMoodRaw === "object" && latestMoodRaw !== null
+        ? Number(latestMoodRaw.mood ?? latestMoodRaw.score ?? latestMoodRaw.v)
+        : Number(latestMoodRaw);
+    const lifePhase = String(state.settings?.lifePhase || "").trim();
+
     const lines = [
         `Coach name: ${m.name || "Big Bro"}. Tone: ${p.tone || "warm"}.`,
         p.name ? `User: ${p.name}.` : "",
         p.role ? `Life stage: ${p.role}.` : "",
+        lifePhase ? `Life phase: ${lifePhase}.` : "",
+        Number.isFinite(latestMoodScore) && latestMoodScore > 0 ? `Latest mood (${latestMoodKey}): ${latestMoodScore}/5.` : "",
         rough === 2 ? "Today is marked as a rest day." : rough ? "Today is marked as a rough day." : "",
         `Today (${t}): ${done.length}/${due.length} due habits done.`,
         left.length ? `Remaining today: ${left.slice(0, 6).join(", ")}.` : (due.length ? "All due habits for today are done." : "No habits due today."),
+        openTasks.length ? `Open tasks: ${openTasks.length} (${dueOrOverdueTasks.length} due/overdue)${dueOrOverdueTasks.length ? " — " + dueOrOverdueTasks.slice(0, 5).map(tk => tk.title || tk.name || "Untitled").join(", ") : ""}.` : "",
+        activeGoals.length ? `Active goals: ${activeGoals.length} — ${activeGoals.slice(0, 4).map(g => g.title || g.name || "Goal").join(", ")}.` : "",
+        activePromises.length ? `Active promises: ${activePromises.length} — ${activePromises.slice(0, 4).map(pr => pr.title || pr.name || "Promise").join(", ")}.` : "",
         habitLines.length ? `Habit & goal history:\n${habitLines.join("\n")}` : ""
     ];
     return lines.filter(Boolean).join("\n");

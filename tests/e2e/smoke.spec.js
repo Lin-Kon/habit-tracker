@@ -63,9 +63,9 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await expect(page.locator('[data-ptab][aria-selected="true"]')).toHaveAttribute("data-ptab", "cal");
     await page.locator('[data-ptab="hab"]').click();
     await expect(page.locator("#hvsort")).toBeVisible();
-    await page.locator("[data-habmanage]").click();
+    await page.locator("button.nb[data-habmanage]").click();
     await expect(page.locator(".hab-mgr")).toBeVisible();
-    await page.locator("[data-habmanage]").click();
+    await page.locator("button.nb[data-habmanage]").click();
     await page.locator('[data-ptab="goals"]').click();
     await expect(page.locator("#view")).toContainText("Pass the exam");
     await tab(page, "insights").click();

@@ -73,7 +73,7 @@ test("Habit tier selector saves priority tier", async ({ page }) => {
     await page.goto("/");
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="hab"]').click();
-    await page.locator("[data-newtoggle]").click();
+    await page.locator("[data-first-habit]").click();
 
     await page.locator("#n").fill("Morning hydration");
     await page.locator("#tier").selectOption("anchor");

@@ -56,6 +56,7 @@ test("Promises consent, peer opt-in, Memory Palace recall, and Wrapped reviews w
     // Plan -> Promises: requires explicit consent
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="promises"]').click();
+    await page.locator("[data-los-promise-new-toggle]").first().click();
     await page.locator('#los-promise-form input[name="title"]').fill("Read daily");
     await page.locator('#los-promise-form button[type="submit"]').click();
     await expect(page.locator("#toast")).toContainText("consent");

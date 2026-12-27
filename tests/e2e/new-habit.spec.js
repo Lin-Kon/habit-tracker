@@ -19,7 +19,7 @@ test("a new habit can be added, and a duplicate name is refused under the name f
     await page.goto("/");
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="hab"]').click();
-    await page.locator("[data-newtoggle]").first().click();
+    await page.locator("[data-first-habit]").click();
 
     await page.locator("#n").fill("Meditate");
     await page.locator('#f button.add').click();

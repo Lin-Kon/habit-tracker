@@ -13,40 +13,39 @@ test.beforeEach(async ({ page }) => {
     await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort());
 });
 
-test("habit setup (categories, templates, times of day, budgets) works on the Habits tab", async ({ page }) => {
+test("habit setup (templates on Habits; categories, times of day, budgets in Plan Settings) works", async ({ page }) => {
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
-    // print the exact filename, function name, and line number where the issue exists
-    // page.on("pageerror", e => {
-    //     console.error("PAGEERROR STACK:\n", e.stack);
-    //     errors.push(String(e));
-    // });
     await page.goto("/");
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="hab"]').click();
 
-    await page.locator("[data-habmanage]").click();
+    // Templates stay directly accessible on Habits
+    await page.locator("button.nb[data-habmanage]").click();
     await expect(page.locator(".hab-mgr")).toBeVisible();
-    await page.locator("#cn").fill("Creative");
-    await page.locator("#cfm button.add").click();
-    // await expect(page.locator(".hab-mgr")).toContainText("Creative");
-    await expect(page.locator('.hab-mgr input[data-cf="name"][value="Creative"]')).toBeVisible();
-
-    await page.locator('[data-hmgtab="tpl"]').click();
     await expect(page.locator(".hab-mgr [data-tpl]").first()).toBeVisible();
-
-    await page.locator('[data-hmgtab="tod"]').click();
-    await expect(page.locator(".hab-mgr .prow").first()).toBeVisible();
-
-    await page.locator('[data-hmgtab="bud"]').click();
-    await expect(page.locator(".hab-mgr #prm")).toBeVisible();
-
-    await page.locator("[data-habmanage]").click();
+    await page.locator("button.nb[data-habmanage]").click();
     await expect(page.locator(".hab-mgr")).toHaveCount(0);
+
+    // Categories, Times of day, and Budgets live in Plan -> Settings
+    await page.locator('details:has([aria-label="More options for Plan"]) > summary').click();
+    await page.locator("[data-plan-toggle-settings]").click();
+
+    await page.locator('details[data-sec="pset-cats"] > summary').click();
+    await page.locator("#cn").fill("Creative");
+    await page.locator('#cfm button[type="submit"]').click();
+    await expect(page.locator('details[data-sec="pset-cats"] input[data-cf="name"][value="Creative"]')).toBeVisible();
+
+    await page.locator('details[data-sec="pset-tod"] > summary').click();
+    await expect(page.locator('details[data-sec="pset-tod"] .prow').first()).toBeVisible();
+
+    await page.locator('details[data-sec="pset-bud"] > summary').click();
+    await expect(page.locator('details[data-sec="pset-bud"] #prm')).toBeVisible();
+
     expect(errors).toEqual([]);
 });
 
-test("off days & holidays live on Calendar, coach settings on Guide, and timers in Settings", async ({ page }) => {
+test("off days & holidays live in Plan Settings, coach settings on Guide, and timers in Settings", async ({ page }) => {
     const errors = [];
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto("/");
@@ -54,8 +53,10 @@ test("off days & holidays live on Calendar, coach settings on Guide, and timers 
     // Today stays uncluttered: Timer & Pomodoro settings moved to Settings
     await expect(page.locator('details[data-sec="pom"]')).toHaveCount(0);
 
-    // Plan -> Calendar: Off days & Holidays
+    // Plan -> Settings: Off days & Holidays
     await page.locator('.bnav button[data-view="plan"]').click();
+    await page.locator('details:has([aria-label="More options for Plan"]) > summary').click();
+    await page.locator("[data-plan-toggle-settings]").click();
     await expect(page.locator('details[data-sec="off"]')).toBeAttached();
     await expect(page.locator('details[data-sec="hol"]')).toBeAttached();
 

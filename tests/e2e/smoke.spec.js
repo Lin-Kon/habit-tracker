@@ -137,7 +137,7 @@ test.describe("offline support", () => {
     test.use({ serviceWorkers: "allow" });
 
     test("the app works offline after the first visit", async ({ page, context }) => {
-        await page.goto("/");
+        await page.goto("/?sw=1");
         // Wait until sw.js finishes install (all 82 SHELL files cached) and activates:
         await page.evaluate(async () => {
             await navigator.serviceWorker.ready;

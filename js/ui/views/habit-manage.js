@@ -64,23 +64,27 @@ const budgetsPanel = () => html`
 
 export function habManagePanel(iconPicker) {
     if (!ui.habManage) { return ""; }
-    const body = {
+    const panels = {
         cats: () => categoriesPanel(iconPicker),
         tpl: templatesPanel,
         tod: periodsPanel,
         bud: budgetsPanel,
-    }[ui.habManage] || (() => categoriesPanel(iconPicker));
+    };
     return html`
         <section class="gcard hab-mgr" aria-label="Habit setup and categories">
-            <div class="rng subsw" role="group" aria-label="Habit setup tabs">
-                ${HAB_MANAGE_TABS.map(([v, l]) => html`
-                <button type="button" class="tab" data-hmgtab="${v}" aria-pressed="${String(ui.habManage === v)}">${l}</button>`)}
-            </div>${body()}
+            ${HAB_MANAGE_TABS.map(([id, label]) => {
+                const open = ui.habManage === id;
+                return html`
+                <details data-sec="hmg-${id}"${open ? " open" : ""}>
+                    <summary data-hmgtab="${id}"><span class="set-sum"><span>${label}</span></span></summary>
+                    ${open ? panels[id]() : ""}
+                </details>`;
+            })}
         </section>`;
 }
 
 onAction("data-habmanage", () => { ui.habManage = ui.habManage ? "" : "cats"; ui.showNew = false; ui.reorder = false; ui.armed = null; render(); });
-onAction("data-hmgtab", el => { ui.habManage = el.dataset.hmgtab; ui.armed = null; render(); });
+onAction("data-hmgtab", (el, e) => { e?.preventDefault(); ui.habManage = el.dataset.hmgtab; ui.armed = null; render(); });
 onAction("data-tpl", el => applyTpl(el.dataset.tpl));
 onAction("data-cip", el => { ui.iconEdit = ui.iconEdit === el.dataset.cip ? null : el.dataset.cip; render(); });
 onAction("data-cic", el => { ui.iconEdit = null; setCategoryIcon(el.dataset.cic, el.dataset.v); toast("Icon updated.", false, { tone: "ok", duration: 1800 }); });

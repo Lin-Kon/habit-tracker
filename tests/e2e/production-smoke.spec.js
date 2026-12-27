@@ -54,7 +54,7 @@ test.describe("service worker", () => {
     test.use({ serviceWorkers: "allow" });
 
     test("service worker registers, precaches assets, and supports offline reload", async ({ page, context }) => {
-        await page.goto("/");
+        await page.goto("/?sw=1");
 
         const swState = await page.evaluate(async () => {
             if (!("serviceWorker" in navigator)) {return { supported: false };}

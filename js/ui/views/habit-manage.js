@@ -1,4 +1,5 @@
 import { state, ui } from "#domain/state.js";
+import { openSec } from "#domain/core.js";
 import { TEMPLATES } from "#domain/templates.js";
 import { addCategory, canDeleteCategory, deleteCategory, setBudget, setCategoryField, setCategoryIcon, setPeriodField, setPrompts } from "#application/settings-commands.js";
 import { html } from "#ui/kit/template.js";
@@ -90,7 +91,7 @@ export function planManageSettings(iconPicker) {
         <div class="cal-setup">
             <h2 class="set-group">Habits &amp; schedule</h2>
             ${tabs.map(([id, label, badge, renderPanel]) => html`
-                <details data-sec="pset-${id}">
+                <details data-sec="pset-${id}"${openSec["pset-" + id] ? " open" : ""}>
                     <summary><span class="set-sum"><span>${label}</span><span class="set-badge">${badge}</span></span></summary>
                     ${renderPanel()}
                 </details>`)}

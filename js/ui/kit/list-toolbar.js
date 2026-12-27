@@ -70,6 +70,8 @@ function renderFilterSlot(filter) {
         items = [],
         body = null,
         open = false,
+        searchable = items.length >= 8,
+        searchPlaceholder = "Filter options…",
         attr = "data-lt-filter",
         resetAttr = "data-lt-filter-reset",
         resetLabel = "Reset filters",
@@ -86,6 +88,7 @@ function renderFilterSlot(filter) {
             ${item.count !== null && item.count !== undefined ? html`<span class="los-tb-count">${item.count}</span>` : ""}
         </button>`;
     });
+    const showSearch = Boolean(searchable && body == null && items.length > 0);
     const showReset = count > 0 && resetAttr;
     return html`<details class="los-tb-popover"${open ? " open" : ""}>
         <summary class="btn-ghost los-tb-icon-btn los-tb-filter-btn" aria-label="${summaryLabel}" title="${title}">
@@ -93,7 +96,10 @@ function renderFilterSlot(filter) {
             ${count > 0 ? html`<span class="los-tb-badge" aria-hidden="true">${count}</span>` : ""}
         </summary>
         <div class="${popCls}" role="menu">
-            ${body !== null && body !== undefined ? body : menuItems}
+            ${showSearch ? html`<input type="search" class="los-tb-filter-search" placeholder="${searchPlaceholder}" aria-label="${searchPlaceholder}" autocomplete="off">` : ""}
+            <div class="los-tb-list">
+                ${body !== null && body !== undefined ? body : menuItems}
+            </div>
             ${showReset ? html`<button type="button" role="menuitem" class="btn-ghost los-tb-reset" ${markup(resetAttr)}>${resetLabel}</button>` : ""}
         </div>
     </details>`;
@@ -224,10 +230,13 @@ export function applyListQuery(items, {
 
 const POPOVER_MARGIN = 12;
 const POPOVER_GAP = 6;
+const POPOVER_MAX_H = 340;
+const POPOVER_MIN_H = 140;
 
 /**
  * Intelligently position an open `.los-tb-popover` panel right beside its
- * `<summary>` trigger while keeping it fully inside the viewport.
+ * `<summary>` trigger, clamping maxHeight to the available viewport space so
+ * long option lists always scroll cleanly inside the screen.
  * @param {HTMLDetailsElement} details
  */
 export function positionToolbarPopover(details) {
@@ -238,12 +247,13 @@ export function positionToolbarPopover(details) {
 
     pop.style.right = "auto";
     pop.style.bottom = "auto";
+    pop.style.maxHeight = "";
     const vw = window.innerWidth || document.documentElement.clientWidth || 1024;
     const vh = window.innerHeight || document.documentElement.clientHeight || 768;
     const tRect = trigger.getBoundingClientRect();
     const pRect = pop.getBoundingClientRect();
-    const pw = Math.min(pRect.width || 176, Math.max(120, vw - POPOVER_MARGIN * 2));
-    const ph = pRect.height || 200;
+    const pw = Math.min(pRect.width || 196, Math.max(120, vw - POPOVER_MARGIN * 2));
+    const naturalH = pRect.height || 240;
 
     let left = tRect.left;
     if (left + pw > vw - POPOVER_MARGIN) {
@@ -251,15 +261,22 @@ export function positionToolbarPopover(details) {
     }
     left = Math.max(POPOVER_MARGIN, Math.min(left, vw - pw - POPOVER_MARGIN));
 
-    let top = tRect.bottom + POPOVER_GAP;
-    if (top + ph > vh - POPOVER_MARGIN && tRect.top - POPOVER_GAP - ph >= POPOVER_MARGIN) {
-        top = tRect.top - POPOVER_GAP - ph;
-    }
-    top = Math.max(POPOVER_MARGIN, Math.min(top, Math.max(POPOVER_MARGIN, vh - ph - POPOVER_MARGIN)));
+    const spaceBelow = Math.max(0, vh - tRect.bottom - POPOVER_GAP - POPOVER_MARGIN);
+    const spaceAbove = Math.max(0, tRect.top - POPOVER_GAP - POPOVER_MARGIN);
+    const openAbove = spaceBelow < Math.min(naturalH, 220) && spaceAbove > spaceBelow;
+    const availH = openAbove ? spaceAbove : spaceBelow;
+    const maxH = Math.max(POPOVER_MIN_H, Math.min(POPOVER_MAX_H, availH));
+    const effectiveH = Math.min(naturalH, maxH);
+
+    let top = openAbove
+        ? tRect.top - POPOVER_GAP - effectiveH
+        : tRect.bottom + POPOVER_GAP;
+    top = Math.max(POPOVER_MARGIN, Math.min(top, Math.max(POPOVER_MARGIN, vh - effectiveH - POPOVER_MARGIN)));
 
     pop.style.position = "fixed";
     pop.style.left = `${Math.round(left)}px`;
     pop.style.top = `${Math.round(top)}px`;
+    pop.style.maxHeight = `${Math.round(maxH)}px`;
 }
 
 if (typeof document !== "undefined" && !document.documentElement.dataset.ltBound) {
@@ -268,8 +285,27 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.ltBound
         const el = e.target;
         if (el && el.classList && el.classList.contains("los-tb-popover") && el.open) {
             positionToolbarPopover(el);
+            const activeItem = el.querySelector(".los-tb-item.on");
+            if (activeItem && typeof activeItem.scrollIntoView === "function") {
+                activeItem.scrollIntoView({ block: "nearest" });
+            }
         }
     }, true);
+    document.addEventListener("input", e => {
+        const input = e.target;
+        if (!input || !input.classList || !input.classList.contains("los-tb-filter-search")) { return; }
+        const pop = input.closest(".los-tb-pop");
+        if (!pop) { return; }
+        const q = input.value.trim().toLowerCase();
+        pop.querySelectorAll(".los-tb-item").forEach(btn => {
+            const text = (btn.textContent || "").toLowerCase();
+            btn.hidden = Boolean(q && !text.includes(q));
+        });
+        const details = input.closest("details.los-tb-popover");
+        if (details && details.open) {
+            positionToolbarPopover(details);
+        }
+    });
     document.addEventListener("click", e => {
         const target = e.target;
         document.querySelectorAll("details.los-tb-popover[open]").forEach(d => {

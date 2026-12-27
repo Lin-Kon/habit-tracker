@@ -1,0 +1,81 @@
+import { html } from "./template.js";
+
+/* item-grid.js: Reusable DRY media-card / compact-grid / list-row kit.
+   Canonical card flow: media -> title + badge -> description/meta -> tags -> extra -> actions.
+   Use alongside list-toolbar.js and pagination.js for any browsable collection. */
+
+/**
+ * Wrap rendered `itemCard()` elements in the layout container matching `viewMode`.
+ * @param {{ items: string[], viewMode?: "cards" | "compact" | "list", className?: string }} opts
+ */
+export function itemGrid({ items = [], viewMode = "cards", className = "" } = {}) {
+    const baseCls = viewMode === "list"
+        ? "los-gal-list"
+        : (viewMode === "compact" ? "los-gal-grid is-compact" : "los-gal-grid");
+    const cls = className ? `${baseCls} ${className}` : baseCls;
+    return html`<div class="${cls}">${items}</div>`;
+}
+
+/**
+ * Render a single item in either card/compact mode or horizontal list-row mode.
+ * Set `expanded: true` when `extra` holds an open form/panel so it spans full width in grids.
+ * @param {{
+ *   viewMode?: "cards" | "compact" | "list",
+ *   className?: string,
+ *   style?: string,
+ *   media?: string,
+ *   title: string,
+ *   badge?: string,
+ *   meta?: string,
+ *   description?: string,
+ *   tags?: string,
+ *   extra?: string,
+ *   actions?: string,
+ *   expanded?: boolean,
+ * }} opts
+ */
+export function itemCard({
+    viewMode = "cards",
+    className = "",
+    style = "",
+    media = "",
+    title = "",
+    badge = "",
+    meta = "",
+    description = "",
+    tags = "",
+    extra = "",
+    actions = "",
+    expanded = false,
+} = {}) {
+    const styleAttr = style ? html` style="${style}"` : "";
+    const expCls = expanded ? " is-expanded" : "";
+    if (viewMode === "list") {
+        const cls = className ? `los-card los-gal-row ${className}${expCls}` : `los-card los-gal-row${expCls}`;
+        return html`
+          <article class="${cls}"${styleAttr}>
+            <div class="los-gal-row-main">
+              <b>${title}${meta ? html` <span class="meta">· ${meta}</span>` : ""}${badge ? html` ${badge}` : ""}</b>
+              ${description ? html`<small class="muted">${description}</small>` : ""}
+              ${extra ? html`<div class="los-gal-extra">${extra}</div>` : ""}
+            </div>
+            ${actions ? html`<div class="los-gal-row-actions">${actions}</div>` : ""}
+          </article>`;
+    }
+
+    const cls = className ? `los-card los-gal-card ${className}${expCls}` : `los-card los-gal-card${expCls}`;
+    return html`
+      <article class="${cls}"${styleAttr}>
+        ${media ? html`<div class="los-gal-thumb">${media}</div>` : ""}
+        <div class="los-gal-body">
+          <div class="los-gal-title-row">
+            <b class="los-gal-name">${title}</b>
+            ${badge || (meta ? html`<span class="meta mp-tabular">${meta}</span>` : "")}
+          </div>
+          ${description ? html`<p class="muted los-gal-sub">${description}</p>` : ""}
+          ${tags ? html`<div class="los-gal-tags">${tags}</div>` : ""}
+          ${extra ? html`<div class="los-gal-extra">${extra}</div>` : ""}
+          ${actions ? html`<div class="los-gal-actions">${actions}</div>` : ""}
+        </div>
+      </article>`;
+}

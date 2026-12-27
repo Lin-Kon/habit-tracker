@@ -34,36 +34,19 @@ export function itemGrid({ items = [], viewMode = "cards", className = "" } = {}
  *   expanded?: boolean,
  * }} opts
  */
-export function itemCard({
-    viewMode = "cards",
-    className = "",
-    style = "",
-    media = "",
-    title = "",
-    badge = "",
-    meta = "",
-    description = "",
-    tags = "",
-    extra = "",
-    actions = "",
-    expanded = false,
-} = {}) {
-    const styleAttr = style ? html` style="${style}"` : "";
-    const expCls = expanded ? " is-expanded" : "";
-    if (viewMode === "list") {
-        const cls = className ? `los-card los-gal-row ${className}${expCls}` : `los-card los-gal-row${expCls}`;
-        return html`
-          <article class="${cls}"${styleAttr}>
-            <div class="los-gal-row-main">
-              <b>${title}${meta ? html` <span class="meta">· ${meta}</span>` : ""}${badge ? html` ${badge}` : ""}</b>
-              ${description ? html`<small class="muted">${description}</small>` : ""}
-              ${extra ? html`<div class="los-gal-extra">${extra}</div>` : ""}
-            </div>
-            ${actions ? html`<div class="los-gal-row-actions">${actions}</div>` : ""}
-          </article>`;
-    }
+function itemListRow({ cls, styleAttr, title, meta, badge, description, extra, actions }) {
+    return html`
+      <article class="${cls}"${styleAttr}>
+        <div class="los-gal-row-main">
+          <b>${title}${meta ? html` <span class="meta">· ${meta}</span>` : ""}${badge ? html` ${badge}` : ""}</b>
+          ${description ? html`<small class="muted">${description}</small>` : ""}
+          ${extra ? html`<div class="los-gal-extra">${extra}</div>` : ""}
+        </div>
+        ${actions ? html`<div class="los-gal-row-actions">${actions}</div>` : ""}
+      </article>`;
+}
 
-    const cls = className ? `los-card los-gal-card ${className}${expCls}` : `los-card los-gal-card${expCls}`;
+function itemGridCard({ cls, styleAttr, media, title, badge, meta, description, tags, extra, actions }) {
     return html`
       <article class="${cls}"${styleAttr}>
         ${media ? html`<div class="los-gal-thumb">${media}</div>` : ""}
@@ -78,4 +61,20 @@ export function itemCard({
           ${actions ? html`<div class="los-gal-actions">${actions}</div>` : ""}
         </div>
       </article>`;
+}
+
+export function itemCard(opts = {}) {
+    const {
+        viewMode = "cards",
+        className = "",
+        style = "",
+        expanded = false,
+    } = opts;
+    const styleAttr = style ? html` style="${style}"` : "";
+    const expCls = expanded ? " is-expanded" : "";
+    const baseCls = viewMode === "list" ? "los-card los-gal-row" : "los-card los-gal-card";
+    const cls = className ? `${baseCls} ${className}${expCls}` : `${baseCls}${expCls}`;
+    return viewMode === "list"
+        ? itemListRow({ ...opts, cls, styleAttr })
+        : itemGridCard({ ...opts, cls, styleAttr });
 }

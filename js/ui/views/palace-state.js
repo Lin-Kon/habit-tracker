@@ -148,16 +148,7 @@ export function formatIntervalShort(days) {
  * Open a modal picker letting the user choose an existing palace (and optionally a zone,
  * or "+ New palace") instead of silently targeting an arbitrary default.
  */
-export function openTargetPickerDialog({
-  title = "Choose destination",
-  description = "",
-  confirmLabel = "Apply",
-  palaces = [],
-  requireZone = false,
-  allowNewPalace = false,
-  onConfirm,
-} = {}) {
-  if (!palaces.length && !allowNewPalace) { return; }
+function resolvePickerDefaults(palaces, requireZone) {
   const defaultPalaceId = palaces.some(p => p.id === uiState.selectedPalaceId)
     ? uiState.selectedPalaceId
     : (palaces[0]?.id || "__new__");
@@ -167,8 +158,12 @@ export function openTargetPickerDialog({
     ? uiState.selectedRoomId
     : (defaultRooms[0]?.id || "");
   const initialBlocked = requireZone && defaultPalaceId !== "__new__" && !defaultRooms.length;
+  return { defaultPalaceId, defaultRooms, defaultRoomId, initialBlocked };
+}
 
-  const bodyHtml = html`
+function pickerDialogHtml({ description, confirmLabel, palaces, requireZone, allowNewPalace, defaults }) {
+  const { defaultPalaceId, defaultRooms, defaultRoomId, initialBlocked } = defaults;
+  return html`
     <form class="mp-picker-form" style="display:grid;gap:12px">
       ${description ? html`<p class="muted mp-subtitle" style="margin:0">${description}</p>` : ""}
       <label class="mp-field">
@@ -192,7 +187,37 @@ export function openTargetPickerDialog({
         <button type="submit" class="btn primary"${initialBlocked ? " disabled" : ""}>${confirmLabel}</button>
       </div>
     </form>`;
+}
 
+function bindPickerZoneSync(palaces, palaceSel, roomSel, submitBtn) {
+  palaceSel.addEventListener("change", () => {
+    const rooms = palaces.find(p => p.id === palaceSel.value)?.rooms || [];
+    roomSel.replaceChildren();
+    const options = rooms.length ? rooms.map(r => [r.id, r.name]) : [["", "No zones in this palace"]];
+    for (const [val, label] of options) {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = label;
+      roomSel.appendChild(opt);
+    }
+    const disabled = !rooms.length;
+    roomSel.disabled = disabled;
+    if (submitBtn) { submitBtn.disabled = disabled; }
+  });
+}
+
+export function openTargetPickerDialog({
+  title = "Choose destination",
+  description = "",
+  confirmLabel = "Apply",
+  palaces = [],
+  requireZone = false,
+  allowNewPalace = false,
+  onConfirm,
+} = {}) {
+  if (!palaces.length && !allowNewPalace) { return; }
+  const defaults = resolvePickerDefaults(palaces, requireZone);
+  const bodyHtml = pickerDialogHtml({ description, confirmLabel, palaces, requireZone, allowNewPalace, defaults });
   const close = openFormDialog({ title, bodyHtml, focusSelector: "select" });
   const form = document.querySelector(".los-form-dialog .mp-picker-form");
   if (!form) { return; }
@@ -200,34 +225,10 @@ export function openTargetPickerDialog({
   const palaceSel = form.querySelector('select[name="palaceId"]');
   const roomSel = form.querySelector('select[name="roomId"]');
   const submitBtn = form.querySelector('button[type="submit"]');
-  const cancelBtn = form.querySelector("[data-mp-picker-cancel]");
-
   if (requireZone && palaceSel && roomSel) {
-    palaceSel.addEventListener("change", () => {
-      const target = palaces.find(p => p.id === palaceSel.value);
-      const rooms = target?.rooms || [];
-      roomSel.replaceChildren();
-      if (rooms.length) {
-        for (const r of rooms) {
-          const opt = document.createElement("option");
-          opt.value = r.id;
-          opt.textContent = r.name;
-          roomSel.appendChild(opt);
-        }
-        roomSel.disabled = false;
-        if (submitBtn) { submitBtn.disabled = false; }
-      } else {
-        const opt = document.createElement("option");
-        opt.value = "";
-        opt.textContent = "No zones in this palace";
-        roomSel.appendChild(opt);
-        roomSel.disabled = true;
-        if (submitBtn) { submitBtn.disabled = true; }
-      }
-    });
+    bindPickerZoneSync(palaces, palaceSel, roomSel, submitBtn);
   }
-
-  cancelBtn?.addEventListener("click", () => close());
+  form.querySelector("[data-mp-picker-cancel]")?.addEventListener("click", () => close());
   form.addEventListener("submit", e => {
     e.preventDefault();
     const palaceId = palaceSel?.value || "";

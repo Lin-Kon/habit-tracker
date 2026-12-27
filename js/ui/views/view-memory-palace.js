@@ -621,12 +621,8 @@ function unifiedSearchResults({
   });
 }
 
-function palaceGalleryView({ palaces, today, homeId, onImported }) {
-  const totalStops = palaces.reduce((sum, p) => sum + (p.rooms || []).reduce((s, r) => s + (r.loci || []).length, 0), 0);
-  const totalDue = palaces.reduce((sum, p) => sum + palaceStats(p, today).due, 0);
-  const query = uiState.gallerySearch || "";
-  const hasQuery = Boolean(query.trim());
-  const filteredPalaces = applyListQuery(palaces, {
+function filterGalleryPalaces(palaces, query, hasQuery, today, homeId) {
+  return applyListQuery(palaces, {
     query,
     getSearchText: p => `${p.name || ""} ${p.subtitle || ""} ${(p.rooms || []).map(r => r.name).join(" ")}`,
     filters: hasQuery ? "all" : uiState.galleryFilter,
@@ -646,88 +642,111 @@ function palaceGalleryView({ palaces, today, homeId, onImported }) {
       mastery: (a, b) => palaceStats(b, today).pct - palaceStats(a, today).pct,
     },
   });
-  const matchingScenarios = hasQuery
-    ? applyListQuery(SCENARIO_TEMPLATES, { query, getSearchText: s => `${s.name} ${s.description || ""}` })
-    : SCENARIO_TEMPLATES;
-  const matchingZones = hasQuery
-    ? applyListQuery(ZONE_TEMPLATES, { query, getSearchText: z => `${z.name} ${z.description || ""} ${(z.props || []).map(p => p.label).join(" ")}` })
-    : ZONE_TEMPLATES;
-  const svgPreview = hasQuery ? searchSvgTemplatePreview(query, 6) : { items: [], total: 0 };
-  const viewMode = uiState.galleryView === "list" || uiState.galleryView === "compact" ? uiState.galleryView : "cards";
-  const isListView = viewMode === "list";
-  const gridCls = isListView ? "mp-gal-list" : (viewMode === "compact" ? "mp-gal-grid is-compact" : "mp-gal-grid");
-  const showTemplates = uiState.studioTab === "templates";
-  const maxPalaces = getMaxPalaces();
-  const atCap = palaces.length >= maxPalaces;
-  if (uiState.showGallerySettings) {
-    return html`
-      <section class="los-palace" aria-label="Settings">
-        <div class="los-card mp-wb-header">
-          <div class="mp-wb-top">
-            <h2 class="mp-wb-title">Settings</h2>
-            <div class="mp-wb-actions">
-              <button type="button" class="btn-ghost" data-mp-toggle-settings>← Back</button>
-            </div>
-          </div>
-          <p class="muted mp-subtitle">Configure schematic overlay, backdrop style, recall scope, and naming style.</p>
-        </div>
-        <div class="los-card mp-tool-card">
-          <div class="mp-tool-body">${palaceSettingsCard()}</div>
-        </div>
-      </section>`;
-  }
+}
+
+function gallerySettingsView() {
   return html`
-    <section class="los-palace" aria-label="Memory Studio">
+    <section class="los-palace" aria-label="Settings">
       <div class="los-card mp-wb-header">
         <div class="mp-wb-top">
-          <h2 class="mp-wb-title">Memory Studio</h2>
+          <h2 class="mp-wb-title">Settings</h2>
           <div class="mp-wb-actions">
-            <button type="button" class="btn primary" data-mp-toggle-create${atCap && !uiState.showCreateForm ? ` disabled aria-disabled="true" title="Palace limit reached (${palaces.length}/${maxPalaces}). Raise it in Admin Console."` : ""}>${uiState.showCreateForm ? "Close" : (atCap ? `Limit ${palaces.length}/${maxPalaces}` : "+ New Palace")}</button>
-            ${overflowMenu({
-              label: "More options for Memory Studio",
-              items: [
-                { label: "Settings", attr: "data-mp-toggle-settings" },
-                { label: "Generate 400-stop sample", attr: "data-mp-quick-sample", value: "400", disabled: atCap },
-              ],
-            })}
+            <button type="button" class="btn-ghost" data-mp-toggle-settings>← Back</button>
           </div>
         </div>
-        <p class="muted mp-subtitle mp-tabular">${palaces.length}/${maxPalaces} palace${maxPalaces === 1 ? "" : "s"} · ${totalStops} stops · ${totalDue} due. Open a palace to review, or switch to Templates &amp; Scenarios.</p>
+        <p class="muted mp-subtitle">Configure schematic overlay, backdrop style, recall scope, and naming style.</p>
       </div>
+      <div class="los-card mp-tool-card">
+        <div class="mp-tool-body">${palaceSettingsCard()}</div>
+      </div>
+    </section>`;
+}
+
+function galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue }) {
+  const createAttrs = atCap && !uiState.showCreateForm
+    ? ` disabled aria-disabled="true" title="Palace limit reached (${palaces.length}/${maxPalaces}). Raise it in Admin Console."`
+    : "";
+  const createLabel = uiState.showCreateForm
+    ? "Close"
+    : (atCap ? `Limit ${palaces.length}/${maxPalaces}` : "+ New Palace");
+  const plural = maxPalaces === 1 ? "" : "s";
+  return html`
+    <div class="los-card mp-wb-header">
+      <div class="mp-wb-top">
+        <h2 class="mp-wb-title">Memory Studio</h2>
+        <div class="mp-wb-actions">
+          <button type="button" class="btn primary" data-mp-toggle-create${createAttrs}>${createLabel}</button>
+          ${overflowMenu({
+            label: "More options for Memory Studio",
+            items: [
+              { label: "Settings", attr: "data-mp-toggle-settings" },
+              { label: "Generate 400-stop sample", attr: "data-mp-quick-sample", value: "400", disabled: atCap },
+            ],
+          })}
+        </div>
+      </div>
+      <p class="muted mp-subtitle mp-tabular">${palaces.length}/${maxPalaces} palace${plural} · ${totalStops} stops · ${totalDue} due. Open a palace to review, or switch to Templates &amp; Scenarios.</p>
+    </div>`;
+}
+
+function galleryTabContent({ palaces, filteredPalaces, showTemplates, viewMode, today, homeId, onImported }) {
+  const isListView = viewMode === "list";
+  const gridCls = isListView ? "mp-gal-list" : (viewMode === "compact" ? "mp-gal-grid is-compact" : "mp-gal-grid");
+  const palaceItems = filteredPalaces.length
+    ? html`<div class="${gridCls}">${filteredPalaces.map(p => (isListView ? galleryPalaceRow : galleryPalaceCard)(p, today, homeId, false))}</div>`
+    : html`<p class="muted mp-empty-hint">No palaces match your current search or filter.</p>`;
+  return html`
+    ${segmentedTabs({
+      tabs: [
+        { id: "palaces", label: `Palaces (${palaces.length})` },
+        { id: "templates", label: "Templates & Scenarios" },
+      ],
+      activeId: showTemplates ? "templates" : "palaces",
+      attr: "data-mp-studio-tab",
+      label: "Memory Studio sections",
+    })}
+    ${showTemplates
+      ? reusableTemplatesSection(palaces.length > 0, "", viewMode)
+      : html`${palaces.length ? galleryToolbar() : ""}${palaces.length ? palaceItems : palaceEmptyState(onImported)}`}`;
+}
+
+function palaceGalleryView({ palaces, today, homeId, onImported }) {
+  if (uiState.showGallerySettings) { return gallerySettingsView(); }
+  const totalStops = palaces.reduce((sum, p) => sum + (p.rooms || []).reduce((s, r) => s + (r.loci || []).length, 0), 0);
+  const totalDue = palaces.reduce((sum, p) => sum + palaceStats(p, today).due, 0);
+  const query = uiState.gallerySearch || "";
+  const hasQuery = Boolean(query.trim());
+  const filteredPalaces = filterGalleryPalaces(palaces, query, hasQuery, today, homeId);
+  const viewMode = uiState.galleryView === "list" || uiState.galleryView === "compact" ? uiState.galleryView : "cards";
+  const maxPalaces = getMaxPalaces();
+  const atCap = palaces.length >= maxPalaces;
+  const content = hasQuery
+    ? unifiedSearchResults({
+      query: query.trim(),
+      palaces: filteredPalaces,
+      scenarios: applyListQuery(SCENARIO_TEMPLATES, { query, getSearchText: s => `${s.name} ${s.description || ""}` }),
+      zones: applyListQuery(ZONE_TEMPLATES, { query, getSearchText: z => `${z.name} ${z.description || ""} ${(z.props || []).map(p => p.label).join(" ")}` }),
+      svgPreview: searchSvgTemplatePreview(query, 6),
+      hasPalaces: palaces.length > 0,
+      today,
+      homeId,
+      viewMode,
+    })
+    : galleryTabContent({
+      palaces,
+      filteredPalaces,
+      showTemplates: uiState.studioTab === "templates",
+      viewMode,
+      today,
+      homeId,
+      onImported,
+    });
+  return html`
+    <section class="los-palace" aria-label="Memory Studio">
+      ${galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue })}
       ${universalStudioBar(viewMode)}
       ${uiState.showCreateForm ? createPalaceForm() : ""}
-      ${hasQuery
-        ? unifiedSearchResults({
-          query: query.trim(),
-          palaces: filteredPalaces,
-          scenarios: matchingScenarios,
-          zones: matchingZones,
-          svgPreview,
-          hasPalaces: palaces.length > 0,
-          today,
-          homeId,
-          viewMode,
-        })
-        : html`
-            ${segmentedTabs({
-              tabs: [
-                { id: "palaces", label: `Palaces (${palaces.length})` },
-                { id: "templates", label: "Templates & Scenarios" },
-              ],
-              activeId: showTemplates ? "templates" : "palaces",
-              attr: "data-mp-studio-tab",
-              label: "Memory Studio sections",
-            })}
-            ${showTemplates
-              ? reusableTemplatesSection(palaces.length > 0, "", viewMode)
-              : html`
-                  ${palaces.length ? galleryToolbar() : ""}
-                  ${palaces.length
-                    ? (filteredPalaces.length
-                      ? html`<div class="${gridCls}">${filteredPalaces.map(p => isListView ? galleryPalaceRow(p, today, homeId, false) : galleryPalaceCard(p, today, homeId, false))}</div>`
-                      : html`<p class="muted mp-empty-hint">No palaces match your current search or filter.</p>`)
-                    : palaceEmptyState(onImported)}`
-            }`}
+      ${content}
     </section>`;
 }
 

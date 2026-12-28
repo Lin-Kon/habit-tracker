@@ -4,7 +4,45 @@ const MAX_OUTPUT_TOKENS = 2048;
 const MAX_BODY_BYTES = 64_000;
 const MAX_MESSAGES = 64;
 const MAX_CONTENT_CHARS = 32_000;
+const RATE_WINDOW_MS = 60_000;
+const DEFAULT_RATE_LIMIT_MAX = 20;
 const TEXT_ENCODER = new TextEncoder();
+const ipHits = new Map();
+
+function checkRateLimit(ip, limit) {
+    const now = Date.now();
+    const key = ip || "unknown";
+    const entry = ipHits.get(key);
+    if (!entry || now >= entry.resetAt) {
+        ipHits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
+        if (ipHits.size > 500) {
+            for (const [k, v] of ipHits) {
+                if (now >= v.resetAt) { ipHits.delete(k); }
+            }
+        }
+        return { allowed: true, retryAfter: 0 };
+    }
+    if (entry.count >= limit) {
+        return { allowed: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+    }
+    entry.count += 1;
+    return { allowed: true, retryAfter: 0 };
+}
+
+async function verifyTurnstile(secret, token, ip) {
+    if (!secret) { return true; }
+    if (!token) { return false; }
+    const form = new URLSearchParams({ secret, response: token });
+    if (ip) { form.set("remoteip", ip); }
+    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: form,
+    });
+    if (!res.ok) { return false; }
+    const data = await res.json().catch(() => null);
+    return Boolean(data && data.success);
+}
 
 function timingSafeEqual(a, b) {
     const ba = TEXT_ENCODER.encode(String(a || ""));
@@ -22,7 +60,7 @@ function corsHeaders(origin, allowedOrigin) {
     return {
         ...(allowed ? { "Access-Control-Allow-Origin": allowed } : {}),
         "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
+        "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Turnstile-Token",
         "Vary": "Origin"
     };
 }
@@ -55,13 +93,31 @@ export default {
             return jsonResponse({ error: "Method not allowed" }, 405, headers);
         }
 
-        // Optional bearer token gate for deployments that configure PROXY_AUTH_TOKEN.
+        // Fail closed when REQUIRE_AUTH="true" and no token is configured.
+        const requireAuth = String(env.REQUIRE_AUTH || "").toLowerCase() === "true";
+        if (requireAuth && !env.PROXY_AUTH_TOKEN) {
+            return jsonResponse({ error: "PROXY_AUTH_TOKEN is required" }, 500, headers);
+        }
+
+        // Bearer token gate when PROXY_AUTH_TOKEN is configured.
         if (env.PROXY_AUTH_TOKEN) {
             const auth = request.headers.get("Authorization") || "";
             const expected = `Bearer ${env.PROXY_AUTH_TOKEN}`;
             if (!timingSafeEqual(auth, expected)) {
                 return jsonResponse({ error: "Unauthorized" }, 401, headers);
             }
+        }
+
+        // Best-effort per-isolate IP rate limiting.
+        const clientIp = request.headers.get("CF-Connecting-IP") || "";
+        const rateLimitMax = Math.max(1, Number(env.RATE_LIMIT_MAX) || DEFAULT_RATE_LIMIT_MAX);
+        const rate = checkRateLimit(clientIp, rateLimitMax);
+        if (!rate.allowed) {
+            return jsonResponse(
+                { error: "Too many requests" },
+                429,
+                { ...headers, "Retry-After": String(rate.retryAfter) }
+            );
         }
 
         if (!env.GEMINI_API_KEY) {
@@ -78,6 +134,15 @@ export default {
             payload = JSON.parse(rawBody);
         } catch {
             return jsonResponse({ error: "Invalid JSON body" }, 400, headers);
+        }
+
+        // Optional Cloudflare Turnstile verification when TURNSTILE_SECRET is configured.
+        if (env.TURNSTILE_SECRET) {
+            const turnstileToken = request.headers.get("X-Turnstile-Token") || (payload && payload.turnstileToken) || "";
+            const ok = await verifyTurnstile(env.TURNSTILE_SECRET, String(turnstileToken).trim(), clientIp);
+            if (!ok) {
+                return jsonResponse({ error: "Turnstile verification failed" }, 403, headers);
+            }
         }
 
         const { messages = [], systemPrompt = "", options = {} } = payload || {};

@@ -64,7 +64,7 @@ function renderTopicCorrections(prefs) {
                     const mode = boosted.has(topic) ? "boost" : muted.has(topic) ? "mute" : "neutral";
                     const nextMode = mode === "neutral" ? "boost" : mode === "boost" ? "mute" : "clear";
                     const prefix = mode === "boost" ? "+ " : mode === "mute" ? "− " : "";
-                    return html`<button type="button" class="nb chip" data-rec-topic="${topic}:${nextMode}" aria-pressed="${String(mode !== "neutral")}">${prefix}${topic}</button>`;
+                    return html`<button type="button" class="nb chip" data-rec-topic="${topic}:${nextMode}" data-topic-mode="${mode}" aria-pressed="${String(mode !== "neutral")}">${prefix}${topic}</button>`;
                 })}
             </div>
         </details>`;
@@ -91,7 +91,8 @@ export function mentorRecommendationsCard() {
                 <span class="los-badge los-badge-active">${res.mentorName}</span>
             </div>
             <label class="note" for="rec-interests">Your stated interests (never assumed)</label>
-            <input id="rec-interests" data-rec-interests="1" value="${res.prefs.interestsText}" placeholder="e.g. reading, rest, movement, craft, nature" autocomplete="off" style="margin-bottom:8px">
+            <input id="rec-interests" data-rec-interests="1" value="${res.prefs.interestsText}" placeholder="e.g. reading, rest, movement, craft, nature" autocomplete="off" style="margin-bottom:4px">
+            <small class="meta" style="display:block;margin-bottom:8px">Press Enter or tap outside to save.</small>
             <div class="row wrap" style="gap:6px;margin-bottom:8px" role="group" aria-label="Filter recommendation category">
                 <button type="button" class="nb chip" data-rec-cat="all" aria-pressed="${String(activeCategory === "all")}">All (${res.totalShown})</button>
                 ${RECOMMENDATION_CATEGORIES.map(c =>
@@ -136,6 +137,7 @@ onAction("data-rec-more", () => {
 
 onChange("data-rec-interests", el => {
     setRecommendationInterests(el.value || "");
+    toast("Interests saved.", false, { tone: "ok", duration: 1600 });
 });
 
 onAction("data-rec-save", el => {

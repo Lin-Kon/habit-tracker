@@ -23,10 +23,17 @@ function mentorOutcomeRow(m) {
         </li>`;
 }
 
+const recentOutcomeKeys = new Set();
+
 export function mentorOutcomesCard() {
     const nav = normalizeNarrativeState(state.settings.narrative);
     const activeMentor = nav.selectedPersona || "companion";
     const s = summarizeMentorOutcomes(state.settings.mentorOutcomes);
+    const voteBtn = (kind, label) => {
+        const key = `${activeMentor}:${kind}`;
+        const done = recentOutcomeKeys.has(key);
+        return html`<button type="button" class="nb chip${done ? " primary" : ""}" data-mo-log="${key}" aria-pressed="${String(done)}"${done ? " disabled" : ""}>${done ? `✓ ${label}` : label}</button>`;
+    };
 
     return html`
         <section class="los-card" aria-label="Mentor Usefulness Outcomes">
@@ -39,10 +46,10 @@ export function mentorOutcomesCard() {
             </div>
             <p class="meta" style="margin:0 0 8px"><b>${s.label}:</b> ${s.note}</p>
             <div class="row wrap" style="gap:6px;margin-bottom:8px">
-                <button type="button" class="nb chip" data-mo-log="${activeMentor}:helpful">Helpful</button>
-                <button type="button" class="nb chip" data-mo-log="${activeMentor}:not_helpful">Not helpful</button>
-                <button type="button" class="nb chip" data-mo-log="${activeMentor}:acted">Acted on suggestion</button>
-                <button type="button" class="nb chip" data-mo-log="${activeMentor}:goal">Returned to a goal</button>
+                ${voteBtn("helpful", "Helpful")}
+                ${voteBtn("not_helpful", "Not helpful")}
+                ${voteBtn("acted", "Acted on suggestion")}
+                ${voteBtn("goal", "Returned to a goal")}
                 ${s.totalSamples > 0 ? html`<button type="button" class="link" data-mo-reset="1">Reset metrics</button>` : ""}
             </div>
             ${s.byMentor.length ? html`
@@ -54,8 +61,11 @@ export function mentorOutcomesCard() {
 }
 
 onAction("data-mo-log", el => {
-    const [mentorId, kind] = (el.dataset.moLog || "").split(":");
+    const raw = el.dataset.moLog || "";
+    const [mentorId, kind] = raw.split(":");
     if (!mentorId || !kind) { return; }
+    if (recentOutcomeKeys.has(raw)) { return; }
+    recentOutcomeKeys.add(raw);
     const payload = {
         mentorId,
         helpful: kind === "helpful" ? true : kind === "not_helpful" ? false : null,
@@ -67,6 +77,7 @@ onAction("data-mo-log", el => {
 });
 
 onAction("data-mo-reset", () => {
+    recentOutcomeKeys.clear();
     resetMentorOutcomesState();
     toast("Mentor usefulness metrics cleared.", false, { tone: "ok", duration: 1800 });
 });

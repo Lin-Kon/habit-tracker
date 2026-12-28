@@ -20,6 +20,8 @@ const DOMAIN_LINK = {
     knowledge: { view: "brain", label: "Open Brain →" },
 };
 
+let lastMomentFeedback = "";
+
 export function momentCoachCard() {
     const res = buildMomentGuidance({
         dateKey: TODAY(),
@@ -61,9 +63,9 @@ export function momentCoachCard() {
             ${res.uncertainties.length ? html`
                 <p class="meta" style="margin:8px 0 0"><b>Quick check-in:</b> ${res.uncertainties[0]}</p>` : ""}
             <div class="row wrap" style="gap:6px;align-items:center;margin-top:8px">
-                <span class="meta">Was this helpful?</span>
-                <button type="button" class="btn-ghost" data-mc-fb="helpful">Helpful</button>
-                <button type="button" class="btn-ghost" data-mc-fb="not_helpful">Not helpful</button>
+                <span class="meta">${lastMomentFeedback ? "Thanks for the feedback:" : "Was this helpful?"}</span>
+                <button type="button" class="btn-ghost${lastMomentFeedback === "helpful" ? " primary" : ""}" data-mc-fb="helpful" aria-pressed="${String(lastMomentFeedback === "helpful")}"${lastMomentFeedback === "helpful" ? " disabled" : ""}>${lastMomentFeedback === "helpful" ? "✓ Helpful" : "Helpful"}</button>
+                <button type="button" class="btn-ghost${lastMomentFeedback === "not_helpful" ? " primary" : ""}" data-mc-fb="not_helpful" aria-pressed="${String(lastMomentFeedback === "not_helpful")}"${lastMomentFeedback === "not_helpful" ? " disabled" : ""}>${lastMomentFeedback === "not_helpful" ? "✓ Not helpful" : "Not helpful"}</button>
             </div>
         </details>`;
 }
@@ -71,6 +73,8 @@ export function momentCoachCard() {
 onAction("data-mc-fb", el => {
     const kind = el.dataset.mcFb;
     if (kind !== "helpful" && kind !== "not_helpful") { return; }
+    if (lastMomentFeedback === kind) { return; }
+    lastMomentFeedback = kind;
     const nav = normalizeNarrativeState(state.settings.narrative);
     const mentorId = nav.selectedPersona || "companion";
     logMentorOutcome({

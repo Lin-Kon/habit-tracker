@@ -34,6 +34,7 @@ export function buildKnowledgeGraph({
     goals = [],
     memoryPalaces = [],
     topicFilter = "",
+    palaceFilter = "",
 } = {}) {
     const items = Array.isArray(knowledgeBank) ? knowledgeBank.filter(Boolean) : [];
     const goalList = Array.isArray(goals) ? goals.filter(g => g && !g.archived) : [];
@@ -50,13 +51,24 @@ export function buildKnowledgeGraph({
         }
     }
 
+    const palaceId = String(palaceFilter || "").trim();
+    const scopedItems = palaceId
+        ? items.filter(item => {
+            if (!item?.palaceLink) { return false; }
+            if (item.palaceLink.palaceId === palaceId) { return true; }
+            if (item.palaceLink.roomId && roomById.get(item.palaceLink.roomId)?.palaceId === palaceId) { return true; }
+            if (item.palaceLink.locusId && locusById.get(item.palaceLink.locusId)?.palaceId === palaceId) { return true; }
+            return false;
+        })
+        : items;
+
     const filter = String(topicFilter || "").trim().toLowerCase();
     const visibleItems = filter
-        ? items.filter(item => {
+        ? scopedItems.filter(item => {
             const tags = Array.isArray(item.tags) ? item.tags.map(t => String(t).toLowerCase()) : [];
             return tags.includes(filter) || String(item.platform || "").toLowerCase() === filter;
         })
-        : items;
+        : scopedItems;
 
     const visibleIds = new Set(visibleItems.map(item => item.id));
     const nodes = [];
@@ -138,7 +150,7 @@ export function buildKnowledgeGraph({
         .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
 
     const stageCounts = { inbox: 0, memorizing: 0, mastered: 0, proven: 0 };
-    for (const item of items) {
+    for (const item of scopedItems) {
         const s = getKnowledgeStage(item, locusById);
         stageCounts[s] = (stageCounts[s] || 0) + 1;
     }
@@ -148,7 +160,7 @@ export function buildKnowledgeGraph({
         edges,
         topicClusters,
         stats: {
-            totalItems: items.length,
+            totalItems: scopedItems.length,
             totalNodes: nodes.length,
             totalEdges: edges.length,
             stageCounts,

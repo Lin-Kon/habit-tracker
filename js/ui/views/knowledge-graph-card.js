@@ -6,7 +6,7 @@ import { buildTopicPack } from "#domain/knowledge-export.js";
 import { ds } from "#domain/dates.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onSubmit, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { navigateTo } from "#ui/kit/nav.js";
 import { toast } from "#ui/kit/toast.js";
 
@@ -22,7 +22,7 @@ const NODE_COLORS = {
     thought: "var(--moss)",
 };
 
-const graphUi = () => getViewState("knowledgeGraph", { topicFilter: "", showImport: false, showFocusDetails: false });
+const graphUi = () => getViewState("knowledgeGraph", { topicFilter: "", palaceFilter: "", showImport: false, showFocusDetails: false });
 
 function computeRadialLayout(nodes, width = 360, height = 240) {
     const cx = width / 2;
@@ -80,7 +80,19 @@ const BALANCE_LABELS = {
     resting: "Resting",
 };
 
-function graphHeader(stats) {
+function graphPalaceFilter(palaces, activePalaceId) {
+    if (!palaces.length) { return ""; }
+    return html`
+      <label class="kg-palace-filter">
+        <span class="sr-only">Filter Connected Brain by palace</span>
+        <select class="kg-palace-sel" data-kg-palace aria-label="Filter Connected Brain by palace">
+          <option value=""${!activePalaceId ? " selected" : ""}>All palaces</option>
+          ${palaces.map(p => html`<option value="${p.id}"${activePalaceId === p.id ? " selected" : ""}>${p.name}</option>`)}
+        </select>
+      </label>`;
+}
+
+function graphHeader(stats, { palaces = [], activePalaceId = "" } = {}) {
     const stages = stats.stageCounts;
     return html`
       <div class="mp-head">
@@ -89,6 +101,7 @@ function graphHeader(stats) {
           <p class="muted">${stats.totalNodes} nodes · ${stats.totalEdges} links across ideas, goals, and rooms</p>
         </div>
         <div class="los-stats-row">
+          ${graphPalaceFilter(palaces, activePalaceId)}
           <span class="los-badge">Inbox: <b>${stages.inbox}</b></span>
           <span class="los-badge">Memorizing: <b>${stages.memorizing}</b></span>
           <span class="los-badge">Mastered: <b>${stages.mastered}</b></span>
@@ -233,7 +246,9 @@ export function knowledgeGraphCard() {
     const knowledgeBank = state.knowledgeBank || [];
     const goals = state.goals || [];
     const memoryPalaces = state.memoryPalaces || [];
-    const graph = buildKnowledgeGraph({ knowledgeBank, goals, memoryPalaces, topicFilter: vs.topicFilter });
+    const activePalace = vs.palaceFilter ? memoryPalaces.find(p => p.id === vs.palaceFilter) : null;
+    const palaceFilter = activePalace ? activePalace.id : "";
+    const graph = buildKnowledgeGraph({ knowledgeBank, goals, memoryPalaces, topicFilter: vs.topicFilter, palaceFilter });
     const mindAction = buildMindActionOverview({
         knowledgeBank,
         memoryPalaces,
@@ -245,11 +260,15 @@ export function knowledgeGraphCard() {
     });
 
     if (!graph.stats.totalItems) {
+        const emptyMsg = activePalace
+            ? `No Knowledge Bank ideas are linked to ${activePalace.name} yet.`
+            : "Save an idea or paste a web link in your Knowledge Bank to grow your Connected Brain graph.";
         return html`
     <div class="los-card" aria-label="Knowledge Graph Overview">
-      ${graphHeader(graph.stats)}
-      <p class="muted">Save an idea or paste a web link in your Knowledge Bank to grow your Connected Brain graph.</p>
+      ${graphHeader(graph.stats, { palaces: memoryPalaces, activePalaceId: palaceFilter })}
+      <p class="muted">${emptyMsg}</p>
       <div class="row wrap kg-focus-bar kg-focus-bar-empty">
+        ${activePalace ? html`<button type="button" class="nb" data-kg-palace-reset>Show all palaces</button>` : ""}
         <span class="los-badge">Brain ↔ Limbs: <b>${BALANCE_LABELS[mindAction.balance] || "Resting"}</b></span>
         <span class="los-badge">Action rate: <b>${Math.round((mindAction.limbs.actionRate || 0) * 100)}%</b></span>
         <button type="button" class="nb" data-kg-import-toggle>${vs.showImport ? "Close Import" : "Import Topic Pack"}</button>
@@ -265,7 +284,7 @@ export function knowledgeGraphCard() {
 
     return html`
     <div class="los-card" aria-label="Knowledge Graph Overview">
-      ${graphHeader(graph.stats)}
+      ${graphHeader(graph.stats, { palaces: memoryPalaces, activePalaceId: palaceFilter })}
       ${graphTopicPills(graph.topicClusters, vs.topicFilter, graph.stats.totalItems)}
       ${graphSvg(capped.nodes, capped.edges)}
       ${graphEdgeLegend(capped.truncated, graph.nodes.length)}
@@ -308,6 +327,20 @@ function handleGraphNodeActivate(el) {
 
 onAction("data-kg-topic", el => {
     graphUi().topicFilter = el.dataset.kgTopic || "";
+    render();
+});
+
+onChange("data-kg-palace", el => {
+    const vs = graphUi();
+    vs.palaceFilter = el.value || "";
+    vs.topicFilter = "";
+    render();
+});
+
+onAction("data-kg-palace-reset", () => {
+    const vs = graphUi();
+    vs.palaceFilter = "";
+    vs.topicFilter = "";
     render();
 });
 

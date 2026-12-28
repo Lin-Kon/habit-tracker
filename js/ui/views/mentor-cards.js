@@ -72,34 +72,37 @@ export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
             <span class="muted" style="margin:0">${t.summary}</span>
           </li>`)}
         </ul>
-        <form id="knowledge-search-form" class="reflection-form">
-          <input name="query" value="${lastKnowledgeQuery}" required placeholder="Ask about a saved idea or topic" aria-label="Search Knowledge Bank">
-          <button type="submit" class="btn">Find saved ideas</button>
-        </form>
-        ${knowledgeMatches.length ? html`
-            <div class="knowledge-recall">${knowledgeMatches.map(match => html`
-              <div class="knowledge-match"><div>
-              <b>${match.item.title}</b>
-              <span class="meta">${match.reason}</span>
-            </div>
-            <div class="row wrap" style="gap:6px">
-              <button type="button" class="nb" data-knowledge-edit="${match.item.id}">Edit</button>
-              <button type="button" class="nb" data-knowledge-apply="${match.item.id}">Mark applied</button>
-              <button type="button" class="nb" data-knowledge-dismiss="${match.item.id}" aria-label="Dismiss ${match.item.title}">Dismiss</button>
-            </div>
-          </div>`)}
-        </div>` : ""}
-        ${dismissedKnowledgeIds.length ? html`
-        <div class="row wrap" style="gap:6px;align-items:center">
-          <span class="meta">${dismissedKnowledgeIds.length} suggestion${dismissedKnowledgeIds.length === 1 ? "" : "s"} dismissed.</span>
-          <button type="button" class="nb" data-knowledge-reset-dismissed="1">Show dismissed</button>
-        </div>` : ""}
-        ${appliedIdeas.length ? html`
-        <div class="knowledge-recall">
-          <b>Ideas you have used</b>
-          ${appliedIdeas.map(item => html`
-          <div class="meta">${item.title}</div>`)}
-        </div>` : ""}
+        <details class="los-disclosure"${knowledgeMatches.length || dismissedKnowledgeIds.length ? " open" : ""}>
+          <summary><b>Search saved ideas</b> <span class="meta">— recall notes from your Knowledge Bank</span></summary>
+          <form id="knowledge-search-form" class="reflection-form" style="margin-top:8px">
+            <input name="query" value="${lastKnowledgeQuery}" required placeholder="Ask about a saved idea or topic" aria-label="Search Knowledge Bank">
+            <button type="submit" class="btn">Find saved ideas</button>
+          </form>
+          ${knowledgeMatches.length ? html`
+              <div class="knowledge-recall">${knowledgeMatches.map(match => html`
+                <div class="knowledge-match"><div>
+                <b>${match.item.title}</b>
+                <span class="meta">${match.reason}</span>
+              </div>
+              <div class="row wrap" style="gap:6px">
+                <button type="button" class="nb" data-knowledge-edit="${match.item.id}">Edit</button>
+                <button type="button" class="nb" data-knowledge-apply="${match.item.id}">Mark applied</button>
+                <button type="button" class="nb" data-knowledge-dismiss="${match.item.id}" aria-label="Dismiss ${match.item.title}">Dismiss</button>
+              </div>
+            </div>`)}
+          </div>` : ""}
+          ${dismissedKnowledgeIds.length ? html`
+          <div class="row wrap" style="gap:6px;align-items:center">
+            <span class="meta">${dismissedKnowledgeIds.length} suggestion${dismissedKnowledgeIds.length === 1 ? "" : "s"} dismissed.</span>
+            <button type="button" class="nb" data-knowledge-reset-dismissed="1">Show dismissed</button>
+          </div>` : ""}
+          ${appliedIdeas.length ? html`
+          <div class="knowledge-recall">
+            <b>Ideas you have used</b>
+            ${appliedIdeas.map(item => html`
+            <div class="meta">${item.title}</div>`)}
+          </div>` : ""}
+        </details>
         ${aiProposalsSection()}
       </section>`;
 }

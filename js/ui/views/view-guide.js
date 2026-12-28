@@ -62,12 +62,9 @@ function guideHero() {
     return html`
       <div class="los-card los-section-header">
         <div class="los-sh-top">
-          <div>
-            <div class="row wrap" style="gap:8px;align-items:center">
-              <h2 class="los-sh-title">Coach</h2>
-              ${statusBadge}
-            </div>
-            <p class="meta" style="margin:2px 0 0"><span aria-hidden="true">${m.emoji}</span> ${m.name} · ${ph.title}</p>
+          <div class="row wrap" style="gap:8px;align-items:center;min-width:0">
+            <h2 class="los-sh-title">Coach</h2>
+            ${statusBadge}
           </div>
           <div class="los-sh-actions">
             <button type="button" class="btn primary" data-chat-coach aria-label="Open Coach chat">✨ Chat</button>
@@ -81,6 +78,7 @@ function guideHero() {
             })}
           </div>
         </div>
+        <p class="meta" style="margin:0"><span aria-hidden="true">${m.emoji}</span> ${m.name} · ${ph.title}</p>
       </div>`;
 }
 
@@ -101,6 +99,7 @@ export function guideToday() {
     const los = buildLifeOsViewModel(t);
     return html`
       <div class="los-plan-overview">
+        ${coachOn() ? html`
         <article class="los-coach-note" aria-label="Coach note for today">
           <div class="los-coach-note-head">
             <span class="los-coach-avatar" aria-hidden="true">${m.emoji}</span>
@@ -111,7 +110,18 @@ export function guideToday() {
           </div>
           <p class="los-coach-note-text">${coachNote()}</p>
           <p class="los-coach-wisdom">“${wisdomToday()}”</p>
-        </article>
+        </article>` : html`
+        <article class="los-coach-note los-coach-note-paused" aria-label="Coach notes paused">
+          <div class="los-coach-note-head">
+            <span class="los-coach-avatar" aria-hidden="true">${m.emoji}</span>
+            <div class="los-coach-note-who grow">
+              <b>${m.name}</b>
+              <span class="meta">Coach notes are paused</span>
+            </div>
+            <button type="button" class="btn" data-coachtoggle>Resume notes</button>
+          </div>
+          <p class="meta" style="margin:0">Daily reflections and quotes are hidden until you turn them back on. Your plan and chat still work normally.</p>
+        </article>`}
         <div class="los-coach-grid">
           <section class="los-card los-plan-card" aria-label="One small step today">
             <div class="los-plan-card-head">
@@ -121,13 +131,17 @@ export function guideToday() {
             ${due.length ? html`<div class="los-bar"><div class="los-bar-fill" style="width:${progressPct}%"></div></div>` : ""}
             <p class="meta" style="margin:0">${step}</p>
             <div class="row wrap" style="gap:6px;margin-top:auto">
-              <button type="button" class="btn-ghost" data-view="day">Open Log →</button>
-              ${!due.length ? html`<button type="button" class="btn-ghost" data-gtab="plan">Browse plan →</button>` : ""}
+              ${!due.length
+                  ? html`<button type="button" class="btn primary" data-gtab="plan">Browse plan →</button><button type="button" class="btn-ghost" data-view="day">Open Log →</button>`
+                  : html`<button type="button" class="btn-ghost" data-view="day">Open Log →</button>`}
             </div>
           </section>
-          <section class="los-card los-plan-card" aria-label="Current phase">
+          <section class="los-card los-plan-card" aria-label="Life stage">
             <div class="los-plan-card-head">
-              <b>${ph.title}</b>
+              <div>
+                <span class="meta" style="display:block;font-size:11.5px">Life stage</span>
+                <b>${ph.title}</b>
+              </div>
               <button type="button" class="btn-ghost" data-obstart>Update</button>
             </div>
             <p class="meta" style="margin:0">${ph.text}</p>
@@ -260,7 +274,8 @@ const coachSettingsCard = () => html`
                         <button type="button" class="btn" data-coachtoggle>${coachOn() ? "Turn coach notes off" : "Turn coach notes on"}</button>
                         <button type="button" class="btn" data-obstart>Update my answers</button>
                         <button type="button" class="btn btn-danger" data-profreset>Remove my profile</button>
-                    </div>`
+                    </div>
+                    <small class="meta">Removing your profile only clears questionnaire answers; your habits and logs stay untouched.</small>`
                 : html`<button type="button" class="btn" data-obstart>Take the questionnaire</button>`}
         </div>
     </details>`;
@@ -276,7 +291,7 @@ function aiEngineStatusCard() {
           <span class="los-badge">${aiModeSummary()}</span>
         </div>
         <div class="row wrap" style="gap:6px">
-          <button type="button" class="btn-ghost" data-view="set">Configure AI in Settings →</button>
+          <button type="button" class="btn-ghost" data-view="set">Configure AI in Settings (AI section) →</button>
         </div>
       </section>`;
 }
@@ -289,17 +304,17 @@ function guideSettingsView() {
         <div class="los-card los-section-header">
           <div class="los-sh-top">
             <div class="row wrap" style="gap:8px;align-items:center">
-              <h2 class="los-sh-title">Settings</h2>
+              <h2 class="los-sh-title">Coach settings</h2>
               ${p ? (on ? html`<span class="los-badge los-badge-active">${toneLabelOf(p.tone)}</span>` : html`<span class="los-badge">Paused</span>`) : ""}
             </div>
             <div class="los-sh-actions">
-              <button type="button" class="btn-ghost" data-guide-toggle-settings>← Back</button>
+              <button type="button" class="btn-ghost" data-guide-toggle-settings>← Back to Coach</button>
             </div>
           </div>
-          <p class="muted" style="margin:0">Configure coach tone, mentor boundaries, life phase, privacy, and AI engine.</p>
+          <p class="muted" style="margin:0">Configure coach tone, mentor honesty &amp; boundaries, life phase, privacy, and AI engine.</p>
         </div>
         ${coachSettingsCard()}
-        ${mentorToneCard(undefined, { compact: true })}
+        ${mentorToneCard(undefined, { compact: false })}
         ${mentorBoundariesCard()}
         ${lifePhaseCard()}
         ${aiEngineStatusCard()}

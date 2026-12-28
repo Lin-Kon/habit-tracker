@@ -97,8 +97,8 @@ onAction("data-obstart", () => { obStart(); render(); window.scrollTo(0, 0); });
 onAction("data-obnext", () => { ob.step = Math.min(6, ob.step + 1); render(); window.scrollTo(0, 0); });
 onAction("data-obback", () => { ob.step = Math.max(0, ob.step - 1); render(); });
 onSwipe("[data-ob-swipe]", {
-    onLeft: () => { if (ob) { ob.step = Math.min(6, ob.step + 1); render(); window.scrollTo(0, 0); } },
-    onRight: () => { if (ob) { ob.step = Math.max(0, ob.step - 1); render(); } },
+    onLeft: () => { if (ob && ob.step > 0 && ob.step < 6) { ob.step = ob.step + 1; render(); window.scrollTo(0, 0); } },
+    onRight: () => { if (ob && ob.step > 0) { ob.step = ob.step - 1; render(); } },
 });
 onAction("data-obquit", () => { ob = null; dismissQuestionnaire(); });
 

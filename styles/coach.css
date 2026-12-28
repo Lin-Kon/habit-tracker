@@ -49,14 +49,33 @@
         color: var(--ink);
     }
 
+    .los-coach-note-paused {
+        border-color: var(--line);
+        border-left-color: var(--mute);
+        background: color-mix(in srgb, var(--mute) 6%, var(--card));
+    }
+
     .los-coach-wisdom {
         margin: 0;
         padding-top: 10px;
         border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
-        font-size: 12.5px;
+        font-size: 13px;
         line-height: 1.45;
         color: var(--mute);
         font-style: italic;
+    }
+
+    /* ---- Explore Topic Tuning Chip States */
+    [data-topic-mode="boost"] {
+        background: color-mix(in srgb, var(--moss) 14%, var(--card));
+        border-color: color-mix(in srgb, var(--moss) 42%, var(--line));
+        color: var(--ink);
+    }
+
+    [data-topic-mode="mute"] {
+        background: color-mix(in srgb, var(--amber) 12%, var(--card));
+        border-color: color-mix(in srgb, var(--amber) 40%, var(--line));
+        color: var(--mute);
     }
 
     /* ---- Coach Responsive Grids */

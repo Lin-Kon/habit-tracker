@@ -695,4 +695,96 @@
             backdrop-filter: var(--card-blur);
         }
     }
+
+    /* ---- Actionable Notification Row & Quick-Log Dialog */
+    .notif-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding: 0 10px 10px 38px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-top: 0;
+        border-radius: 0 0 var(--r-lg) var(--r-lg);
+    }
+
+    .notif-item.unread .notif-item-actions {
+        background: color-mix(in srgb, var(--moss) 7%, var(--card));
+        border-color: color-mix(in srgb, var(--moss) 35%, var(--line));
+    }
+
+    .notif-item.deferred .notif-item-actions {
+        border-style: dashed;
+        border-top: 0;
+    }
+
+    .notif-item:has(.notif-item-actions) .notif-row {
+        border-bottom: 0;
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+        padding-bottom: 6px;
+    }
+
+    .notif-act-btn {
+        font-size: .78rem;
+        padding: 4px 10px;
+        min-height: 28px;
+    }
+
+    .notif-log-form {
+        display: grid;
+        gap: 10px;
+    }
+
+    .notif-log-field {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .notif-log-field input {
+        flex: 1 1 140px;
+        min-width: 0;
+    }
+
+    .notif-snooze-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        padding: 0 10px 10px 38px;
+        background: color-mix(in srgb, var(--amber) 6%, var(--card));
+        border: 1px solid color-mix(in srgb, var(--moss) 35%, var(--line));
+        border-top: 0;
+        border-radius: 0 0 var(--r-lg) var(--r-lg);
+    }
+
+    .notif-item:has(.notif-snooze-bar) .notif-item-actions {
+        border-bottom: 0;
+        border-radius: 0;
+        padding-bottom: 6px;
+    }
+
+    .notif-snoozed {
+        margin-top: 8px;
+        padding: 6px 8px;
+        border: 1px dashed var(--line);
+        border-radius: var(--r-lg);
+        background: color-mix(in srgb, var(--mute) 5%, var(--card));
+    }
+
+    .notif-snoozed summary {
+        font-size: .78rem;
+        font-weight: 600;
+        color: var(--mute);
+        cursor: pointer;
+    }
+
+    .notif-snoozed-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 0 2px;
+    }
 }

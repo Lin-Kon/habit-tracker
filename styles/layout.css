@@ -36,6 +36,7 @@
         main>.runbar-slot,
         main>.view-slot {
             max-width: 1360px;
+            margin-left: auto;
             margin-right: auto;
         }
     }

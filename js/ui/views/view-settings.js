@@ -25,7 +25,7 @@ function loadSocialCards() {
         ? `${memberCount} member${memberCount === 1 ? "" : "s"}`
         : acctOn ? "Share · Groups" : "Share";
     return html`
-        ${sec("peers", "Peer discovery", peerOptedIn ? "Opted in" : "Local only", peerDiscoveryCard({ embedded: true }))}
+        ${sec("peers", "Peer discovery", peerOptedIn ? "Opted in (local)" : "Local only", peerDiscoveryCard({ embedded: true }))}
         ${sec("feed", "Community feed", acctOn ? "Posts" : "Account required", communityFeedCard({ embedded: true }))}
         ${sec("circles", "Guidance circles", circlesBadge, guidanceCirclesCard({ embedded: true }))}
     `;
@@ -332,7 +332,7 @@ export function settingsView() {
         ${loadSocialCards()}
         <h2 class="set-group">Privacy &amp; Data</h2>
         ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
-        ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? "Opted In" : "Offline Root", cloudAccountSection())}
+        ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? (state.account?.token || state.account?.sessionActive ? "Signed In" : "Opted In (offline)") : "Offline Root", cloudAccountSection())}
         ${sec("bak", "Backup & restore", dataStats.label, backupSection())}
         ${sec("storage", "Storage & media", storageBadge(), storageSection())}
         ${sec("test", "Testing & reset", dataStats.hasData ? dataStats.label : "Empty · 0 KB", testingSection(dataStats))}

@@ -33,7 +33,7 @@ export function peerDiscoveryCard({ embedded = false } = {}) {
   const body = html`
         <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:8px">
           <p class="muted" style="margin:0">Choose focus areas for your anonymous match token. Nothing is ever shared unless you opt in.</p>
-          <span class="los-badge${optedIn ? " los-badge-active" : ""}">${optedIn ? "🟢 Opted in" : "🔒 Local only"}</span>
+          <span class="los-badge${optedIn ? " los-badge-active" : ""}">${optedIn ? "🟢 Opted in (local)" : "🔒 Local only"}</span>
         </div>
         <div class="row wrap" style="gap:6px;margin-bottom:8px" aria-label="Peer focus areas">
           ${areaChoices.map(area => {

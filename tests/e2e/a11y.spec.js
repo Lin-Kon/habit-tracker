@@ -30,11 +30,12 @@ for (const [label, view] of VIEWS) {
         if (view === "set") {
             await page.locator("#menu-btn").click();
             await page.locator("#settings-btn").click();
+        } else if (view === "insights") {
+            await page.locator("#menu-btn").click();
+            await page.locator('#app-menu button[data-view="insights"]').click();
+            await expect(page.locator('button[data-rng="30"]')).toBeVisible();
         } else if (view) {
             await page.locator(`.bnav button[data-view="${view}"]`).click();
-            if (view === "insights") {
-                await expect(page.locator('button[data-rng="30"]')).toBeVisible();
-            }
         }
         await page.waitForTimeout(150);
 

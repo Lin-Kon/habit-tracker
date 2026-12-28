@@ -8,8 +8,8 @@ import { state } from "#domain/state.js";
 import { INTENSITY_META, INTENSITY_TIERS, getIntensityMeta, normalizeIntensity } from "#domain/intensity.js";
 import { formatTime } from "#domain/time-math.js";
 import { SCIENCE_PAUSE_DURATIONS, areScienceNotesVisible, getScienceNoteSummary } from "#domain/science-notes.js";
-import { pauseScienceNotes, resetGuidanceIntensity, resumeAllSingleScienceNotes, resumeScienceNotes, setAccessibility, setAvatarSize, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
-import { getPeerDiscovery, getVault } from "#application/ports.js";
+import { pauseScienceNotes, resetGuidanceIntensity, resumeAllSingleScienceNotes, resumeScienceNotes, setAccessibility, setAvatarSize, setDiscoverPref, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
+import { getDiscover, getPeerDiscovery, getVault } from "#application/ports.js";
 import { pomodoroSection } from "#ui/insights.js";
 
 import { html } from "#ui/kit/template.js";
@@ -277,18 +277,16 @@ const rulesSection = () => html`
         <li><b>Privacy &amp; data:</b> Data lives in this browser by default unless you opt in to cloud sync. Optional private reflections lock stays local. Export regularly to keep a backup.</li>
     </ul>`;
 
-export function settingsView() {
+function settingsBadges() {
     const A = state.settings.a11y || {};
     const ACCENT_NAMES = { ocean: "Ocean", plum: "Plum", terracotta: "Terracotta", slate: "Slate" };
     const THEME_NAMES = { light: "Light", dark: "Dark", hud: "HUD" };
     const SURFACE_NAMES = { glass: "Glass", hardware: "Hardware" };
+    const TONE_NAMES = { compassionate: "Compassionate", neutral: "Neutral", strict: "Strict", dark_humor: "Dark humor" };
     const a11yBadge = [
-        THEME_NAMES[A.theme],
-        SURFACE_NAMES[A.surface],
-        ACCENT_NAMES[A.accent], A.contrast
-        && "High contrast", (A.text && +A.text !== 100)
-        && (A.text + "%"), A.dyslexic
-        && "Dyslexic font"].filter(Boolean).join(" · ") || "Standard";
+        THEME_NAMES[A.theme], SURFACE_NAMES[A.surface], ACCENT_NAMES[A.accent],
+        A.contrast && "High contrast", (A.text && +A.text !== 100) && (A.text + "%"), A.dyslexic && "Dyslexic font",
+    ].filter(Boolean).join(" · ") || "Standard";
     const { vaultLocked, vaultOn } = getVault();
     const lockBadge = !vaultOn() ? "Off" : vaultLocked() ? "Locked" : "Unlocked";
     const S = state.settings.sleep || { start: "01:00", end: "09:00", on: true };
@@ -306,33 +304,55 @@ export function settingsView() {
     const routineCount = Array.isArray(state.routine?.blocks) ? state.routine.blocks.length : 0;
     const routineBadge = routineCount ? `${routineCount} block${routineCount === 1 ? "" : "s"}` : "Not set";
     const ms = state.mentorState || {};
-    const TONE_NAMES = { compassionate: "Compassionate", neutral: "Neutral", strict: "Strict", dark_humor: "Dark humor" };
     const mentorBadge = [
         TONE_NAMES[ms.tone] || "Compassionate",
         Number.isFinite(ms.honesty) && `${Math.round(ms.honesty * 100)}% honest`,
     ].filter(Boolean).join(" · ");
     const gi = normalizeIntensity(state.settings);
     const giBadge = getIntensityMeta(gi.tier).label + (gi.locked ? " · Locked" : "");
+    const acctBadge = state.account?.enabled
+        ? (state.account?.token || state.account?.sessionActive ? "Signed In" : "Opted In (offline)")
+        : "Offline Root";
+    return { a11yBadge, lockBadge, prefBadge, remBadge, routineBadge, mentorBadge, giBadge, acctBadge };
+}
+
+function discoverLiveSection() {
+    const dp = state.settings?.discoverPrefs || { liveLookupEnabled: false, ogProxyUrl: "" };
+    return html`
+        <p class="note">Optional zero-key lookups for Discover → Library using Open Library (books), TVmaze (shows), Wikipedia (summaries), and Wikidata (entities). No API key is needed and no data leaves this device unless you run a search.</p>
+        <label class="chkrow">
+            <input type="checkbox" id="disc-live-on"${dp.liveLookupEnabled ? " checked" : ""}>
+            Enable live Open Library, TVmaze, Wikipedia &amp; Wikidata lookup
+        </label>
+        <label class="note" for="disc-og-proxy">Open Graph metadata proxy URL (optional)</label>
+        <input id="disc-og-proxy" type="url" value="${dp.ogProxyUrl || ""}" placeholder="https://your-worker.workers.dev">
+        <p class="hint">Points to your deployed <code>worker/proxy.js</code> to auto-fill page title and description for pasted links via <code>/og-preview</code>.</p>`;
+}
+
+export function settingsView() {
+    const b = settingsBadges();
     const dataStats = estimateUserDataStats();
+    const discoverLiveBadge = state.settings?.discoverPrefs?.liveLookupEnabled ? "Opted in" : "Offline only";
     return html`<div class="set-page">
         <div class="row" style="margin-bottom:10px;gap:8px;align-items:center">
             <input id="set-filter" type="search" placeholder="Filter settings (e.g. sleep, theme, backup, AI)…" aria-label="Filter settings" autocomplete="off" style="flex:1;min-width:0">
             <button type="button" class="nb" data-set-toggle-all style="flex-shrink:0">Expand all</button>
         </div>
         <h2 class="set-group">Schedule &amp; Display</h2>
-        ${sec("pref", "Schedule, sleep & formats", prefBadge, prefsSection())}
-        ${sec("routine", "Daily routine", routineBadge, routineSettingsCard())}
+        ${sec("pref", "Schedule, sleep & formats", b.prefBadge, prefsSection())}
+        ${sec("routine", "Daily routine", b.routineBadge, routineSettingsCard())}
         ${pomodoroSection()}
-        ${sec("a11y", "Appearance & accessibility", a11yBadge, a11ySection())}
-        ${sec("rem", "Notifications & quiet hours", remBadge, remindersSection())}
+        ${sec("a11y", "Appearance & accessibility", b.a11yBadge, a11ySection())}
+        ${sec("rem", "Notifications & quiet hours", b.remBadge, remindersSection())}
         <h2 class="set-group">Coaching, AI &amp; Community</h2>
-        ${sec("intensity", "Guidance intensity", giBadge, guidanceIntensitySection())}
+        ${sec("intensity", "Guidance intensity", b.giBadge, guidanceIntensitySection())}
         ${sec("ai", "Local AI", aiStatus(), aiSection())}
-        ${sec("mentor", "Mentor tone & honesty", mentorBadge, mentorToneCard())}
+        ${sec("discover-live", "Discover live lookups", discoverLiveBadge, discoverLiveSection())}
+        ${sec("mentor", "Mentor tone & honesty", b.mentorBadge, mentorToneCard())}
         ${loadSocialCards()}
         <h2 class="set-group">Privacy &amp; Data</h2>
-        ${sec("lock", "Private reflections lock", lockBadge, lockPanelHtml())}
-        ${sec("acct", "Cloud account & data sharing", state.account?.enabled ? (state.account?.token || state.account?.sessionActive ? "Signed In" : "Opted In (offline)") : "Offline Root", cloudAccountSection())}
+        ${sec("lock", "Private reflections lock", b.lockBadge, lockPanelHtml())}
+        ${sec("acct", "Cloud account & data sharing", b.acctBadge, cloudAccountSection())}
         ${sec("bak", "Backup & restore", dataStats.label, backupSection())}
         ${sec("storage", "Storage & media", storageBadge(), storageSection())}
         ${sec("test", "Testing & reset", dataStats.hasData ? dataStats.label : "Empty · 0 KB", testingSection(dataStats))}
@@ -445,6 +465,19 @@ onChange("gi-tier", el => {
 onChange("gi-lock", el => {
     setGuidanceIntensityLocked(el.checked);
     savedPref(el.checked ? "Guidance intensity locked." : "Guidance intensity unlocked.");
+});
+onChange("disc-live-on", el => {
+    setDiscoverPref("liveLookupEnabled", el.checked);
+    getDiscover().syncDiscoverAdapterFromSettings(state.settings);
+    savedPref(el.checked ? "Live Open Library, TVmaze, Wikipedia & Wikidata lookup enabled." : "Live lookup disabled (offline sample only).");
+});
+onChange("disc-og-proxy", el => {
+    const res = setDiscoverPref("ogProxyUrl", el.value);
+    if (res?.ok) {
+        savedPref(el.value.trim() ? "Metadata proxy URL saved." : "Metadata proxy URL cleared.");
+    } else if (res?.error) {
+        toast(res.error, false, { tone: "warn" });
+    }
 });
 onAction("data-gi-reset", () => {
     resetGuidanceIntensity();

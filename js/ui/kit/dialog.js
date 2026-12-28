@@ -17,6 +17,26 @@ export function closeActiveFormDialog() {
  * @param {{ title: string, bodyHtml: string, focusSelector?: string, onClose?: () => void }} opts
  * @returns {() => void} Close handle.
  */
+function teardownFormDialog(dialog, prevFocus, onClose) {
+    if (!dialog.isConnected) { return; }
+    const shouldRestoreFocus = !document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement);
+    dialog.remove();
+    if (shouldRestoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected !== false) {
+        try { prevFocus.focus({ preventScroll: true }); } catch { /* ignore */ }
+    }
+    if (typeof onClose === "function") { onClose(); }
+}
+
+function focusFormDialogInitial(dialog, focusSelector, closeBtn) {
+    const target = (focusSelector && dialog.querySelector(focusSelector))
+        || dialog.querySelector("input, textarea, select")
+        || closeBtn;
+    dialog.classList.add("show");
+    if (target && typeof target.focus === "function") {
+        try { target.focus({ preventScroll: true }); } catch { /* ignore */ }
+    }
+}
+
 export function openFormDialog({
     title = "",
     bodyHtml = "",
@@ -47,31 +67,18 @@ export function openFormDialog({
     const closeBtn = dialog.querySelector(".los-form-dialog-close");
     let done = false;
 
+    const onKey = e => { if (e.key === "Escape") { e.preventDefault(); finish(); } };
     const finish = () => {
         if (done) { return; }
         done = true;
         if (activeClose === finish) { activeClose = null; }
-        if (!useNativeModal) {
-            document.removeEventListener("keydown", onKey);
-        }
+        if (!useNativeModal) { document.removeEventListener("keydown", onKey); }
         dialog.classList.remove("show");
         dialog.classList.add("leaving");
         if (useNativeModal && dialog.open) {
             try { dialog.close(); } catch { /* ignore */ }
         }
-        setTimeout(() => {
-            if (!dialog.isConnected) { return; }
-            const shouldRestoreFocus = !document.activeElement || document.activeElement === document.body || dialog.contains(document.activeElement);
-            dialog.remove();
-            if (shouldRestoreFocus && prevFocus && typeof prevFocus.focus === "function" && prevFocus.isConnected !== false) {
-                try { prevFocus.focus({ preventScroll: true }); } catch { /* ignore */ }
-            }
-            if (typeof onClose === "function") { onClose(); }
-        }, 180);
-    };
-
-    const onKey = e => {
-        if (e.key === "Escape") { e.preventDefault(); finish(); }
+        setTimeout(() => teardownFormDialog(dialog, prevFocus, onClose), 180);
     };
 
     activeClose = finish;
@@ -86,21 +93,8 @@ export function openFormDialog({
     dialog.addEventListener("click", e => { if (e.target === dialog) { finish(); } });
     closeBtn?.addEventListener("click", () => finish());
 
-    const focusInitial = () => {
-        const target = (focusSelector && dialog.querySelector(focusSelector))
-            || dialog.querySelector("input, textarea, select")
-            || closeBtn;
-        dialog.classList.add("show");
-        if (target && typeof target.focus === "function") {
-            try { target.focus({ preventScroll: true }); } catch { /* ignore */ }
-        }
-    };
-
-    if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(focusInitial);
-    } else {
-        focusInitial();
-    }
+    const focus = () => focusFormDialogInitial(dialog, focusSelector, closeBtn);
+    if (typeof requestAnimationFrame === "function") { requestAnimationFrame(focus); } else { focus(); }
 
     return finish;
 }

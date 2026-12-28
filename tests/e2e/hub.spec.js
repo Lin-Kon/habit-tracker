@@ -99,7 +99,8 @@ test("Promises consent, peer opt-in, Memory Palace recall, and Wrapped reviews w
     await expect(page.locator("#toast")).toContainText("Recall logged");
 
     // Wrapped review generation in Insights tab
-    await page.locator('button[data-view="insights"]').click();
+    await page.locator("#menu-btn").click();
+    await page.locator('#app-menu button[data-view="insights"]').click();
     await page.locator('[data-los-review="weekly"]').click();
     await expect(page.locator("#toast")).toContainText("weekly review generated");
 });

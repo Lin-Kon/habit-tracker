@@ -76,7 +76,7 @@ Distinguish the six navigation levels:
 
 | Level | Purpose | Example |
 |---|---|---|
-| **Global** | Move between major app areas | Today, Plan, Habits, Coach, Insights, Settings |
+| **Global** | Move between major app areas | Bottom bar: Today, Plan, Discover, Palace, Coach. Menu: Insights, Profile & sync, Settings, Admin Console |
 | **Feature** | Major peer destinations inside a feature | Gallery vs. Templates inside Memory Studio |
 | **Collection** | Browse/filter/sort items in a list | Filtered habit or palace list |
 | **Entity** | Open one individual resource | A specific Memory Palace or Goal |
@@ -102,3 +102,38 @@ Before introducing a significant domain concept, state slice, or navigation leve
 3. Whether any static catalog/copy belongs in a versioned data pack (§5).
 4. Which navigation level it uses, confirming **zero nested tabs**, **no pass-through wrapper**, and **1–2 tap access** for primary actions (§6).
 5. How it remains consistent across peer views without duplicating state.
+
+## 8. Primary tab architecture & cross-tab synergy
+
+Life OS reserves its 5 bottom-bar slots for **daily and recurring coordination loops** and moves lower-frequency review/admin surfaces into the app hamburger menu (`#app-menu`). Each bottom-bar tab owns one clear mental job and reads—never duplicates—records from peer slices:
+
+| Tab / Entry | Role in the loop | Owns / Surfaces | Primary feed-in / feed-out |
+|---|---|---|---|
+| **Today** (`home`) | Ground & execute | Next feasible action, daily log, mood/energy check-ins, calm home | Reads active items from **Plan**, learning due from **Palace**, and daily note from **Coach**. Feeds logged effort into **Insights** and **Discover** patterns. |
+| **Plan** (`plan`) | Commit & structure (*Limbs*) | Overview hub for Calendar, Habits, Tasks, Goals, Promises; universal search | Turns intentions from **Coach** and proven experiments from **Discover** into structured, schedulable commitments. |
+| **Discover** (`discover`) | Explore & notice (*Self-discovery*) | Overview hub for Curated Picks, Saved (picks + Knowledge Bank), Experiments, Patterns; universal search. *(Planned: rich collections for books, movies/shows incl. ongoing watching, sports, music, gardening/hobbies, wiki-style concepts & techniques, visual Memory Palace SVG bookshelves, and self-analysis of taste patterns.)* | **Low-pressure curiosity mode** for when users don't want to work. Reads signals from **Habits/Plan**, **Palace**, and **Insights** to suggest what fits; promotes chosen items straight left to **Plan** (habit/task/goal/experiment) or right to **Palace** (memory cue/bookshelf/note). |
+| **Palace** (`palace`) | Retain & recall (*Brain*) | Memory Palace rooms, spatial cues, active-recall reviews, spaced repetition | Turns key notes/ideas and book collections saved in **Discover** into durable knowledge (including planned visual SVG bookshelf placement). Feeds interest signals back to **Discover** and due reviews to **Today**. |
+| **Coach** (`guide`) | Coordinate & adapt | Daily mentor note, starter habit plan, moment-aware nudges, weekly letter & reflection, chat | Synthesizes signals across all four tabs to its left into gentle guidance without becoming the canonical owner of tasks, habits, or saved notes. *(Removing its duplicate `Explore` sub-tab is a planned follow-up now that **Discover** exists.)* |
+| **Insights** *(menu: `#app-menu`)* | Review & verify | Reports, overlap analytics, wrapped-style weekly reviews, XP/levels, Badges | Periodic evidence check-in rather than a daily destination; accessible from the hamburger menu while long-term placement (Plan / Coach This week / Profile) evolves. |
+
+### Cross-tab synergy loop
+
+```text
+Habits/Plan + Palace + Insights ──(interest & taste signals)──▶ Discover
+Discover (curiosity, books, movies/shows, hobbies, techniques, wiki, experiments, patterns)
+   ├──▶ Plan   (Limbs: promote to habit, task, goal, or experiment)
+   └──▶ Palace (Brain: save ideas, concepts & books onto SVG shelves for recall)
+
+Plan + Palace ──▶ Today (next feasible action + due reviews)
+Today logs ─────▶ Insights (reports, overlap, badges) ──▶ Coach (reflection & adaptation)
+```
+
+### Shared hub pattern & phased Discover data plan
+
+- **Shared hub shell:** Both **Plan** (`view-plan.js`) and **Discover** (`view-discover.js`) follow the same reusable hub shell (`listToolbar` + `unifiedSearchView` + `itemGrid`/`itemCard` + `.los-plan-grid` / `.los-plan-tile` + drill-in `← Back` hero header). Any future collection-heavy hub (including a planned Coach overview refactor) should reuse these shared primitives rather than introducing bespoke tab layouts or new CSS grids.
+- **Discover data phases (*planned*):**
+  1. *Phase 1 — Sample & Admin-managed catalogs:* Books, movies/shows (including ongoing watch progress), sports, music, gardening/hobbies, techniques, and wiki-style concepts start as structured sample data managed from the **Admin / Developer Console** (`view-admin.js`), following §5 static-first data manifests.
+  2. *Phase 2 — External APIs:* Optional pluggable adapters behind `js/infrastructure/` (e.g., books, movies/shows, Wikipedia/wiki data) drop in without changing domain rules or Discover's UI.
+  3. *Phase 3 — Taste self-analysis & Palace SVG bookshelves:* Cross-item pattern synthesis across saved media, habits, and experiments ("what you gravitate toward, what energizes you"), plus rendering book collections visually on **Memory Palace** SVG shelves.
+
+See [Discover hub working plan](../plans/discover-hub-plan.md) for phased milestones and exit criteria.

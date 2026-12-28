@@ -21,6 +21,7 @@ import { goalsView } from "#ui/views/view-goals.js";
 import { guideView } from "#ui/views/view-guide.js";
 import { habitsScreen } from "#ui/views/view-habits.js";
 import { homeView } from "#ui/views/view-home.js";
+import { discoverView } from "#ui/views/view-discover.js";
 import { barOf, insightsView, loadReportsView, planView } from "#ui/views/view-plan.js";
 import { avatarHtml, avatarSize, profileView } from "#ui/views/view-profile.js";
 import { settingsView } from "#ui/views/view-settings.js";
@@ -150,7 +151,7 @@ export function renderScreen() {
     const subs = {
         prof: "Your profile and device sync", home: "Focus now, track the rest",
         day: A.length ? n + " of " + A.length + " done" : "No habits yet",
-        plan: "", insights: "Reports and achievements",
+        plan: "", discover: "", insights: "Reports and achievements",
         cal: "Weekly detail, monthly overview", rep: "Totals, trends, time and combinations",
         guide: "Guidance, small steps and achievements",
         hab: "Add, edit and archive", set: "Preferences, display, lock and backup",
@@ -177,14 +178,15 @@ export function renderScreen() {
     const screens = {
         palace: loadPalaceView,
         admin: loadAdminView,
-        prof: profileView, home: homeView, plan: planView, insights: insightsView, more: moreView,
+        prof: profileView, home: homeView, plan: planView, discover: discoverView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),
         cal: calView, rep: () => loadReportsView() + overlapBlock(), guide: guideView, hab: habitsScreen,
         set: settingsView, goals: goalsView,
     };
     const viewEl = document.getElementById("view");
     const fk = focusKey(viewEl);
-    const nextHtml = screens[ui.view]();
+    const screenFn = typeof screens[ui.view] === "function" ? screens[ui.view] : screens.home;
+    const nextHtml = screenFn();
     if (lastView === ui.view) { morphHtml(viewEl, nextHtml); }
     // html-safe: nextHtml is produced by escaping html`...` view renderers
     else { viewEl.innerHTML = nextHtml; }

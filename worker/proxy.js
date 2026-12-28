@@ -75,6 +75,142 @@ function jsonResponse(body, status, headers) {
     });
 }
 
+const MAX_OG_HTML_BYTES = 128_000;
+const OG_FETCH_TIMEOUT_MS = 8_000;
+
+function isBlockedHostname(hostname) {
+    const h = String(hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+    if (!h || h === "localhost" || h.endsWith(".local") || h.endsWith(".internal")) { return true; }
+    if (h === "::1" || h.includes(":")) { return true; }
+    const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4) {
+        const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+        if (a === 0 || a === 10 || a === 127 || a >= 224) { return true; }
+        if (a === 100 && b >= 64 && b <= 127) { return true; }
+        if (a === 169 && b === 254) { return true; }
+        if (a === 172 && b >= 16 && b <= 31) { return true; }
+        if (a === 192 && b === 168) { return true; }
+    }
+    return false;
+}
+
+function decodeHtmlEntities(str) {
+    return String(str || "")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, "\"")
+        .replace(/&#39;/g, "'")
+        .replace(/&#x27;/g, "'");
+}
+
+function readMetaContent(html, attrName, attrValue) {
+    const re = new RegExp(`<meta\\s+[^>]*${attrName}=["']${attrValue}["'][^>]*content=(["'])(.*?)\\1[^>]*>`, "is");
+    const m = html.match(re);
+    if (m) { return decodeHtmlEntities(m[2]).trim(); }
+    const reRev = new RegExp(`<meta\\s+[^>]*content=(["'])(.*?)\\1[^>]*${attrName}=["']${attrValue}["'][^>]*>`, "is");
+    const mRev = html.match(reRev);
+    return mRev ? decodeHtmlEntities(mRev[2]).trim() : "";
+}
+
+function extractOpenGraph(html, fallbackUrl) {
+    const titleMatch = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+    const title = readMetaContent(html, "property", "og:title")
+        || readMetaContent(html, "name", "twitter:title")
+        || (titleMatch ? decodeHtmlEntities(titleMatch[1]).replace(/\s+/g, " ").trim() : "");
+    const description = readMetaContent(html, "property", "og:description")
+        || readMetaContent(html, "name", "description")
+        || readMetaContent(html, "name", "twitter:description");
+    const siteName = readMetaContent(html, "property", "og:site_name");
+    return {
+        ok: true,
+        url: fallbackUrl,
+        title: title.slice(0, 140),
+        description: description.slice(0, 360),
+        siteName: siteName.slice(0, 80),
+    };
+}
+
+async function handleOgPreview(request, env, headers, clientIp) {
+    const rawBody = await request.text();
+    if (TEXT_ENCODER.encode(rawBody).byteLength > MAX_BODY_BYTES) {
+        return jsonResponse({ error: "Payload too large" }, 413, headers);
+    }
+    let payload;
+    try {
+        payload = JSON.parse(rawBody);
+    } catch {
+        return jsonResponse({ error: "Invalid JSON body" }, 400, headers);
+    }
+    if (env.TURNSTILE_SECRET) {
+        const turnstileToken = request.headers.get("X-Turnstile-Token") || (payload && payload.turnstileToken) || "";
+        const ok = await verifyTurnstile(env.TURNSTILE_SECRET, String(turnstileToken).trim(), clientIp);
+        if (!ok) {
+            return jsonResponse({ error: "Turnstile verification failed" }, 403, headers);
+        }
+    }
+    let target;
+    try {
+        target = new URL(String(payload?.url || "").trim());
+    } catch {
+        return jsonResponse({ error: "Invalid URL" }, 400, headers);
+    }
+    if (target.protocol !== "https:" && target.protocol !== "http:") {
+        return jsonResponse({ error: "Only http/https URLs are supported" }, 400, headers);
+    }
+    if (isBlockedHostname(target.hostname)) {
+        return jsonResponse({ error: "Host is not allowed" }, 403, headers);
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), OG_FETCH_TIMEOUT_MS);
+    try {
+        let upstream;
+        try {
+            upstream = await fetch(target.href, {
+                method: "GET",
+                redirect: "error",
+                signal: controller.signal,
+                headers: { "User-Agent": "LifeOS-OG-Preview/1.0", "Accept": "text/html" },
+            });
+        } catch (err) {
+            if (err?.name === "AbortError") {
+                return jsonResponse({ error: "Upstream request timed out" }, 504, headers);
+            }
+            return jsonResponse({ error: "Unable to fetch target URL" }, 502, headers);
+        }
+        if (!upstream.ok) {
+            return jsonResponse({ error: `Upstream HTTP ${upstream.status}` }, 502, headers);
+        }
+        const contentType = String(upstream.headers.get("Content-Type") || "").toLowerCase();
+        if (!contentType.includes("text/html")) {
+            return jsonResponse({ ok: true, url: target.href, title: "", description: "", siteName: target.hostname.replace(/^www\./, "") }, 200, headers);
+        }
+        const reader = upstream.body?.getReader?.();
+        let htmlText = "";
+        if (reader) {
+            const decoder = new TextDecoder();
+            let bytes = 0;
+            while (bytes < MAX_OG_HTML_BYTES) {
+                const { done, value } = await reader.read();
+                if (done) { break; }
+                bytes += value.byteLength;
+                htmlText += decoder.decode(value, { stream: true });
+            }
+            try { await reader.cancel(); } catch { /* noop */ }
+        } else {
+            htmlText = (await upstream.text()).slice(0, MAX_OG_HTML_BYTES);
+        }
+        return jsonResponse(extractOpenGraph(htmlText, target.href), 200, headers);
+    } catch (err) {
+        if (err?.name === "AbortError") {
+            return jsonResponse({ error: "Upstream request timed out" }, 504, headers);
+        }
+        return jsonResponse({ error: "Unable to read target URL" }, 502, headers);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 export default {
     async fetch(request, env) {
         const origin = request.headers.get("Origin") || "";
@@ -118,6 +254,11 @@ export default {
                 429,
                 { ...headers, "Retry-After": String(rate.retryAfter) }
             );
+        }
+
+        const reqUrl = new URL(request.url);
+        if (reqUrl.pathname === "/og-preview") {
+            return handleOgPreview(request, env, headers, clientIp);
         }
 
         if (!env.GEMINI_API_KEY) {

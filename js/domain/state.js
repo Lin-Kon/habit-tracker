@@ -63,7 +63,8 @@ export const state = {
     place: { country: "BD" },
     scienceNotesPausedUntil: null,
     scienceNoteState: {},
-    palacePrefs: { showRoutePath: true, showLegend: true, recallScope: "all", localeStyle: "bn-roman", maxPalaces: 3 },
+    palacePrefs: { showRoutePath: true, showLegend: true, showDiscoverShelf: true, recallScope: "all", localeStyle: "bn-roman", maxPalaces: 3 },
+    discoverPrefs: { liveLookupEnabled: false, provider: "open-library-wikipedia" },
     guidanceIntensity: { tier: "balanced", locked: false, updatedAt: null }
   },
 };

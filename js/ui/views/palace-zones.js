@@ -904,6 +904,10 @@ export function palaceSettingsCard() {
         <input type="checkbox" data-mp-pref="showLegend"${prefs.showLegend !== false ? " checked" : ""}>
       </label>
       <label class="mp-pref-row">
+        <span class="mp-pref-copy"><b>Discover book shelf</b><small>Display saved and ongoing Discover books on a compact shelf inside each room map.</small></span>
+        <input type="checkbox" data-mp-pref="showDiscoverShelf"${prefs.showDiscoverShelf !== false ? " checked" : ""}>
+      </label>
+      <label class="mp-pref-row">
         <span class="mp-pref-copy"><b>Illustrated room backdrop</b><small>Use the illustrated SVG room instead of the clean monochrome grid on the schematic overlay.</small></span>
         <input type="checkbox" data-mp-pref="useIllustratedBackdrop"${prefs.useIllustratedBackdrop !== false ? " checked" : ""}>
       </label>

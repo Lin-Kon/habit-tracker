@@ -117,6 +117,15 @@
 .mp-scene-frame{position:relative;width:100%;max-width:440px;margin:0 auto}
 .mp-scene-svg{display:block;width:100%;height:auto;aspect-ratio:4/5;border:1px solid var(--line);border-radius:var(--r-2xl);background:var(--bg);overflow:hidden;touch-action:pan-y}
 .mp-scene-credit{position:absolute;top:10px;left:10px;pointer-events:none}
+.mp-discover-shelf{cursor:pointer}
+.mp-discover-shelf-plank{fill:var(--line)}
+.mp-discover-spine{fill:var(--mute)}
+.mp-discover-spine.is-ongoing{fill:var(--indigo)}
+.mp-discover-spine.is-done{fill:var(--ink)}
+.mp-discover-spine-band{fill:var(--bg);opacity:.7}
+.mp-discover-shelf-lbl{font-size:8.5px;font-weight:600;fill:var(--mute)}
+.mp-discover-shelf:hover .mp-discover-shelf-lbl,.mp-discover-shelf:focus-visible .mp-discover-shelf-lbl{fill:var(--indigo)}
+.mp-shelf-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;font-size:.76rem;color:var(--mute)}
 .mp-empty-hint{text-align:center;color:var(--mute);font-size:.86rem}
 .mp-inspector-meta{display:grid;gap:4px;min-width:0;width:100%}
 .mp-inspector-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}

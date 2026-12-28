@@ -51,7 +51,8 @@ test("Going to sleep auto-pauses active timer, logs sleep on wake, and shows Sle
     await expect(page.locator("[data-sleeptog]")).toContainText("Sleep");
 
     // Verify Sleep consistency appears in Insights
-    await page.locator('.bnav button[data-view="insights"]').click();
+    await page.locator("#menu-btn").click();
+    await page.locator('#app-menu button[data-view="insights"]').click();
     await expect(page.locator("#view")).toContainText("Sleep consistency");
 
     expect(errors).toEqual([]);

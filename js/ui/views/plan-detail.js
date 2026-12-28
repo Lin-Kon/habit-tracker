@@ -14,6 +14,7 @@ import {
 } from "#domain/habits.js";
 import { periodOf } from "#domain/schedule-rules.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
+import { catalogTypeMeta, normalizeDiscoverCatalog } from "#domain/discover-catalog.js";
 import { goalById, goalLinkedHabits, goalLinkedTasks, isoDateOf } from "#domain/plan-agenda.js";
 import { stats } from "#domain/stats.js";
 import { normalizePriority, subtaskProgress } from "#domain/tasks.js";
@@ -32,6 +33,7 @@ import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render, ring } from "#ui/kit/ui-kit.js";
 import { PRIORITY_LABELS, planStatusBadge } from "./plan-fields.js";
+import { discoverIcon } from "./discover-icons.js";
 import { planIcon } from "./plan-icons.js";
 import { typeLabel } from "./view-day.js";
 import { objCard, objForm } from "./view-goals.js";
@@ -166,8 +168,57 @@ function notFoundView(tab) {
       </div>`;
 }
 
-function taskDetailView(task) {
+function taskSubtasksCard(task, prog, subPct) {
     const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
+    const subPaged = paginateDetail("sub", subs, 10, "data-pd-sub-page", "Subtasks pagination");
+    return html`
+      <section class="los-card" aria-label="Subtasks" style="min-width:0">
+        <div class="mh" style="margin-bottom:8px">
+          <span class="meta"><b>Subtasks</b>${prog.total ? ` (${prog.done}/${prog.total})` : ""}</span>
+          ${prog.total ? html`<span class="meta" style="font-variant-numeric:tabular-nums">${subPct}%</span>` : ""}
+        </div>
+        ${prog.total ? html`<div class="los-bar" style="margin-bottom:10px"><div class="los-bar-fill" style="width:${subPct}%"></div></div>` : ""}
+        ${subPaged.slice.length
+            ? html`<ul class="los-list" style="margin:0">
+                ${subPaged.slice.map(s => html`
+                  <li class="los-list-item mh">
+                    <label class="chkrow" style="min-width:0">
+                      <input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}>
+                      <span style="overflow-wrap:anywhere">${s.done ? html`<s>${s.title}</s>` : s.title}</span>
+                    </label>
+                    <button type="button" class="btn-ghost" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
+                  </li>`)}
+              </ul>${subPaged.pager}`
+            : html`<p class="hint" style="margin:0">No subtasks yet.</p>`}
+        <form class="row wrap" data-sub-add="${task.id}" style="margin-top:10px;gap:6px">
+          <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}" style="flex:1;min-width:180px">
+          <button type="submit" class="btn-ghost">+ Add step</button>
+        </form>
+      </section>`;
+}
+
+function taskDetailSide(linkedGoal, timestamps) {
+    if (!linkedGoal && !timestamps.length) { return ""; }
+    return html`
+      <aside class="pd-side">
+        ${linkedGoal ? html`
+          <section class="los-card" aria-label="Linked goal" style="min-width:0">
+            <div class="mh" style="flex-wrap:wrap;gap:6px">
+              <span class="meta"><b>Linked Goal</b></span>
+              <button type="button" class="btn-ghost" data-plan-detail="goals" data-plan-item="${linkedGoal.id}" style="text-align:left;max-width:100%;overflow-wrap:anywhere;white-space:normal">${planIcon("goals")}${linkedGoal.name} →</button>
+            </div>
+          </section>` : ""}
+        ${timestamps.length ? html`
+          <section class="los-card" aria-label="Activity">
+            <div class="meta" style="margin-bottom:6px"><b>Activity</b></div>
+            <ul class="los-list" style="margin:0">
+              ${timestamps.map(([lbl, val]) => html`<li class="los-list-item mh"><span class="meta">${lbl}</span><span style="font-size:.86rem;font-variant-numeric:tabular-nums">${val}</span></li>`)}
+            </ul>
+          </section>` : ""}
+      </aside>`;
+}
+
+function taskDetailView(task) {
     const prog = subtaskProgress(task);
     const subPct = prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
     const status = task.status || "open";
@@ -176,18 +227,15 @@ function taskDetailView(task) {
     const prio = normalizePriority(task.priority);
     const dueIso = isoDateOf(task.dueAt);
     const linkedGoal = goalById(task.goalId, gl());
-
     const meta = [
         dueIso ? `Due ${formatDate(dueIso)}` : "",
         task.estMinutes ? `${task.estMinutes} min` : "",
         `${PRIORITY_LABELS[prio]} priority`,
         prog.total ? `${prog.done}/${prog.total} subtasks` : "",
     ].filter(Boolean).join(" · ");
-
     const primaryAction = isOpen
         ? html`<button type="button" class="btn primary" data-task-complete="${task.id}">Complete</button>`
         : html`<button type="button" class="btn primary" data-task-reopen="${task.id}">Reopen</button>`;
-
     const overflowItems = isOpen
         ? [
             { label: "Edit", attr: "data-task-edit-toggle", value: task.id },
@@ -201,91 +249,115 @@ function taskDetailView(task) {
             { label: "Reopen", attr: "data-task-reopen", value: task.id },
             { label: "Delete", attr: "data-task-del", value: task.id },
         ];
-
     const timestamps = [
         task.createdAt ? ["Created", fmtStamp(task.createdAt)] : null,
         dueIso ? ["Due", formatDate(dueIso)] : null,
         task.completedAt ? ["Completed", fmtStamp(task.completedAt)] : null,
         task.updatedAt && task.updatedAt !== task.createdAt ? ["Updated", fmtStamp(task.updatedAt)] : null,
     ].filter(Boolean);
-
-    const subPaged = paginateDetail("sub", subs, 10, "data-pd-sub-page", "Subtasks pagination");
-
     return html`
       <div class="los-section-header" style="min-width:0;max-width:100%">
-        ${detailHeader({
-            backTab: "tasks",
-            itemId: task.id,
-            title: task.title || "Untitled task",
-            badge: planStatusBadge(statusLabel, statusTone),
-            primaryAction,
-            overflowItems,
-            meta,
-        })}
-
+        ${detailHeader({ backTab: "tasks", itemId: task.id, title: task.title || "Untitled task", badge: planStatusBadge(statusLabel, statusTone), primaryAction, overflowItems, meta })}
         <div class="pd-grid">
           <div class="pd-main">
-            ${task.notes ? html`
-              <section class="los-card" aria-label="Task notes" style="min-width:0">
-                <div class="meta" style="margin-bottom:6px"><b>Notes</b></div>
-                <p class="desc" style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere">${task.notes}</p>
-              </section>` : ""}
-
-            <section class="los-card" aria-label="Subtasks" style="min-width:0">
-              <div class="mh" style="margin-bottom:8px">
-                <span class="meta"><b>Subtasks</b>${prog.total ? ` (${prog.done}/${prog.total})` : ""}</span>
-                ${prog.total ? html`<span class="meta" style="font-variant-numeric:tabular-nums">${subPct}%</span>` : ""}
-              </div>
-              ${prog.total ? html`<div class="los-bar" style="margin-bottom:10px"><div class="los-bar-fill" style="width:${subPct}%"></div></div>` : ""}
-              ${subPaged.slice.length
-                  ? html`<ul class="los-list" style="margin:0">
-                      ${subPaged.slice.map(s => html`
-                        <li class="los-list-item mh">
-                          <label class="chkrow" style="min-width:0">
-                            <input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}>
-                            <span style="overflow-wrap:anywhere">${s.done ? html`<s>${s.title}</s>` : s.title}</span>
-                          </label>
-                          <button type="button" class="btn-ghost" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
-                        </li>`)}
-                    </ul>${subPaged.pager}`
-                  : html`<p class="hint" style="margin:0">No subtasks yet.</p>`}
-              <form class="row wrap" data-sub-add="${task.id}" style="margin-top:10px;gap:6px">
-                <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}" style="flex:1;min-width:180px">
-                <button type="submit" class="btn-ghost">+ Add step</button>
-              </form>
-            </section>
+            ${task.notes ? html`<section class="los-card" aria-label="Task notes" style="min-width:0"><div class="meta" style="margin-bottom:6px"><b>Notes</b></div><p class="desc" style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere">${task.notes}</p></section>` : ""}
+            ${taskSubtasksCard(task, prog, subPct)}
           </div>
-
-          ${(linkedGoal || timestamps.length) ? html`
-            <aside class="pd-side">
-              ${linkedGoal ? html`
-                <section class="los-card" aria-label="Linked goal" style="min-width:0">
-                  <div class="mh" style="flex-wrap:wrap;gap:6px">
-                    <span class="meta"><b>Linked Goal</b></span>
-                    <button type="button" class="btn-ghost" data-plan-detail="goals" data-plan-item="${linkedGoal.id}" style="text-align:left;max-width:100%;overflow-wrap:anywhere;white-space:normal">${planIcon("goals")}${linkedGoal.name} →</button>
-                  </div>
-                </section>` : ""}
-
-              ${timestamps.length ? html`
-                <section class="los-card" aria-label="Activity">
-                  <div class="meta" style="margin-bottom:6px"><b>Activity</b></div>
-                  <ul class="los-list" style="margin:0">
-                    ${timestamps.map(([lbl, val]) => html`
-                      <li class="los-list-item mh">
-                        <span class="meta">${lbl}</span>
-                        <span style="font-size:.86rem;font-variant-numeric:tabular-nums">${val}</span>
-                      </li>`)}
-                  </ul>
-                </section>` : ""}
-            </aside>` : ""}
+          ${taskDetailSide(linkedGoal, timestamps)}
         </div>
       </div>`;
 }
 
+function goalLinkedCard(g, linkedHabits, linkedTasks) {
+    const habPaged = paginateDetail("ghab", linkedHabits, 10, "data-pd-ghab-page", "Linked habits pagination");
+    const taskPaged = paginateDetail("gtask", linkedTasks, 10, "data-pd-gtask-page", "Linked tasks pagination");
+    return html`
+      <section class="los-card" aria-label="Linked habits and tasks" style="min-width:0">
+        <div class="mh" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <span class="meta"><b>Linked Habits</b> (${linkedHabits.length})</span>
+        </div>
+        ${habPaged.slice.length
+            ? html`<ul class="los-list" style="margin:0">
+                ${habPaged.slice.map(h => html`
+                  <li class="los-list-item mh" style="flex-wrap:wrap;gap:6px;min-width:0">
+                    <button type="button" class="btn-ghost" data-plan-detail="hab" data-plan-item="${h.id}"
+                      style="font-weight:600;padding:2px 0;text-align:left;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal">
+                      ${h.icon ? html`<span style="margin-right:6px" aria-hidden="true">${h.icon}</span>` : planIcon("hab")}${h.name}
+                    </button>
+                    <span class="meta" style="white-space:nowrap">${h.archived || h.arch ? "Archived" : `${streak(h)}d streak`}</span>
+                  </li>`)}
+              </ul>${habPaged.pager}`
+            : html`<p class="hint" style="margin:0">No habits linked yet. Edit a habit and choose an objective under this goal.</p>`}
+        <div class="mh" style="margin:14px 0 8px;flex-wrap:wrap;gap:6px">
+          <span class="meta"><b>Linked Tasks</b> (${linkedTasks.length})</span>
+          <button type="button" class="btn-ghost" data-goal-add-task="${g.id}">+ Add task</button>
+        </div>
+        ${taskPaged.slice.length
+            ? html`<ul class="los-list" style="margin:0">
+                ${taskPaged.slice.map(t => html`
+                  <li class="los-list-item mh" style="gap:8px;min-width:0">
+                    <span style="display:inline-flex;align-items:center;min-width:0;flex:1;gap:6px">
+                      ${t.status === "open"
+                          ? html`<button type="button" class="chk" data-task-complete="${t.id}" aria-pressed="false" aria-label="Complete ${t.title}" style="flex:0 0 auto"></button>`
+                          : ""}
+                      <button type="button" class="btn-ghost" data-plan-detail="tasks" data-plan-item="${t.id}"
+                        style="text-align:left;padding:2px 0;min-width:0;overflow-wrap:anywhere;white-space:normal">
+                        ${t.status === "completed" ? html`<s>${t.title}</s>` : t.title}
+                      </button>
+                    </span>
+                    <span class="meta" style="flex:0 0 auto;white-space:nowrap">${t.status === "completed" ? "Done" : (t.priority || "normal")}</span>
+                  </li>`)}
+              </ul>${taskPaged.pager}`
+            : html`<p class="hint" style="margin:0">No tasks linked yet.</p>`}
+      </section>`;
+}
+
+function goalDetailSide(kbItems, recentTaskActivity, hist) {
+    const hasHist = Boolean(hist.count && hist.latest);
+    if (!kbItems.length && !recentTaskActivity.length && !hasHist) { return ""; }
+    const kbPaged = paginateDetail("kb", kbItems, 5, "data-pd-kb-page", "Knowledge Bank pagination");
+    const actPaged = paginateDetail("gact", recentTaskActivity, 5, "data-pd-gact-page", "Recent activity pagination");
+    return html`
+      <aside class="pd-side">
+        ${kbItems.length ? html`
+          <section class="los-card" aria-label="Linked Knowledge Bank ideas" style="min-width:0">
+            <div class="mh" style="margin-bottom:8px"><span class="meta"><b>Knowledge Bank</b> (${kbItems.length})</span></div>
+            <ul class="los-list" style="margin:0">
+              ${kbPaged.slice.map(it => html`
+                <li class="los-list-item" style="display:grid;gap:4px;min-width:0">
+                  <div class="mh" style="flex-wrap:wrap;gap:6px">
+                    <b style="font-size:.9rem;min-width:0;overflow-wrap:anywhere">${it.title || "Untitled idea"}</b>
+                    ${it.stage ? planStatusBadge(it.stage, it.stage === "mastered" || it.stage === "proven" ? "active" : "") : ""}
+                  </div>
+                  ${it.summary ? html`<small class="muted" style="overflow-wrap:anywhere">${it.summary}</small>` : ""}
+                </li>`)}
+            </ul>${kbPaged.pager}
+          </section>` : ""}
+        ${(recentTaskActivity.length || hasHist) ? html`
+          <section class="los-card" aria-label="Recent activity" style="min-width:0">
+            <div class="meta" style="margin-bottom:6px"><b>Recent Activity</b>${recentTaskActivity.length ? ` (${recentTaskActivity.length})` : ""}</div>
+            <ul class="los-list" style="margin:0">
+              ${hasHist ? html`
+                <li class="los-list-item mh" style="flex-wrap:wrap;gap:6px">
+                  <span class="meta" style="overflow-wrap:anywhere">Goal updated (${hist.replacedFields.join(", ")})</span>
+                  <span class="meta" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtStamp(hist.latest.at)}</span>
+                </li>` : ""}
+              ${actPaged.slice.map(t => html`
+                <li class="los-list-item mh" style="gap:8px;min-width:0">
+                  <button type="button" class="btn-ghost" data-plan-detail="tasks" data-plan-item="${t.id}"
+                    style="padding:2px 0;text-align:left;min-width:0;flex:1;overflow-wrap:anywhere;white-space:normal">
+                    ${t.status === "completed" ? `Completed: ${t.title}` : `Updated: ${t.title}`}
+                  </button>
+                  <span class="meta" style="font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap">${fmtStamp(t.completedAt || t.updatedAt)}</span>
+                </li>`)}
+            </ul>${actPaged.pager}
+          </section>` : ""}
+      </aside>`;
+}
+
 function goalDetailView(g) {
     const goals = gl();
-    const idx = Math.max(0, goals.findIndex(x => x && x.id === g.id));
-    const col = goalColor(idx);
+    const col = goalColor(Math.max(0, goals.findIndex(x => x && x.id === g.id)));
     const p = goalProg(g);
     const st = g.status || "active";
     const [statusLabel, statusTone] = GOAL_STATUS_META[st] || [st, ""];
@@ -293,147 +365,46 @@ function goalDetailView(g) {
     const linkedTasks = goalLinkedTasks(g.id, state.tasks || []);
     const openTasks = linkedTasks.filter(t => t.status === "open").length;
     const kbItems = (Array.isArray(state.knowledgeBank) ? state.knowledgeBank : []).filter(it => it && it.goalId === g.id);
-    const hist = goalHistorySummary(g);
-
     const meta = [
         dueText(g.due),
         `${g.obj.length} ${g.obj.length === 1 ? "objective" : "objectives"}`,
         linkedHabits.length ? `${linkedHabits.length} ${linkedHabits.length === 1 ? "habit" : "habits"}` : "",
         openTasks ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : "",
     ].filter(Boolean).join(" · ");
-
     const primaryAction = st === "done"
         ? html`<button type="button" class="btn primary" data-xg-resume="${g.id}">Reopen</button>`
         : html`<button type="button" class="btn primary" data-xg-done="${g.id}">Mark done</button>`;
-
     const overflowItems = [
         { label: "Edit goal", attr: "data-xgedit", value: g.id },
         { label: "Add task", attr: "data-goal-add-task", value: g.id },
-        st === "paused"
-            ? { label: "Resume", attr: "data-xg-resume", value: g.id }
-            : (st === "active" ? { label: "Pause", attr: "data-xg-pause", value: g.id } : null),
+        st === "paused" ? { label: "Resume", attr: "data-xg-resume", value: g.id } : (st === "active" ? { label: "Pause", attr: "data-xg-pause", value: g.id } : null),
         { label: ui.gArm === "g" + g.id ? "Tap again to delete" : "Delete goal", attr: "data-xgdel", value: g.id },
     ];
-
-    const recentTaskActivity = linkedTasks
-        .filter(t => t.completedAt || t.updatedAt)
-        .sort((a, b) => String(b.completedAt || b.updatedAt || "").localeCompare(String(a.completedAt || a.updatedAt || "")));
+    const recentTaskActivity = linkedTasks.filter(t => t.completedAt || t.updatedAt).sort((a, b) => String(b.completedAt || b.updatedAt || "").localeCompare(String(a.completedAt || a.updatedAt || "")));
     const objPaged = paginateDetail("obj", g.obj, 10, "data-pd-obj-page", "Objectives pagination");
-    const habPaged = paginateDetail("ghab", linkedHabits, 10, "data-pd-ghab-page", "Linked habits pagination");
-    const taskPaged = paginateDetail("gtask", linkedTasks, 10, "data-pd-gtask-page", "Linked tasks pagination");
-    const kbPaged = paginateDetail("kb", kbItems, 5, "data-pd-kb-page", "Knowledge Bank pagination");
-    const actPaged = paginateDetail("gact", recentTaskActivity, 5, "data-pd-gact-page", "Recent activity pagination");
-
     return html`
       <div class="los-section-header" style="--c:${col};min-width:0;max-width:100%">
-        ${detailHeader({
-            backTab: "goals",
-            itemId: g.id,
-            title: g.name || "Untitled goal",
-            badge: planStatusBadge(statusLabel, statusTone),
-            primaryAction,
-            overflowItems,
-            meta,
-        })}
-
+        ${detailHeader({ backTab: "goals", itemId: g.id, title: g.name || "Untitled goal", badge: planStatusBadge(statusLabel, statusTone), primaryAction, overflowItems, meta })}
         <div class="pd-grid">
           <div class="pd-main">
             <section class="los-card" aria-label="Goal progress" style="min-width:0">
               <div class="row" style="gap:12px;align-items:center;min-width:0">
                 ${ring(p, col, 48, "gd:" + g.id)}
                 <div style="flex:1;min-width:0;display:grid;gap:6px">
-                  <div class="mh">
-                    <span class="meta"><b>Overall progress</b></span>
-                    <span style="font-weight:600;font-variant-numeric:tabular-nums">${p}%</span>
-                  </div>
+                  <div class="mh"><span class="meta"><b>Overall progress</b></span><span style="font-weight:600;font-variant-numeric:tabular-nums">${p}%</span></div>
                   <div class="los-bar"><div class="los-bar-fill" style="width:${p}%;background:${col}"></div></div>
                 </div>
               </div>
               ${g.desc ? html`<p class="desc" style="margin:10px 0 0;white-space:pre-wrap;overflow-wrap:anywhere">${g.desc}</p>` : ""}
             </section>
-
             <section class="los-card" aria-label="Objectives and milestones" style="min-width:0">
-              <div class="mh" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
-                <span class="meta"><b>Objectives</b> (${g.obj.length})</span>
-                <button type="button" class="btn-ghost" data-xonew="${g.id}">+ Add objective</button>
-              </div>
-              ${objPaged.slice.length
-                  ? html`<div class="los-list" style="min-width:0">${objPaged.slice.map(objCard)}</div>${objPaged.pager}`
-                  : html`<p class="hint" style="margin:0">No objectives yet. Add one you can measure.</p>`}
+              <div class="mh" style="margin-bottom:8px;flex-wrap:wrap;gap:6px"><span class="meta"><b>Objectives</b> (${g.obj.length})</span><button type="button" class="btn-ghost" data-xonew="${g.id}">+ Add objective</button></div>
+              ${objPaged.slice.length ? html`<div class="los-list" style="min-width:0">${objPaged.slice.map(objCard)}</div>${objPaged.pager}` : html`<p class="hint" style="margin:0">No objectives yet. Add one you can measure.</p>`}
               ${ui.gObjNew === g.id ? html`<div style="margin-top:8px">${objForm(g)}</div>` : ""}
             </section>
-
-            <section class="los-card" aria-label="Linked habits and tasks" style="min-width:0">
-              <div class="mh" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
-                <span class="meta"><b>Linked Habits</b> (${linkedHabits.length})</span>
-              </div>
-              ${habPaged.slice.length
-                  ? html`<ul class="los-list" style="margin:0">
-                      ${habPaged.slice.map(h => html`
-                        <li class="los-list-item mh" style="flex-wrap:wrap;gap:6px;min-width:0">
-                          <button type="button" class="btn-ghost" data-plan-detail="hab" data-plan-item="${h.id}" style="font-weight:600;padding:2px 0;text-align:left;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal">${h.icon ? html`<span style="margin-right:6px" aria-hidden="true">${h.icon}</span>` : planIcon("hab")}${h.name}</button>
-                          <span class="meta" style="white-space:nowrap">${h.archived || h.arch ? "Archived" : `${streak(h)}d streak`}</span>
-                        </li>`)}
-                    </ul>${habPaged.pager}`
-                  : html`<p class="hint" style="margin:0">No habits linked yet. Edit a habit and choose an objective under this goal.</p>`}
-
-              <div class="mh" style="margin:14px 0 8px;flex-wrap:wrap;gap:6px">
-                <span class="meta"><b>Linked Tasks</b> (${linkedTasks.length})</span>
-                <button type="button" class="btn-ghost" data-goal-add-task="${g.id}">+ Add task</button>
-              </div>
-              ${taskPaged.slice.length
-                  ? html`<ul class="los-list" style="margin:0">
-                      ${taskPaged.slice.map(t => html`
-                        <li class="los-list-item mh" style="gap:8px;min-width:0">
-                          <span style="display:inline-flex;align-items:center;min-width:0;flex:1;gap:6px">
-                            ${t.status === "open"
-                                ? html`<button type="button" class="chk" data-task-complete="${t.id}" aria-pressed="false" aria-label="Complete ${t.title}" style="flex:0 0 auto"></button>`
-                                : ""}
-                            <button type="button" class="btn-ghost" data-plan-detail="tasks" data-plan-item="${t.id}" style="text-align:left;padding:2px 0;min-width:0;overflow-wrap:anywhere;white-space:normal">${t.status === "completed" ? html`<s>${t.title}</s>` : t.title}</button>
-                          </span>
-                          <span class="meta" style="flex:0 0 auto;white-space:nowrap">${t.status === "completed" ? "Done" : (t.priority || "normal")}</span>
-                        </li>`)}
-                    </ul>${taskPaged.pager}`
-                  : html`<p class="hint" style="margin:0">No tasks linked yet.</p>`}
-            </section>
+            ${goalLinkedCard(g, linkedHabits, linkedTasks)}
           </div>
-
-          ${(kbItems.length || recentTaskActivity.length || (hist.count && hist.latest)) ? html`
-            <aside class="pd-side">
-              ${kbItems.length ? html`
-                <section class="los-card" aria-label="Linked Knowledge Bank ideas" style="min-width:0">
-                  <div class="mh" style="margin-bottom:8px">
-                    <span class="meta"><b>Knowledge Bank</b> (${kbItems.length})</span>
-                  </div>
-                  <ul class="los-list" style="margin:0">
-                    ${kbPaged.slice.map(it => html`
-                      <li class="los-list-item" style="display:grid;gap:4px;min-width:0">
-                        <div class="mh" style="flex-wrap:wrap;gap:6px">
-                          <b style="font-size:.9rem;min-width:0;overflow-wrap:anywhere">${it.title || "Untitled idea"}</b>
-                          ${it.stage ? planStatusBadge(it.stage, it.stage === "mastered" || it.stage === "proven" ? "active" : "") : ""}
-                        </div>
-                        ${it.summary ? html`<small class="muted" style="overflow-wrap:anywhere">${it.summary}</small>` : ""}
-                      </li>`)}
-                  </ul>${kbPaged.pager}
-                </section>` : ""}
-
-              ${(recentTaskActivity.length || (hist.count && hist.latest)) ? html`
-                <section class="los-card" aria-label="Recent activity" style="min-width:0">
-                  <div class="meta" style="margin-bottom:6px"><b>Recent Activity</b>${recentTaskActivity.length ? ` (${recentTaskActivity.length})` : ""}</div>
-                  <ul class="los-list" style="margin:0">
-                    ${hist.count && hist.latest ? html`
-                      <li class="los-list-item mh" style="flex-wrap:wrap;gap:6px">
-                        <span class="meta" style="overflow-wrap:anywhere">Goal updated (${hist.replacedFields.join(", ")})</span>
-                        <span class="meta" style="font-variant-numeric:tabular-nums;white-space:nowrap">${fmtStamp(hist.latest.at)}</span>
-                      </li>` : ""}
-                    ${actPaged.slice.map(t => html`
-                      <li class="los-list-item mh" style="gap:8px;min-width:0">
-                        <button type="button" class="btn-ghost" data-plan-detail="tasks" data-plan-item="${t.id}" style="padding:2px 0;text-align:left;min-width:0;flex:1;overflow-wrap:anywhere;white-space:normal">${t.status === "completed" ? `Completed: ${t.title}` : `Updated: ${t.title}`}</button>
-                        <span class="meta" style="font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap">${fmtStamp(t.completedAt || t.updatedAt)}</span>
-                      </li>`)}
-                  </ul>${actPaged.pager}
-                </section>` : ""}
-            </aside>` : ""}
+          ${goalDetailSide(kbItems, recentTaskActivity, goalHistorySummary(g))}
         </div>
       </div>`;
 }
@@ -448,44 +419,7 @@ function habitGoalLink(h) {
     return null;
 }
 
-function habitDetailView(h) {
-    const today = TODAY();
-    const isArch = Boolean(h.archived || h.arch);
-    const isGroup = h.type === "group";
-    const doneToday = !isGroup && isDone(h, today);
-    const curStreak = streak(h);
-    const bestStreak = longest(h);
-    const s14 = stats(h, addDays(today, -13), today);
-    const s30 = stats(h, addDays(today, -29), today);
-    const r14 = s14.el ? pct(s14.dn, s14.el) : 0;
-    const r30 = s30.el ? pct(s30.dn, s30.el) : 0;
-    const unit = isWeekly(h) ? "w" : "d";
-    const link = habitGoalLink(h);
-    const cat = (state.cats || []).find(c => c.id === h.cat);
-    const isEditing = ui.editing === h.id;
-
-    const badge = isArch
-        ? planStatusBadge("Archived", "")
-        : (h.tier === "anchor" ? planStatusBadge("Anchor", "active") : (h.tier === "optional" ? planStatusBadge("Optional", "") : ""));
-
-    const meta = [
-        typeLabel(h),
-        !isGroup ? freqLabel(h) : "",
-        cat ? cat.name : "",
-        h.by && !hasSlots(h) && periodOf(h.by) ? `by ${periodOf(h.by).name.toLowerCase()}` : "",
-    ].filter(Boolean).join(" · ");
-
-    const primaryAction = !isGroup && !isArch
-        ? html`<button type="button" class="btn primary" data-hab-toggle-today="${h.id}">${doneToday ? "Done today ✓" : "Check in"}</button>`
-        : "";
-
-    const overflowItems = [
-        { label: isEditing ? "Close editor" : "Edit", attr: "data-edit", value: h.id },
-        nearEnd(h) ? { label: "Add 66 days", attr: "data-extend", value: h.id } : null,
-        { label: isArch ? "Restore" : "Archive", attr: "data-arch", value: h.id },
-        { label: ui.armed === h.id ? "Tap again to delete" : "Delete", attr: "data-rm", value: h.id },
-    ];
-
+function buildHabitLogDays(h, today) {
     const logDays = [];
     for (let i = 0; i < habitLogDays; i++) {
         const d = addDays(today, -i);
@@ -500,99 +434,133 @@ function habitDetailView(h) {
         else if (d === today && due) { status = "Due today"; }
         logDays.push({ d, status, tone, due, done, skip });
     }
+    return logDays;
+}
 
+function habitActivityCard(h, today) {
+    const logDays = buildHabitLogDays(h, today);
+    const hlogPaged = paginateDetail("hlog", logDays, 7, "data-pd-hlog-page", "Habit activity pagination");
+    const dotStrip = [...logDays].reverse().map(row => {
+        const cls = row.done ? "is-done" : (row.skip ? "is-skip" : (row.due ? "is-miss" : "is-off"));
+        const todayCls = row.d === today ? " is-today" : "";
+        const label = `${row.d === today ? "Today" : formatDate(row.d)}: ${row.status}`;
+        return html`<span class="pd-dot ${cls}${todayCls}" title="${label}" aria-label="${label}"></span>`;
+    });
+    return html`
+      <section class="los-card pd-card" aria-label="Recent activity">
+        <div class="mh" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
+          <span class="meta"><b>Recent Activity</b> (last ${habitLogDays} days)</span>
+          <div class="row" style="gap:4px">
+            <button type="button" class="btn-ghost" data-hab-log-days="14" aria-pressed="${String(habitLogDays === 14)}" style="font-weight:${habitLogDays === 14 ? "600" : "400"}">14d</button>
+            <button type="button" class="btn-ghost" data-hab-log-days="30" aria-pressed="${String(habitLogDays === 30)}" style="font-weight:${habitLogDays === 30 ? "600" : "400"}">30d</button>
+          </div>
+        </div>
+        <div class="pd-dots" role="img" aria-label="Consistency strip for the last ${habitLogDays} days">${dotStrip}</div>
+        <ul class="los-list" style="margin:0">
+          ${hlogPaged.slice.map(row => html`<li class="los-list-item mh"><span style="font-size:.86rem;font-variant-numeric:tabular-nums">${row.d === today ? "Today" : formatDate(row.d)}</span>${planStatusBadge(row.status, row.tone)}</li>`)}
+        </ul>${hlogPaged.pager}
+      </section>`;
+}
+
+function habitDetailSide(h, link) {
+    const linkedLib = normalizeDiscoverCatalog(state.settings?.discoverCatalog).filter(it => it.linkedHabitId === h.id);
+    const hasDetails = Boolean(h.desc || h.cue || h.target || h.tiny || hasSlots(h));
+    if (!hasDetails && !link && !linkedLib.length) { return ""; }
+    return html`
+      <aside class="pd-side">
+        ${hasDetails ? html`
+          <section class="los-card pd-card" aria-label="Schedule and details">
+            <div class="meta" style="margin-bottom:6px"><b>Details</b></div>
+            ${h.desc ? html`<p class="desc" style="margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere">${h.desc}</p>` : ""}
+            <ul class="los-list" style="margin:0">
+              ${h.cue ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Cue</span><span style="overflow-wrap:anywhere">${h.cue}</span></li>` : ""}
+              ${h.target ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Target</span><span>${h.target}${h.unit ? " " + h.unit : ""}</span></li>` : ""}
+              ${h.tiny ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Small step</span><span>${h.tiny}${h.unit ? " " + h.unit : ""}</span></li>` : ""}
+              ${hasSlots(h) ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Sessions</span><span style="overflow-wrap:anywhere">${h.slots.map(s => (s && typeof s === "object" ? s.name : s)).filter(Boolean).join(", ")}</span></li>` : ""}
+            </ul>
+          </section>` : ""}
+        ${link ? html`<section class="los-card pd-card" aria-label="Linked goal"><div class="mh" style="flex-wrap:wrap;gap:6px"><span class="meta"><b>Supports Goal</b></span><button type="button" class="btn-ghost pd-link-btn" data-plan-detail="goals" data-plan-item="${link.goal.id}">${planIcon("goals")}${link.goal.name} · ${link.obj.name} →</button></div></section>` : ""}
+        ${linkedLib.length ? html`
+          <section class="los-card pd-card" aria-label="Linked Discover library items">
+            <div class="mh" style="margin-bottom:6px;flex-wrap:wrap;gap:6px"><span class="meta"><b>Linked Library</b> (${linkedLib.length})</span><button type="button" class="btn-ghost pd-link-btn" data-view="discover">Discover →</button></div>
+            <ul class="los-list" style="margin:0">
+              ${linkedLib.map(it => html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><button type="button" class="btn-ghost pd-link-btn" data-disc-detail="${it.id}">${discoverIcon(it.type)}<b>${it.title}</b> <span class="meta">· ${catalogTypeMeta(it.type).singular}${it.progress ? ` · ${it.progress}` : ""}</span> →</button><span class="los-badge${it.status === "ongoing" ? " los-badge-active" : ""}">${it.status}</span></li>`)}
+            </ul>
+          </section>` : ""}
+      </aside>`;
+}
+
+function habitDetailView(h) {
+    const today = TODAY();
+    const isArch = Boolean(h.archived || h.arch);
+    const isGroup = h.type === "group";
+    const s14 = stats(h, addDays(today, -13), today);
+    const s30 = stats(h, addDays(today, -29), today);
+    const unit = isWeekly(h) ? "w" : "d";
+    const cat = (state.cats || []).find(c => c.id === h.cat);
+    const isEditing = ui.editing === h.id;
+    const badge = isArch ? planStatusBadge("Archived", "") : (h.tier === "anchor" ? planStatusBadge("Anchor", "active") : (h.tier === "optional" ? planStatusBadge("Optional", "") : ""));
+    const meta = [
+        typeLabel(h),
+        !isGroup ? freqLabel(h) : "",
+        cat ? cat.name : "",
+        h.by && !hasSlots(h) && periodOf(h.by) ? `by ${periodOf(h.by).name.toLowerCase()}` : "",
+    ].filter(Boolean).join(" · ");
+    const primaryAction = !isGroup && !isArch
+        ? html`<button type="button" class="btn primary" data-hab-toggle-today="${h.id}">${isDone(h, today) ? "Done today ✓" : "Check in"}</button>`
+        : "";
+    const overflowItems = [
+        { label: isEditing ? "Close editor" : "Edit", attr: "data-edit", value: h.id },
+        nearEnd(h) ? { label: "Add 66 days", attr: "data-extend", value: h.id } : null,
+        { label: isArch ? "Restore" : "Archive", attr: "data-arch", value: h.id },
+        { label: ui.armed === h.id ? "Tap again to delete" : "Delete", attr: "data-rm", value: h.id },
+    ];
     return html`
       <div class="los-section-header">
-        ${detailHeader({
-            backTab: "hab",
-            itemId: h.id,
-            icon: h.icon || "",
-            title: h.name || "Untitled habit",
-            badge,
-            primaryAction,
-            overflowItems,
-            meta,
-        })}
-
+        ${detailHeader({ backTab: "hab", itemId: h.id, icon: h.icon || "", title: h.name || "Untitled habit", badge, primaryAction, overflowItems, meta })}
         <div class="pd-grid">
           <div class="pd-main">
             ${isEditing ? html`<section class="los-card" aria-label="Edit habit">${editPanel(h)}</section>` : ""}
-
             <section class="los-card pd-card" aria-label="Habit metrics">
               <div class="pd-metrics">
-                <div class="pd-metric">
-                  <div class="pd-metric-val">${curStreak}${unit}</div>
-                  <div class="meta">Streak</div>
-                </div>
-                <div class="pd-metric">
-                  <div class="pd-metric-val">${bestStreak}${unit}</div>
-                  <div class="meta">Best</div>
-                </div>
-                <div class="pd-metric">
-                  <div class="pd-metric-val">${r14}%</div>
-                  <div class="meta">14 days</div>
-                </div>
-                <div class="pd-metric">
-                  <div class="pd-metric-val">${r30}%</div>
-                  <div class="meta">30 days</div>
-                </div>
+                <div class="pd-metric"><div class="pd-metric-val">${streak(h)}${unit}</div><div class="meta">Streak</div></div>
+                <div class="pd-metric"><div class="pd-metric-val">${longest(h)}${unit}</div><div class="meta">Best</div></div>
+                <div class="pd-metric"><div class="pd-metric-val">${s14.el ? pct(s14.dn, s14.el) : 0}%</div><div class="meta">14 days</div></div>
+                <div class="pd-metric"><div class="pd-metric-val">${s30.el ? pct(s30.dn, s30.el) : 0}%</div><div class="meta">30 days</div></div>
               </div>
               ${nearEnd(h) ? html`<p class="meta" style="margin:8px 0 0">⚠ ${leftText(h)}</p>` : ""}
             </section>
-
-            ${!isGroup ? (() => {
-                const hlogPaged = paginateDetail("hlog", logDays, 7, "data-pd-hlog-page", "Habit activity pagination");
-                const dotStrip = [...logDays].reverse().map(row => {
-                    const cls = row.done ? "is-done" : (row.skip ? "is-skip" : (row.due ? "is-miss" : "is-off"));
-                    const todayCls = row.d === today ? " is-today" : "";
-                    const label = `${row.d === today ? "Today" : formatDate(row.d)}: ${row.status}`;
-                    return html`<span class="pd-dot ${cls}${todayCls}" title="${label}" aria-label="${label}"></span>`;
-                });
-                return html`
-              <section class="los-card pd-card" aria-label="Recent activity">
-                <div class="mh" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">
-                  <span class="meta"><b>Recent Activity</b> (last ${habitLogDays} days)</span>
-                  <div class="row" style="gap:4px">
-                    <button type="button" class="btn-ghost" data-hab-log-days="14" aria-pressed="${String(habitLogDays === 14)}" style="font-weight:${habitLogDays === 14 ? "600" : "400"}">14d</button>
-                    <button type="button" class="btn-ghost" data-hab-log-days="30" aria-pressed="${String(habitLogDays === 30)}" style="font-weight:${habitLogDays === 30 ? "600" : "400"}">30d</button>
-                  </div>
-                </div>
-                <div class="pd-dots" role="img" aria-label="Consistency strip for the last ${habitLogDays} days">${dotStrip}</div>
-                <ul class="los-list" style="margin:0">
-                  ${hlogPaged.slice.map(row => html`
-                    <li class="los-list-item mh">
-                      <span style="font-size:.86rem;font-variant-numeric:tabular-nums">${row.d === today ? "Today" : formatDate(row.d)}</span>
-                      ${planStatusBadge(row.status, row.tone)}
-                    </li>`)}
-                </ul>${hlogPaged.pager}
-              </section>`;
-            })() : ""}
+            ${!isGroup ? habitActivityCard(h, today) : ""}
           </div>
-
-          ${(h.desc || h.cue || h.target || h.tiny || hasSlots(h) || link) ? html`
-            <aside class="pd-side">
-              ${(h.desc || h.cue || h.target || h.tiny || hasSlots(h)) ? html`
-                <section class="los-card pd-card" aria-label="Schedule and details">
-                  <div class="meta" style="margin-bottom:6px"><b>Details</b></div>
-                  ${h.desc ? html`<p class="desc" style="margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere">${h.desc}</p>` : ""}
-                  <ul class="los-list" style="margin:0">
-                    ${h.cue ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Cue</span><span style="overflow-wrap:anywhere">${h.cue}</span></li>` : ""}
-                    ${h.target ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Target</span><span>${h.target}${h.unit ? " " + h.unit : ""}</span></li>` : ""}
-                    ${h.tiny ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Small step</span><span>${h.tiny}${h.unit ? " " + h.unit : ""}</span></li>` : ""}
-                    ${hasSlots(h) ? html`<li class="los-list-item mh" style="flex-wrap:wrap;gap:6px"><span class="meta">Sessions</span><span style="overflow-wrap:anywhere">${h.slots.map(s => (s && typeof s === "object" ? s.name : s)).filter(Boolean).join(", ")}</span></li>` : ""}
-                  </ul>
-                </section>` : ""}
-
-              ${link ? html`
-                <section class="los-card pd-card" aria-label="Linked goal">
-                  <div class="mh" style="flex-wrap:wrap;gap:6px">
-                    <span class="meta"><b>Supports Goal</b></span>
-                    <button type="button" class="btn-ghost pd-link-btn" data-plan-detail="goals" data-plan-item="${link.goal.id}">${planIcon("goals")}${link.goal.name} · ${link.obj.name} →</button>
-                  </div>
-                </section>` : ""}
-            </aside>` : ""}
+          ${habitDetailSide(h, habitGoalLink(h))}
         </div>
       </div>`;
+}
+
+function promiseStakesCard(p, consequenceText, target) {
+    const ev = p.evidenceSnapshot && typeof p.evidenceSnapshot === "object" ? p.evidenceSnapshot : null;
+    return html`
+      <section class="los-card pd-card" aria-label="Stakes and consequence">
+        <div class="meta" style="margin-bottom:6px"><b>Stakes & Consequence</b></div>
+        <p class="desc" style="margin:0">If missed: <b>${consequenceText}</b>. Rough, grief, breakup, or illness days are always protected.</p>
+        ${ev ? html`
+          <div class="pd-metrics" style="margin-top:10px">
+            <div class="pd-metric"><div class="pd-metric-val">${ev.baselineEffort ?? 0}</div><div class="meta">Baseline effort</div></div>
+            <div class="pd-metric"><div class="pd-metric-val">${ev.maxTarget ?? target}</div><div class="meta">Evidence cap</div></div>
+            <div class="pd-metric"><div class="pd-metric-val" style="text-transform:capitalize">${ev.evidenceLevel || "starter"}</div><div class="meta">Evidence (${ev.sampleSize ?? 0}d)</div></div>
+          </div>` : ""}
+      </section>`;
+}
+
+function promiseDetailHistory(p, statusLabel) {
+    return [
+        p.createdAt ? ["Created", fmtStamp(p.createdAt)] : null,
+        p.startDate ? ["Started", formatDate(p.startDate)] : null,
+        p.lastLoggedDate ? ["Last check-in", formatDate(p.lastLoggedDate)] : null,
+        p.endDate ? ["Target end", formatDate(p.endDate)] : null,
+        p.evaluatedAt ? ["Evaluated", fmtStamp(p.evaluatedAt)] : null,
+        ["Status", statusLabel],
+    ].filter(Boolean);
 }
 
 function promiseDetailView(p) {
@@ -603,94 +571,38 @@ function promiseDetailView(p) {
     const target = Math.max(1, Number(p.target || 1));
     const pctDone = Math.min(100, Math.round((progress / target) * 100));
     const periodDays = Number(p.periodDays || 1);
-    const cLabel = p.consequenceType === "timer_freeze" ? "1-day timer freeze" : "7-day new-habit cooldown";
     const isActive = status === "active";
     const isFull = progress >= target;
     const loggedToday = periodDays > 1 && target <= periodDays && p.lastLoggedDate === vm.today;
-    const logDisabled = isFull || loggedToday;
-
     const meta = [
         `${progress}/${target} completed`,
         `${periodDays}d window`,
         p.endDate ? (isActive ? `Due ${formatDate(p.endDate)}` : `Ended ${formatDate(p.endDate)}`) : "",
     ].filter(Boolean).join(" · ");
-
     const primaryAction = isActive
-        ? (isFull
-            ? html`<button type="button" class="btn primary" data-los-eval-promise="${p.id}">Complete</button>`
-            : html`<button type="button" class="btn primary" data-los-log-promise="${p.id}"${logDisabled ? " disabled" : ""}>${loggedToday ? "Logged today" : "+1 Check in"}</button>`)
+        ? (isFull ? html`<button type="button" class="btn primary" data-los-eval-promise="${p.id}">Complete</button>` : html`<button type="button" class="btn primary" data-los-log-promise="${p.id}"${isFull || loggedToday ? " disabled" : ""}>${loggedToday ? "Logged today" : "+1 Check in"}</button>`)
         : "";
-
     const overflowItems = isActive
-        ? [
-            { label: isFull ? "Complete" : "Evaluate", attr: "data-los-eval-promise", value: p.id },
-            { label: "Cancel", attr: "data-los-cancel-promise", value: p.id },
-        ]
+        ? [{ label: isFull ? "Complete" : "Evaluate", attr: "data-los-eval-promise", value: p.id }, { label: "Cancel", attr: "data-los-cancel-promise", value: p.id }]
         : (status !== "archived" ? [{ label: "Archive", attr: "data-los-arch-promise", value: p.id }] : []);
-
-    const history = [
-        p.createdAt ? ["Created", fmtStamp(p.createdAt)] : null,
-        p.startDate ? ["Started", formatDate(p.startDate)] : null,
-        p.lastLoggedDate ? ["Last check-in", formatDate(p.lastLoggedDate)] : null,
-        p.endDate ? ["Target end", formatDate(p.endDate)] : null,
-        p.evaluatedAt ? ["Evaluated", fmtStamp(p.evaluatedAt)] : null,
-        ["Status", statusLabel],
-    ].filter(Boolean);
-    const ev = p.evidenceSnapshot && typeof p.evidenceSnapshot === "object" ? p.evidenceSnapshot : null;
-    const consequenceText = p.consequenceLabel || cLabel;
-
+    const consequenceText = p.consequenceLabel || (p.consequenceType === "timer_freeze" ? "1-day timer freeze" : "7-day new-habit cooldown");
+    const history = promiseDetailHistory(p, statusLabel);
     return html`
       <div class="los-section-header" style="min-width:0;max-width:100%">
-        ${detailHeader({
-            backTab: "promises",
-            itemId: p.id,
-            title: p.title || "Untitled promise",
-            badge: planStatusBadge(statusLabel, statusTone),
-            primaryAction,
-            overflowItems,
-            meta,
-        })}
-
+        ${detailHeader({ backTab: "promises", itemId: p.id, title: p.title || "Untitled promise", badge: planStatusBadge(statusLabel, statusTone), primaryAction, overflowItems, meta })}
         <div class="pd-grid">
           <div class="pd-main">
             <section class="los-card pd-card" aria-label="Promise progress">
-              <div class="mh" style="margin-bottom:6px">
-                <span class="meta"><b>Progress</b> (${progress}/${target} in ${periodDays} days)</span>
-                <span style="font-weight:600;font-variant-numeric:tabular-nums">${pctDone}%</span>
-              </div>
+              <div class="mh" style="margin-bottom:6px"><span class="meta"><b>Progress</b> (${progress}/${target} in ${periodDays} days)</span><span style="font-weight:600;font-variant-numeric:tabular-nums">${pctDone}%</span></div>
               <div class="los-bar"><div class="los-bar-fill" style="width:${pctDone}%"></div></div>
             </section>
-
-            <section class="los-card pd-card" aria-label="Stakes and consequence">
-              <div class="meta" style="margin-bottom:6px"><b>Stakes & Consequence</b></div>
-              <p class="desc" style="margin:0">If missed: <b>${consequenceText}</b>. Rough, grief, breakup, or illness days are always protected.</p>
-              ${ev ? html`
-                <div class="pd-metrics" style="margin-top:10px">
-                  <div class="pd-metric">
-                    <div class="pd-metric-val">${ev.baselineEffort ?? 0}</div>
-                    <div class="meta">Baseline effort</div>
-                  </div>
-                  <div class="pd-metric">
-                    <div class="pd-metric-val">${ev.maxTarget ?? target}</div>
-                    <div class="meta">Evidence cap</div>
-                  </div>
-                  <div class="pd-metric">
-                    <div class="pd-metric-val" style="text-transform:capitalize">${ev.evidenceLevel || "starter"}</div>
-                    <div class="meta">Evidence (${ev.sampleSize ?? 0}d)</div>
-                  </div>
-                </div>` : ""}
-            </section>
+            ${promiseStakesCard(p, consequenceText, target)}
           </div>
-
           <aside class="pd-side">
             <section class="los-card pd-card" aria-label="Promise history">
               <div class="meta" style="margin-bottom:6px"><b>History</b></div>
               <ul class="los-list" style="margin:0">
-                ${history.map(([lbl, val]) => html`
-                  <li class="los-list-item mh">
-                    <span class="meta">${lbl}</span>
-                    <span style="font-size:.86rem;font-variant-numeric:tabular-nums">${val}</span>
-                  </li>`)}
+                ${history.map(([lbl, val]) => html`<li class="los-list-item mh"><span class="meta">${lbl}</span><span style="font-size:.86rem;font-variant-numeric:tabular-nums">${val}</span></li>`)}
               </ul>
             </section>
           </aside>

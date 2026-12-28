@@ -2,7 +2,7 @@ import { DOMAIN_SLICES, FEATURE_SLICES, STATE_VERSION, state } from "#domain/sta
 import { migrateState, norm } from "#domain/core.js";
 import { checkBadges } from "#domain/badges.js";
 import { restoreCloudSession } from "./account-auth-commands.js";
-import { registerInfra } from "./ports.js";
+import { getDiscover, registerInfra } from "./ports.js";
 
 /* start.js: application-layer startup sequence (no DOM, no storage imports). */
 export function orchestrateStartup({ infra, boot, initPlugins } = {}) {
@@ -57,6 +57,7 @@ export async function start({ load, persist } = {}) {
         state.settings.v5 = 1;
     }
     norm();
+    getDiscover().syncDiscoverAdapterFromSettings(state.settings);
     restoreCloudSession();
     if (persist)
         {persist();}

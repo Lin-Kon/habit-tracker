@@ -5,16 +5,16 @@
 let _store = {
     KEY: "habit-tracker-v1",
     kvGet: async () => null,
-    kvPut: async () => {},
-    askPersistent: () => {},
-    flushStore: async () => {},
+    kvPut: async () => { },
+    askPersistent: () => { },
+    flushStore: async () => { },
     getStoreRev: () => 0,
     hasPendingWrites: () => false,
     idbReadChangedSlices: async () => ({ rev: 0, slices: {} }),
     loadStored: async () => null,
-    onExternalStoreWrite: () => () => {},
-    onStoreConflict: () => () => {},
-    persistState: () => {},
+    onExternalStoreWrite: () => () => { },
+    onStoreConflict: () => () => { },
+    persistState: () => { },
     getStoreMode: () => "idb",
     getStoreErr: () => "",
     getStoreStatus: () => ({ storeMode: "idb", storeErr: "" }),
@@ -23,7 +23,7 @@ let _store = {
 };
 
 let _vault = {
-    armIdle: () => {},
+    armIdle: () => { },
     fieldGet: (obj, field) => (obj && typeof obj[field] === "string" ? obj[field] : ""),
     fieldLocked: () => false,
     fieldSet: async (obj, field, _key, value) => {
@@ -41,21 +41,21 @@ let _vault = {
     moodNoteKey: m => `mood|${m?.date || ""}|note`,
     noteGet: () => "",
     noteLocked: () => false,
-    noteSet: () => {},
-    onLocked: () => {},
+    noteSet: () => { },
+    onLocked: () => { },
     periodReflFieldKey: (r, f) => `prefl|${r?.id || ""}|${f}`,
     reflGet: () => "",
-    reflSet: () => {},
+    reflSet: () => { },
     rehydratePlain: async () => ({ ok: false, locked: false, decryptErrors: 0 }),
-    vaultClearPlain: () => {},
-    vaultLock: () => {},
+    vaultClearPlain: () => { },
+    vaultLock: () => { },
     vaultLocked: () => false,
     vaultNewRecovery: async () => "",
-    vaultOff: async () => {},
+    vaultOff: async () => { },
     vaultOffAsync: async () => ({ ok: false, media: null }),
     vaultOn: () => false,
-    vaultRekey: async () => {},
-    vaultSetup: async () => {},
+    vaultRekey: async () => { },
+    vaultSetup: async () => { },
     vaultUnlock: async () => false,
     vaultUnlockRecovery: async () => false,
 };
@@ -66,7 +66,7 @@ let _sync = {
     HEX: {},
     deviceGuess: () => "",
     deviceList: () => [],
-    ensureAccount: () => {},
+    ensureAccount: () => { },
 };
 
 let _ai = {
@@ -82,13 +82,13 @@ let _ai = {
     getShowModelInChat: () => false,
     hasProxyUrl: () => false,
     parseHabitPrompt: async () => null,
-    setAIApiKey: () => {},
-    setAIBaseUrl: () => {},
-    setAIMode: () => {},
-    setSelectedModel: () => {},
-    setShowModelInChat: () => {},
-    streamCoachChat: async () => {},
-    updateAISettings: () => {},
+    setAIApiKey: () => { },
+    setAIBaseUrl: () => { },
+    setAIMode: () => { },
+    setSelectedModel: () => { },
+    setShowModelInChat: () => { },
+    streamCoachChat: async () => { },
+    updateAISettings: () => { },
     detectOnDeviceCapabilities: () => ({
         summarizer: false,
         languageModel: false,
@@ -109,12 +109,12 @@ let _peerDiscovery = {
     buildAnonymousToken: async () => "",
     discoverPeers: async () => [],
     isPeerOptedIn: () => false,
-    setPeerOptIn: () => {},
+    setPeerOptIn: () => { },
 };
 
 let _media = {
     acquireMediaUrl: async () => null,
-    deleteMedia: async () => {},
+    deleteMedia: async () => { },
     estimateMediaQuota: async () => ({ usage: 0, quota: 0 }),
     getMediaBlob: async () => null,
     getMediaMeta: async () => null,
@@ -124,8 +124,8 @@ let _media = {
     putMedia: async () => null,
     putRawEncryptedMedia: async () => null,
     releaseMediaOwner: async () => ({ deleted: false, remainingOwners: 0 }),
-    releaseMediaUrl: () => {},
-    revokeAllMediaUrls: () => {},
+    releaseMediaUrl: () => { },
+    revokeAllMediaUrls: () => { },
     sealAllPrivateMedia: async () => ({ sealed: 0, failed: 0, errors: [] }),
     unsealAllPrivateMedia: async () => ({ unsealed: 0, failed: 0, errors: [] }),
     exportMediaArchive: async () => ({ ok: false, error: "Media archive unavailable." }),
@@ -144,8 +144,23 @@ let _admin = {
     setAdminDevMode: () => false,
 };
 
+let _discover = {
+    getDiscoverAdapter: () => ({ id: "offline-sample", isConfigured: () => false }),
+    registerDiscoverAdapter: () => null,
+    resetDiscoverAdapter: () => null,
+    searchDiscoverRemote: async () => ({ ok: true, offline: true, source: "sample", items: [] }),
+    syncDiscoverAdapterFromSettings: () => null,
+    extractYouTubeVideoId: () => "",
+    fetchYouTubeOEmbed: async () => ({ ok: false, error: "YouTube preview unavailable." }),
+    fetchOpenGraphPreview: async () => ({ ok: false, error: "Metadata proxy unavailable." }),
+    extractImdbId: () => "",
+    fetchImdbShowPreview: async () => ({ ok: false, error: "IMDb lookup unavailable." }),
+    extractGoodreadsTitle: () => "",
+    fetchGoodreadsBookPreview: async () => ({ ok: false, error: "Goodreads lookup unavailable." }),
+};
+
 /** Register infrastructure adapters at app startup (composition root). */
-export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin } = {}) {
+export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin, discover } = {}) {
     if (store) { _store = { ..._store, ...store }; }
     if (vault) { _vault = { ..._vault, ...vault }; }
     if (sync) { _sync = { ..._sync, ...sync }; }
@@ -153,6 +168,7 @@ export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, ad
     if (peerDiscovery) { _peerDiscovery = { ..._peerDiscovery, ...peerDiscovery }; }
     if (media) { _media = { ..._media, ...media }; }
     if (admin) { _admin = { ..._admin, ...admin }; }
+    if (discover) { _discover = { ..._discover, ...discover }; }
 }
 
 export const getStore = () => _store;
@@ -162,6 +178,7 @@ export const getAI = () => _ai;
 export const getPeerDiscovery = () => _peerDiscovery;
 export const getMedia = () => _media;
 export const getAdmin = () => _admin;
+export const getDiscover = () => _discover;
 
 let cloudPort = null;
 export function registerCloud(adapter) { cloudPort = adapter; }

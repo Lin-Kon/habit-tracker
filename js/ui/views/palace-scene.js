@@ -1,3 +1,4 @@
+import { normalizeDiscoverCatalog } from "#domain/discover-catalog.js";
 import { PROP_BOUNDS, recordRecall } from "#domain/memory-palace.js";
 import { TEMPLATE_CATEGORIES, getSvgTemplateById, searchSvgTemplates } from "#domain/palace-template-catalog.js";
 import { getPropVariants } from "#domain/palace-templates.js";
@@ -6,6 +7,7 @@ import { html } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 import { paginationBar } from "#ui/kit/pagination.js";
 import { scienceNote } from "#ui/kit/science-note.js";
+import { openDiscoverTab } from "./view-discover.js";
 import { PROP_PALETTE, PROP_SLOTS, propCloseupBackdrop, propInnerGraphic, renderTemplateSvg, sceneBackdrop } from "./palace-scene-art.js";
 import { SCENE_H, SCENE_W, clampCoord, domainToScene, resolvePalaceBackdropUrl, sceneUi } from "./palace-scene-interactions.js";
 import { ROOM_ACCENTS, formatIntervalShort, uiState } from "./palace-state.js";
@@ -459,9 +461,55 @@ function sceneZoomPropBar(ctx) {
       </div>`;
 }
 
+function getDiscoverBooks() {
+    if (state.settings?.palacePrefs?.showDiscoverShelf === false) { return []; }
+    const catalog = normalizeDiscoverCatalog(state.settings?.discoverCatalog);
+    const books = catalog.filter(it => it.type === "book");
+    const order = { ongoing: 0, planned: 1, done: 2 };
+    return books.sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
+}
+
+function renderDiscoverBookshelfLayer(books) {
+    if (!books.length) { return ""; }
+    const shown = books.slice(0, 6);
+    const shelfY = SCENE_H - 12;
+    const startX = 14;
+    const slotW = 11;
+    const gap = 3;
+    const totalW = shown.length * slotW + Math.max(0, shown.length - 1) * gap;
+    const spines = shown.map((b, i) => {
+        const x = startX + i * (slotW + gap);
+        const h = b.status === "ongoing" ? 26 : b.status === "done" ? 21 : 17;
+        const y = shelfY - h - 2;
+        const cls = `mp-discover-spine${b.status === "ongoing" ? " is-ongoing" : b.status === "done" ? " is-done" : ""}`;
+        const meta = [b.title, b.status, b.progress].filter(Boolean).join(" · ");
+        return html`<g><title>${meta}</title><rect class="${cls}" x="${x}" y="${y}" width="${slotW}" height="${h}" rx="1.5" /><rect class="mp-discover-spine-band" x="${x + 2}" y="${y + 4}" width="${slotW - 4}" height="2" rx="1" /></g>`;
+    });
+    const labelX = startX + totalW + 8;
+    const ongoing = books.filter(b => b.status === "ongoing").length;
+    const labelTxt = ongoing ? `${ongoing} reading` : `${books.length} books`;
+    return html`
+      <g class="mp-discover-shelf" role="button" tabindex="0" aria-label="Open Discover Library bookshelf (${books.length} books, ${ongoing} ongoing)" data-mps-open-library="1">
+        <title>Open Discover Library (${books.length} saved books)</title>
+        <rect class="mp-discover-shelf-plank" x="${startX - 4}" y="${shelfY - 2}" width="${totalW + 8}" height="3.5" rx="1.5" />
+        ${spines}
+        <text class="mp-discover-shelf-lbl" x="${labelX}" y="${shelfY - 3}">${labelTxt}</text>
+      </g>`;
+}
+
+function sceneDiscoverShelfBar(books) {
+    if (!books.length) { return ""; }
+    const ongoing = books.filter(b => b.status === "ongoing").length;
+    return html`
+      <div class="mp-shelf-summary" aria-label="Saved Discover books on room shelf">
+        <span><b>Room shelf:</b> ${books.length} ${books.length === 1 ? "book" : "books"}${ongoing ? ` · ${ongoing} ongoing` : ""}</span>
+        <button type="button" class="btn-ghost" data-mps-open-library="1">Library →</button>
+      </div>`;
+}
+
 function renderSceneFrame(ctx, showRoutePath) {
     if (ctx.isOverview) { return renderOverviewSvg(ctx); }
-    const { activePalace, themeKey, activeProps, selectedProp, focusedProp, propPinCounts, hotspots, today, activeId, activeHotspot, vs } = ctx;
+    const { activePalace, themeKey, activeProps, selectedProp, focusedProp, propPinCounts, hotspots, today, activeId, activeHotspot, vs, discoverBooks } = ctx;
     const creator = activePalace.attribution?.creatorName;
     const roomSwipeAttrs = focusedProp ? "" : getRoomSwipeAttrs(ctx.rooms, ctx.activeRoomFilter, vs.placingPin);
     const frameCls = `mp-scene-frame${vs.placingPin ? " mp-scene-placing" : ""}${focusedProp ? " mp-scene-closeup" : ""}`;
@@ -477,6 +525,7 @@ function renderSceneFrame(ctx, showRoutePath) {
           ${hotspots.map((h, i) => sceneHotspotPin(h, i, today, activeId, activePalace.id))}
           ${renderPendingPinMarker(vs.pendingPin)}
           ${activeHotspot ? pinLabelPill(activeHotspot.locus.anchor, activeHotspot.x, activeHotspot.y) : ""}
+          ${focusedProp ? "" : renderDiscoverBookshelfLayer(discoverBooks)}
           <text class="mp-watermark" x="${SCENE_W - 14}" y="${SCENE_H - 12}" text-anchor="end">${creator ? `${creator} · Life OS` : "Life OS"}</text>
         </svg>
         ${vs.placingPin ? html`<div class="mp-place-hint">${focusedProp ? `Tap on ${focusedProp.label} to place a pin` : "Tap anywhere on the map to place a pin"}</div>` : ""}
@@ -539,7 +588,8 @@ function resolveSceneState(activePalace, allLoci, today) {
     const activeHotspot = hotspots.find(h => h.locus.id === activeId) || null;
     const selected = activeHotspot ? activeHotspot.locus : (visibleLoci.find(l => l.id === activeId) || null);
     const selectedRoomProps = selected ? activeProps.filter(p => p.roomId === selected.roomId) : [];
-    return { activePalace, today, vs, rooms, activeRoomFilter, isOverview: finalIsOverview, zoneLoci, scopedLoci, visibleLoci, pinPage, pinPages, pinStart, activeProps, propPinCounts, targetRoom, selectedProp, focusedProp, themeKey, hotspots, activeId, activeHotspot, selected, selectedRoomProps };
+    const discoverBooks = getDiscoverBooks();
+    return { activePalace, today, vs, rooms, activeRoomFilter, isOverview: finalIsOverview, zoneLoci, scopedLoci, visibleLoci, pinPage, pinPages, pinStart, activeProps, propPinCounts, targetRoom, selectedProp, focusedProp, themeKey, hotspots, activeId, activeHotspot, selected, selectedRoomProps, discoverBooks };
 }
 
 function scenePinPager(ctx) {
@@ -580,6 +630,10 @@ onAction("data-mps-pin-page", el => {
     vs.selectedLocusId = null;
     vs.revealedId = null;
     render();
+});
+
+onAction("data-mps-open-library", () => {
+    openDiscoverTab("library");
 });
 
 function sceneSwapTemplateDrawer(ctx) {
@@ -693,6 +747,7 @@ export function palaceSceneCard(activePalace, allLoci, today) {
       ${scenePropVariantBar(ctx)}
       ${scenePinPager(ctx)}
       ${renderSceneFrame(ctx, showRoutePath)}
+      ${!ctx.isOverview && !ctx.focusedProp ? sceneDiscoverShelfBar(ctx.discoverBooks) : ""}
       ${sceneZoomPropBar(ctx)}
       ${!ctx.isOverview && showLegend ? sceneLegend(ctx.hotspots.length, ctx.scopedLoci.length) : ""}
       ${!ctx.isOverview && ctx.vs.pendingPin ? sceneQuickPinForm(ctx.vs.pendingPin, activePalace.id, ctx.rooms) : ""}

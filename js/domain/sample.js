@@ -17,6 +17,7 @@ import {
     makeSampleRoutine,
     makeSampleTasks,
 } from "./sample/lifeos-sample.js";
+import { makeSampleDiscoverCatalog } from "./sample/discover-sample.js";
 import {
     makeSampleFriendMessages,
     makeSampleFriends,
@@ -27,6 +28,7 @@ export {
     makeSample,
     makeSampleBaseProgression,
     makeSampleCooldowns,
+    makeSampleDiscoverCatalog,
     makeSampleFocusMode,
     makeSampleFriendMessages,
     makeSampleFriends,

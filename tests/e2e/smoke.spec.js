@@ -72,7 +72,8 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await page.locator('[data-ptab="overview"]').click();
     await page.locator('[data-ptab="goals"]').first().click();
     await expect(page.locator("#view")).toContainText("Pass the exam");
-    await tab(page, "insights").click();
+    await page.locator("#menu-btn").click();
+    await page.locator('#app-menu button[data-view="insights"]').click();
     await expect(page.locator("#view")).toContainText("Summary");
     await page.locator('[data-itab="badges"]').first().click();
     await expect(page.locator(".bd").first()).toBeAttached();

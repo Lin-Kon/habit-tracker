@@ -64,6 +64,7 @@ import * as mediaStore from "#infrastructure/media-store.js";
 import * as mediaArchive from "#infrastructure/media-archive.js";
 import * as packLoader from "#infrastructure/pack-loader.js";
 import * as adminAccess from "#infrastructure/admin-access.js";
+import * as discoverApi from "#infrastructure/discover-api.js";
 import { createOpfsBackend } from "#infrastructure/media-pipeline.js";
 import { orchestrateStartup } from "#application/start.js";
 import { scheduleIdleMediaGc } from "#application/media-commands.js";
@@ -129,7 +130,7 @@ const aiPort = {
 };
 
 orchestrateStartup({
-    infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort, admin: adminAccess },
+    infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort, admin: adminAccess, discover: discoverApi },
     boot,
     initPlugins,
 });

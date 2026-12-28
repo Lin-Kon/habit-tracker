@@ -51,10 +51,8 @@ function itemListRow({ cls, styleAttr, title, meta, badge, description, extra, a
       </article>`;
 }
 
-function itemGridCard({ cls, styleAttr, media, title, badge, meta, description, tags, extra, actions, hitAttrs, ariaLabel }) {
-    if (hitAttrs) {
-        return html`
-      <article class="${cls}"${styleAttr}>
+function itemGridCardButton({ media, title, badge, meta, description, tags, extra, hitAttrs, ariaLabel }) {
+    return html`
         <button type="button" class="los-gal-card-hit"${hitAttrs} aria-label="${ariaLabel}">
           ${media ? html`<span class="los-gal-thumb">${media}</span>` : ""}
           <span class="los-gal-body">
@@ -66,12 +64,11 @@ function itemGridCard({ cls, styleAttr, media, title, badge, meta, description, 
             ${tags ? html`<span class="los-gal-tags">${tags}</span>` : ""}
             ${extra ? html`<span class="los-gal-extra">${extra}</span>` : ""}
           </span>
-        </button>
-        ${actions ? html`<div class="los-gal-actions">${actions}</div>` : ""}
-      </article>`;
-    }
+        </button>`;
+}
+
+function itemGridCardStatic({ media, title, badge, meta, description, tags, extra }) {
     return html`
-      <article class="${cls}"${styleAttr}>
         ${media ? html`<div class="los-gal-thumb">${media}</div>` : ""}
         <div class="los-gal-body">
           <div class="los-gal-title-row">
@@ -81,8 +78,15 @@ function itemGridCard({ cls, styleAttr, media, title, badge, meta, description, 
           ${description ? html`<p class="muted los-gal-sub">${description}</p>` : ""}
           ${tags ? html`<div class="los-gal-tags">${tags}</div>` : ""}
           ${extra ? html`<div class="los-gal-extra">${extra}</div>` : ""}
-        </div>
-        ${actions ? html`<div class="los-gal-actions">${actions}</div>` : ""}
+        </div>`;
+}
+
+function itemGridCard(props) {
+    const body = props.hitAttrs ? itemGridCardButton(props) : itemGridCardStatic(props);
+    return html`
+      <article class="${props.cls}"${props.styleAttr}>
+        ${body}
+        ${props.actions ? html`<div class="los-gal-actions">${props.actions}</div>` : ""}
       </article>`;
 }
 

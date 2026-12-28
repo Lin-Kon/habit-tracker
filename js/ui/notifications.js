@@ -104,62 +104,75 @@ function renderSnoozedSection(snoozedItems) {
       </details>`;
 }
 
+function renderNotificationTags(n, { isDeferred, isUrgent, repeats, logged }) {
+    if (!isDeferred && !isUrgent && repeats <= 1 && !logged) { return ""; }
+    return html`
+      <div class="notif-tags">
+        ${repeats > 1 ? html`<span class="los-badge" title="${repeats} reminders combined">×${repeats}</span>` : ""}
+        ${isDeferred ? html`<span class="los-badge los-badge-warn">Deferred</span>` : ""}
+        ${isUrgent ? html`<span class="los-badge los-badge-active">Urgent</span>` : ""}
+        ${logged ? html`<span class="los-badge los-badge-active">Logged</span>` : ""}
+      </div>`;
+}
+
+function renderNotificationActions(n, { groupIds, habitCtx, alreadyDone, confirmLabel, showSnoozePicker }) {
+    return html`
+      <div class="notif-item-actions" role="group" aria-label="Reminder actions">
+        <button type="button" class="btn primary notif-act-btn" data-notif-confirm="${n.id}" data-notif-group="${groupIds}"${alreadyDone ? " disabled" : ""}>${confirmLabel}</button>
+        ${habitCtx && !alreadyDone ? html`<button type="button" class="btn-ghost notif-act-btn" data-notif-snooze-toggle="${n.id}" aria-expanded="${String(showSnoozePicker)}">Snooze</button>` : ""}
+      </div>
+      ${showSnoozePicker ? html`
+        <div class="notif-snooze-bar" role="group" aria-label="Snooze duration">
+          <span class="meta">Remind in:</span>
+          <button type="button" class="nb chip" data-notif-snooze="${n.id}:15">15m</button>
+          <button type="button" class="nb chip" data-notif-snooze="${n.id}:30">30m</button>
+          <button type="button" class="nb chip" data-notif-snooze="${n.id}:60">1h</button>
+          <button type="button" class="nb chip" data-notif-snooze="${n.id}:180">3h</button>
+        </div>` : ""}`;
+}
+
+function renderNotificationItem(n) {
+    const icon = KIND_ICONS[n.kind] || "🔔";
+    const isDeferred = n.status === "deferred";
+    const isUrgent = n.priority === "urgent";
+    const repeats = Math.max(1, Number(n.repeatCount) || 1);
+    const groupIds = Array.isArray(n.collapsedIds) && n.collapsedIds.length ? n.collapsedIds.join(",") : n.id;
+    const habitCtx = resolveHabitForNotification(n);
+    const alreadyDone = habitCtx ? isEntryAlreadyDone(habitCtx.habit, habitCtx.dateKey, habitCtx.slot) : false;
+    const needsData = habitCtx && (habitCtx.habit.type === "num" || habitCtx.habit.type === "time");
+    const showActions = !n.read || (habitCtx && !alreadyDone);
+    const confirmLabel = habitCtx ? (alreadyDone ? "Done" : (needsData ? "Log" : "Done")) : "Got it";
+    const dismissLabel = habitCtx ? "Dismiss reminder (keeps your habit on your plan)" : "Dismiss notification";
+    const tags = renderNotificationTags(n, { isDeferred, isUrgent, repeats, logged: Boolean(habitCtx && alreadyDone) });
+    const actions = showActions
+        ? renderNotificationActions(n, { groupIds, habitCtx, alreadyDone, confirmLabel, showSnoozePicker: snoozeOpenId === n.id })
+        : "";
+    return html`
+      <li class="notif-item${n.read ? "" : " unread"}${isDeferred ? " deferred" : ""}">
+        <button type="button" class="notif-row" data-notif-read="${n.id}" data-notif-view="${n.actionView || ""}">
+          <span class="notif-icon" aria-hidden="true">${icon}</span>
+          <div class="notif-content">
+            <div class="notif-row-head">
+              <span class="notif-title">${n.title}</span>
+              <span class="notif-time">${fmtRelativeTime(n.at)}</span>
+            </div>
+            ${n.body ? html`<p class="notif-body">${n.body}</p>` : ""}
+            ${tags}
+          </div>
+          ${n.read ? "" : html`<span class="notif-dot" aria-label="Unread"></span>`}
+        </button>
+        ${actions}
+        <button type="button" class="notif-dismiss" data-notif-dismiss="${n.id}" data-notif-group="${groupIds}" aria-label="${dismissLabel}" title="${dismissLabel}">✕</button>
+      </li>`;
+}
+
 function renderGroup(groupName, items) {
     if (!items.length) { return ""; }
     return html`
       <div class="notif-group">
         <div class="notif-group-title">${groupName}</div>
         <ul class="notif-list" role="list">
-          ${items.map(n => {
-              const icon = KIND_ICONS[n.kind] || "🔔";
-              const isDeferred = n.status === "deferred";
-              const isUrgent = n.priority === "urgent";
-              const repeats = Math.max(1, Number(n.repeatCount) || 1);
-              const groupIds = Array.isArray(n.collapsedIds) && n.collapsedIds.length ? n.collapsedIds.join(",") : n.id;
-              const habitCtx = resolveHabitForNotification(n);
-              const alreadyDone = habitCtx ? isEntryAlreadyDone(habitCtx.habit, habitCtx.dateKey, habitCtx.slot) : false;
-              const needsData = habitCtx && (habitCtx.habit.type === "num" || habitCtx.habit.type === "time");
-              const showActions = !n.read || (habitCtx && !alreadyDone);
-              const showSnoozePicker = snoozeOpenId === n.id;
-              const confirmLabel = habitCtx
-                  ? (alreadyDone ? "Done" : (needsData ? "Log" : "Done"))
-                  : "Got it";
-              return html`
-                <li class="notif-item${n.read ? "" : " unread"}${isDeferred ? " deferred" : ""}">
-                  <button type="button" class="notif-row" data-notif-read="${n.id}" data-notif-view="${n.actionView || ""}">
-                    <span class="notif-icon" aria-hidden="true">${icon}</span>
-                    <div class="notif-content">
-                      <div class="notif-row-head">
-                        <span class="notif-title">${n.title}</span>
-                        <span class="notif-time">${fmtRelativeTime(n.at)}</span>
-                      </div>
-                      ${n.body ? html`<p class="notif-body">${n.body}</p>` : ""}
-                      ${isDeferred || isUrgent || repeats > 1 || (habitCtx && alreadyDone) ? html`
-                        <div class="notif-tags">
-                          ${repeats > 1 ? html`<span class="los-badge" title="${repeats} reminders combined">×${repeats}</span>` : ""}
-                          ${isDeferred ? html`<span class="los-badge los-badge-warn">Deferred</span>` : ""}
-                          ${isUrgent ? html`<span class="los-badge los-badge-active">Urgent</span>` : ""}
-                          ${habitCtx && alreadyDone ? html`<span class="los-badge los-badge-active">Logged</span>` : ""}
-                        </div>` : ""}
-                    </div>
-                    ${n.read ? "" : html`<span class="notif-dot" aria-label="Unread"></span>`}
-                  </button>
-                  ${showActions ? html`
-                    <div class="notif-item-actions" role="group" aria-label="Reminder actions">
-                      <button type="button" class="btn primary notif-act-btn" data-notif-confirm="${n.id}" data-notif-group="${groupIds}"${alreadyDone ? " disabled" : ""}>${confirmLabel}</button>
-                      ${habitCtx && !alreadyDone ? html`<button type="button" class="btn-ghost notif-act-btn" data-notif-snooze-toggle="${n.id}" aria-expanded="${String(showSnoozePicker)}">Snooze</button>` : ""}
-                    </div>
-                    ${showSnoozePicker ? html`
-                      <div class="notif-snooze-bar" role="group" aria-label="Snooze duration">
-                        <span class="meta">Remind in:</span>
-                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:15">15m</button>
-                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:30">30m</button>
-                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:60">1h</button>
-                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:180">3h</button>
-                      </div>` : ""}` : ""}
-                  <button type="button" class="notif-dismiss" data-notif-dismiss="${n.id}" data-notif-group="${groupIds}" aria-label="${habitCtx ? "Dismiss reminder (keeps your habit on your plan)" : "Dismiss notification"}" title="${habitCtx ? "Dismiss reminder (keeps your habit on your plan)" : "Dismiss notification"}">✕</button>
-                </li>`;
-          })}
+          ${items.map(renderNotificationItem)}
         </ul>
       </div>`;
 }

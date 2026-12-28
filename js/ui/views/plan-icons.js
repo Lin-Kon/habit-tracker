@@ -27,5 +27,5 @@ export const PLAN_ICONS = Object.freeze({
 export function planIcon(key, className = "los-plan-icon") {
     const svg = PLAN_ICONS[key];
     if (!svg) { return ""; }
-    return html`<span class="${className}" aria-hidden="true" style="display:inline-flex;align-items:center;vertical-align:-2px;margin-right:5px;flex:0 0 auto">${svg}</span>`;
+    return html`<span class="${className}" aria-hidden="true">${svg}</span>`;
 }

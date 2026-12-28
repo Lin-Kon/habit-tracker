@@ -9,12 +9,26 @@ import {
     normalizePlanPrefs,
     unifiedPlanCounts,
 } from "#domain/plan-agenda.js";
+import {
+    CATALOG_STATUSES,
+    CATALOG_TYPES,
+    catalogTypeMeta,
+    normalizeDiscoverCatalog,
+} from "#domain/discover-catalog.js";
 import { TODAY } from "#domain/time-math.js";
 import { getAdmin } from "#application/ports.js";
-import { pruneExpiredRecords, setPalacePref, setPlanPref } from "#application/settings-commands.js";
+import {
+    addDiscoverCatalogItem,
+    pruneExpiredRecords,
+    removeDiscoverCatalogItem,
+    resetDiscoverCatalog,
+    setPalacePref,
+    setPlanPref,
+    updateDiscoverCatalogItem,
+} from "#application/settings-commands.js";
 import { segmentedTabs } from "#ui/kit/segmented-tabs.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { getMaxPalaces } from "./palace-state.js";
 
@@ -127,6 +141,50 @@ export function bindAdminView() {
 
     onAction("data-admin-prune-cancel", () => {
         confirmPruneArmed = false;
+        render();
+    });
+
+    onSubmit("admin-cat-add-form", form => {
+        const fd = new FormData(form);
+        const res = addDiscoverCatalogItem({
+            type: String(fd.get("type") || "book"),
+            title: String(fd.get("title") || ""),
+            creator: String(fd.get("creator") || ""),
+            summary: String(fd.get("summary") || ""),
+            tags: String(fd.get("tags") || ""),
+            status: String(fd.get("status") || "planned"),
+            progress: String(fd.get("progress") || ""),
+            source: "admin",
+        });
+        if (res?.ok) {
+            form.reset();
+            toast(`Added “${res.item.title}” to Discover library.`, false, { tone: "ok", duration: 1800 });
+            render();
+        } else if (res?.error) {
+            toast(res.error, false, { tone: "err" });
+        }
+    });
+
+    onChange("data-admin-cat-status", el => {
+        const id = el.dataset.adminCatStatus;
+        if (id) {
+            updateDiscoverCatalogItem(id, { status: el.value });
+            render();
+        }
+    });
+
+    onAction("data-admin-cat-del", el => {
+        const id = el.dataset.adminCatDel;
+        if (id) {
+            removeDiscoverCatalogItem(id);
+            toast("Removed catalog item.", false, { tone: "ok", duration: 1600 });
+            render();
+        }
+    });
+
+    onAction("data-admin-cat-reset", () => {
+        resetDiscoverCatalog();
+        toast("Discover library reset to sample items.", false, { tone: "ok", duration: 1800 });
         render();
     });
 }
@@ -276,22 +334,71 @@ function adminLimitsCard(palaceCount, maxPalaces) {
 
 function adminCatalogCard() {
     const iconCount = Array.isArray(ICONS) ? ICONS.length : 0;
+    const catalog = normalizeDiscoverCatalog(state.settings?.discoverCatalog);
     const rows = [
         ["Habit icon catalog", "Built-in picker icons (repo-managed)", `${iconCount} icons`],
+        ["Discover library catalog", "Sample books, movies, shows, songs, hobbies, techniques & wiki", `${catalog.length} items`],
         ["SVG & template packs", "Upload/edit UI planned with backend CMS", "Read-only (local)"],
     ];
     return html`
-      <div class="los-card">
-        <div class="los-pref-copy">
-          <b>Templates &amp; Assets</b>
-          <small>Developer-managed catalogs (SVGs, templates, and shared assets)</small>
+      <div class="los-section-header">
+        <div class="los-card">
+          <div class="los-pref-copy">
+            <b>Templates &amp; Assets</b>
+            <small>Developer-managed catalogs (SVGs, templates, and shared assets)</small>
+          </div>
+          <div class="los-prefs-panel">
+            ${rows.map(([title, sub, val]) => html`
+              <div class="los-pref-row">
+                <span class="los-pref-copy"><b>${title}</b><small>${sub}</small></span>
+                <span style="font-variant-numeric:tabular-nums">${val}</span>
+              </div>`)}
+          </div>
         </div>
-        <div class="los-prefs-panel">
-          ${rows.map(([title, sub, val]) => html`
-            <div class="los-pref-row">
-              <span class="los-pref-copy"><b>${title}</b><small>${sub}</small></span>
-              <span style="font-variant-numeric:tabular-nums">${val}</span>
-            </div>`)}
+        <div class="los-card">
+          <div class="los-sh-top">
+            <div class="los-pref-copy">
+              <b>Discover Library (Dev Seeder)</b>
+              <small>Seed and edit books, movies, shows, songs, hobbies, techniques, and wiki items before external APIs ship.</small>
+            </div>
+            <button type="button" class="btn-ghost" data-admin-cat-reset>Reset samples</button>
+          </div>
+          <form id="admin-cat-add-form" class="los-form-panel" style="display:grid;gap:8px;margin-top:8px">
+            <div class="row wrap" style="gap:6px">
+              <select name="type" aria-label="Catalog item type">
+                ${CATALOG_TYPES.map(t => html`<option value="${t.id}">${t.singular}</option>`)}
+              </select>
+              <input name="title" required placeholder="Title (e.g. Dune, Reading note…)" aria-label="Catalog item title" style="flex:2;min-width:160px">
+              <input name="creator" placeholder="Author / director / artist" aria-label="Creator" style="flex:1;min-width:130px">
+            </div>
+            <div class="row wrap" style="gap:6px">
+              <input name="summary" placeholder="Short summary or idea" aria-label="Summary" style="flex:2;min-width:160px">
+              <input name="tags" placeholder="Tags (comma-separated)" aria-label="Tags" style="flex:1;min-width:120px">
+              <select name="status" aria-label="Status">
+                ${CATALOG_STATUSES.map(s => html`<option value="${s.id}">${s.label}</option>`)}
+              </select>
+              <input name="progress" placeholder="Progress (e.g. Ch. 3)" aria-label="Progress" style="width:120px">
+              <button type="submit" class="btn primary">+ Add item</button>
+            </div>
+          </form>
+          <ul class="los-list" style="margin:8px 0 0">
+            ${catalog.map(it => {
+                const meta = catalogTypeMeta(it.type);
+                return html`
+                  <li class="los-list-item" style="gap:8px;flex-wrap:wrap">
+                    <div class="grow" style="min-width:180px">
+                      <b>${it.title}</b> <span class="los-badge">${meta.singular}</span>${it.progress ? html` <span class="meta">${it.progress}</span>` : ""}
+                      <div class="meta">${[it.creator, it.summary].filter(Boolean).join(" · ")}</div>
+                    </div>
+                    <div class="row" style="gap:6px;align-items:center">
+                      <select data-admin-cat-status="${it.id}" aria-label="Status for ${it.title}">
+                        ${CATALOG_STATUSES.map(s => html`<option value="${s.id}"${it.status === s.id ? " selected" : ""}>${s.label}</option>`)}
+                      </select>
+                      <button type="button" class="btn-ghost" data-admin-cat-del="${it.id}" aria-label="Remove ${it.title}">Remove</button>
+                    </div>
+                  </li>`;
+            })}
+          </ul>
         </div>
       </div>`;
 }

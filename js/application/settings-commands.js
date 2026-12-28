@@ -20,6 +20,14 @@ import {
 import { normalizePresenceState } from "#domain/mentor-presence.js";
 import { RECOMMENDATION_CATALOG, normalizeRecommendationPrefs } from "#domain/mentor-recommendations.js";
 import {
+    CATALOG_STATUSES,
+    buildDiscoverCatalogEntry,
+    normalizeCatalogItem,
+    normalizeDiscoverCatalog,
+    normalizeHistoryEntry,
+} from "#domain/discover-catalog.js";
+import { makeSampleDiscoverCatalog } from "#domain/sample/discover-sample.js";
+import {
     applySupportFeedback,
     normalizeSupportModel,
     overrideSupportAxis,
@@ -161,8 +169,8 @@ export function pruneExpiredRecords(today = TODAY()) {
     return { ok: true, removed: preview.counts, total: preview.total };
 }
 export function setPalacePref(key, value) {
-    const cur = state.settings.palacePrefs || { showRoutePath: true, showLegend: true, useIllustratedBackdrop: true, recallScope: "all", localeStyle: "bn-roman", homePalaceId: null };
-    if (key === "showRoutePath" || key === "showLegend" || key === "useIllustratedBackdrop") {
+    const cur = state.settings.palacePrefs || { showRoutePath: true, showLegend: true, showDiscoverShelf: true, useIllustratedBackdrop: true, recallScope: "all", localeStyle: "bn-roman", homePalaceId: null };
+    if (key === "showRoutePath" || key === "showLegend" || key === "showDiscoverShelf" || key === "useIllustratedBackdrop") {
         state.settings.palacePrefs = { ...cur, [key]: Boolean(value) };
         commit();
         return { ok: true };
@@ -720,4 +728,145 @@ export function removeCustomSvgTemplate(id) {
     state.settings.customSvgTemplates = existing.filter(t => t && t.id !== cleanId);
     commit();
     return { ok: true };
+}
+
+/* ---- Discover unified library catalog (Admin dev seeder & habit links) */
+const VALID_CATALOG_STATUS = new Set(CATALOG_STATUSES.map(s => s.id));
+
+export function addDiscoverCatalogItem(input = {}) {
+    const cur = normalizeDiscoverCatalog(state.settings.discoverCatalog);
+    const ids = new Set(cur.map(it => it.id));
+    const res = buildDiscoverCatalogEntry(input, ids);
+    if (!res.ok) { return res; }
+    state.settings.discoverCatalog = [res.item, ...cur];
+    commit();
+    return { ok: true, item: res.item };
+}
+
+export function updateDiscoverCatalogItem(id, patch = {}) {
+    const cleanId = String(id || "").trim();
+    if (!cleanId) { return { ok: false, error: "Item id is required." }; }
+    const cur = normalizeDiscoverCatalog(state.settings.discoverCatalog);
+    let found = false;
+    state.settings.discoverCatalog = cur.map(it => {
+        if (it.id !== cleanId) { return it; }
+        found = true;
+        return normalizeCatalogItem({
+            ...it,
+            type: patch.type !== undefined ? patch.type : it.type,
+            title: patch.title !== undefined ? patch.title : it.title,
+            creator: patch.creator !== undefined ? patch.creator : it.creator,
+            summary: patch.summary !== undefined ? patch.summary : it.summary,
+            tags: patch.tags !== undefined ? patch.tags : it.tags,
+            status: VALID_CATALOG_STATUS.has(patch.status) ? patch.status : it.status,
+            progress: patch.progress !== undefined ? patch.progress : it.progress,
+            linkedHabitId: patch.linkedHabitId !== undefined ? patch.linkedHabitId : it.linkedHabitId,
+            linkedGoalId: patch.linkedGoalId !== undefined ? patch.linkedGoalId : it.linkedGoalId,
+            url: patch.url !== undefined ? patch.url : it.url,
+            thumbnailUrl: patch.thumbnailUrl !== undefined ? patch.thumbnailUrl : it.thumbnailUrl,
+            videoId: patch.videoId !== undefined ? patch.videoId : it.videoId,
+            year: patch.year !== undefined ? patch.year : it.year,
+            siteName: patch.siteName !== undefined ? patch.siteName : it.siteName,
+            rating: patch.rating !== undefined ? patch.rating : it.rating,
+            notes: patch.notes !== undefined ? patch.notes : it.notes,
+            history: patch.history !== undefined ? patch.history : it.history,
+        }) || it;
+    });
+    if (!found) { return { ok: false, error: "Catalog item not found." }; }
+    commit();
+    return { ok: true };
+}
+
+export function addDiscoverCatalogHistory(id, entryInput = {}) {
+    const cleanId = String(id || "").trim();
+    if (!cleanId) { return { ok: false, error: "Item id is required." }; }
+    const entry = normalizeHistoryEntry({
+        date: entryInput.date || TODAY(),
+        note: entryInput.note || "",
+        progress: entryInput.progress || "",
+        id: `hist_${Math.random().toString(36).slice(2, 9)}`,
+    });
+    if (!entry) { return { ok: false, error: "Add a note or progress milestone." }; }
+    const cur = normalizeDiscoverCatalog(state.settings.discoverCatalog);
+    let found = false;
+    state.settings.discoverCatalog = cur.map(it => {
+        if (it.id !== cleanId) { return it; }
+        found = true;
+        const nextHistory = [entry, ...(Array.isArray(it.history) ? it.history : [])].slice(0, 100);
+        return normalizeCatalogItem({
+            ...it,
+            progress: entry.progress || it.progress,
+            history: nextHistory,
+        }) || it;
+    });
+    if (!found) { return { ok: false, error: "Catalog item not found." }; }
+    commit();
+    return { ok: true, entry };
+}
+
+export function removeDiscoverCatalogHistory(id, entryId) {
+    const cleanId = String(id || "").trim();
+    const cleanEntryId = String(entryId || "").trim();
+    if (!cleanId || !cleanEntryId) { return { ok: false, error: "Item and entry ids are required." }; }
+    const cur = normalizeDiscoverCatalog(state.settings.discoverCatalog);
+    let found = false;
+    state.settings.discoverCatalog = cur.map(it => {
+        if (it.id !== cleanId) { return it; }
+        found = true;
+        const nextHistory = (Array.isArray(it.history) ? it.history : []).filter(e => e.id !== cleanEntryId);
+        return normalizeCatalogItem({ ...it, history: nextHistory }) || it;
+    });
+    if (!found) { return { ok: false, error: "Catalog item not found." }; }
+    commit();
+    return { ok: true };
+}
+
+export function removeDiscoverCatalogItem(id) {
+    const cleanId = String(id || "").trim();
+    const cur = normalizeDiscoverCatalog(state.settings.discoverCatalog);
+    state.settings.discoverCatalog = cur.filter(it => it.id !== cleanId);
+    commit();
+    return { ok: true };
+}
+
+export function resetDiscoverCatalog() {
+    state.settings.discoverCatalog = makeSampleDiscoverCatalog(state.habits || [], state.goals || []);
+    commit();
+    return { ok: true };
+}
+
+export function setDiscoverPref(key, value) {
+    const cur = state.settings.discoverPrefs || { liveLookupEnabled: false, provider: "open-library-wikipedia", ogProxyUrl: "" };
+    if (key === "liveLookupEnabled") {
+        state.settings.discoverPrefs = { ...cur, liveLookupEnabled: Boolean(value) };
+        commit();
+        return { ok: true, state: state.settings.discoverPrefs };
+    }
+    if (key === "provider") {
+        const next = value === "open-library-wikipedia" ? "open-library-wikipedia" : "offline-sample";
+        state.settings.discoverPrefs = { ...cur, provider: next };
+        commit();
+        return { ok: true, state: state.settings.discoverPrefs };
+    }
+    if (key === "ogProxyUrl") {
+        const raw = String(value || "").trim();
+        if (!raw) {
+            state.settings.discoverPrefs = { ...cur, ogProxyUrl: "" };
+            commit();
+            return { ok: true, state: state.settings.discoverPrefs };
+        }
+        try {
+            const parsed = new URL(raw);
+            if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+                return { ok: false, error: "Proxy URL must start with http:// or https://." };
+            }
+            const clean = parsed.href.replace(/\/+$/, "");
+            state.settings.discoverPrefs = { ...cur, ogProxyUrl: clean };
+            commit();
+            return { ok: true, state: state.settings.discoverPrefs };
+        } catch {
+            return { ok: false, error: "Invalid proxy URL." };
+        }
+    }
+    return { ok: false };
 }

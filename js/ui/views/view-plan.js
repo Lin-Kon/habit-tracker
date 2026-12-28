@@ -633,7 +633,7 @@ export function insightsView() {
     return html`<div class="los-section-header">${hero}${tabs}${body()}</div>`;
 }
 /* Which bottom-bar button a view belongs to. */
-export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", tasks: "plan", goals: "plan", promises: "plan", plan: "plan", rep: "insights", badges: "insights", insights: "insights", guide: "guide", palace: "palace" })[v] || "";
+export const barOf = v => ({ home: "home", day: "home", cal: "plan", hab: "plan", tasks: "plan", goals: "plan", promises: "plan", plan: "plan", discover: "discover", rep: "insights", badges: "insights", insights: "insights", guide: "guide", palace: "palace" })[v] || "";
 /* ---- the two combined tabs: Plan and Insights switch between their screens */
 if (typeof document !== "undefined" && !document.documentElement.dataset.planSearchBound) {
     document.documentElement.dataset.planSearchBound = "1";

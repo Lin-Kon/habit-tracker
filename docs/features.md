@@ -27,6 +27,7 @@ The audited repository currently contains implementation for:
 - QR and LAN device sync, with encrypted sync options.
 - Reflections and private notes protected by the vault module.
 - Mood/energy check-ins and day-context controls in the Life OS view, plus domain-level personal-liking records; full cross-domain emotion analysis and mentor-guided preference learning are not established as implemented.
+- **Discover hub** (`js/ui/views/view-discover.js`) occupying the bottom bar slot between **Plan** and **Coach**, unifying curated picks, saved Knowledge Bank ideas, self-discovery experiments, and tentative pattern observations with shared Plan hub primitives (`listToolbar`, `unifiedSearchView`, `itemGrid`). **Insights** (reports, overlap, reviews, badges) remains intact and accessible from the top hamburger menu.
 - Mentor and coach-related UI, plus optional AI-assisted coaching and habit creation through provider adapters.
 
 These are implementation areas, not a guarantee that every workflow is complete or equally mature. Source code and tests define exact behavior.

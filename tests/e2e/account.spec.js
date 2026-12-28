@@ -140,7 +140,7 @@ test.describe("Optional Cloud Account & Encrypted Backup (ADR 0005 Phase 1 & 2)"
 
         // Sign out and confirm local habit remains on device
         await acctSec.locator('[data-acct-signout="1"]').click();
-        await expect(acctSec.locator(".set-badge")).toHaveText("Opted In");
+        await expect(acctSec.locator(".set-badge")).toHaveText("Opted In (offline)");
         await expect(acctSec.locator("#acct-handle")).toBeVisible();
 
         const localHabitNamesAfterSignOut = await page.evaluate(async () => {

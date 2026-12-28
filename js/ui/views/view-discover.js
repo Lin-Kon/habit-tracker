@@ -17,6 +17,8 @@ import { PLAN_ICONS } from "./plan-icons.js";
 import { dispatch } from "#application/dispatcher.js";
 import { addDiscoverCatalogItem, removeDiscoverCatalogItem, toggleDiscoverShelfItem, updateDiscoverCatalogItem } from "#application/settings-commands.js";
 import { getDiscover } from "#application/ports.js";
+import { closeActiveFormDialog, openFormDialog } from "#ui/kit/dialog.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { applyListQuery, listToolbar } from "#ui/kit/list-toolbar.js";
 import { overflowMenu } from "#ui/kit/overflow-menu.js";
@@ -703,7 +705,20 @@ function discoverLiveLookupCard(catalog = []) {
       </section>`;
 }
 
-function discoverCardVisual(it, isPlaying) {
+function thumbOverlayBadges(it, { showStatus = false, showRating = false } = {}) {
+  const statusMeta = CATALOG_STATUSES.find(s => s.id === it.status) || CATALOG_STATUSES[0];
+  const nextId = STATUS_CYCLE[(STATUS_CYCLE.indexOf(statusMeta.id) + 1) % STATUS_CYCLE.length];
+  const nextMeta = CATALOG_STATUSES.find(s => s.id === nextId) || CATALOG_STATUSES[0];
+  const statusBtn = showStatus && !it.videoId
+    ? html`<button type="button" class="disc-cover-status is-${statusMeta.id}" data-disc-lib-status-cycle="${it.id}" data-next-status="${nextId}" aria-label="${statusMeta.label}. Click to mark ${nextMeta.label}" title="${statusMeta.label} (click for ${nextMeta.label})">${statusIconSvg(statusMeta.id)}</button>`
+    : "";
+  const ratingBadge = showRating && it.rating
+    ? html`<span class="disc-cover-rating" aria-label="Rated ${it.rating} out of 5">★ ${it.rating}</span>`
+    : "";
+  return html`${statusBtn}${ratingBadge}`;
+}
+
+function discoverCardVisual(it, isPlaying, { showStatusOverlay = false, showRatingOverlay = false } = {}) {
   const meta = catalogTypeMeta(it.type);
   const thumbCls = it.type === "book" ? "disc-thumb is-book" : (it.videoId || it.type === "movie" || it.type === "show" ? "disc-thumb" : "disc-thumb is-tile");
   if (it.videoId && isPlaying) {
@@ -718,94 +733,106 @@ function discoverCardVisual(it, isPlaying) {
             ></iframe>
           </div>`;
   }
-  if (it.videoId) {
-    return html`
+  const baseThumb = it.videoId
+    ? html`
           <div class="disc-thumb${it.thumbnailUrl ? "" : " is-fallback"}" data-disc-fallback-label="${meta.singular}">
             ${it.thumbnailUrl ? html`<img src="${it.thumbnailUrl}" alt="" loading="lazy" referrerpolicy="no-referrer">` : discoverTypeIcon(it.type)}
             <button type="button" class="disc-play-btn" data-disc-card-play="${it.id}" aria-label="Play ${it.title}">
               <span class="disc-play-pill">▶ Play</span>
             </button>
-          </div>`;
-  }
-  if (it.thumbnailUrl) {
-    return html`
-          <div class="${thumbCls}" data-disc-fallback-label="${meta.singular}">
+          </div>`
+    : it.thumbnailUrl
+      ? html`
+          <button type="button" class="${thumbCls} disc-thumb-hit" data-disc-detail="${it.id}" data-disc-fallback-label="${meta.singular}" aria-label="Open ${it.title}">
             <img src="${it.thumbnailUrl}" alt="" loading="lazy" referrerpolicy="no-referrer">
-          </div>`;
+          </button>`
+      : html`
+          <button type="button" class="${thumbCls} disc-thumb-hit is-fallback" data-disc-detail="${it.id}" aria-label="Open ${it.title}">
+            ${discoverTypeIcon(it.type)}
+            <span>${meta.singular}</span>
+          </button>`;
+  if (!showStatusOverlay && !showRatingOverlay) {
+    return baseThumb;
   }
+  const wrapCls = it.type === "book" ? "disc-thumb-wrap is-book" : (it.videoId || it.type === "movie" || it.type === "show" ? "disc-thumb-wrap" : "disc-thumb-wrap is-tile");
   return html`
-      <div class="${thumbCls} is-fallback">
-        ${discoverTypeIcon(it.type)}
-        <span>${meta.singular}</span>
+      <div class="${wrapCls}">
+        ${baseThumb}
+        ${thumbOverlayBadges(it, { showStatus: showStatusOverlay, showRating: showRatingOverlay })}
       </div>`;
 }
 
-function libraryCardControls(it, activeHabits) {
-  const summary = it.notes || it.summary || it.creator || "";
-  const statusSelect = html`
-    <select data-disc-lib-status="${it.id}" aria-label="Status for ${it.title}">
-      ${CATALOG_STATUSES.map(s => html`<option value="${s.id}"${it.status === s.id ? " selected" : ""}>${s.label}</option>`)}
-    </select>`;
-  const ratingSelect = html`
-    <select data-disc-lib-rating="${it.id}" aria-label="Rating for ${it.title}">
-      <option value="">Rate…</option>
-      ${[5, 4, 3, 2, 1].map(n => html`<option value="${n}"${it.rating === n ? " selected" : ""}>${n} ★</option>`)}
-    </select>`;
-  const progressInput = html`<input type="text" class="disc-progress-input" value="${it.progress || ""}" placeholder="Ch. 4, S1 · E3, 12:40" data-disc-lib-progress="${it.id}" aria-label="Progress for ${it.title}">`;
-  const notesInput = html`<input type="text" class="disc-progress-input" value="${it.notes || ""}" placeholder="Short takeaway…" data-disc-lib-notes="${it.id}" aria-label="Note for ${it.title}">`;
-  const habitSelect = activeHabits.length ? html`
-    <select data-disc-lib-habit="${it.id}" aria-label="Link habit for ${it.title}">
-      <option value="">Link habit…</option>
-      ${activeHabits.map(h => html`<option value="${h.id}"${it.linkedHabitId === h.id ? " selected" : ""}>${h.name}</option>`)}
-    </select>` : "";
-  const onShelf = Array.isArray(state.settings?.discoverShelfItemIds) && state.settings.discoverShelfItemIds.includes(it.id);
-  const shelfBtn = html`<button type="button" class="nb chip" data-disc-shelf-toggle="${it.id}" aria-pressed="${String(onShelf)}">${onShelf ? "✓ On shelf" : "+ Shelf"}</button>`;
-  const planBtn = html`<button type="button" class="nb chip" data-disc-to-plan="${it.title}">+ Plan</button>`;
-  const noteBtn = html`<button type="button" class="nb chip" data-disc-to-brain="${it.title}" data-disc-summary="${summary}">Save note</button>`;
-  const delBtn = html`<button type="button" class="nb chip" data-disc-lib-remove="${it.id}" aria-label="Delete ${it.title}">Delete</button>`;
-  return { statusSelect, ratingSelect, progressInput, notesInput, habitSelect, shelfBtn, planBtn, noteBtn, delBtn };
+function libraryOverflowMenu(it, { onShelf, includeShelf = true } = {}) {
+  const items = [
+    includeShelf ? { label: onShelf ? "Remove from shelf" : "Add to shelf", attr: "data-disc-shelf-toggle", value: it.id, pressed: onShelf } : null,
+    { label: "Add to Plan", attr: "data-disc-to-plan", value: it.title },
+    { label: "Save note", attr: "data-disc-lib-save-note", value: it.id },
+    { label: "Edit details…", attr: "data-disc-lib-edit", value: it.id },
+    { label: "Delete", attr: "data-disc-lib-remove", value: it.id },
+  ];
+  return overflowMenu({ label: `Actions for ${it.title}`, title: "More actions", items });
 }
 
-function libraryCardActions(it, activeHabits, viewMode) {
-  const c = libraryCardControls(it, activeHabits);
-  const isList = viewMode === "list";
-  const isCompact = viewMode === "compact";
-  if (!isList && !isCompact) {
-    return html`<div class="disc-card-actions">${c.statusSelect}${c.ratingSelect}${c.progressInput}${c.notesInput}${c.habitSelect}${c.shelfBtn}${c.planBtn}${c.noteBtn}${c.delBtn}</div>`;
+const STATUS_CYCLE = ["planned", "ongoing", "done"];
+
+function statusIconSvg(status) {
+  if (status === "done") {
+    return html`<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m6.8 10.2 2.2 2.2 4.3-4.6"/></svg>`;
   }
+  if (status === "ongoing") {
+    return html`<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M8.5 7.2v5.6l4.2-2.8z" fill="currentColor" stroke="none"/></svg>`;
+  }
+  return html`<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg>`;
+}
+
+function libraryStatusSelect(it) {
   return html`
-    <div class="disc-card-actions">
-      ${c.statusSelect}
-      ${isCompact ? c.ratingSelect : ""}
-      ${c.shelfBtn}
-      ${c.planBtn}
-      <details class="disc-card-more">
-        <summary class="btn-ghost">Edit</summary>
-        <div class="disc-card-more-panel">
-          ${isList ? c.ratingSelect : ""}${c.progressInput}${c.notesInput}${c.habitSelect}
-          <div class="disc-card-more-btns">${c.noteBtn}${c.delBtn}</div>
-        </div>
-      </details>
+    <select class="disc-status-sel" data-disc-lib-status="${it.id}" aria-label="Status for ${it.title}">
+      ${CATALOG_STATUSES.map(s => html`<option value="${s.id}"${it.status === s.id ? " selected" : ""}>${s.label}</option>`)}
+    </select>`;
+}
+
+function libraryCardMeta(it, { sourceLabel, showPlatform, platform, isPlaying, watchUrl, isCompact = false, isList = false }) {
+  if (isList || isCompact) {
+    const parts = [sourceLabel];
+    if (isList && it.progress) { parts.push(it.progress); }
+    return html`
+      <div class="disc-card-meta">
+        <span>${parts.join(" · ")}</span>
+        ${isPlaying ? html`<button type="button" class="btn-ghost" data-disc-card-stop="1">Close player</button>` : ""}
+        ${watchUrl && isPlaying ? html`<a class="btn-ghost" href="${watchUrl}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>` : ""}
+      </div>`;
+  }
+  const parts = [sourceLabel];
+  if (showPlatform) { parts.push(platform.label); }
+  if (it.progress) { parts.push(it.progress); }
+  return html`
+    <div class="disc-card-meta">
+      <span>${parts.join(" · ")}</span>
+      ${isPlaying ? html`<button type="button" class="btn-ghost" data-disc-card-stop="1">Close player</button>` : ""}
+      ${watchUrl && isPlaying ? html`<a class="btn-ghost" href="${watchUrl}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>` : ""}
     </div>`;
 }
 
-function libraryCardMeta(it, { sourceLabel, showPlatform, platform, isPlaying, watchUrl }) {
+function libraryCardActions(it, viewMode, onShelf) {
+  if (viewMode !== "cards") {
+    return "";
+  }
   return html`
-    <div class="disc-card-meta">
-      <span>${sourceLabel}</span>
-      ${showPlatform ? html`<span class="los-badge">${platform.label}</span>` : ""}
-      ${it.year ? html`<span class="los-badge">${it.year}</span>` : ""}
-      ${it.rating ? html`<span class="los-badge">★ ${it.rating}/5</span>` : ""}
-      ${it.progress ? html`<span class="los-badge">${it.progress}</span>` : ""}
-      ${isPlaying ? html`<button type="button" class="btn-ghost" data-disc-card-stop="1">Close player</button>` : ""}
-      ${watchUrl && isPlaying ? html`<a class="btn-ghost" href="${watchUrl}" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>` : ""}
+    <div class="disc-card-actions is-minimal">
+      ${libraryStatusSelect(it)}
+      <button type="button" class="nb chip" data-disc-shelf-toggle="${it.id}" aria-pressed="${String(onShelf)}">${onShelf ? "✓ On shelf" : "+ Shelf"}</button>
+      ${libraryOverflowMenu(it, { onShelf, includeShelf: false })}
     </div>`;
 }
 
 function discoverLibraryCard(it, activeHabits, viewMode = "list") {
   const meta = catalogTypeMeta(it.type);
   const isPlaying = Boolean(it.videoId && discoverState.activeVideoCardId === it.id);
+  const isDetails = viewMode === "cards";
+  const isCompact = viewMode === "compact";
   const isList = viewMode === "list";
+  const onShelf = Array.isArray(state.settings?.discoverShelfItemIds) && state.settings.discoverShelfItemIds.includes(it.id);
   const link = resolveHabitLink(it, activeHabits);
   const sourceLabel = it.creator || it.siteName || extractDomain(it.url) || meta.singular;
   const platform = detectPlatform(it);
@@ -813,23 +840,73 @@ function discoverLibraryCard(it, activeHabits, viewMode = "list") {
   const tags = Array.isArray(it.tags) ? it.tags.slice(0, 3) : [];
   const desc = it.notes || it.summary || "";
   const watchUrl = it.videoId ? `https://www.youtube.com/watch?v=${encodeURIComponent(it.videoId)}` : "";
+  const displayTitle = it.year && !String(it.title || "").includes(`(${it.year})`) ? `${it.title} (${it.year})` : it.title;
+  const textContent = html`
+    <div class="disc-card-text">
+      <div class="disc-card-head">
+        <button type="button" class="btn-ghost disc-card-title" data-disc-detail="${it.id}" style="padding:0;text-align:left;justify-content:flex-start;border:0;min-height:0">${displayTitle}</button>
+      </div>
+      ${libraryCardMeta(it, { sourceLabel, showPlatform, platform, isPlaying, watchUrl, isCompact, isList })}
+      ${isDetails && desc ? html`<p class="disc-card-desc">${desc}</p>` : ""}
+      ${isDetails && link.habit ? html`<span class="meta">${link.explicit ? `Linked: ${link.habit.name}` : `Suggested: ${link.habit.name}`}</span>` : ""}
+      ${isDetails && tags.length ? html`<div class="disc-tags">${tags.map(t => html`<button type="button" class="nb chip" data-tag-open="${t}">#${t}</button>`)}</div>` : ""}
+    </div>`;
   return html`
       <article class="los-card disc-card${isPlaying ? " is-playing" : ""}">
         <div class="disc-card-main">
-          ${discoverCardVisual(it, isPlaying)}
-          <div class="disc-card-body">
-            <div class="disc-card-head">
-              <button type="button" class="btn-ghost disc-card-title" data-disc-detail="${it.id}" style="padding:0;text-align:left;border:0;min-height:0">${it.title}</button>
-              <span class="los-badge${it.status === "ongoing" ? " los-badge-active" : ""}">${it.status}</span>
-            </div>
-            ${libraryCardMeta(it, { sourceLabel, showPlatform, platform, isPlaying, watchUrl })}
-            ${!isList && desc ? html`<p class="disc-card-desc">${desc}</p>` : ""}
-            ${!isList && link.habit ? html`<span class="meta">${link.explicit ? `Linked: ${link.habit.name}` : `Suggested: ${link.habit.name}`}</span>` : ""}
-            ${!isList && tags.length ? html`<div class="disc-tags">${tags.map(t => html`<button type="button" class="nb chip" data-tag-open="${t}">#${t}</button>`)}</div>` : ""}
+          ${discoverCardVisual(it, isPlaying, { showStatusOverlay: isCompact || isList, showRatingOverlay: isCompact || isList || isDetails })}
+          <div class="disc-card-body${isCompact ? " is-compact-row" : ""}">
+            ${textContent}
+            ${isCompact ? libraryOverflowMenu(it, { onShelf, includeShelf: true }) : ""}
           </div>
+          ${isList ? html`<div class="disc-list-end">${libraryOverflowMenu(it, { onShelf, includeShelf: true })}</div>` : ""}
         </div>
-        ${libraryCardActions(it, activeHabits, viewMode)}
+        ${libraryCardActions(it, viewMode, onShelf)}
       </article>`;
+}
+
+function openLibraryEditDialog(id) {
+  const catalog = normalizeDiscoverCatalog(state.settings?.discoverCatalog);
+  const it = catalog.find(item => item.id === id);
+  if (!it) { return; }
+  const activeHabits = (state.habits || []).filter(h => h && h.type !== "group" && !h.archived && !h.arch);
+  const bodyHtml = html`
+    <form id="disc-lib-edit-form" class="los-form-panel" data-item-id="${it.id}">
+      <label class="disc-edit-field">
+        <span>Status</span>
+        <select name="status">
+          ${CATALOG_STATUSES.map(s => html`<option value="${s.id}"${it.status === s.id ? " selected" : ""}>${s.label}</option>`)}
+        </select>
+      </label>
+      <label class="disc-edit-field">
+        <span>Rating</span>
+        <select name="rating">
+          <option value="">Not rated</option>
+          ${[5, 4, 3, 2, 1].map(n => html`<option value="${n}"${it.rating === n ? " selected" : ""}>${n} ★</option>`)}
+        </select>
+      </label>
+      <label class="disc-edit-field">
+        <span>Progress</span>
+        <input type="text" name="progress" value="${it.progress || ""}" placeholder="Ch. 4, S1 · E3, 12:40">
+      </label>
+      <label class="disc-edit-field">
+        <span>Takeaway note</span>
+        <input type="text" name="notes" value="${it.notes || ""}" placeholder="Short takeaway…">
+      </label>
+      ${activeHabits.length ? html`
+        <label class="disc-edit-field">
+          <span>Linked habit</span>
+          <select name="linkedHabitId">
+            <option value="">None</option>
+            ${activeHabits.map(h => html`<option value="${h.id}"${it.linkedHabitId === h.id ? " selected" : ""}>${h.name}</option>`)}
+          </select>
+        </label>` : ""}
+      <div class="row wrap" style="justify-content:flex-end;gap:8px;margin-top:6px">
+        <button type="button" class="btn-ghost" data-disc-lib-edit-cancel="1">Cancel</button>
+        <button type="submit" class="add">Save changes</button>
+      </div>
+    </form>`;
+  openFormDialog({ title: `Edit ${it.title}`, bodyHtml, focusSelector: "input[name='progress']" });
 }
 
 function sortLibraryItems(items, sortMode) {
@@ -865,14 +942,6 @@ function discoverLibraryView(data) {
   const platformFilter = discoverState.libraryPlatform || "all";
   const sortMode = discoverState.librarySort || "recent";
   const activeHabits = (state.habits || []).filter(h => h && h.type !== "group" && !h.archived && !h.arch);
-  const platformCounts = new Map();
-  for (const it of data.catalog) {
-    const p = detectPlatform(it);
-    const cur = platformCounts.get(p.id) || { id: p.id, label: p.label, count: 0 };
-    cur.count++;
-    platformCounts.set(p.id, cur);
-  }
-  const platformOptions = [...platformCounts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
   const byType = typeFilter === "all"
     ? data.catalog
     : data.catalog.filter(it => it.type === typeFilter);
@@ -884,8 +953,9 @@ function discoverLibraryView(data) {
     : byStatus.filter(it => detectPlatform(it).id === platformFilter);
   const items = sortLibraryItems(byPlatform, sortMode);
   const shelfCount = Array.isArray(state.settings?.discoverShelfItemIds) ? state.settings.discoverShelfItemIds.length : 0;
+  const activeFilterCount = (statusFilter !== "all" ? 1 : 0) + (platformFilter !== "all" ? 1 : 0) + (sortMode !== "recent" ? 1 : 0);
   const pills = html`
-      <div class="row wrap" role="group" aria-label="Filter library by type" style="gap:6px">
+      <div class="disc-type-strip" role="group" aria-label="Filter library by type">
         <button type="button" class="nb chip" data-disc-lib-type="all" aria-pressed="${String(typeFilter === "all")}">All (${data.catalog.length})</button>
         ${CATALOG_TYPES.map(t => {
     const count = data.catalog.filter(it => it.type === t.id).length;
@@ -893,30 +963,11 @@ function discoverLibraryView(data) {
   })}
       </div>`;
   const statusRow = html`
-      <div class="disc-filter-row">
-        <div class="disc-filter-chips" role="group" aria-label="Filter library by status">
-          ${["all", "ongoing", "planned", "done"].map(s => {
-    const label = s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1);
-    return html`<button type="button" class="nb chip" data-disc-lib-status-filter="${s}" aria-pressed="${String(statusFilter === s)}">${label}</button>`;
-  })}
-        </div>
-        <div class="row wrap" style="gap:6px;align-items:center">
-          ${platformOptions.length > 1 ? html`
-            <select class="disc-sort-sel" data-disc-lib-platform aria-label="Filter library by platform">
-              <option value="all"${platformFilter === "all" ? " selected" : ""}>All platforms</option>
-              ${platformOptions.map(p => html`<option value="${p.id}"${platformFilter === p.id ? " selected" : ""}>${p.label} (${p.count})</option>`)}
-            </select>` : ""}
-          <select class="disc-sort-sel" data-disc-lib-sort aria-label="Sort library">
-            <option value="recent"${sortMode === "recent" ? " selected" : ""}>Recently added</option>
-            <option value="custom"${sortMode === "custom" ? " selected" : ""}>Custom order</option>
-            <option value="ongoing"${sortMode === "ongoing" ? " selected" : ""}>Ongoing first</option>
-            <option value="most_read"${sortMode === "most_read" ? " selected" : ""}>Most read / logged</option>
-            <option value="rating"${sortMode === "rating" ? " selected" : ""}>Highest rated</option>
-            <option value="year"${sortMode === "year" ? " selected" : ""}>Newest year</option>
-            <option value="title"${sortMode === "title" ? " selected" : ""}>Title A–Z</option>
-          </select>
-          <button type="button" class="btn-ghost" data-view="palace" aria-label="Open My Shelves in Memory Palace">My Shelves${shelfCount ? ` (${shelfCount})` : ""} →</button>
-          <button type="button" class="btn-ghost" data-dtab="overview" aria-label="Add items via Web search and lookup on Discover">+ Add / lookup</button>
+      <div class="disc-lib-bar">
+        <button type="button" class="nb chip" data-disc-lib-filters="1" aria-label="Open filters and sort options">Filters${activeFilterCount ? ` (${activeFilterCount})` : ""}</button>
+        <div class="row" style="gap:4px;align-items:center;flex:0 0 auto">
+          <button type="button" class="btn-ghost" data-view="palace" aria-label="Open My Shelves in Memory Palace">Shelves${shelfCount ? ` (${shelfCount})` : ""}</button>
+          <button type="button" class="btn-ghost" data-dtab="overview" aria-label="Add items via Web search and lookup on Discover">+ Add</button>
         </div>
       </div>`;
   const libTotal = items.length;
@@ -1049,45 +1100,101 @@ function discoverPatternsView(data) {
       </div>`;
 }
 
+function syncDiscoverHeaderTitle() {
+  if (typeof document === "undefined") { return; }
+  const h1 = document.querySelector(".hdr-brand h1");
+  if (!h1) { return; }
+  let title = "Life OS";
+  if (ui.tagDetail) {
+    title = "Tag";
+  } else if (ui.discoverDetailId) {
+    const it = normalizeDiscoverCatalog(state.settings?.discoverCatalog).find(x => x.id === ui.discoverDetailId);
+    title = it ? catalogTypeMeta(it.type).singular : "Item";
+  } else if (discoverTab === "library") {
+    title = discoverState.libraryType !== "all"
+      ? catalogTypeMeta(discoverState.libraryType).label
+      : "Library";
+  } else if (discoverTab !== "overview") {
+    title = DISCOVER_PAGE_META[discoverTab]?.title || "Life OS";
+  }
+  if (h1.textContent !== title) { h1.textContent = title; }
+}
+
+function openLibraryFiltersDialog() {
+  const catalog = normalizeDiscoverCatalog(state.settings?.discoverCatalog);
+  const platformCounts = new Map();
+  for (const it of catalog) {
+    const p = detectPlatform(it);
+    const cur = platformCounts.get(p.id) || { id: p.id, label: p.label, count: 0 };
+    cur.count++;
+    platformCounts.set(p.id, cur);
+  }
+  const platformOptions = [...platformCounts.values()].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+  const statusFilter = discoverState.libraryStatus || "all";
+  const platformFilter = discoverState.libraryPlatform || "all";
+  const sortMode = discoverState.librarySort || "recent";
+  const bodyHtml = html`
+    <form id="disc-lib-filters-form" class="los-form-panel">
+      <label class="disc-edit-field">
+        <span>Status</span>
+        <select name="status">
+          <option value="all"${statusFilter === "all" ? " selected" : ""}>All statuses</option>
+          <option value="ongoing"${statusFilter === "ongoing" ? " selected" : ""}>Ongoing</option>
+          <option value="planned"${statusFilter === "planned" ? " selected" : ""}>Planned</option>
+          <option value="done"${statusFilter === "done" ? " selected" : ""}>Done</option>
+        </select>
+      </label>
+      ${platformOptions.length > 1 ? html`
+        <label class="disc-edit-field">
+          <span>Platform</span>
+          <select name="platform">
+            <option value="all"${platformFilter === "all" ? " selected" : ""}>All platforms</option>
+            ${platformOptions.map(p => html`<option value="${p.id}"${platformFilter === p.id ? " selected" : ""}>${p.label} (${p.count})</option>`)}
+          </select>
+        </label>` : ""}
+      <label class="disc-edit-field">
+        <span>Sort by</span>
+        <select name="sort">
+          <option value="recent"${sortMode === "recent" ? " selected" : ""}>Recently added</option>
+          <option value="custom"${sortMode === "custom" ? " selected" : ""}>Custom order</option>
+          <option value="ongoing"${sortMode === "ongoing" ? " selected" : ""}>Ongoing first</option>
+          <option value="most_read"${sortMode === "most_read" ? " selected" : ""}>Most read / logged</option>
+          <option value="rating"${sortMode === "rating" ? " selected" : ""}>Highest rated</option>
+          <option value="year"${sortMode === "year" ? " selected" : ""}>Newest year</option>
+          <option value="title"${sortMode === "title" ? " selected" : ""}>Title A–Z</option>
+        </select>
+      </label>
+      <div class="row wrap" style="justify-content:space-between;gap:8px;margin-top:6px">
+        <button type="button" class="btn-ghost" data-disc-lib-filters-reset="1">Reset</button>
+        <button type="submit" class="add">Apply</button>
+      </div>
+    </form>`;
+  openFormDialog({ title: "Filter & sort", bodyHtml });
+}
+
 function discoverHero(data, overflowItems) {
   if (discoverTab !== "overview") {
     if (discoverTab === "library" && discoverState.libraryType !== "all") {
       const typeMeta = catalogTypeMeta(discoverState.libraryType);
       return html`
-              <div class="los-card los-section-header">
-                <div class="los-sh-top">
-                  <div class="row" style="gap:8px;align-items:center;min-width:0">
-                    <button type="button" class="btn-ghost" data-disc-lib-type="all" aria-label="Back to full Library">← Library</button>
-                    <h2 class="los-sh-title has-icon">${discoverIcon(typeMeta.id, "los-icon-badge")}<span>${typeMeta.label}</span></h2>
-                  </div>
-                  <div class="los-sh-actions">
-                    ${overflowMenu({
-        label: `More options for ${typeMeta.label}`,
-        items: overflowItems,
-      })}
-                  </div>
-                </div>
-                <p class="meta" style="margin:0">Dedicated ${typeMeta.singular.toLowerCase()} index with shelf, status filters, and linked habits.</p>
-              </div>`;
+        <div class="los-sh-top">
+          <button type="button" class="btn-ghost" data-disc-lib-type="all" aria-label="Back to full Library">← Library</button>
+          <div class="los-sh-actions">
+            ${overflowMenu({ label: `More options for ${typeMeta.label}`, items: overflowItems })}
+          </div>
+        </div>
+        <p class="meta" style="margin:0">Dedicated ${typeMeta.singular.toLowerCase()} index with shelf, status filters, and linked habits.</p>`;
     }
     const meta = DISCOVER_PAGE_META[discoverTab] || DISCOVER_PAGE_META.picks;
     return html`
-          <div class="los-card los-section-header">
-            <div class="los-sh-top">
-              <div class="row" style="gap:6px;align-items:center;min-width:0">
-                <button type="button" class="btn-ghost" data-dtab="overview" aria-label="Back to Discover overview">← Discover</button>
-                <h2 class="los-sh-title">${meta.title}</h2>
-              </div>
-              <div class="los-sh-actions">
-                ${discoverTab === "picks" ? html`<button type="button" class="btn primary" data-dtab="saved">Saved (${data.recs.savedItems.length})</button>` : ""}
-                ${overflowMenu({
-      label: `More options for ${meta.title}`,
-      items: overflowItems,
-    })}
-              </div>
-            </div>
-            <p class="meta" style="margin:0">${meta.desc}</p>
-          </div>`;
+      <div class="los-sh-top">
+        <button type="button" class="btn-ghost" data-dtab="overview" aria-label="Back to Discover overview">← Discover</button>
+        <div class="los-sh-actions">
+          ${discoverTab === "picks" ? html`<button type="button" class="btn primary" data-dtab="saved">Saved (${data.recs.savedItems.length})</button>` : ""}
+          ${overflowMenu({ label: `More options for ${meta.title}`, items: overflowItems })}
+        </div>
+      </div>
+      <p class="meta" style="margin:0">${meta.desc}</p>`;
   }
   const totalSaved = data.recs.savedItems.length + data.knowledge.length;
   return html`
@@ -1111,6 +1218,7 @@ function discoverHero(data, overflowItems) {
 }
 
 export function discoverView() {
+  syncDiscoverHeaderTitle();
   if (ui.tagDetail) {
     return tagDetailView(ui.tagDetail);
   }
@@ -1147,8 +1255,7 @@ export function openDiscoverTab(tab = "overview") {
   discoverState.query = "";
   discoverState.scope = "all";
   ui.exploreHome = false;
-  ui.view = "discover";
-  render();
+  navigateTo("discover");
 }
 
 if (typeof document !== "undefined" && !document.documentElement.dataset.discoverSearchBound) {
@@ -1249,7 +1356,7 @@ onAction("data-dtab", el => {
   ui.discoverDetailId = "";
   discoverState.query = "";
   discoverState.scope = "all";
-  render();
+  navigateTo("discover");
 });
 
 onAction("data-disc-detail", el => {
@@ -1259,15 +1366,14 @@ onAction("data-disc-detail", el => {
   ui.tagDetail = "";
   ui.discoverDetailId = id;
   ui.exploreHome = false;
-  ui.view = "discover";
-  render();
+  navigateTo("discover");
 });
 
 onAction("data-disc-detail-back", () => {
   ui.tagDetail = "";
   ui.discoverDetailId = "";
   discoverTab = "library";
-  render();
+  navigateTo("discover");
 });
 
 onAction("data-disc-lib-type", el => {
@@ -1286,7 +1392,7 @@ onAction("data-disc-open-type", el => {
   discoverState.query = "";
   ui.tagDetail = "";
   ui.discoverDetailId = "";
-  render();
+  navigateTo("discover");
 });
 
 onAction("data-disc-shelf-toggle", el => {
@@ -1368,6 +1474,19 @@ onChange("data-disc-lib-status", el => {
   const id = el.dataset.discLibStatus;
   if (id) {
     updateDiscoverCatalogItem(id, { status: el.value });
+    render();
+  }
+});
+
+onAction("data-disc-lib-status-cycle", el => {
+  const id = el.dataset.discLibStatusCycle;
+  const nextStatus = el.dataset.nextStatus;
+  if (id && nextStatus) {
+    updateDiscoverCatalogItem(id, { status: nextStatus });
+    const meta = CATALOG_STATUSES.find(s => s.id === nextStatus);
+    if (meta) {
+      toast(`Marked as ${meta.label}.`, false, { tone: "ok", duration: 1400 });
+    }
     render();
   }
 });
@@ -1463,6 +1582,77 @@ onAction("data-disc-to-brain", el => {
   } else if (res?.error) {
     toast(res.error, false, { tone: "err" });
   }
+});
+
+onAction("data-disc-lib-save-note", el => {
+  const id = String(el.dataset.discLibSaveNote || "").trim();
+  if (!id) { return; }
+  const it = normalizeDiscoverCatalog(state.settings?.discoverCatalog).find(item => item.id === id);
+  if (!it) { return; }
+  const summary = String(it.notes || it.summary || it.creator || "").trim();
+  const res = dispatch("knowledge/create", { title: it.title, summary });
+  if (res?.ok) {
+    toast(`Saved “${it.title}” to Knowledge Bank.`, false, { tone: "ok", duration: 2000 });
+  } else if (res?.error) {
+    toast(res.error, false, { tone: "err" });
+  }
+});
+
+onAction("data-disc-lib-edit", el => {
+  const id = String(el.dataset.discLibEdit || "").trim();
+  if (!id) { return; }
+  openLibraryEditDialog(id);
+});
+
+onAction("data-disc-lib-edit-cancel", () => {
+  closeActiveFormDialog();
+});
+
+onAction("data-disc-lib-filters", () => {
+  openLibraryFiltersDialog();
+});
+
+onAction("data-disc-lib-filters-reset", () => {
+  discoverState.libraryStatus = "all";
+  discoverState.libraryPlatform = "all";
+  discoverState.librarySort = "recent";
+  discoverState.libraryPage = 1;
+  closeActiveFormDialog();
+  render();
+});
+
+onSubmit("disc-lib-filters-form", form => {
+  const fd = new FormData(form);
+  const status = String(fd.get("status") || "all");
+  const sort = String(fd.get("sort") || "recent");
+  discoverState.libraryStatus = ["all", "ongoing", "planned", "done"].includes(status) ? status : "all";
+  discoverState.libraryPlatform = String(fd.get("platform") || "all");
+  discoverState.librarySort = ["recent", "custom", "ongoing", "most_read", "rating", "year", "title"].includes(sort) ? sort : "recent";
+  discoverState.libraryPage = 1;
+  closeActiveFormDialog();
+  render();
+});
+
+onSubmit("disc-lib-edit-form", form => {
+  const id = String(form.dataset.itemId || "").trim();
+  if (!id) { return; }
+  const fd = new FormData(form);
+  const rawRating = String(fd.get("rating") || "").trim();
+  const patch = {
+    status: String(fd.get("status") || "planned").trim(),
+    rating: rawRating ? Number(rawRating) : null,
+    progress: String(fd.get("progress") || "").trim(),
+    notes: String(fd.get("notes") || "").trim(),
+    linkedHabitId: String(fd.get("linkedHabitId") || "").trim(),
+  };
+  const res = updateDiscoverCatalogItem(id, patch);
+  if (!res?.ok) {
+    toast(res?.error || "Could not update item.", false, { tone: "err" });
+    return;
+  }
+  closeActiveFormDialog();
+  toast("Item updated.", false, { tone: "ok", duration: 1600 });
+  render();
 });
 
 onSubmit("disc-live-form", (form) => {

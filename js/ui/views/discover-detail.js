@@ -1,4 +1,7 @@
 import { state, ui } from "#domain/state.js";
+import { bottomPager } from "#ui/kit/bottom-pager.js";
+import { navigateTo } from "#ui/kit/nav.js";
+import { onSwipe } from "#ui/kit/swipe.js";
 import { gl } from "#domain/goals-logic.js";
 import {
     CATALOG_STATUSES,
@@ -50,6 +53,8 @@ function siblingStep(catalog, id) {
         total: catalog.length,
         prevId: idx > 0 ? catalog[idx - 1].id : "",
         nextId: idx < catalog.length - 1 ? catalog[idx + 1].id : "",
+        prevTitle: idx > 0 ? catalog[idx - 1].title : "",
+        nextTitle: idx < catalog.length - 1 ? catalog[idx + 1].title : "",
     };
 }
 
@@ -120,7 +125,6 @@ function detailHeader(it, catalog, isEditing) {
           <button type="button" class="btn-ghost" data-disc-detail-back="1" aria-label="Back to Library">← Library</button>
           <div class="los-sh-actions">
             ${stepper}
-            <button type="button" class="btn-ghost" data-dd-edit-toggle="${it.id}" aria-pressed="${String(isEditing)}">${isEditing ? "Done" : "Edit"}</button>
             <button type="button" class="btn primary" data-dd-quick-status="${it.id}" data-dd-next-status="${nextStatus}">${primaryLabel}</button>
             ${overflowMenu({
                 label: `More options for ${it.title}`,
@@ -347,19 +351,34 @@ export function discoverDetailView(itemId) {
     const profile = catalogDetailProfile(it.type);
     const isPlaying = Boolean(it.videoId && detailUi.playingId === it.id);
     const editingAny = isEditingAny(it.id);
+    const step = siblingStep(catalog, it.id);
+    const footerNav = step ? bottomPager({
+        label: "Library items",
+        index: step.index,
+        total: step.total,
+        prevAttrs: `data-dd-step="prev" data-disc-detail="${step.prevId}"`,
+        nextAttrs: `data-dd-step="next" data-disc-detail="${step.nextId}"`,
+        prevTitle: step.prevTitle,
+        nextTitle: step.nextTitle,
+        hasPrev: Boolean(step.prevId),
+        hasNext: Boolean(step.nextId),
+    }) : "";
     return html`
-      <div class="los-section-header">
-        ${detailHeader(it, catalog, editingAny)}
-        <div class="pd-grid">
-          <div class="pd-main">
-            ${overviewCard(it, profile, isPlaying, isEditingSection(it.id, "overview"))}
-            ${historyCard(it, profile)}
+      <div class="pd-shell"${step ? html` data-dd-swipe` : ""}>
+        <div class="los-section-header">
+          ${detailHeader(it, catalog, editingAny)}
+          <div class="pd-grid">
+            <div class="pd-main">
+              ${overviewCard(it, profile, isPlaying, isEditingSection(it.id, "overview"))}
+              ${historyCard(it, profile)}
+            </div>
+            <aside class="pd-side">
+              ${trackingCard(it, profile, isEditingSection(it.id, "tracking"))}
+              ${connectionsCard(it, isEditingSection(it.id, "connections"))}
+            </aside>
           </div>
-          <aside class="pd-side">
-            ${trackingCard(it, profile, isEditingSection(it.id, "tracking"))}
-            ${connectionsCard(it, isEditingSection(it.id, "connections"))}
-          </aside>
         </div>
+        ${footerNav}
       </div>`;
 }
 
@@ -446,8 +465,7 @@ onAction("data-dd-open-plan", el => {
     ui.planTab = tab;
     ui.planDetail = { tab, id };
     ui.exploreHome = false;
-    ui.view = "plan";
-    render();
+    navigateTo("plan", { push: true });
 });
 
 onAction("data-dd-hist-remove", el => {
@@ -517,4 +535,9 @@ onSubmit("dd-history-form", form => {
     } else if (res?.error) {
         toast(res.error, false, { tone: "warn" });
     }
+});
+
+onSwipe("[data-dd-swipe]", {
+    onLeft: el => el.querySelector("[data-dd-step='next']:not(:disabled)")?.click(),
+    onRight: el => el.querySelector("[data-dd-step='prev']:not(:disabled)")?.click(),
 });

@@ -1,4 +1,5 @@
-import { STATE_VERSION, state, ui } from "#domain/state.js";
+import { STATE_VERSION, state } from "#domain/state.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { gl } from "#domain/goals-logic.js";
 import { ICONS } from "#domain/habits.js";
 import {
@@ -96,8 +97,7 @@ export function bindAdminView() {
     });
 
     onAction("data-admin-back-home", () => {
-        ui.view = "home";
-        render();
+        navigateTo("home");
     });
 
     onAction("data-admin-tab", el => {

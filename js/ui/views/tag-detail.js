@@ -4,6 +4,7 @@ import { buildTagDetail, normalizeTag } from "#domain/tags.js";
 import { formatDate } from "#domain/time-math.js";
 
 import { html } from "#ui/kit/template.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 import { discoverIcon } from "./discover-icons.js";
 import { planIcon } from "./plan-icons.js";
@@ -262,8 +263,7 @@ onAction("data-tag-open", el => {
     ui.tagDetail = tag;
     ui.discoverDetailId = "";
     ui.exploreHome = false;
-    ui.view = "discover";
-    render();
+    navigateTo("discover", { push: true });
 });
 
 onAction("data-tag-back", () => {
@@ -273,11 +273,12 @@ onAction("data-tag-back", () => {
     tagUi.filter = "all";
     if (ret?.discoverDetailId) {
         ui.discoverDetailId = ret.discoverDetailId;
-        ui.view = "discover";
+        navigateTo("discover");
     } else if (ret?.view) {
-        ui.view = ret.view;
+        navigateTo(ret.view);
+    } else {
+        navigateTo(ui.view);
     }
-    render();
 });
 
 onAction("data-tag-filter", el => {
@@ -294,6 +295,5 @@ onAction("data-tag-open-plan", el => {
     ui.planTab = tab;
     ui.planDetail = { tab, id };
     ui.exploreHome = false;
-    ui.view = "plan";
-    render();
+    navigateTo("plan", { push: true });
 });

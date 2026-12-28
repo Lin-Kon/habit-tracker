@@ -8,10 +8,10 @@ import { setRollover, setWeekStart, setWeekend } from "#application/settings-com
 import { setHabitsViewMode } from "#application/habit-commands.js";
 
 import { overlapBlock } from "#ui/insights.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { bottomPagerPrefRow } from "#ui/kit/bottom-pager.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { applyListQuery, listToolbar } from "#ui/kit/list-toolbar.js";
-import { overflowMenu } from "#ui/kit/overflow-menu.js";
 import { segmentedTabs } from "#ui/kit/segmented-tabs.js";
 import { html, markup } from "#ui/kit/template.js";
 import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
@@ -88,15 +88,10 @@ function planSettingsView() {
     const hours = [0, 2, 3, 4, 5, 6];
     return html`
       <section class="los-section-header" aria-label="Plan Settings">
-        <div class="los-card los-section-header">
-          <div class="los-sh-top">
-            <h2 class="los-sh-title">Settings</h2>
-            <div class="los-sh-actions">
-              <button type="button" class="btn-ghost" data-plan-toggle-settings>← Back</button>
-            </div>
-          </div>
-          <p class="muted" style="margin:0">Configure week start, weekend days, and daily rollover for Plan and Calendar.</p>
+        <div class="los-sh-top">
+          <button type="button" class="btn-ghost" data-plan-toggle-settings>← Back</button>
         </div>
+        <p class="muted" style="margin:0">Configure week start, weekend days, and daily rollover for Plan and Calendar.</p>
         <div class="los-card">
           <div class="los-prefs-panel">
             <label class="los-pref-row">
@@ -156,14 +151,23 @@ function planSearchBar(showViewToggle = true) {
             ],
         };
     }
+    const extraBtns = [];
     const isManualSort = (state.settings.hv?.sort || "manual") === "manual";
-    if (showViewToggle && planTab === "hab" && isManualSort && !planSearchState.query.trim() && !ui.reorder) {
-        const anyOpen = state.cats.some(c => !state.settings.hcollapsed[c.id]);
-        const label = anyOpen ? "Collapse all categories" : "Expand all categories";
-        const icon = anyOpen
-            ? html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>`
-            : html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>`;
-        config.extra = html`<button type="button" class="btn-ghost los-tb-icon-btn" data-hall="${anyOpen ? "collapse" : "expand"}" aria-label="${label}" title="${label}">${icon}</button>`;
+    if (showViewToggle && planTab === "hab" && !planSearchState.query.trim()) {
+        const reorderLabel = ui.reorder ? "Done reordering" : "Reorder habits";
+        const reorderIcon = html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 4-3 3 3 3"/><path d="M4 7h11"/><path d="m17 14 3 3-3 3"/><path d="M20 17H9"/></svg>`;
+        extraBtns.push(html`<button type="button" class="btn-ghost los-tb-icon-btn" data-reorder aria-label="${reorderLabel}" aria-pressed="${String(!!ui.reorder)}" title="${reorderLabel}">${reorderIcon}</button>`);
+        if (isManualSort && !ui.reorder) {
+            const anyOpen = state.cats.some(c => !state.settings.hcollapsed[c.id]);
+            const label = anyOpen ? "Collapse all categories" : "Expand all categories";
+            const icon = anyOpen
+                ? html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>`
+                : html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg>`;
+            extraBtns.push(html`<button type="button" class="btn-ghost los-tb-icon-btn" data-hall="${anyOpen ? "collapse" : "expand"}" aria-label="${label}" title="${label}">${icon}</button>`);
+        }
+    }
+    if (extraBtns.length) {
+        config.extra = html`${extraBtns}`;
     }
     return listToolbar(config);
 }
@@ -480,26 +484,43 @@ const PLAN_PAGE_META = {
     promises: { title: "Promises", desc: "Time-bound commitments with clear stakes." },
 };
 
-function planHero({ overdueBadge, todaySummary, overflowItems }) {
+const PLAN_SINGULAR = Object.freeze({
+    hab: "Habit",
+    tasks: "Task",
+    goals: "Goal",
+    promises: "Promise",
+});
+
+function syncPlanHeaderTitle() {
+    if (typeof document === "undefined") { return; }
+    const h1 = document.querySelector(".hdr-brand h1");
+    if (!h1) { return; }
+    let title = "Life OS";
+    if (planSearchState.showSettings) {
+        title = "Settings";
+    } else if (planDetail.tab && planDetail.id) {
+        title = PLAN_SINGULAR[planDetail.tab] || "Item";
+    } else if (planTab !== "overview") {
+        title = PLAN_PAGE_META[planTab]?.title || "Life OS";
+    }
+    if (h1.textContent !== title) { h1.textContent = title; }
+}
+
+function planHero({ overdueBadge, todaySummary }) {
     if (planTab !== "overview") {
         const meta = PLAN_PAGE_META[planTab] || PLAN_PAGE_META.cal;
+        const tplBtn = planTab === "hab"
+            ? html`<button type="button" class="btn-ghost" data-habmanage aria-expanded="${String(!!ui.habManage)}">${ui.habManage ? "Done" : "Templates"}</button>`
+            : "";
         return html`
-          <div class="los-card los-section-header">
-            <div class="los-sh-top">
-              <div class="row" style="gap:6px;align-items:center;min-width:0">
-                <button type="button" class="btn-ghost" data-ptab="overview" aria-label="Back to Plan overview">← Plan</button>
-                <h2 class="los-sh-title">${meta.title}</h2>
-              </div>
-              <div class="los-sh-actions">
-                ${planPrimaryAction(planTab)}
-                ${overflowMenu({
-                    label: `More options for ${meta.title}`,
-                    items: overflowItems,
-                })}
-              </div>
+          <div class="los-sh-top">
+            <button type="button" class="btn-ghost" data-ptab="overview" aria-label="Back to Plan overview">← Plan</button>
+            <div class="los-sh-actions">
+              ${tplBtn}
+              ${planPrimaryAction(planTab)}
             </div>
-            <p class="meta" style="margin:0">${meta.desc}</p>
-          </div>`;
+          </div>
+          <p class="meta" style="margin:0">${meta.desc}</p>`;
     }
     return html`
       <div class="los-card los-section-header">
@@ -510,11 +531,8 @@ function planHero({ overdueBadge, todaySummary, overflowItems }) {
           </div>
           <div class="los-sh-actions">
             <button type="button" class="btn-ghost" data-chat-coach aria-label="Ask Coach to plan">✨ Coach</button>
+            <button type="button" class="btn-ghost" data-plan-toggle-settings aria-label="Plan Settings">Settings</button>
             ${planPrimaryAction("overview")}
-            ${overflowMenu({
-                label: "More options for Plan",
-                items: overflowItems,
-            })}
           </div>
         </div>
         <p class="meta" style="margin:0">${todaySummary}</p>
@@ -522,6 +540,7 @@ function planHero({ overdueBadge, todaySummary, overflowItems }) {
 }
 
 export function planView() {
+    syncPlanHeaderTitle();
     if (planSearchState.showSettings) {
         return planSettingsView();
     }
@@ -553,14 +572,7 @@ export function planView() {
         ? `${todayDueCount} due today${estTodayMins ? ` · ~${estTodayMins} min planned` : ""} across habits, tasks, goals, and promises.`
         : "Habits, tasks, goals, and promises in one place.";
     const query = planSearchState.query.trim();
-    const overflowItems = [
-        { label: "New plan (any type)…", attr: "data-plan-new" },
-        planTab === "hab" ? { label: ui.habManage ? "Done with templates" : "Templates", attr: "data-habmanage" } : null,
-        planTab === "hab" ? { label: ui.reorder ? "Done reordering" : "Reorder", attr: "data-reorder" } : null,
-        { label: "Settings", attr: "data-plan-toggle-settings" },
-        query ? { label: "Clear search", attr: "data-plan-search-clear" } : null,
-    ];
-    const header = planHero({ overdueBadge, todaySummary, overflowItems });
+    const header = planHero({ overdueBadge, todaySummary });
     const vm = getPlanViewMode();
     const body = {
         overview: () => planOverviewView({ counts, agendaItems, today }),
@@ -712,8 +724,7 @@ export function openPlanDetail(tab, id) {
     ui.gArm = null;
     planSearchState.showSettings = false;
     ui.exploreHome = false;
-    ui.view = "plan";
-    render();
+    navigateTo("plan");
 }
 export function closePlanDetail(fallbackTab = "") {
     const nextTab = fallbackTab || planDetail.tab || planTab;
@@ -722,7 +733,7 @@ export function closePlanDetail(fallbackTab = "") {
     }
     planDetail = { tab: "", id: "" };
     ui.editing = null;
-    render();
+    navigateTo("plan");
 }
 setOnTaskDeleted(id => {
     if (planDetail.tab === "tasks" && planDetail.id === id) {
@@ -760,16 +771,14 @@ export function openPlanTab(tab, itemId = "") {
     planSearchState.scope = "all";
     planSearchState.showSettings = false;
     ui.exploreHome = false;
-    ui.view = "plan";
-    render();
+    navigateTo("plan");
 }
 export function openInsightsTab(tab) {
     if (["rep", "badges"].includes(tab)) {
         insTab = tab;
     }
     ui.exploreHome = false;
-    ui.view = "insights";
-    render();
+    navigateTo("insights");
 }
 onAction("data-plan-detail", el => {
     openPlanDetail(el.dataset.planDetail, el.dataset.planItem || "");
@@ -800,8 +809,7 @@ onAction("data-first-habit", () => {
     planSearchState.showSettings = false;
     planSearchState.query = "";
     planSearchState.scope = "all";
-    ui.view = "plan";
-    render();
+    navigateTo("plan");
     openPlanCreator({ kind: "habit", step: 2 });
 });
 onAction("data-ptab", el => {
@@ -809,6 +817,6 @@ onAction("data-ptab", el => {
     planDetail = { tab: "", id: "" };
     planSearchState.query = "";
     planSearchState.scope = "all";
-    render();
+    navigateTo("plan");
 });
 onAction("data-itab", el => { insTab = el.dataset.itab; render(); });

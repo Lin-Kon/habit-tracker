@@ -14,6 +14,7 @@ import {
   toggleDiscoverShelfItem,
 } from "#application/settings-commands.js";
 import { html } from "#ui/kit/template.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { discoverIcon } from "./discover-icons.js";
@@ -482,8 +483,7 @@ onAction("data-mp-shelf-open", el => {
   const id = el.dataset.mpShelfOpen || "";
   if (!id) { return; }
   ui.discoverDetailId = id;
-  ui.view = "discover";
-  render();
+  navigateTo("discover", { push: true });
 });
 
 onAction("data-mp-shelf-pick", el => {

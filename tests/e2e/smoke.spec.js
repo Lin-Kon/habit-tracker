@@ -62,12 +62,10 @@ test("every bottom-bar screen opens", async ({ page }) => {
     await tab(page, "plan").click();
     await expect(page.locator("h2.los-sh-title")).toHaveText("Plan");
     await page.locator('[data-ptab="hab"]').first().click();
-    await expect(page.locator("h2.los-sh-title")).toHaveText("Habits");
+    await expect(page.locator(".hdr-brand h1")).toHaveText("Habits");
     await expect(page.locator("#hvsort")).toBeVisible();
-    await page.locator('details:has([aria-label="More options for Habits"]) > summary').click();
     await page.locator("[data-habmanage]").click();
     await expect(page.locator(".hab-mgr")).toBeVisible();
-    await page.locator('details:has([aria-label="More options for Habits"]) > summary').click();
     await page.locator("[data-habmanage]").click();
     await page.locator('[data-ptab="overview"]').click();
     await page.locator('[data-ptab="goals"]').first().click();
@@ -101,7 +99,7 @@ test("empty Today opens the new-habit form directly", async ({ page }) => {
     await expect(page.locator(".home-ready")).toHaveCount(0);
     await expect(page.locator("[data-first-habit]")).toHaveText("Create your first habit");
     await page.locator("[data-first-habit]").click();
-    await expect(page.locator("h2.los-sh-title")).toHaveText("Habits");
+    await expect(page.locator(".hdr-brand h1")).toHaveText("Habits");
     await expect(page.locator("#upc-form")).toBeVisible();
 });
 

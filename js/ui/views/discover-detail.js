@@ -45,16 +45,19 @@ const isEditingSection = (id, section) => detailUi.editingKey === `${id}:${secti
 const isEditingAny = id => detailUi.editingKey.startsWith(`${id}:`);
 
 function siblingStep(catalog, id) {
-    if (catalog.length < 2) { return null; }
-    const idx = catalog.findIndex(it => it.id === id);
+    const target = catalog.find(it => it.id === id);
+    if (!target) { return null; }
+    const sameType = catalog.filter(it => it.type === target.type);
+    if (sameType.length < 2) { return null; }
+    const idx = sameType.findIndex(it => it.id === id);
     if (idx < 0) { return null; }
     return {
         index: idx,
-        total: catalog.length,
-        prevId: idx > 0 ? catalog[idx - 1].id : "",
-        nextId: idx < catalog.length - 1 ? catalog[idx + 1].id : "",
-        prevTitle: idx > 0 ? catalog[idx - 1].title : "",
-        nextTitle: idx < catalog.length - 1 ? catalog[idx + 1].title : "",
+        total: sameType.length,
+        prevId: idx > 0 ? sameType[idx - 1].id : "",
+        nextId: idx < sameType.length - 1 ? sameType[idx + 1].id : "",
+        prevTitle: idx > 0 ? sameType[idx - 1].title : "",
+        nextTitle: idx < sameType.length - 1 ? sameType[idx + 1].title : "",
     };
 }
 

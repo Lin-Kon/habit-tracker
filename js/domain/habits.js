@@ -177,7 +177,8 @@ export function isDone(h, d) {
         return v > 0 && (!h.target || v >= (h.tiny > 0 && h.tiny < h.target ? h.tiny : h.target));
     }
     if (h.type === "time") {
-        return !!v && (!h.target || tmin(v) <= tmin(h.target));
+        if (typeof v !== "string" || !v.includes(":")) { return false; }
+        return !h.target || (typeof h.target === "string" && h.target.includes(":") ? tmin(v) <= tmin(h.target) : true);
     }
     return hasSlots(h) ? v >= (h.need || h.slots.length) : !!v;
 }

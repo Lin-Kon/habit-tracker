@@ -207,7 +207,7 @@ function resetTransientSettings() {
 
 /** Replace current data with starter sample habits, goals, and default categories (lazy-loaded on demand). */
 export async function loadSampleData() {
-    const { buildSampleState, makeSampleGoals } = await import("#domain/sample.js");
+    const { buildSampleState, makeSampleDiscoverCatalog, makeSampleGoals } = await import("#domain/sample.js");
     const today = TODAY();
     const sample = buildSampleState(today);
     state.cats = DEFAULT_CATS.map(c => ({ ...c }));
@@ -216,6 +216,18 @@ export async function loadSampleData() {
     for (const [key, val] of Object.entries(sample)) {
         if (key === "profile" && state.profile) { continue; }
         state[key] = val;
+    }
+    state.settings.discoverCatalog = makeSampleDiscoverCatalog(state.habits || [], state.settings.goals || [], today);
+    const sampleCatalogIds = new Set(state.settings.discoverCatalog.map(it => it.id));
+    if (Array.isArray(state.settings.discoverShelves)) {
+        state.settings.discoverShelves = state.settings.discoverShelves.map(s => (
+            s && Array.isArray(s.itemIds)
+                ? { ...s, itemIds: s.itemIds.filter(id => sampleCatalogIds.has(id)) }
+                : s
+        ));
+    }
+    if (Array.isArray(state.settings.discoverShelfItemIds)) {
+        state.settings.discoverShelfItemIds = state.settings.discoverShelfItemIds.filter(id => sampleCatalogIds.has(id));
     }
     state.settings.selectedFriendId = "mira";
     norm();

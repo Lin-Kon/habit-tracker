@@ -15,11 +15,12 @@ import {
 import { PLAN_ICONS } from "./plan-icons.js";
 
 import { dispatch } from "#application/dispatcher.js";
-import { addDiscoverCatalogItem, removeDiscoverCatalogItem, updateDiscoverCatalogItem } from "#application/settings-commands.js";
+import { addDiscoverCatalogItem, removeDiscoverCatalogItem, toggleDiscoverShelfItem, updateDiscoverCatalogItem } from "#application/settings-commands.js";
 import { getDiscover } from "#application/ports.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { applyListQuery, listToolbar } from "#ui/kit/list-toolbar.js";
 import { overflowMenu } from "#ui/kit/overflow-menu.js";
+import { paginationBar } from "#ui/kit/pagination.js";
 import { toast } from "#ui/kit/toast.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
@@ -52,6 +53,9 @@ const DISCOVER_PAGE_META = {
   patterns: { title: "Patterns", desc: "Tentative evidence-backed observations you can correct or dismiss anytime." },
 };
 
+const LIB_PAGE_OPTIONS = [12, 24, 48, { value: 0, label: "All" }];
+const SAVED_PAGE_OPTIONS = [10, 20, 50, { value: 0, label: "All" }];
+
 const discoverState = {
   query: "",
   scope: "all",
@@ -60,8 +64,12 @@ const discoverState = {
   libraryStatus: "all",
   libraryPlatform: "all",
   librarySort: "recent",
-  shelfStyle: "covers",
-  shelfActiveId: "",
+  libraryPage: 1,
+  libraryPageSize: 12,
+  savedPicksPage: 1,
+  savedPicksPageSize: 10,
+  savedNotesPage: 1,
+  savedNotesPageSize: 10,
   activeVideoCardId: "",
   liveQuery: "",
   liveKind: "book",
@@ -473,172 +481,6 @@ function discoverOverviewView(data) {
       </div>`;
 }
 
-const SHELF_LABELS = Object.freeze({
-  book: { title: "Book shelf", hint: "Ongoing books stand tallest; select any spine to open details." },
-  movie: { title: "Film shelf", hint: "Movies you're watching stand tallest; select any item to open details." },
-  show: { title: "Series shelf", hint: "Active shows stand tallest; select any item to open details." },
-  song: { title: "Music shelf", hint: "Current favorites stand tallest; select any item to open details." },
-  hobby: { title: "Hobby shelf", hint: "Active hobbies stand tallest; select any item to open details." },
-  technique: { title: "Technique shelf", hint: "Techniques in practice stand tallest; select any item to open details." },
-  wiki: { title: "Reading & Wiki shelf", hint: "Active topics stand tallest; select any item to open details." },
-});
-
-function shelfStyleSwitch(current) {
-  const options = [
-    ["covers", "Covers"],
-    ["tilted", "Tilted"],
-    ["spines", "Spines"],
-    ["minimal", "Caption"],
-  ];
-  return html`
-      <div class="row" role="group" aria-label="Shelf view style" style="gap:4px">
-        ${options.map(([id, label]) => html`<button type="button" class="nb chip" data-disc-shelf-style="${id}" aria-pressed="${String(current === id)}">${label}</button>`)}
-      </div>`;
-}
-
-function renderShelfCovers(typeId, items) {
-  const isSquare = ["song", "hobby", "technique", "wiki"].includes(typeId);
-  return html`
-      <div class="disc-shelf-covers" role="list" aria-label="Cover shelf">
-        ${items.map(it => html`
-          <button type="button" class="disc-shelf-cover-btn${it.status === "ongoing" ? " is-ongoing" : ""}" role="listitem" data-disc-detail="${it.id}" aria-label="Open ${it.title}">
-            <span class="disc-shelf-cover-art${isSquare ? " is-square" : ""}">
-              ${it.thumbnailUrl ? html`<img src="${it.thumbnailUrl}" alt="" loading="lazy" referrerpolicy="no-referrer">` : discoverTypeIcon(it.type)}
-            </span>
-            <span class="disc-shelf-cover-title">${it.title}</span>
-          </button>`)}
-      </div>`;
-}
-
-function renderShelfRotatedSpines(title, items) {
-  const shown = items.slice(0, 12);
-  const width = 460;
-  const height = 136;
-  const padX = 14;
-  const shelfY = 122;
-  const gap = 6;
-  const slotW = Math.min(34, Math.max(22, Math.floor((width - padX * 2) / Math.max(1, shown.length)) - gap));
-  const spines = shown.map((it, i) => {
-    const x = padX + i * (slotW + gap);
-    const h = it.status === "ongoing" ? 110 : it.status === "done" ? 96 : 82;
-    const y = shelfY - h;
-    const cls = `disc-shelf-item${it.status === "ongoing" ? " is-ongoing" : it.status === "done" ? " is-done" : " is-planned"}`;
-    const maxChars = Math.max(10, Math.floor((h - 14) / 5.4));
-    const label = it.title.length > maxChars ? `${it.title.slice(0, maxChars - 1)}…` : it.title;
-    const cx = x + slotW / 2;
-    const cy = y + h - 8;
-    return html`
-          <g class="${cls}" role="button" tabindex="0" data-disc-detail="${it.id}" aria-label="Open ${it.title}">
-            <title>${it.title} (${it.status})</title>
-            <rect class="disc-shelf-spine" x="${x}" y="${y}" width="${slotW}" height="${h}" rx="3" />
-            <text class="disc-shelf-spine-text" transform="translate(${cx + 3}, ${cy}) rotate(-90)">${label}</text>
-          </g>`;
-  });
-  return html`
-      <svg class="disc-shelf-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title} showing ${shown.length} items">
-        <rect class="disc-shelf-plank" x="8" y="${shelfY}" width="${width - 16}" height="5" rx="2" />
-        ${spines}
-      </svg>`;
-}
-
-function renderShelfTilted(items) {
-  const shown = items.slice(0, 14);
-  return html`
-      <div class="disc-shelf-tilted-wrap" role="list" aria-label="Tilted shelf">
-        ${shown.map(it => {
-    const cls = `disc-shelf-tilted-item${it.status === "ongoing" ? " is-ongoing" : it.status === "done" ? " is-done" : " is-planned"}`;
-    return html`
-              <button type="button" class="${cls}" role="listitem" data-disc-detail="${it.id}" aria-label="Open ${it.title}">
-                <span class="disc-shelf-tilted-band" aria-hidden="true"></span>
-                <span class="disc-shelf-tilted-title">${it.title}</span>
-              </button>`;
-  })}
-      </div>`;
-}
-
-function renderShelfMinimalSpine(it, i, { padX, shelfY, gap, slotW, activeId }) {
-  const x = padX + i * (slotW + gap);
-  const h = it.status === "ongoing" ? 48 : it.status === "done" ? 40 : 32;
-  const y = shelfY - h;
-  const selected = Boolean(activeId && it.id === activeId);
-  const statusCls = it.status === "ongoing" ? " is-ongoing" : it.status === "done" ? " is-done" : " is-planned";
-  const cls = `disc-shelf-item${statusCls}${selected ? " is-selected" : ""}`;
-  return html`
-        <g class="${cls}" role="button" tabindex="0" data-disc-shelf-select="${it.id}" aria-label="Select ${it.title}" aria-pressed="${String(selected)}">
-          <title>${it.title} (${it.status})</title>
-          <rect class="disc-shelf-spine" x="${x}" y="${y}" width="${slotW}" height="${h}" rx="3" />
-          <rect class="disc-shelf-band" x="${x + 4}" y="${y + 7}" width="${Math.max(4, slotW - 8)}" height="3" rx="1.5" />
-        </g>`;
-}
-
-function renderShelfCaption(active) {
-  if (!active) { return ""; }
-  return html`
-      <div class="disc-shelf-caption" aria-live="polite">
-        <div class="disc-shelf-caption-main">
-          ${discoverIcon(active.type)}<b>${active.title}</b>
-          <span class="los-badge${active.status === "ongoing" ? " los-badge-active" : ""}">${active.status}</span>
-          ${active.progress ? html`<span class="meta">${active.progress}</span>` : ""}
-        </div>
-        <button type="button" class="btn-ghost" data-disc-detail="${active.id}">Open →</button>
-      </div>`;
-}
-
-function renderShelfMinimalCaption(title, items) {
-  const shown = items.slice(0, 14);
-  const active = shown.find(it => it.id === discoverState.shelfActiveId) || shown[0];
-  const width = 460;
-  const height = 74;
-  const padX = 14;
-  const shelfY = 62;
-  const gap = 6;
-  const slotW = Math.min(34, Math.max(18, Math.floor((width - padX * 2) / Math.max(1, shown.length)) - gap));
-  const cfg = { padX, shelfY, gap, slotW, activeId: active?.id || "" };
-  const spines = shown.map((it, i) => renderShelfMinimalSpine(it, i, cfg));
-  return html`
-      <svg class="disc-shelf-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${title} showing ${shown.length} items">
-        <rect class="disc-shelf-plank" x="8" y="${shelfY}" width="${width - 16}" height="5" rx="2" />
-        ${spines}
-      </svg>
-      ${renderShelfCaption(active)}`;
-}
-
-function discoverCollectionShelf(typeId, items) {
-  if (!typeId || typeId === "all" || !items.length) { return ""; }
-  const shelfMeta = SHELF_LABELS[typeId] || { title: `${catalogTypeMeta(typeId).singular} shelf`, hint: "Ongoing items stand tallest; select any item to open details." };
-  const order = { ongoing: 0, planned: 1, done: 2 };
-  const sorted = [...items].sort((a, b) => (order[a.status] ?? 3) - (order[b.status] ?? 3));
-  const style = ["covers", "tilted", "spines", "minimal"].includes(discoverState.shelfStyle) ? discoverState.shelfStyle : "covers";
-  const ongoing = items.filter(it => it.status === "ongoing").length;
-  const done = items.filter(it => it.status === "done").length;
-  const body = style === "tilted"
-    ? renderShelfTilted(sorted)
-    : style === "spines"
-      ? renderShelfRotatedSpines(shelfMeta.title, sorted)
-      : style === "minimal"
-        ? renderShelfMinimalCaption(shelfMeta.title, sorted)
-        : renderShelfCovers(typeId, sorted);
-  const hint = style === "covers"
-    ? "Scroll horizontally and select any item to open its detail page."
-    : style === "tilted"
-      ? "Books and media lean at an angle for easier reading; select any item to open details."
-      : style === "spines"
-        ? "Ongoing items stand tallest; select any spine to open details."
-        : "Select any spine to preview its full title and details below.";
-  return html`
-      <section class="los-card los-plan-card" aria-label="${shelfMeta.title}">
-        <div class="los-plan-card-head" style="flex-wrap:wrap;gap:6px">
-          <span class="meta"><b>${shelfMeta.title}</b> · ${items.length} total${ongoing ? ` · ${ongoing} ongoing` : ""}${done ? ` · ${done} done` : ""}</span>
-          <div class="row wrap" style="gap:6px;align-items:center">
-            ${shelfStyleSwitch(style)}
-            ${typeId === "book" ? html`<button type="button" class="btn-ghost" data-view="palace">Palace →</button>` : ""}
-          </div>
-        </div>
-        ${body}
-        <p class="meta" style="margin:4px 0 0">${hint}</p>
-      </section>`;
-}
-
 function quickLaunchSearchChips(rawQuery) {
   const q = String(rawQuery || "").trim();
   const enc = encodeURIComponent(q);
@@ -916,10 +758,12 @@ function libraryCardControls(it, activeHabits) {
       <option value="">Link habit…</option>
       ${activeHabits.map(h => html`<option value="${h.id}"${it.linkedHabitId === h.id ? " selected" : ""}>${h.name}</option>`)}
     </select>` : "";
+  const onShelf = Array.isArray(state.settings?.discoverShelfItemIds) && state.settings.discoverShelfItemIds.includes(it.id);
+  const shelfBtn = html`<button type="button" class="nb chip" data-disc-shelf-toggle="${it.id}" aria-pressed="${String(onShelf)}">${onShelf ? "✓ On shelf" : "+ Shelf"}</button>`;
   const planBtn = html`<button type="button" class="nb chip" data-disc-to-plan="${it.title}">+ Plan</button>`;
   const noteBtn = html`<button type="button" class="nb chip" data-disc-to-brain="${it.title}" data-disc-summary="${summary}">Save note</button>`;
   const delBtn = html`<button type="button" class="nb chip" data-disc-lib-remove="${it.id}" aria-label="Delete ${it.title}">Delete</button>`;
-  return { statusSelect, ratingSelect, progressInput, notesInput, habitSelect, planBtn, noteBtn, delBtn };
+  return { statusSelect, ratingSelect, progressInput, notesInput, habitSelect, shelfBtn, planBtn, noteBtn, delBtn };
 }
 
 function libraryCardActions(it, activeHabits, viewMode) {
@@ -927,12 +771,13 @@ function libraryCardActions(it, activeHabits, viewMode) {
   const isList = viewMode === "list";
   const isCompact = viewMode === "compact";
   if (!isList && !isCompact) {
-    return html`<div class="disc-card-actions">${c.statusSelect}${c.ratingSelect}${c.progressInput}${c.notesInput}${c.habitSelect}${c.planBtn}${c.noteBtn}${c.delBtn}</div>`;
+    return html`<div class="disc-card-actions">${c.statusSelect}${c.ratingSelect}${c.progressInput}${c.notesInput}${c.habitSelect}${c.shelfBtn}${c.planBtn}${c.noteBtn}${c.delBtn}</div>`;
   }
   return html`
     <div class="disc-card-actions">
       ${c.statusSelect}
       ${isCompact ? c.ratingSelect : ""}
+      ${c.shelfBtn}
       ${c.planBtn}
       <details class="disc-card-more">
         <summary class="btn-ghost">Edit</summary>
@@ -996,8 +841,19 @@ function sortLibraryItems(items, sortMode) {
     const rank = { ongoing: 0, planned: 1, done: 2 };
     return list.sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3));
   }
+  if (sortMode === "most_read") {
+    return list.sort((a, b) => {
+      const ha = Array.isArray(a.history) ? a.history.length : 0;
+      const hb = Array.isArray(b.history) ? b.history.length : 0;
+      if (hb !== ha) { return hb - ha; }
+      return (b.rating || 0) - (a.rating || 0) || String(a.title || "").localeCompare(String(b.title || ""));
+    });
+  }
   if (sortMode === "rating") {
-    return list.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+    return list.sort((a, b) => (b.rating || 0) - (a.rating || 0) || String(a.title || "").localeCompare(String(b.title || "")));
+  }
+  if (sortMode === "year") {
+    return list.sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0) || String(a.title || "").localeCompare(String(b.title || "")));
   }
   return list;
 }
@@ -1027,7 +883,7 @@ function discoverLibraryView(data) {
     ? byStatus
     : byStatus.filter(it => detectPlatform(it).id === platformFilter);
   const items = sortLibraryItems(byPlatform, sortMode);
-  const showDedicatedShelf = typeFilter !== "all";
+  const shelfCount = Array.isArray(state.settings?.discoverShelfItemIds) ? state.settings.discoverShelfItemIds.length : 0;
   const pills = html`
       <div class="row wrap" role="group" aria-label="Filter library by type" style="gap:6px">
         <button type="button" class="nb chip" data-disc-lib-type="all" aria-pressed="${String(typeFilter === "all")}">All (${data.catalog.length})</button>
@@ -1052,22 +908,66 @@ function discoverLibraryView(data) {
             </select>` : ""}
           <select class="disc-sort-sel" data-disc-lib-sort aria-label="Sort library">
             <option value="recent"${sortMode === "recent" ? " selected" : ""}>Recently added</option>
+            <option value="custom"${sortMode === "custom" ? " selected" : ""}>Custom order</option>
             <option value="ongoing"${sortMode === "ongoing" ? " selected" : ""}>Ongoing first</option>
+            <option value="most_read"${sortMode === "most_read" ? " selected" : ""}>Most read / logged</option>
             <option value="rating"${sortMode === "rating" ? " selected" : ""}>Highest rated</option>
+            <option value="year"${sortMode === "year" ? " selected" : ""}>Newest year</option>
             <option value="title"${sortMode === "title" ? " selected" : ""}>Title A–Z</option>
           </select>
+          <button type="button" class="btn-ghost" data-view="palace" aria-label="Open My Shelves in Memory Palace">My Shelves${shelfCount ? ` (${shelfCount})` : ""} →</button>
           <button type="button" class="btn-ghost" data-dtab="overview" aria-label="Add items via Web search and lookup on Discover">+ Add / lookup</button>
         </div>
       </div>`;
+  const libTotal = items.length;
+  const effLibSize = discoverState.libraryPageSize > 0 ? discoverState.libraryPageSize : Math.max(1, libTotal);
+  const libTotalPages = Math.max(1, Math.ceil(libTotal / effLibSize));
+  discoverState.libraryPage = Math.max(1, Math.min(libTotalPages, discoverState.libraryPage));
+  const libStart = (discoverState.libraryPage - 1) * effLibSize;
+  const pageItems = discoverState.libraryPageSize > 0 ? items.slice(libStart, libStart + effLibSize) : items;
+  const libPager = paginationBar({
+    page: discoverState.libraryPage,
+    totalPages: libTotalPages,
+    total: libTotal,
+    summary: libTotal ? `${libStart + 1}–${Math.min(libTotal, libStart + pageItems.length)} of ${libTotal}` : "",
+    attr: "data-disc-lib-page",
+    label: "Library pagination",
+    pageSize: discoverState.libraryPageSize,
+    pageSizeOptions: LIB_PAGE_OPTIONS,
+    pageSizeAttr: "data-disc-lib-page-size",
+    pageSizeLabel: "Items per page",
+  });
   return html`
       <div class="los-plan-overview">
         ${pills}
         ${statusRow}
-        ${showDedicatedShelf ? discoverCollectionShelf(typeFilter, byType) : ""}
-        ${items.length
-      ? html`<div class="disc-grid${viewMode === "list" ? " is-list" : (viewMode === "compact" ? " is-compact" : " is-details")}">${items.map(it => discoverLibraryCard(it, activeHabits, viewMode))}</div>`
+        ${pageItems.length
+      ? html`<div class="disc-grid${viewMode === "list" ? " is-list" : (viewMode === "compact" ? " is-compact" : " is-details")}">${pageItems.map(it => discoverLibraryCard(it, activeHabits, viewMode))}</div>${libPager}`
       : html`<section class="los-card los-plan-card"><p class="empty" style="margin:0">No items match the current filters.</p></section>`}
       </div>`;
+}
+
+function paginateDiscoverList(list, pageKey, sizeKey, attr, sizeAttr, label, sizeLabel) {
+  const total = list.length;
+  const size = discoverState[sizeKey];
+  const effSize = size > 0 ? size : Math.max(1, total);
+  const totalPages = Math.max(1, Math.ceil(total / effSize));
+  discoverState[pageKey] = Math.max(1, Math.min(totalPages, discoverState[pageKey]));
+  const start = (discoverState[pageKey] - 1) * effSize;
+  const pageItems = size > 0 ? list.slice(start, start + effSize) : list;
+  const pager = paginationBar({
+    page: discoverState[pageKey],
+    totalPages,
+    total,
+    summary: total ? `${start + 1}–${Math.min(total, start + pageItems.length)} of ${total}` : "",
+    attr,
+    label,
+    pageSize: size,
+    pageSizeOptions: SAVED_PAGE_OPTIONS,
+    pageSizeAttr: sizeAttr,
+    pageSizeLabel: sizeLabel,
+  });
+  return { pageItems, pager };
 }
 
 function discoverSavedView(data) {
@@ -1080,6 +980,8 @@ function discoverSavedView(data) {
             <p class="empty" style="margin:0">Nothing saved yet. Save picks from Curated Picks or jot down ideas in your Knowledge Bank.</p>
           </section>`;
   }
+  const recsPaged = paginateDiscoverList(savedRecs, "savedPicksPage", "savedPicksPageSize", "data-disc-sp-page", "data-disc-sp-page-size", "Saved picks pagination", "Saved picks per page");
+  const notesPaged = paginateDiscoverList(notes, "savedNotesPage", "savedNotesPageSize", "data-disc-sn-page", "data-disc-sn-page-size", "Knowledge Bank pagination", "Notes per page");
   return html`
       <div class="los-plan-overview">
         ${savedRecs.length ? html`
@@ -1090,7 +992,7 @@ function discoverSavedView(data) {
             </div>
             ${itemGrid({
     viewMode,
-    items: savedRecs.map(s => itemCard({
+    items: recsPaged.pageItems.map(s => itemCard({
       viewMode,
       title: s.title,
       meta: s.creatorOrType || "",
@@ -1099,13 +1001,14 @@ function discoverSavedView(data) {
       actions: html`<button type="button" class="nb chip" data-rec-save="${s.id}">Remove</button>`,
     })),
   })}
+            ${recsPaged.pager}
           </section>` : ""}
         ${notes.length ? html`
           <section class="los-plan-overview" style="gap:8px">
             <span class="meta"><b>Knowledge Bank ideas</b> (${notes.length})</span>
             ${itemGrid({
     viewMode,
-    items: notes.map(k => itemCard({
+    items: notesPaged.pageItems.map(k => itemCard({
       viewMode,
       title: k.title || "Untitled idea",
       meta: k.appliedAt ? "Applied" : "Saved note",
@@ -1113,6 +1016,7 @@ function discoverSavedView(data) {
       description: viewMode !== "compact" ? (k.summary || "") : "",
     })),
   })}
+            ${notesPaged.pager}
           </section>` : ""}
       </div>`;
 }
@@ -1368,6 +1272,7 @@ onAction("data-disc-detail-back", () => {
 
 onAction("data-disc-lib-type", el => {
   discoverState.libraryType = el.dataset.discLibType || "all";
+  discoverState.libraryPage = 1;
   render();
 });
 
@@ -1377,39 +1282,73 @@ onAction("data-disc-open-type", el => {
   discoverState.libraryType = nextType;
   discoverState.libraryStatus = "all";
   discoverState.libraryPlatform = "all";
+  discoverState.libraryPage = 1;
   discoverState.query = "";
   ui.tagDetail = "";
   ui.discoverDetailId = "";
   render();
 });
 
-onAction("data-disc-shelf-style", el => {
-  const next = el.dataset.discShelfStyle || "covers";
-  discoverState.shelfStyle = ["covers", "tilted", "spines", "minimal"].includes(next) ? next : "covers";
-  render();
-});
-
-onAction("data-disc-shelf-select", el => {
-  const id = el.dataset.discShelfSelect || "";
+onAction("data-disc-shelf-toggle", el => {
+  const id = el.dataset.discShelfToggle || "";
   if (!id) { return; }
-  discoverState.shelfActiveId = id;
+  const res = toggleDiscoverShelfItem(id);
+  if (!res?.ok) { return; }
+  const target = res.shelfName || "Shelf 1";
+  toast(res.onShelf ? `Added to ${target} in Home palace.` : "Removed from My Shelves.", false, { tone: "ok", duration: 1800 });
   render();
 });
 
 onAction("data-disc-lib-status-filter", el => {
   const next = el.dataset.discLibStatusFilter || "all";
   discoverState.libraryStatus = ["all", "ongoing", "planned", "done"].includes(next) ? next : "all";
+  discoverState.libraryPage = 1;
   render();
 });
 
 onChange("data-disc-lib-sort", el => {
   const next = el.value || "recent";
-  discoverState.librarySort = ["recent", "ongoing", "rating", "title"].includes(next) ? next : "recent";
+  discoverState.librarySort = ["recent", "custom", "ongoing", "most_read", "rating", "year", "title"].includes(next) ? next : "recent";
+  discoverState.libraryPage = 1;
   render();
 });
 
 onChange("data-disc-lib-platform", el => {
   discoverState.libraryPlatform = el.value || "all";
+  discoverState.libraryPage = 1;
+  render();
+});
+
+onAction("data-disc-lib-page", el => {
+  discoverState.libraryPage = Math.max(1, Number(el.dataset.discLibPage) || 1);
+  render();
+});
+
+onChange("data-disc-lib-page-size", el => {
+  discoverState.libraryPageSize = Number(el.value);
+  discoverState.libraryPage = 1;
+  render();
+});
+
+onAction("data-disc-sp-page", el => {
+  discoverState.savedPicksPage = Math.max(1, Number(el.dataset.discSpPage) || 1);
+  render();
+});
+
+onChange("data-disc-sp-page-size", el => {
+  discoverState.savedPicksPageSize = Number(el.value);
+  discoverState.savedPicksPage = 1;
+  render();
+});
+
+onAction("data-disc-sn-page", el => {
+  discoverState.savedNotesPage = Math.max(1, Number(el.dataset.discSnPage) || 1);
+  render();
+});
+
+onChange("data-disc-sn-page-size", el => {
+  discoverState.savedNotesPageSize = Number(el.value);
+  discoverState.savedNotesPage = 1;
   render();
 });
 

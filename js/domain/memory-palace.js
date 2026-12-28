@@ -31,6 +31,9 @@ export const PROP_BOUNDS = { minX: 35, maxX: 365, minY: 54, maxY: 162 };
 export const DEFAULT_DEV_LOCALE = "BD";
 export const PALACE_LOCALE_STYLES = ["bn-roman", "bn", "en"];
 export const ALLOWED_MAX_PALACES = Object.freeze([3, 5, 10]);
+export const ALLOWED_MAX_ZONES_PER_PALACE = Object.freeze([6, 12, 24, 0]);
+export const ALLOWED_MAX_SHELVES = Object.freeze([5, 10, 20, 50, 0]);
+export const ALLOWED_MAX_CATALOG_PER_TYPE = Object.freeze([0, 25, 50, 100, 250]);
 
 export const PALACE_TEMPLATES = [
     { id: "home", icon: "🏠", label: "Home Study", description: "Warm desk, doorway, and bookshelf zones for daily recall.", accent: "indigo", starterZones: ["Entryway", "Study Desk", "Bookshelf"] },

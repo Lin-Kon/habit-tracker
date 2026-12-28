@@ -22,6 +22,7 @@ import { bindPalaceShareState, palaceShareCard } from "./palace-share-card.js";
 import { palaceQueueBar, palaceRecallDeck, palaceTourCard } from "./palace-recall.js";
 import { palaceKnowledgeTab, palaceMoreTab, palaceSettingsCard, palaceZonesSection } from "./palace-zones.js";
 import { knowledgeGraphCard } from "./knowledge-graph-card.js";
+import { palaceShelvesSection } from "./palace-shelves.js";
 import {
   MODE_DESCRIPTIONS,
   ROOM_ACCENTS,
@@ -264,18 +265,23 @@ function palaceFocusHeader({ activePalace, dueCount, tourActive }) {
 }
 
 function palaceModeTabs({ dueCount, kbCount }) {
+  const shelfCount = Array.isArray(state.settings?.discoverShelfItemIds) ? state.settings.discoverShelfItemIds.length : 0;
   const tabs = [
     { id: "explore", label: "Ledger" },
     { id: "recall", label: dueCount ? `Recall (${dueCount})` : "Recall" },
     { id: "knowledge", label: kbCount ? `Notes (${kbCount})` : "Notes" },
+    { id: "shelves", label: shelfCount ? `Shelves (${shelfCount})` : "Shelves" },
     { id: "more", label: "Settings" },
   ];
+  const hint = uiState.activeTab === "shelves"
+    ? "Books, films, shows, and topics saved from Discover → Library."
+    : (MODE_DESCRIPTIONS[uiState.activeTab] || MODE_DESCRIPTIONS.explore);
   return segmentedTabs({
     tabs,
     activeId: uiState.activeTab,
     attr: "data-mp-tab",
     label: "Memory Palace workspace modes",
-    hint: MODE_DESCRIPTIONS[uiState.activeTab] || MODE_DESCRIPTIONS.explore,
+    hint,
   });
 }
 
@@ -776,6 +782,7 @@ function galleryTabContent({ palaces, filteredPalaces, viewMode, today, homeId, 
       ${activeFilterChip}
       ${palaces.length ? palaceItems : palaceEmptyState(onImported)}
     </section>
+    ${palaceShelvesSection()}
     <details class="los-card mp-tool-card">
       <summary class="mp-tool-sum">
         <span class="mp-tool-copy"><b>Connected Brain</b><small class="muted">Topic connections across all palaces or filtered by palace</small></span>
@@ -861,6 +868,7 @@ function palaceActiveTabBody({ activePalace, allLoci, recallDueLoci, masteryPct,
   if (uiState.activeTab === "explore") { return palaceExploreBody(activePalace, allLoci, today); }
   if (uiState.activeTab === "recall") { return palaceRecallDeck(recallDueLoci, masteryPct, allLoci, today); }
   if (uiState.activeTab === "knowledge") { return palaceKnowledgeTab(knowledge, palaces); }
+  if (uiState.activeTab === "shelves") { return palaceShelvesSection(); }
   if (uiState.activeTab === "more") { return palaceMoreTab(activePalace, onImported); }
   return "";
 }
@@ -889,7 +897,7 @@ export function memoryPalaceView() {
   bindPalaceShareState(() => (buildLifeOsViewModel().palaces || []).find(p => p.id === uiState.selectedPalaceId) || (buildLifeOsViewModel().palaces || [])[0] || null);
 
   if (!palaces.length) {
-    return html`<section class="los-palace" aria-label="Memory Palace Workbench">${palaceEmptyState(onImported)}${reusableTemplatesSection(false)}</section>`;
+    return html`<section class="los-palace" aria-label="Memory Palace Workbench">${palaceEmptyState(onImported)}${palaceShelvesSection()}${reusableTemplatesSection(false)}</section>`;
   }
 
   if (uiState.viewMode === "gallery" || (uiState.viewMode === "auto" && !homePalace)) {

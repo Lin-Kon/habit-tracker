@@ -305,6 +305,12 @@ export function registerKnowledgeCommands() {
     registerCommand("palace/addRoom", (payload, ctx) => {
         const idx = state.memoryPalaces.findIndex(p => p && p.id === payload?.palaceId);
         if (idx < 0) { return { ok: false, error: "Palace not found." }; }
+        const rawCap = state.settings?.palacePrefs?.maxZonesPerPalace;
+        const zoneCap = rawCap === undefined ? 12 : Number(rawCap);
+        const curCount = (state.memoryPalaces[idx].rooms || []).length;
+        if (zoneCap > 0 && curCount >= zoneCap) {
+            return { ok: false, error: `Zone limit reached (${curCount}/${zoneCap}). Delete a zone or raise the cap in Admin Console.` };
+        }
         const res = addRoom(state.memoryPalaces[idx], payload);
         if (!res.ok) { return res; }
         state.memoryPalaces[idx] = res.palace;

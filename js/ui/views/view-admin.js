@@ -15,13 +15,22 @@ import {
     catalogTypeMeta,
     normalizeDiscoverCatalog,
 } from "#domain/discover-catalog.js";
+import {
+    ALLOWED_MAX_CATALOG_PER_TYPE,
+    ALLOWED_MAX_SHELVES,
+    ALLOWED_MAX_ZONES_PER_PALACE,
+} from "#domain/memory-palace.js";
 import { TODAY } from "#domain/time-math.js";
 import { getAdmin } from "#application/ports.js";
 import {
     addDiscoverCatalogItem,
+    getDiscoverShelfCap,
+    getDiscoverTypeCap,
+    getPalaceZoneCap,
     pruneExpiredRecords,
     removeDiscoverCatalogItem,
     resetDiscoverCatalog,
+    setDiscoverTypeCap,
     setPalacePref,
     setPlanPref,
     updateDiscoverCatalogItem,
@@ -106,6 +115,14 @@ export function bindAdminView() {
             setPalacePref("maxPalaces", el.value);
             toast(`Max palaces set to ${el.value}.`, false, { tone: "ok", duration: 1600 });
             render();
+        } else if (key === "maxZonesPerPalace") {
+            const res = setPalacePref("maxZonesPerPalace", el.value);
+            toast(`Max zones per palace set to ${formatCap(res.value)}.`, false, { tone: "ok", duration: 1600 });
+            render();
+        } else if (key === "maxShelves") {
+            const res = setPalacePref("maxShelves", el.value);
+            toast(`Max shelves set to ${formatCap(res.value)}.`, false, { tone: "ok", duration: 1600 });
+            render();
         } else if (Object.prototype.hasOwnProperty.call(PLAN_LIMIT_DEFAULTS, key)) {
             const res = setPlanPref(key, el.value);
             if (res?.ok) {
@@ -116,6 +133,17 @@ export function bindAdminView() {
                 toast(`${ADMIN_PREF_LABELS[key] || key} set to ${label}.`, false, { tone: "ok", duration: 1600 });
                 render();
             }
+        }
+    });
+
+    onChange("data-admin-type-cap", el => {
+        const typeId = el.dataset.adminTypeCap || "";
+        if (!typeId) { return; }
+        const res = setDiscoverTypeCap(typeId, el.value);
+        if (res?.ok) {
+            const label = catalogTypeMeta(typeId).label;
+            toast(`Max ${label} set to ${formatCap(res.value)}.`, false, { tone: "ok", duration: 1600 });
+            render();
         }
     });
 
@@ -255,6 +283,18 @@ function adminCapsCard(counts, prefs, palaceCount, maxPalaces) {
                 <option value="10"${maxPalaces === 10 ? " selected" : ""}>10 palaces</option>
               </select>
             </label>
+            <label class="los-pref-row">
+              <span class="los-pref-copy"><b>Max zones / rooms per palace</b><small style="font-variant-numeric:tabular-nums">Enforced when adding zones to any palace.</small></span>
+              <select data-admin-pref="maxZonesPerPalace" aria-label="Maximum zones or rooms per palace">
+                ${ALLOWED_MAX_ZONES_PER_PALACE.map(opt => html`<option value="${opt}"${getPalaceZoneCap() === opt ? " selected" : ""}>${opt === 0 ? "Unlimited" : `${opt} zones${opt === 12 ? " (default)" : ""}`}</option>`)}
+              </select>
+            </label>
+            <label class="los-pref-row">
+              <span class="los-pref-copy"><b>Max shelves in Home palace</b><small style="font-variant-numeric:tabular-nums">Enforced when creating new shelves in My Shelves.</small></span>
+              <select data-admin-pref="maxShelves" aria-label="Maximum number of shelves">
+                ${ALLOWED_MAX_SHELVES.map(opt => html`<option value="${opt}"${getDiscoverShelfCap() === opt ? " selected" : ""}>${opt === 0 ? "Unlimited" : `${opt} shelves${opt === 10 ? " (default)" : ""}`}</option>`)}
+              </select>
+            </label>
             ${capSelectRow({
                 prefKey: "statusDropdownThreshold",
                 title: "Status filter dropdown threshold",
@@ -314,6 +354,30 @@ function adminRetentionCard(prefs, preview) {
         </div>`;
 }
 
+function adminLibraryCapsCard() {
+    const catalog = normalizeDiscoverCatalog(state.settings?.discoverCatalog);
+    return html`
+        <div class="los-card">
+          <div class="los-pref-copy">
+            <b>Library Category Caps</b>
+            <small>Maximum number of items allowed per Discover Library category (enforced when adding new items)</small>
+          </div>
+          <div class="los-prefs-panel">
+            ${CATALOG_TYPES.map(t => {
+                const count = catalog.filter(it => it.type === t.id).length;
+                const cap = getDiscoverTypeCap(t.id);
+                return html`
+                  <label class="los-pref-row">
+                    <span class="los-pref-copy"><b>${t.label}</b><small style="font-variant-numeric:tabular-nums">Current: ${count}/${formatCap(cap)}</small></span>
+                    <select data-admin-type-cap="${t.id}" aria-label="Maximum number of ${t.label}">
+                      ${ALLOWED_MAX_CATALOG_PER_TYPE.map(opt => html`<option value="${opt}"${cap === opt ? " selected" : ""}>${opt === 0 ? "Unlimited (default)" : `${opt} items`}</option>`)}
+                    </select>
+                  </label>`;
+            })}
+          </div>
+        </div>`;
+}
+
 function adminLimitsCard(palaceCount, maxPalaces) {
     const prefs = normalizePlanPrefs(state.settings?.planPrefs);
     const today = TODAY();
@@ -328,6 +392,7 @@ function adminLimitsCard(palaceCount, maxPalaces) {
     return html`
       <div class="los-section-header">
         ${adminCapsCard(counts, prefs, palaceCount, maxPalaces)}
+        ${adminLibraryCapsCard()}
         ${adminRetentionCard(prefs, preview)}
       </div>`;
 }

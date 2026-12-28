@@ -20,18 +20,23 @@ test("a habit can be edited, archived, restored and deleted", async ({ page }) =
     await page.locator('.bnav button[data-view="plan"]').click();
     await page.locator('[data-ptab="hab"]').click();
 
-    // the archive, restore and delete controls live in the open edit panel
+    // Open the habit detail page; edit, archive, restore and delete live in its ⋮ overflow menu
+    await page.locator('[data-plan-detail="hab"][data-plan-item="m"]').first().click();
+    await page.locator("details.los-more-menu > summary").click();
     await page.locator('[data-edit="m"]').first().click();
     await expect(page.locator(".edit").first()).toBeVisible();
+
+    await page.locator("details.los-more-menu > summary").click();
     await page.locator('[data-arch="m"]').first().click();
-    await page.getByRole("button", { name: /^Archived/ }).click();
+    await page.locator("details.los-more-menu > summary").click();
     await expect(page.locator('[data-arch="m"]').first()).toContainText("Restore");
     await page.locator('[data-arch="m"]').first().click();
-    await page.getByRole("button", { name: /^Active/ }).click();
+    await page.locator("details.los-more-menu > summary").click();
     await expect(page.locator('[data-arch="m"]').first()).toContainText("Archive");
 
-    // delete takes two taps: the first arms it
+    // delete takes two taps: the first arms it (re-open menu after re-render)
     await page.locator('[data-rm="m"]').first().click();
+    await page.locator("details.los-more-menu > summary").click();
     await page.locator('[data-rm="m"]').first().click();
     await expect(page.locator("#view")).not.toContainText("Meditate");
     expect(errors).toEqual([]);

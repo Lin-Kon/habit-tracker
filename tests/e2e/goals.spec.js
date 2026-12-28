@@ -34,9 +34,11 @@ test("a goal and an objective can be added, completed and removed", async ({ pag
     await page.locator("[data-xocheck]").first().click();
     await expect(page.locator("[data-xocheck]").first()).toHaveAttribute("aria-pressed", "true");
 
-    // delete takes two taps: the first arms it
-    await page.locator("[data-xgdel]").first().click();
-    await page.locator("[data-xgdel]").first().click();
+    // delete lives in the detail ⋮ overflow menu and takes two taps (re-open after re-render)
+    await page.locator('details.los-more-menu > summary').click();
+    await page.locator('[data-xgdel]').first().click();
+    await page.locator('details.los-more-menu > summary').click();
+    await page.locator('[data-xgdel]').first().click();
     await expect(page.locator("#view")).not.toContainText("Pass the exam");
     expect(errors).toEqual([]);
 });
@@ -60,8 +62,9 @@ test("a goal and an objective can be edited", async ({ page }) => {
     await page.locator("[data-xosave]").first().click();
     await expect(page.locator("#view")).toContainText("Original objective");
 
-    // edit the goal
-    await page.locator("[data-xgedit]").first().click();
+    // edit the goal via the detail ⋮ overflow menu
+    await page.locator('details.los-more-menu > summary').click();
+    await page.locator('[data-xgedit]').first().click();
     await page.locator("#upc-name").fill("Updated goal");
     await page.locator('#upc-form button[type="submit"]').click();
     await expect(page.locator("#view")).toContainText("Updated goal");

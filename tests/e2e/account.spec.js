@@ -237,7 +237,9 @@ test("per-habit visibility, public feed publishing without notes, and one-action
         commit();
     });
 
-    // 1. Open the habit's edit panel on the Habits tab and set visibility to Public
+    // 1. Open the habit detail page, then open Edit from the ⋮ overflow menu
+    await page.locator('[data-plan-detail="hab"][data-plan-item="h_e2e_pub"]').first().click();
+    await page.locator("details.los-more-menu > summary").click();
     await page.locator('[data-edit="h_e2e_pub"]').click();
     await page.locator("summary", { hasText: "Links & visibility" }).click();
     const visSelect = page.locator('select[data-hvis="h_e2e_pub"]');

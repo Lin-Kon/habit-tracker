@@ -29,37 +29,41 @@ test("Tasks tab supports create, subtasks, edit, convert to habit, and delete", 
     await expect(page.locator(".today-tasks")).toContainText("Write lab notes");
     await expect(page.locator(".today-tasks")).toContainText("25 min");
 
-    // Add, toggle, and remove a subtask
-    const row = page.locator(".task-row").first();
-    await row.locator("summary").click();
-    const subForm = row.locator('form[data-sub-add]');
+    // Open task detail page to manage subtasks, edit, convert, and delete
+    await page.locator('.task-row [data-plan-detail="tasks"]').first().click();
+    const subForm = page.locator('form[data-sub-add]');
     await subForm.locator('input[name="title"]').fill("Draft outline");
     await subForm.locator('button[type="submit"]').click();
-    await expect(row).toContainText("Draft outline");
-    await expect(row).toContainText("0/1");
+    await expect(page.locator("#view")).toContainText("Draft outline");
+    await expect(page.locator("#view")).toContainText("0/1");
 
-    await row.locator('input[data-sub-toggle]').check();
-    await expect(row).toContainText("1/1");
+    await page.locator('input[data-sub-toggle]').check();
+    await expect(page.locator("#view")).toContainText("1/1");
 
-    await row.locator('button[data-sub-del]').click();
-    await expect(row).toContainText("No subtasks yet.");
+    await page.locator('button[data-sub-del]').click();
+    await expect(page.locator("#view")).toContainText("No subtasks yet.");
 
-    // Modal edit
-    await row.locator('button[data-task-edit-toggle]').click();
+    // Modal edit via detail ⋮ overflow menu
+    await page.locator("details.los-more-menu > summary").click();
+    await page.locator('button[data-task-edit-toggle]').click();
     const editForm = page.locator("#upc-form");
     await editForm.locator('input[name="title"]').fill("Submit lab notes");
     await editForm.locator('button[type="submit"]').click();
-    await expect(page.locator(".today-tasks")).toContainText("Submit lab notes");
+    await expect(page.locator("#view")).toContainText("Submit lab notes");
 
-    // Delete task
-    await page.locator('.task-row button[data-task-del]').first().click();
-    await expect(page.locator(".today-tasks")).not.toContainText("Submit lab notes");
+    // Delete task via detail ⋮ overflow menu
+    await page.locator("details.los-more-menu > summary").click();
+    await page.locator('button[data-task-del]').first().click();
+    await expect(page.locator("#view")).not.toContainText("Submit lab notes");
 
-    // Create second task and convert to habit
+    // Create second task and convert to habit via detail ⋮ overflow menu
     await page.locator("[data-task-new-toggle]").click();
     await addForm.locator('input[name="title"]').fill("Evening stretch");
     await addForm.locator('button[type="submit"]').click();
-    await page.locator('.task-row button[data-task-to-habit]').first().click();
+    await page.locator('.task-row [data-plan-detail="tasks"]').first().click();
+    await page.locator("details.los-more-menu > summary").click();
+    await page.locator('button[data-task-to-habit]').first().click();
+    await page.locator('[data-plan-detail-back="tasks"]').click();
     await page.locator('[data-ptab="overview"]').click();
     await page.locator('[data-ptab="hab"]').first().click();
     await expect(page.locator("#view")).toContainText("Evening stretch");
@@ -80,7 +84,9 @@ test("Habit tier selector saves priority tier", async ({ page }) => {
     await page.locator("#upc-tier").selectOption("anchor");
     await page.locator('#upc-form button[type="submit"]').click();
 
-    await page.locator("article", { hasText: "Morning hydration" }).getByRole("button", { name: "Edit" }).click();
+    await page.locator('[data-plan-detail="hab"]', { hasText: "Morning hydration" }).first().click();
+    await page.locator("details.los-more-menu > summary").click();
+    await page.locator('[data-edit]').first().click();
     const tierSel = page.locator('.edit select[data-f="tier"]');
     await expect(tierSel).toHaveValue("anchor");
     await tierSel.selectOption("optional");

@@ -487,10 +487,33 @@ export async function loadStored() {
         }
     }
 }
+let lastPersistedState = null;
+let flushListenersBound = false;
+
+function flushPendingWrites() {
+    if (pendingWrites > 0 && lastPersistedState) {
+        try { localWrite(lastPersistedState); }
+        catch { /* ignore quota or private-mode errors during unload */ }
+    }
+}
+
+function ensureFlushListeners() {
+    if (flushListenersBound || typeof window === "undefined") { return; }
+    flushListenersBound = true;
+    window.addEventListener("pagehide", flushPendingWrites);
+    if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") { flushPendingWrites(); }
+        });
+    }
+}
+
 /* Every save queues a dirty-slice write on the active driver, so unchanged slices are skipped. */
 export function persistState(state) {
     if (!ui.storeReady)
         {return;}
+    ensureFlushListeners();
+    lastPersistedState = state;
     pendingWrites += 1;
     storeChain = storeChain.then(() => {
         if (storeMode === activeDriver.id) {

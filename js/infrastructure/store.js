@@ -74,9 +74,9 @@ export function onStoreConflict(fn) {
     };
 }
 
-/** True when one or more queued IndexedDB/localStorage writes are still in flight. */
+/** True when one or more queued or coalesced IndexedDB/localStorage writes are still in flight. */
 export function hasPendingWrites() {
-    return pendingWrites > 0;
+    return coalesceDirty || pendingWrites > 0;
 }
 
 /** Current monotonic manifest revision known to this tab. */
@@ -84,8 +84,9 @@ export function getStoreRev() {
     return lastKnownRev;
 }
 
-/** Wait for all queued IndexedDB/localStorage writes to settle. */
+/** Flush any coalesced write and wait for all queued IndexedDB/localStorage writes to settle. */
 export function flushStore() {
+    flushCoalescedWrite();
     return storeChain;
 }
 
@@ -489,31 +490,12 @@ export async function loadStored() {
 }
 let lastPersistedState = null;
 let flushListenersBound = false;
+let coalesceTimer = null;
+let coalesceDirty = false;
+const WRITE_COALESCE_MS = 100;
 
-function flushPendingWrites() {
-    if (pendingWrites > 0 && lastPersistedState) {
-        try { localWrite(lastPersistedState); }
-        catch { /* ignore quota or private-mode errors during unload */ }
-    }
-}
-
-function ensureFlushListeners() {
-    if (flushListenersBound || typeof window === "undefined") { return; }
-    flushListenersBound = true;
-    window.addEventListener("pagehide", flushPendingWrites);
-    if (typeof document !== "undefined") {
-        document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "hidden") { flushPendingWrites(); }
-        });
-    }
-}
-
-/* Every save queues a dirty-slice write on the active driver, so unchanged slices are skipped. */
-export function persistState(state) {
-    if (!ui.storeReady)
-        {return;}
-    ensureFlushListeners();
-    lastPersistedState = state;
+function enqueueStoreWrite(state) {
+    coalesceDirty = false;
     pendingWrites += 1;
     storeChain = storeChain.then(() => {
         if (storeMode === activeDriver.id) {
@@ -534,6 +516,53 @@ export function persistState(state) {
     }).finally(() => {
         pendingWrites = Math.max(0, pendingWrites - 1);
     });
+}
+
+function flushCoalescedWrite() {
+    if (coalesceTimer !== null) {
+        clearTimeout(coalesceTimer);
+        coalesceTimer = null;
+    }
+    if (coalesceDirty && lastPersistedState) {
+        enqueueStoreWrite(lastPersistedState);
+    }
+}
+
+function flushPendingWrites() {
+    flushCoalescedWrite();
+    if (pendingWrites > 0 && lastPersistedState) {
+        try { localWrite(lastPersistedState); }
+        catch { /* ignore quota or private-mode errors during unload */ }
+    }
+}
+
+function ensureFlushListeners() {
+    if (flushListenersBound || typeof window === "undefined") { return; }
+    flushListenersBound = true;
+    window.addEventListener("pagehide", flushPendingWrites);
+    if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "hidden") { flushPendingWrites(); }
+        });
+    }
+}
+
+/* Coalesce rapid commits into a single dirty-slice serialization pass; flush immediately on unload. */
+export function persistState(state) {
+    if (!ui.storeReady)
+        {return;}
+    ensureFlushListeners();
+    lastPersistedState = state;
+    coalesceDirty = true;
+    if (coalesceTimer !== null) {
+        clearTimeout(coalesceTimer);
+    }
+    coalesceTimer = setTimeout(() => {
+        coalesceTimer = null;
+        if (coalesceDirty && lastPersistedState) {
+            enqueueStoreWrite(lastPersistedState);
+        }
+    }, WRITE_COALESCE_MS);
 }
 export function askPersistent() {
     try {

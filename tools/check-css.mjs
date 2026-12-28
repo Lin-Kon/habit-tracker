@@ -18,6 +18,7 @@ const LAYERS = {
     "base.css": "base",
     "layout.css": "layout",
     "components.css": "components",
+    "components-widgets.css": "components",
     "habits.css": "components",
     "management.css": "components",
     "overlays.css": "components",

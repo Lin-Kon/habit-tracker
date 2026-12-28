@@ -9,6 +9,7 @@ export const CSS_BUILD_ORDER = [
     "base.css",
     "layout.css",
     "components.css",
+    "components-widgets.css",
     "habits.css",
     "management.css",
     "overlays.css",

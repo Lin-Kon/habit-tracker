@@ -12,7 +12,7 @@ test.describe("Optional Cloud Account & Encrypted Backup (ADR 0005 Phase 1 & 2)"
         await expect(optIn).not.toBeChecked();
 
         await optIn.check();
-        await expect(acctSec.locator(".set-badge")).toHaveText("Opted In");
+        await expect(acctSec.locator(".set-badge")).toHaveText("Opted In (offline)");
         await expect(acctSec.locator("#acct-handle")).toBeVisible();
 
         const goalsSlice = acctSec.locator('input[data-acct-slice="goals"]');
@@ -96,7 +96,7 @@ test.describe("Optional Cloud Account & Encrypted Backup (ADR 0005 Phase 1 & 2)"
         const acctSec = page.locator('details[data-sec="acct"]');
         await acctSec.locator("summary").click();
         await acctSec.locator('input[data-acct-optin="1"]').check();
-        await expect(acctSec.locator(".set-badge")).toHaveText("Opted In");
+        await expect(acctSec.locator(".set-badge")).toHaveText("Opted In (offline)");
 
         // Re-open section if render() collapsed <details>
         if (!(await acctSec.locator("#acct-handle").isVisible())) {

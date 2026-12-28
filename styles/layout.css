@@ -147,11 +147,6 @@
         text-align: left;
     }
 
-    .app-menu-key {
-        margin-left: auto;
-        font-size: .74rem;
-    }
-
     .sub {
         margin: 0 0 16px;
         color: var(--mute);
@@ -421,23 +416,6 @@
     }
 
     /* the bar above the habit list: view modes and a sort menu */
-    .hvbar {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        margin-bottom: 10px;
-    }
-
-    .hvbar .rng {
-        flex: 1;
-        margin: 0;
-    }
-
-    .hvbar select {
-        flex: none;
-        width: auto;
-        max-width: 48%;
-    }
 
     /* previous, title, next */
     .nav {

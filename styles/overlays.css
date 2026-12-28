@@ -731,11 +731,6 @@
         min-height: 28px;
     }
 
-    .notif-log-form {
-        display: grid;
-        gap: 10px;
-    }
-
     .notif-log-field {
         display: flex;
         align-items: center;

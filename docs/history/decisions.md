@@ -101,3 +101,25 @@ This document consolidates the former `docs/adr/0001`–`0009` files into one li
 - **Consequences:**
   - Cross-tab synergy and phased Discover scope (curiosity/non-work mode, mental/physical/hobby breadth, books/movies/ongoing shows, techniques & wiki data, taste pattern self-analysis, visual Memory Palace SVG bookshelves, sample-first Admin Console seeding before external APIs) are documented in [Structure, API readiness & navigation architecture standard](../standards/structure-and-navigation.md) §8.
   - Follow-ups (*planned*): tracked in [Discover hub working plan](../plans/discover-hub-plan.md) (Coach `Explore` cleanup, Coach Overview hub refactor, 1-tap `Add to Plan` / `Save to Palace` promotion, Admin sample catalogs, external API adapters, taste self-analysis, Palace SVG bookshelves, and evaluating permanent Insights distribution).
+
+## 13. Header hierarchy, `navigateTo` resets, calm media cards & single-source CSS *(2026-12-29)*
+
+- **Decision (adopted patterns):**
+  - **Top header hierarchy (parent/entity type rule):** Top-level index pages (**Today**, **Plan** overview, **Discover** overview) keep **`Life OS`** in the top `<h1>` header and retain their overview hero card. Deeper pages replace `Life OS` in `<h1>` with the parent or singular entity type (`Library`, `Movies`, `Books`, `Calendar`, `Habits`, `Tasks`, `Goals`, `Promises`, `Settings`, `Tag`, and `Habit`/`Task`/`Goal`/`Promise`/`Movie`/`Book` on item pages), and `js/ui/ui.js` automatically restores `Life OS` when leaving `discover` or `plan`.
+  - **No duplicate hero cards on deeper pages:** Deeper sub-pages omit `.los-card.los-section-header` and render only a borderless back/actions row plus a plain description line (`<p class="meta">`).
+  - **Consistent navigation via `navigateTo()`:** View, tab, and detail transitions across `view-discover.js`, `view-plan.js`, `discover-detail.js`, `tag-detail.js`, `palace-shelves.js`, and `view-admin.js` must route through `navigateTo()` (`#ui/kit/nav.js`) so `window.scrollTo(0, 0)` runs and transient UI state (`ui.moreOpen`, `ui.armed`) clears consistently.
+  - **Reuse global detail & toolbar primitives:** Library detail pages reuse `bottomPager` (`#ui/kit/bottom-pager.js`) and `onSwipe` (`#ui/kit/swipe.js`) instead of creating new components. Habits-only `Reorder` lives as a compact icon button (`data-reorder`) in `planSearchBar`'s toolbar slot rather than text in a menu. **Plan** keeps `Settings` only on its overview card and omits `⋮` overflow menus on sub-pages.
+  - **Mobile-first Library views & space savings:**
+    - **Grid (`compact`):** Always 2 columns on both mobile and desktop (`repeat(2, minmax(0, 1fr))`), cover overlays for status (top-right icon, clickable to cycle) and rating (bottom-left `★`), and `.disc-card-text` (title + year + creator) with `⋮` vertically centered beside **both** lines on the far right.
+    - **List (`list`):** Single compact horizontal row — flush-left `50×64` thumbnail with compact status/rating overlays, wrapping title with year (`Arrival (2016)`) and plain creator text, and a single `⋮` pinned fixedly at right-center (`margin-left: auto; align-self: center;`).
+    - **Details (`cards`):** Horizontal editorial card with clean body and compact footer (`status`, `+ Shelf`, `⋮`).
+    - **Top filter chrome:** Category pills scroll horizontally on one line (`.disc-type-strip`), and secondary filters (`Status`, `Platform`, `Sort`) collapse behind one `Filters` button opening `openFormDialog()`.
+  - **Shelf/catalog integrity:** `removeDiscoverCatalogItem()` and `loadSampleData()` prune deleted/stale IDs from `discoverShelves` and `discoverShelfItemIds`.
+- **Mistakes & anti-patterns explicitly avoided:**
+  - Do **not** put `"Details"`, `"Habit Details"`, or specific item/tag names (e.g., `#tag`) in the global `<h1>` header.
+  - Do **not** mutate `ui.view = ...; render();` directly (causes stale scroll positions when moving between overview and deeper pages).
+  - Do **not** duplicate inline `Edit` buttons when the `⋮` overflow menu already contains `Edit details`, and do **not** duplicate status/rating as both static badges and live `<select>` controls on the same card.
+  - Do **not** mount 5–9 inline form controls or expanding `<details>Edit</details>` panels inside browse cards (edit via `openFormDialog()` instead).
+  - Do **not** collapse Grid (2 columns) to 1 column on mobile or switch it to 3 columns on desktop while labeled `"Grid (2 columns)"`.
+  - Do **not** leave category chips wrapping across 2–3 rows or stack multiple filter bars above the Library list on mobile.
+  - Do **not** append stacked CSS override patches to `styles/screens.css` (keep one clean ruleset to avoid specificity bloat), and **always** run `node tools/build-css.mjs` and `node tools/build-sw.mjs` after UI/CSS edits so mobile PWAs don't serve stale cached assets.

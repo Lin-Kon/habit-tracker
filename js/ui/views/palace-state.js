@@ -100,7 +100,7 @@ export const uiState = {
   searchScopeFilter: "all", // "all" | "palaces" | "scenarios" | "zones" | "svg"
   galleryFilter: "all", // "all" | "home" | "due" | "mastered"
   gallerySort: "name", // "name" | "due" | "stops" | "mastery"
-  galleryView: "cards", // "cards" | "compact" | "list"
+  galleryView: "compact", // "cards" | "compact" | "list"
   studioTab: "palaces", // "palaces" | "templates"
   tplTab: "scenarios", // "scenarios" | "zones" | "svg"
   tplFilter: "all",

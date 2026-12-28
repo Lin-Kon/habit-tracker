@@ -21,6 +21,7 @@ import { renderSvgTemplateItems, searchSvgTemplatePreview, svgTemplateBrowser } 
 import { bindPalaceShareState, palaceShareCard } from "./palace-share-card.js";
 import { palaceQueueBar, palaceRecallDeck, palaceTourCard } from "./palace-recall.js";
 import { palaceKnowledgeTab, palaceMoreTab, palaceSettingsCard, palaceZonesSection } from "./palace-zones.js";
+import { knowledgeGraphCard } from "./knowledge-graph-card.js";
 import {
   MODE_DESCRIPTIONS,
   ROOM_ACCENTS,
@@ -285,48 +286,46 @@ function galleryHomeBtn(palaceId, isHome) {
 
 function galleryStatsRow(st) {
   return html`
-    <div class="mp-gal-stats mp-tabular">
+    <span class="mp-gal-stats mp-tabular">
       <span>${st.rooms} zones</span>
       <span>·</span>
       <span>${st.loci} stops</span>
       <span>·</span>
       <span>${st.loci > 0 && st.due === 0 ? "Up to date" : `${st.pct}% mastered`}</span>
-    </div>`;
+    </span>`;
 }
 
-function galleryPalaceCard(palace, today, homeId, showDomainBadge = false) {
+function galleryPalaceCard(palace, today, homeId, showDomainBadge = false, viewMode = "compact") {
   const st = palaceStats(palace, today);
   const tpl = getPalaceTemplate(palace.theme, getPalaceLocaleOpts());
   const accent = ROOM_ACCENTS[tpl.accent] || ROOM_ACCENTS.indigo;
   const isHome = homeId === palace.id;
+  const isCompact = viewMode === "compact";
   const statusPill = st.due > 0
     ? html`<span class="mp-gal-due-pill mp-tabular">${st.due} due</span>`
-    : (st.loci > 0 ? html`<span class="mp-gal-ok-pill">${st.pct}%</span>` : "");
-  const actionBtns = st.due > 0
-    ? html`
-        <button type="button" class="btn mp-gal-review-btn" data-mp-review-palace="${palace.id}">Review (${st.due})</button>
-        <button type="button" class="btn-ghost" data-mp-open-palace="${palace.id}">Open</button>`
-    : html`<button type="button" class="btn-ghost mp-gal-open-btn" data-mp-open-palace="${palace.id}">Open →</button>`;
+    : (st.loci > 0 ? html`<span class="mp-gal-ok-pill mp-tabular">${st.pct}%</span>` : "");
   return html`
-    <article class="los-card mp-gal-card mp-gal-owned${isHome ? " mp-gal-home" : ""}" style="--c:${accent}">
-      <button type="button" class="mp-gal-thumb" data-mp-open-palace="${palace.id}" aria-label="Open ${palace.name}">
-        <svg viewBox="0 0 360 450" class="mp-gal-svg" aria-hidden="true">${sceneBackdrop(palace.theme || "home")}</svg>
-        ${isHome ? html`<span class="mp-gal-home-pill">★ Home</span>` : ""}
-        ${statusPill}
+    <article class="los-card mp-gal-card mp-gal-owned${isHome ? " mp-gal-home" : ""}${isCompact ? " is-compact" : ""}" style="--c:${accent}">
+      <button type="button" class="mp-gal-card-hit" data-mp-open-palace="${palace.id}" aria-label="Open ${palace.name}">
+        <span class="mp-gal-thumb" aria-hidden="true">
+          <svg viewBox="0 0 360 450" class="mp-gal-svg">${sceneBackdrop(palace.theme || "home")}</svg>
+          ${statusPill}
+        </span>
+        <span class="mp-gal-body">
+          <span class="mp-gal-title-row">
+            <span class="mp-gal-name">${palace.name}</span>
+            ${showDomainBadge ? html`<span class="los-badge mp-owned-badge">Palace</span>` : ""}
+          </span>
+          ${isCompact ? "" : html`<span class="muted mp-gal-sub">${palace.subtitle || tpl.description}</span>`}
+          ${galleryStatsRow(st)}
+          <span class="mp-gal-progress" aria-hidden="true"><span style="width:${st.pct}%;background:${accent}"></span></span>
+        </span>
       </button>
-      <div class="mp-gal-body">
-        <div class="mp-gal-title-row">
-          <button type="button" class="mp-gal-name" data-mp-open-palace="${palace.id}">${palace.name}</button>
-          ${showDomainBadge ? html`<span class="los-badge mp-owned-badge">Palace</span>` : ""}
-        </div>
-        <p class="muted mp-gal-sub">${palace.subtitle || tpl.description}</p>
-        ${galleryStatsRow(st)}
-        <div class="mp-gal-progress" aria-hidden="true"><span style="width:${st.pct}%;background:${accent}"></span></div>
+      ${galleryHomeBtn(palace.id, isHome)}
+      ${st.due > 0 ? html`
         <div class="mp-gal-actions">
-          ${actionBtns}
-          ${galleryHomeBtn(palace.id, isHome)}
-        </div>
-      </div>
+          <button type="button" class="btn mp-gal-review-btn" data-mp-review-palace="${palace.id}">Review</button>
+        </div>` : ""}
     </article>`;
 }
 
@@ -335,22 +334,29 @@ function galleryPalaceRow(palace, today, homeId, showDomainBadge = false) {
   const tpl = getPalaceTemplate(palace.theme, getPalaceLocaleOpts());
   const accent = ROOM_ACCENTS[tpl.accent] || ROOM_ACCENTS.indigo;
   const isHome = homeId === palace.id;
+  const statusPill = st.due > 0
+    ? html`<span class="mp-gal-row-pill is-due mp-tabular">${st.due} due</span>`
+    : (st.loci > 0 ? html`<span class="mp-gal-row-pill is-ok mp-tabular">${st.pct}%</span>` : "");
   return html`
     <article class="los-card mp-gal-row mp-gal-owned${isHome ? " mp-gal-home" : ""}" style="--c:${accent}">
-      <div class="mp-gal-row-main">
-        <div class="mp-gal-title-row">
-          <button type="button" class="mp-gal-name" data-mp-open-palace="${palace.id}">${palace.name}</button>
-          ${showDomainBadge ? html`<span class="los-badge mp-owned-badge">Palace</span>` : ""}
-          ${isHome ? html`<span class="los-badge mp-home-badge">★ Home</span>` : ""}
-          ${st.due > 0 ? html`<span class="los-badge los-badge-warn mp-tabular">${st.due} due</span>` : (st.loci > 0 ? html`<span class="los-badge mp-tabular">${st.pct}%</span>` : "")}
-        </div>
-        ${galleryStatsRow(st)}
-      </div>
-      <div class="mp-gal-row-actions">
-        ${galleryHomeBtn(palace.id, isHome)}
-        ${st.due > 0 ? html`<button type="button" class="btn mp-gal-review-btn" data-mp-review-palace="${palace.id}">Review</button>` : ""}
-        <button type="button" class="btn-ghost" data-mp-open-palace="${palace.id}">Open</button>
-      </div>
+      <button type="button" class="mp-gal-row-hit" data-mp-open-palace="${palace.id}" aria-label="Open ${palace.name}">
+        <span class="mp-gal-row-thumb" aria-hidden="true">
+          <svg viewBox="0 0 360 450" class="mp-gal-svg">${sceneBackdrop(palace.theme || "home")}</svg>
+        </span>
+        <span class="mp-gal-row-main">
+          <span class="mp-gal-title-row">
+            <span class="mp-gal-name">${palace.name}</span>
+            ${showDomainBadge ? html`<span class="los-badge mp-owned-badge">Palace</span>` : ""}
+            ${isHome ? html`<span class="mp-gal-row-meta-home">Home</span>` : ""}
+          </span>
+          ${galleryStatsRow(st)}
+        </span>
+      </button>
+      ${(statusPill || st.due > 0) ? html`
+        <div class="mp-gal-row-actions">
+          ${statusPill}
+          ${st.due > 0 ? html`<button type="button" class="btn mp-gal-review-btn" data-mp-review-palace="${palace.id}">Review</button>` : ""}
+        </div>` : ""}
     </article>`;
 }
 
@@ -539,9 +545,9 @@ function universalStudioBar(viewMode) {
       ariaLabel: "Memory Studio layout",
       attr: "data-mp-gal-view",
       options: [
-        { value: "cards", label: "Large cards (1 column)" },
-        { value: "compact", label: "Medium grid (2 columns)" },
-        { value: "list", label: "List view" },
+        { value: "cards", label: "Large icons" },
+        { value: "compact", label: "Medium icons" },
+        { value: "list", label: "List (small icons)" },
       ],
     },
   });
@@ -601,7 +607,7 @@ function unifiedSearchResults({
         pillLabel: "Palaces",
         count: palaces.length,
         owned: true,
-        render: () => html`<div class="${gridCls}">${palaces.map(p => isListView ? galleryPalaceRow(p, today, homeId, true) : galleryPalaceCard(p, today, homeId, true))}</div>`,
+        render: () => html`<div class="${gridCls}">${palaces.map(p => isListView ? galleryPalaceRow(p, today, homeId, true) : galleryPalaceCard(p, today, homeId, true, viewMode))}</div>`,
       },
       {
         id: "scenarios",
@@ -710,7 +716,47 @@ function galleryHeader({ palaces, maxPalaces, atCap, totalStops, totalDue, avgMa
     </div>`;
 }
 
-function galleryTabContent({ palaces, filteredPalaces, showTemplates, viewMode, today, homeId, onImported }) {
+function templateShortcutCards() {
+  const cards = [
+    { id: "scenarios", icon: "🏛️", title: "Scenarios", count: SCENARIO_TEMPLATES.length },
+    { id: "zones", icon: "🛋️", title: "Zones", count: ZONE_TEMPLATES.length },
+    { id: "svg", icon: "🎨", title: "SVGs", count: "Props" },
+  ];
+  return html`
+    <section class="mp-tpl-shortcuts-wrap" aria-label="Browse templates">
+      <div class="mp-tpl-shortcuts">
+        ${cards.map(c => html`
+          <button type="button" class="los-card mp-tpl-shortcut" data-mp-open-tpl-tab="${c.id}">
+            <span class="mp-tpl-shortcut-icon" aria-hidden="true">${c.icon}</span>
+            <span class="mp-tpl-shortcut-body">
+              <b>${c.title}</b>
+              <span class="meta mp-tabular">${c.count}</span>
+            </span>
+          </button>`)}
+      </div>
+    </section>`;
+}
+
+function palaceTemplatesPageView(palaces, viewMode, query = "") {
+  const hasQuery = Boolean(query.trim());
+  const svgMatches = hasQuery ? searchSvgTemplatePreview(query, 6).total : 0;
+  return html`
+    <section class="los-palace" aria-label="Templates and Scenarios">
+      <div class="los-card mp-wb-header">
+        <div class="mp-wb-top">
+          <div class="row" style="gap:6px;align-items:center;min-width:0">
+            <button type="button" class="btn-ghost" data-mp-studio-tab="palaces" aria-label="Back to Memory Studio">← Back</button>
+            <h2 class="mp-wb-title">Templates &amp; Scenarios</h2>
+          </div>
+        </div>
+        <p class="muted mp-subtitle">Pick a ready-made blueprint, reusable room layout, or close-up SVG prop.</p>
+      </div>
+      ${universalStudioBar(viewMode)}
+      ${reusableTemplatesSection(palaces.length > 0, query, viewMode, { svgMatches })}
+    </section>`;
+}
+
+function galleryTabContent({ palaces, filteredPalaces, viewMode, today, homeId, onImported }) {
   const isListView = viewMode === "list";
   const gridCls = isListView ? "mp-gal-list" : (viewMode === "compact" ? "mp-gal-grid is-compact" : "mp-gal-grid");
   const activeFilterObj = uiState.galleryFilter !== "all" ? GALLERY_FILTERS.find(f => f.value === uiState.galleryFilter) : null;
@@ -718,35 +764,42 @@ function galleryTabContent({ palaces, filteredPalaces, showTemplates, viewMode, 
     ? html`<div class="row"><span class="mp-gal-active-filter">${activeFilterObj.label}<button type="button" class="mp-chip-x" data-mp-gal-filter-reset aria-label="Clear filter">×</button></span></div>`
     : "";
   const palaceItems = filteredPalaces.length
-    ? html`<div class="${gridCls}">${filteredPalaces.map(p => (isListView ? galleryPalaceRow : galleryPalaceCard)(p, today, homeId, false))}</div>`
+    ? html`<div class="${gridCls}">${filteredPalaces.map(p => (isListView ? galleryPalaceRow(p, today, homeId, false) : galleryPalaceCard(p, today, homeId, false, viewMode)))}</div>`
     : html`<p class="muted mp-empty-hint">No palaces match your current search or filter.</p>`;
   return html`
-    ${segmentedTabs({
-      tabs: [
-        { id: "palaces", label: `Palaces (${palaces.length})` },
-        { id: "templates", label: "Templates & Scenarios" },
-      ],
-      activeId: showTemplates ? "templates" : "palaces",
-      attr: "data-mp-studio-tab",
-      label: "Memory Studio sections",
-    })}
-    ${showTemplates
-      ? reusableTemplatesSection(palaces.length > 0, "", viewMode)
-      : html`${palaces.length ? galleryToolbar() : ""}${activeFilterChip}${palaces.length ? palaceItems : palaceEmptyState(onImported)}`}`;
+    ${templateShortcutCards()}
+    <section class="mp-my-palaces" aria-label="My Palaces">
+      <div class="mp-section-head">
+        <h3 class="mp-section-label">My Palaces <span class="meta mp-tabular">(${palaces.length})</span></h3>
+      </div>
+      ${palaces.length ? galleryToolbar() : ""}
+      ${activeFilterChip}
+      ${palaces.length ? palaceItems : palaceEmptyState(onImported)}
+    </section>
+    <details class="los-card mp-tool-card">
+      <summary class="mp-tool-sum">
+        <span class="mp-tool-copy"><b>Connected Brain</b><small class="muted">Topic connections across all palaces or filtered by palace</small></span>
+        <span class="mp-lt-chev" aria-hidden="true">▾</span>
+      </summary>
+      <div class="mp-tool-body">${knowledgeGraphCard()}</div>
+    </details>`;
 }
 
 function palaceGalleryView({ palaces, today, homeId, onImported }) {
   if (uiState.showGallerySettings) { return gallerySettingsView(); }
+  const viewMode = uiState.galleryView === "list" || uiState.galleryView === "cards" ? uiState.galleryView : "compact";
+  const query = uiState.gallerySearch || "";
+  const hasQuery = Boolean(query.trim());
+  if (uiState.studioTab === "templates") {
+    return palaceTemplatesPageView(palaces, viewMode, query);
+  }
   const allStats = palaces.map(p => palaceStats(p, today));
   const totalStops = allStats.reduce((sum, st) => sum + st.loci, 0);
   const totalDue = allStats.reduce((sum, st) => sum + st.due, 0);
   const avgMastery = allStats.length
     ? Math.round(allStats.reduce((sum, st) => sum + (st.loci > 0 ? st.pct * st.loci : 0), 0) / Math.max(1, totalStops))
     : 0;
-  const query = uiState.gallerySearch || "";
-  const hasQuery = Boolean(query.trim());
   const filteredPalaces = filterGalleryPalaces(palaces, query, hasQuery, today, homeId);
-  const viewMode = uiState.galleryView === "list" || uiState.galleryView === "compact" ? uiState.galleryView : "cards";
   const maxPalaces = getMaxPalaces();
   const atCap = palaces.length >= maxPalaces;
   const content = hasQuery
@@ -764,7 +817,6 @@ function palaceGalleryView({ palaces, today, homeId, onImported }) {
     : galleryTabContent({
       palaces,
       filteredPalaces,
-      showTemplates: uiState.studioTab === "templates",
       viewMode,
       today,
       homeId,
@@ -1033,6 +1085,14 @@ onAction("data-mp-gal-view", el => {
 
 onAction("data-mp-studio-tab", el => {
   uiState.studioTab = el.dataset.mpStudioTab === "templates" ? "templates" : "palaces";
+  render();
+});
+
+onAction("data-mp-open-tpl-tab", el => {
+  const next = el.dataset.mpOpenTplTab;
+  uiState.studioTab = "templates";
+  uiState.tplTab = next === "zones" || next === "svg" ? next : "scenarios";
+  uiState.tplFilter = "all";
   render();
 });
 

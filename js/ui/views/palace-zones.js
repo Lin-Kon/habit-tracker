@@ -5,13 +5,14 @@ import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { setPalacePref } from "#application/settings-commands.js";
+import { bottomPager } from "#ui/kit/bottom-pager.js";
 import { html } from "#ui/kit/template.js";
 import { listToolbar } from "#ui/kit/list-toolbar.js";
 import { paginationBar } from "#ui/kit/pagination.js";
+import { onSwipe } from "#ui/kit/swipe.js";
 import { onAction, onChange, onInput, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { confirmDialog } from "#ui/kit/confirm.js";
 import { toast } from "#ui/kit/toast.js";
-import { knowledgeGraphCard } from "./knowledge-graph-card.js";
 import { palaceShareCard } from "./palace-share-card.js";
 import { sceneUi } from "./palace-scene-interactions.js";
 import {
@@ -540,7 +541,7 @@ function zoneRail(rooms, activeRoomId, today) {
     const filteredRooms = q ? rooms.filter(r => String(r.name || "").toLowerCase().includes(q)) : rooms;
     const curIdx = isAll ? -1 : rooms.findIndex(r => r.id === activeRoomId);
     return html`
-      <div class="mp-zone-picker-row" role="region" aria-label="Zone selector">
+      <div class="mp-zone-picker-row" data-mp-zone-swipe role="region" aria-label="Zone selector">
         <input id="mp-zone-search" class="mp-zone-filter-input" type="search" placeholder="Filter zones..." value="${uiState.zoneSearch}" aria-label="Filter zone list">
         <select id="mp-zone-select" class="mp-zone-select" aria-label="Active zone">
           <option value="all"${isAll ? " selected" : ""}>All zones (${totalDue} due / ${totalPins})</option>
@@ -558,7 +559,7 @@ function zoneRail(rooms, activeRoomId, today) {
   }
 
   return html`
-    <div class="mp-zone-rail" role="group" aria-label="Filter by zone">
+    <div class="mp-zone-rail" data-mp-zone-swipe role="group" aria-label="Filter by zone">
       <button type="button" aria-pressed="${String(isAll)}" class="mp-zone-pill${isAll ? " on" : ""}" data-mp-select-room="all">
         All zones <span class="mp-tabular mp-pill-cnt">${totalDue ? `${totalDue}/${totalPins}` : totalPins}</span>
       </button>
@@ -803,6 +804,18 @@ export function palaceZonesSection(activePalace, allLoci, today) {
   const { allPalaces, rooms, activeRoomId, targetRoom, scopedRows, shownRows } = ctx;
   const showAddRoom = rooms.length === 0 || uiState.showAddRoomForm;
   const showZoneFooter = activeRoomId !== "all" && targetRoom && uiState.searchScope !== "all";
+  const curIdx = activeRoomId !== "all" ? rooms.findIndex(r => r.id === activeRoomId) : -1;
+  const zonePager = curIdx >= 0 && rooms.length >= 2 && uiState.searchScope !== "all" ? bottomPager({
+    label: "zones",
+    index: curIdx,
+    total: rooms.length,
+    prevAttrs: 'data-mp-zone-step="-1"',
+    nextAttrs: 'data-mp-zone-step="1"',
+    prevTitle: curIdx > 0 ? rooms[curIdx - 1].name : "",
+    nextTitle: curIdx < rooms.length - 1 ? rooms[curIdx + 1].name : "",
+    hasPrev: curIdx > 0,
+    hasNext: curIdx < rooms.length - 1,
+  }) : "";
 
   return html`
     <div class="los-card mp-workbench">
@@ -834,6 +847,7 @@ export function palaceZonesSection(activePalace, allLoci, today) {
             <span class="muted mp-subtitle">Quick-add inserts into <b>${targetRoom.name}</b></span>
             <button type="button" class="nb mp-zone-delete" data-mp-rm-room="${targetRoom.id}" data-mp-rm-room-p="${activePalace.id}" data-mp-rm-room-name="${targetRoom.name}">Delete zone "${targetRoom.name}"</button>
           </div>` : ""}
+        ${zonePager}
       ` : html`<p class="muted mp-empty-hint">Add your first zone above to start building your route ledger.</p>`}
     </div>`;
 }
@@ -968,13 +982,6 @@ export function palaceMoreTab(activePalace, onImported) {
           <span class="mp-lt-chev" aria-hidden="true">▾</span>
         </summary>
         <div class="mp-tool-body">${palaceShareCard(activePalace, onImported)}</div>
-      </details>
-      <details class="los-card mp-tool-card">
-        <summary class="mp-tool-sum">
-          <span class="mp-tool-copy"><b>Connected Brain</b><small class="muted">Topic connections across your knowledge bank</small></span>
-          <span class="mp-lt-chev" aria-hidden="true">▾</span>
-        </summary>
-        <div class="mp-tool-body">${knowledgeGraphCard()}</div>
       </details>
       ${palaceDangerCard(activePalace)}
     </div>`;
@@ -1407,18 +1414,27 @@ onAction("data-mp-select-all-matching", () => {
   render();
 });
 
-onAction("data-mp-zone-step", el => {
+function stepActiveZone(delta) {
   const { activePalace } = getActivePalaceAndToday();
   const rooms = activePalace?.rooms || [];
   if (!rooms.length) { return; }
-  const delta = Number(el.dataset.mpZoneStep) || 0;
   const curIdx = rooms.findIndex(r => r.id === uiState.selectedRoomId);
   const nextIdx = curIdx < 0 ? 0 : Math.max(0, Math.min(rooms.length - 1, curIdx + delta));
+  if (curIdx >= 0 && nextIdx === curIdx) { return; }
   uiState.selectedRoomId = rooms[nextIdx].id;
   uiState.page = 1;
   uiState.focusedRowIndex = -1;
   uiState.selectedLocusIds.clear();
   render();
+}
+
+onAction("data-mp-zone-step", el => {
+  stepActiveZone(Number(el.dataset.mpZoneStep) || 0);
+});
+
+onSwipe("[data-mp-zone-swipe]", {
+  onLeft: () => stepActiveZone(1),
+  onRight: () => stepActiveZone(-1),
 });
 
 onAction("data-mp-export", el => {

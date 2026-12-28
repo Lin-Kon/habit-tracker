@@ -1,9 +1,12 @@
 import { state } from "#domain/state.js";
 import { getNotificationFeed } from "#domain/focus.js";
 import { ds } from "#domain/dates.js";
+import { isDone } from "#domain/habits.js";
 import { TODAY, formatDate } from "#domain/time-math.js";
 import { planToday } from "#domain/today-logic.js";
 import { dispatch } from "#application/dispatcher.js";
+import { toggleDone } from "#application/log-commands.js";
+import { openCheckInDialog } from "#ui/kit/check-in-dialog.js";
 import { navigateTo } from "#ui/kit/nav.js";
 import { html } from "#ui/kit/template.js";
 import { onAction } from "#ui/kit/ui-kit.js";
@@ -15,6 +18,7 @@ import { toast } from "#ui/kit/toast.js";
 
 let notifOpen = false;
 let notifFilter = "all";
+let snoozeOpenId = null;
 let lastClearedSnapshot = null;
 
 const KIND_ICONS = {
@@ -38,6 +42,68 @@ function fmtRelativeTime(iso) {
     return formatDate(ds(new Date(ms)));
 }
 
+function resolveHabitForNotification(n) {
+    if (!n) { return null; }
+    const habits = Array.isArray(state.habits) ? state.habits : [];
+    const dateKey = (n.meta && n.meta.dateKey) || TODAY();
+    if (n.meta && n.meta.habitId) {
+        const habit = habits.find(h => h && h.id === n.meta.habitId);
+        if (habit) {
+            const slot = n.meta.slotId && Array.isArray(habit.slots)
+                ? habit.slots.find(s => s && s.id === n.meta.slotId) || null
+                : null;
+            return { habit, slot, dateKey };
+        }
+    }
+    if (n.kind === "reminder" && typeof n.title === "string") {
+        const m = /^Behind schedule:\s*(.+?)(?:\s*\(([^()]+)\))?\s*$/i.exec(n.title);
+        if (m) {
+            const hName = m[1].trim().toLowerCase();
+            const sName = m[2] ? m[2].trim().toLowerCase() : "";
+            const habit = habits.find(h => h && String(h.name || "").trim().toLowerCase() === hName);
+            if (habit) {
+                const slot = sName && Array.isArray(habit.slots)
+                    ? habit.slots.find(s => s && String(s.name || "").trim().toLowerCase() === sName) || null
+                    : null;
+                return { habit, slot, dateKey };
+            }
+        }
+    }
+    return null;
+}
+
+function isEntryAlreadyDone(habit, dateKey, slot) {
+    if (!habit) { return false; }
+    if (slot) {
+        return Boolean((habit.done && habit.done[dateKey] && habit.done[dateKey][slot.id]) > 0);
+    }
+    return isDone(habit, dateKey);
+}
+
+function fmtSnoozeUntil(iso) {
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) { return ""; }
+    return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+}
+
+function renderSnoozedSection(snoozedItems) {
+    if (!snoozedItems || !snoozedItems.length) { return ""; }
+    return html`
+      <details class="notif-snoozed">
+        <summary>Snoozed (${snoozedItems.length})</summary>
+        <ul class="notif-list" role="list">
+          ${snoozedItems.map(n => html`
+            <li class="notif-snoozed-row">
+              <div class="grow">
+                <div class="notif-title">${n.title}</div>
+                <span class="meta">Until ${fmtSnoozeUntil(n.snoozedUntil)}</span>
+              </div>
+              <button type="button" class="btn-ghost notif-act-btn" data-notif-unsnooze="${n.id}">Show now</button>
+            </li>`)}
+        </ul>
+      </details>`;
+}
+
 function renderGroup(groupName, items) {
     if (!items.length) { return ""; }
     return html`
@@ -48,6 +114,16 @@ function renderGroup(groupName, items) {
               const icon = KIND_ICONS[n.kind] || "🔔";
               const isDeferred = n.status === "deferred";
               const isUrgent = n.priority === "urgent";
+              const repeats = Math.max(1, Number(n.repeatCount) || 1);
+              const groupIds = Array.isArray(n.collapsedIds) && n.collapsedIds.length ? n.collapsedIds.join(",") : n.id;
+              const habitCtx = resolveHabitForNotification(n);
+              const alreadyDone = habitCtx ? isEntryAlreadyDone(habitCtx.habit, habitCtx.dateKey, habitCtx.slot) : false;
+              const needsData = habitCtx && (habitCtx.habit.type === "num" || habitCtx.habit.type === "time");
+              const showActions = !n.read || (habitCtx && !alreadyDone);
+              const showSnoozePicker = snoozeOpenId === n.id;
+              const confirmLabel = habitCtx
+                  ? (alreadyDone ? "Done" : (needsData ? "Log" : "Done"))
+                  : "Got it";
               return html`
                 <li class="notif-item${n.read ? "" : " unread"}${isDeferred ? " deferred" : ""}">
                   <button type="button" class="notif-row" data-notif-read="${n.id}" data-notif-view="${n.actionView || ""}">
@@ -58,15 +134,30 @@ function renderGroup(groupName, items) {
                         <span class="notif-time">${fmtRelativeTime(n.at)}</span>
                       </div>
                       ${n.body ? html`<p class="notif-body">${n.body}</p>` : ""}
-                      ${isDeferred || isUrgent ? html`
+                      ${isDeferred || isUrgent || repeats > 1 || (habitCtx && alreadyDone) ? html`
                         <div class="notif-tags">
+                          ${repeats > 1 ? html`<span class="los-badge" title="${repeats} reminders combined">×${repeats}</span>` : ""}
                           ${isDeferred ? html`<span class="los-badge los-badge-warn">Deferred</span>` : ""}
                           ${isUrgent ? html`<span class="los-badge los-badge-active">Urgent</span>` : ""}
+                          ${habitCtx && alreadyDone ? html`<span class="los-badge los-badge-active">Logged</span>` : ""}
                         </div>` : ""}
                     </div>
                     ${n.read ? "" : html`<span class="notif-dot" aria-label="Unread"></span>`}
                   </button>
-                  <button type="button" class="notif-dismiss" data-notif-dismiss="${n.id}" aria-label="Dismiss notification">✕</button>
+                  ${showActions ? html`
+                    <div class="notif-item-actions" role="group" aria-label="Reminder actions">
+                      <button type="button" class="btn primary notif-act-btn" data-notif-confirm="${n.id}" data-notif-group="${groupIds}"${alreadyDone ? " disabled" : ""}>${confirmLabel}</button>
+                      ${habitCtx && !alreadyDone ? html`<button type="button" class="btn-ghost notif-act-btn" data-notif-snooze-toggle="${n.id}" aria-expanded="${String(showSnoozePicker)}">Snooze</button>` : ""}
+                    </div>
+                    ${showSnoozePicker ? html`
+                      <div class="notif-snooze-bar" role="group" aria-label="Snooze duration">
+                        <span class="meta">Remind in:</span>
+                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:15">15m</button>
+                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:30">30m</button>
+                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:60">1h</button>
+                        <button type="button" class="nb chip" data-notif-snooze="${n.id}:180">3h</button>
+                      </div>` : ""}` : ""}
+                  <button type="button" class="notif-dismiss" data-notif-dismiss="${n.id}" data-notif-group="${groupIds}" aria-label="${habitCtx ? "Dismiss reminder (keeps your habit on your plan)" : "Dismiss notification"}" title="${habitCtx ? "Dismiss reminder (keeps your habit on your plan)" : "Dismiss notification"}">✕</button>
                 </li>`;
           })}
         </ul>
@@ -103,6 +194,7 @@ export function notificationPanelHtml() {
                 <b>${notifFilter === "unread" ? "You're all caught up" : "No notifications yet"}</b>
                 <p class="meta">Alerts, reminders, and deferred Focus Mode notices appear here.</p>
               </div>`}
+        ${renderSnoozedSection(feed.snoozedItems)}
       </div>
       <div class="notif-foot">
         <span class="meta">Last 50 or 30 days</span>
@@ -187,6 +279,9 @@ export function closeNotifications() {
 
 onAction("data-notif-toggle", () => {
     notifOpen = !notifOpen;
+    if (notifOpen) {
+        dispatch("notifications/releaseSnoozes", {});
+    }
     syncNotifications({ focusPanel: notifOpen });
 });
 
@@ -200,12 +295,97 @@ onAction("data-notif-filter", el => {
     syncNotifications();
 });
 
+function parseGroupIds(el, fallbackId) {
+    const raw = el && el.dataset && el.dataset.notifGroup;
+    if (raw) {
+        const list = raw.split(",").map(s => s.trim()).filter(Boolean);
+        if (list.length) { return list; }
+    }
+    return fallbackId ? [fallbackId] : [];
+}
+
 onAction("data-notif-dismiss", (el, e) => {
     if (e && e.stopPropagation) { e.stopPropagation(); }
-    const id = el.dataset.notifDismiss;
-    if (id) {
-        dispatch("notifications/remove", { id });
+    const ids = parseGroupIds(el, el.dataset.notifDismiss);
+    if (ids.length) {
+        dispatch("notifications/removeGroup", { ids });
     }
+    snoozeOpenId = null;
+    syncNotifications();
+});
+
+onAction("data-notif-snooze-toggle", (el, e) => {
+    if (e && e.stopPropagation) { e.stopPropagation(); }
+    const id = el.dataset.notifSnoozeToggle;
+    snoozeOpenId = snoozeOpenId === id ? null : id;
+    syncNotifications();
+});
+
+onAction("data-notif-snooze", (el, e) => {
+    if (e && e.stopPropagation) { e.stopPropagation(); }
+    const raw = el.dataset.notifSnooze || "";
+    const [id, minStr] = raw.split(":");
+    const minutes = Math.max(1, Number(minStr) || 30);
+    if (id) {
+        const res = dispatch("notifications/snooze", { id, minutes });
+        if (res && res.ok) {
+            const label = minutes >= 60 ? `${Math.round(minutes / 60)}h` : `${minutes}m`;
+            toast(`Snoozed for ${label}. We'll check back then.`, false, { tone: "ok", duration: 2000 });
+        }
+    }
+    snoozeOpenId = null;
+    syncNotifications();
+});
+
+onAction("data-notif-unsnooze", (el, e) => {
+    if (e && e.stopPropagation) { e.stopPropagation(); }
+    const id = el.dataset.notifUnsnooze;
+    if (id) {
+        dispatch("notifications/unsnooze", { id });
+    }
+    syncNotifications();
+});
+
+onAction("data-notif-confirm", (el, e) => {
+    if (e && e.stopPropagation) { e.stopPropagation(); }
+    const id = el.dataset.notifConfirm;
+    const groupIds = parseGroupIds(el, id);
+    const n = (state.notifications || []).find(item => item && item.id === id);
+    if (!n) { syncNotifications(); return; }
+    snoozeOpenId = null;
+    const habitCtx = resolveHabitForNotification(n);
+    if (habitCtx) {
+        const { habit, slot, dateKey } = habitCtx;
+        const alreadyDone = isEntryAlreadyDone(habit, dateKey, slot);
+        if (alreadyDone) {
+            dispatch("notifications/removeGroup", { ids: groupIds });
+            syncNotifications();
+            return;
+        }
+        const needsData = habit.type === "num" || habit.type === "time";
+        if (needsData) {
+            openCheckInDialog({
+                kind: "habit",
+                id: habit.id,
+                date: dateKey,
+                slotId: slot ? slot.id : null,
+                notifId: id,
+                groupIds,
+                onComplete: () => syncNotifications(),
+            });
+            return;
+        }
+        const res = toggleDone(habit.id, dateKey, slot ? slot.id : null);
+        if (res && res.ok) {
+            dispatch("notifications/removeGroup", { ids: groupIds });
+            const slotLabel = slot ? ` (${slot.name})` : "";
+            toast(`Marked ${habit.name}${slotLabel} done.`, false, { tone: "ok" });
+        }
+        syncNotifications();
+        return;
+    }
+    dispatch("notifications/markRead", { id });
+    toast("Got it.", false, { tone: "ok", duration: 1500 });
     syncNotifications();
 });
 

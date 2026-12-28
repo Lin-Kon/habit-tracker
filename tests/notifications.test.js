@@ -1,4 +1,4 @@
-import test from "node:test";
+import test, { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
     MAX_NOTIFICATION_HISTORY,
@@ -9,7 +9,10 @@ import {
     markAllNotificationsRead,
     markNotificationRead,
     pruneNotifications,
+    releaseExpiredSnoozes,
     removeNotification,
+    snoozeNotification,
+    unsnoozeNotification,
 } from "#domain/focus.js";
 
 test("pruneNotifications caps history at 50 items and drops items older than 30 days", () => {
@@ -98,4 +101,102 @@ test("getNotificationFeed groups newest-first and filters unread items", () => {
     const unread = getNotificationFeed(list, { filter: "unread", nowIso });
     assert.equal(unread.items.length, 2);
     assert.deepEqual(unread.items.map(n => n.id), ["now", "yest"]);
+});
+
+describe("intelligent notifications (dedupe, collapse, snooze)", () => {
+    it("deduplicates same-day repeats in place and increments repeatCount", () => {
+        const t1 = "2026-12-28T08:00:00.000Z";
+        const t2 = "2026-12-28T08:15:00.000Z";
+
+        const first = enqueueNotification([], {}, {
+            id: "ntf_1",
+            title: "Behind schedule: Drink water (Morning)",
+            body: "Due by 9:00 AM",
+            kind: "reminder",
+            dedupeKey: "2026-12-28|water|am",
+            at: t1,
+        });
+        assert.equal(first.ok, true);
+        assert.equal(first.deduped, false);
+        assert.equal(first.notifications.length, 1);
+
+        const second = enqueueNotification(first.notifications, {}, {
+            title: "Behind schedule: Drink water (Morning)",
+            body: "Due by 9:00 AM",
+            kind: "reminder",
+            dedupeKey: "2026-12-28|water|am",
+            at: t2,
+        });
+        assert.equal(second.ok, true);
+        assert.equal(second.deduped, true);
+        assert.equal(second.notifications.length, 1);
+        assert.equal(second.notifications[0].id, "ntf_1");
+        assert.equal(second.notifications[0].repeatCount, 2);
+        assert.equal(second.notifications[0].at, t2);
+    });
+
+    it("keeps a snoozed reminder silenced when re-enqueued before snoozedUntil", () => {
+        const now = "2026-12-28T08:00:00.000Z";
+        const enq = enqueueNotification([], {}, {
+            id: "ntf_s1",
+            title: "Behind schedule: Drink water (Morning)",
+            kind: "reminder",
+            dedupeKey: "2026-12-28|water|am",
+            at: now,
+        });
+        const snoozed = snoozeNotification(enq.notifications, "ntf_s1", {
+            minutes: 30,
+            nowIso: now,
+        });
+        assert.equal(snoozed.ok, true);
+        assert.equal(snoozed.notifications[0].status, "snoozed");
+        assert.equal(snoozed.notifications[0].read, true);
+
+        const retry = enqueueNotification(snoozed.notifications, {}, {
+            title: "Behind schedule: Drink water (Morning)",
+            kind: "reminder",
+            dedupeKey: "2026-12-28|water|am",
+            at: "2026-12-28T08:10:00.000Z",
+        });
+        assert.equal(retry.deduped, true);
+        assert.equal(retry.silenced, true);
+        assert.equal(retry.notifications[0].status, "snoozed");
+    });
+
+    it("collapses legacy duplicates in getNotificationFeed and separates active snoozes", () => {
+        const list = [
+            { id: "old_1", title: "Behind schedule: Drink water (Morning)", kind: "reminder", at: "2026-12-28T08:00:00.000Z", read: false, status: "queued" },
+            { id: "old_2", title: "Behind schedule: Drink water (Morning)", kind: "reminder", at: "2026-12-28T08:14:00.000Z", read: false, status: "queued" },
+            { id: "latest", title: "Behind schedule: Drink water (Morning)", kind: "reminder", at: "2026-12-28T08:17:00.000Z", read: false, status: "queued" },
+            { id: "snz_1", title: "Behind schedule: Stretch", kind: "reminder", at: "2026-12-28T08:10:00.000Z", read: true, status: "snoozed", snoozedUntil: "2026-12-28T09:00:00.000Z" },
+        ];
+
+        const feed = getNotificationFeed(list, { nowIso: "2026-12-28T08:20:00.000Z" });
+        assert.equal(feed.items.length, 1);
+        assert.equal(feed.items[0].id, "latest");
+        assert.equal(feed.items[0].repeatCount, 3);
+        assert.deepEqual(feed.items[0].collapsedIds, ["latest", "old_2", "old_1"]);
+        assert.equal(feed.snoozedCount, 1);
+        assert.equal(feed.snoozedItems[0].id, "snz_1");
+        assert.equal(feed.unreadCount, 1);
+    });
+
+    it("unsnoozes immediately and releases only expired snoozes", () => {
+        const list = [
+            { id: "exp", title: "Expired", kind: "reminder", at: "2026-12-28T08:00:00.000Z", read: true, status: "snoozed", snoozedUntil: "2026-12-28T08:30:00.000Z" },
+            { id: "fut", title: "Future", kind: "reminder", at: "2026-12-28T08:00:00.000Z", read: true, status: "snoozed", snoozedUntil: "2026-12-28T10:00:00.000Z" },
+        ];
+
+        const rel = releaseExpiredSnoozes(list, { nowIso: "2026-12-28T08:45:00.000Z" });
+        assert.equal(rel.released, 1);
+        const expItem = rel.notifications.find(n => n.id === "exp");
+        const futItem = rel.notifications.find(n => n.id === "fut");
+        assert.equal(expItem.status, "queued");
+        assert.equal(expItem.read, false);
+        assert.equal(futItem.status, "snoozed");
+
+        const woke = unsnoozeNotification(rel.notifications, "fut", { nowIso: "2026-12-28T08:46:00.000Z" });
+        assert.equal(woke.ok, true);
+        assert.equal(woke.notifications.find(n => n.id === "fut").status, "queued");
+    });
 });

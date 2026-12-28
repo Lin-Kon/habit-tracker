@@ -65,12 +65,33 @@ export function pruneNotifications(notifications = [], {
     return withinAge.length > max ? withinAge.slice(withinAge.length - max) : withinAge;
 }
 
+function localDayKey(iso) {
+    const ms = Date.parse(iso);
+    if (!Number.isFinite(ms)) { return ""; }
+    const d = new Date(ms);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 /**
- * Enqueue a notification, automatically deferring it if Focus Mode silences it,
+ * Stable deduplication key for collapsing repeated reminders on the same day.
+ * @param {any} n
+ */
+export function notificationDedupeKey(n) {
+    if (!n || typeof n !== "object") { return ""; }
+    if (n.dedupeKey && typeof n.dedupeKey === "string") { return n.dedupeKey; }
+    const titleNorm = String(n.title || "").trim().toLowerCase();
+    const kind = String(n.kind || "info").toLowerCase();
+    const day = localDayKey(n.at || n.createdAt);
+    return `${kind}|${titleNorm}|${day}`;
+}
+
+/**
+ * Enqueue a notification, automatically deduplicating same-day repeats,
+ * respecting active snoozes, deferring when Focus Mode silences it,
  * and pruning history to the latest 50 items / 30 days.
  * @param {any[]} [notifications]
  * @param {any} [focusMode]
- * @param {{ id?: string, title?: string, body?: string, priority?: string, kind?: string, actionView?: string, at?: string }} [opts]
+ * @param {{ id?: string, title?: string, body?: string, priority?: string, kind?: string, actionView?: string, dedupeKey?: string, meta?: object, at?: string }} [opts]
  */
 export function enqueueNotification(notifications = [], focusMode = DEFAULT_FOCUS_STATE, {
     id,
@@ -79,34 +100,83 @@ export function enqueueNotification(notifications = [], focusMode = DEFAULT_FOCU
     priority = "normal",
     kind = "info",
     actionView = "",
+    dedupeKey = "",
+    meta = null,
     at = new Date().toISOString(),
 } = {}) {
     if (!title || typeof title !== "string" || !title.trim()) {
         return { ok: false, error: "Alert title is required.", notifications };
     }
+    const list = Array.isArray(notifications) ? notifications.filter(Boolean) : [];
     const active = isFocusActive(focusMode, at);
     const silenced = active && !(priority === "urgent" && focusMode.allowUrgent !== false);
+    const normTitle = title.trim();
+    const normKind = String(kind || "info");
+    const resolvedKey = dedupeKey || notificationDedupeKey({ title: normTitle, kind: normKind, at });
+
+    // If an active reminder with the same dedupeKey already exists, update it in place instead of duplicating.
+    const existingIdx = list.findIndex(n => notificationDedupeKey(n) === resolvedKey);
+    if (existingIdx >= 0) {
+        const existing = list[existingIdx];
+        const snoozeMs = existing.snoozedUntil ? Date.parse(existing.snoozedUntil) : NaN;
+        const atMs = Date.parse(at);
+        if (existing.status === "snoozed" && Number.isFinite(snoozeMs) && Number.isFinite(atMs) && snoozeMs > atMs) {
+            return {
+                ok: true,
+                notification: existing,
+                silenced: true,
+                deduped: true,
+                notifications: list,
+            };
+        }
+        const updated = {
+            ...existing,
+            title: normTitle,
+            body: String(body || existing.body || ""),
+            priority: ["low", "normal", "urgent"].includes(priority) ? priority : existing.priority,
+            actionView: String(actionView || existing.actionView || ""),
+            dedupeKey: resolvedKey,
+            ...(meta && typeof meta === "object" ? { meta: { ...(existing.meta || {}), ...meta } } : {}),
+            at,
+            updatedAt: at,
+            repeatCount: Math.max(1, Number(existing.repeatCount) || 1) + 1,
+            status: silenced ? "deferred" : "queued",
+            read: false,
+            snoozedUntil: null,
+        };
+        const nextList = list.slice();
+        nextList[existingIdx] = updated;
+        return {
+            ok: true,
+            notification: updated,
+            silenced,
+            deduped: true,
+            notifications: pruneNotifications(nextList, { nowIso: at }),
+        };
+    }
+
     const item = {
         id: id || `ntf_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        title: title.trim(),
+        title: normTitle,
         body: String(body || ""),
         priority: ["low", "normal", "urgent"].includes(priority) ? priority : "normal",
-        kind: String(kind || "info"),
+        kind: normKind,
         actionView: String(actionView || ""),
+        dedupeKey: resolvedKey,
+        repeatCount: 1,
+        ...(meta && typeof meta === "object" ? { meta: { ...meta } } : {}),
         at,
         createdAt: at,
         updatedAt: at,
         status: silenced ? "deferred" : "queued",
         read: false,
     };
-    const next = pruneNotifications(
-        [...(Array.isArray(notifications) ? notifications : []), item],
-        { nowIso: at },
-    );
+    const next = pruneNotifications([...list, item], { nowIso: at });
     return {
         ok: true,
         notification: item,
         silenced,
+        deduped: false,
         notifications: next,
     };
 }
@@ -173,7 +243,88 @@ function dayBucket(iso, nowMs) {
 }
 
 /**
- * Build a sorted, filtered view model of notifications (newest first).
+ * Snooze a notification (and collapse any same-key legacy duplicates) until `untilIso` or `minutes` from now.
+ */
+export function snoozeNotification(notifications = [], id, {
+    minutes = 30,
+    untilIso = null,
+    nowIso = new Date().toISOString(),
+} = {}) {
+    const list = Array.isArray(notifications) ? notifications.filter(Boolean) : [];
+    const target = list.find(n => n.id === id);
+    if (!target) { return { ok: false, error: "Alert not found.", notifications: list }; }
+    const nowMs = Date.parse(nowIso);
+    const computedUntil = untilIso && Number.isFinite(Date.parse(untilIso))
+        ? untilIso
+        : new Date((Number.isFinite(nowMs) ? nowMs : Date.now()) + Math.max(1, Number(minutes) || 30) * 60000).toISOString();
+    const key = notificationDedupeKey(target);
+    const next = list
+        .filter(n => n.id === id || notificationDedupeKey(n) !== key)
+        .map(n => n.id === id
+            ? {
+                ...n,
+                status: "snoozed",
+                snoozedUntil: computedUntil,
+                read: true,
+                updatedAt: nowIso,
+            }
+            : n);
+    return { ok: true, snoozedUntil: computedUntil, notifications: next };
+}
+
+/**
+ * Wake a snoozed notification immediately.
+ */
+export function unsnoozeNotification(notifications = [], id, { nowIso = new Date().toISOString() } = {}) {
+    const list = Array.isArray(notifications) ? notifications.filter(Boolean) : [];
+    let found = false;
+    const next = list.map(n => {
+        if (n.id === id) {
+            found = true;
+            return {
+                ...n,
+                status: "queued",
+                snoozedUntil: null,
+                read: false,
+                at: nowIso,
+                updatedAt: nowIso,
+            };
+        }
+        return n;
+    });
+    return { ok: found, notifications: next };
+}
+
+/**
+ * Release any snoozed notifications whose snooze window has passed.
+ */
+export function releaseExpiredSnoozes(notifications = [], { nowIso = new Date().toISOString() } = {}) {
+    const nowMs = Date.parse(nowIso);
+    let released = 0;
+    const next = (Array.isArray(notifications) ? notifications : []).map(n => {
+        if (n && n.status === "snoozed" && n.snoozedUntil) {
+            const untilMs = Date.parse(n.snoozedUntil);
+            if (Number.isFinite(untilMs) && Number.isFinite(nowMs) && untilMs <= nowMs) {
+                released++;
+                return {
+                    ...n,
+                    status: "queued",
+                    snoozedUntil: null,
+                    read: false,
+                    at: nowIso,
+                    updatedAt: nowIso,
+                };
+            }
+        }
+        return n;
+    });
+    return { released, notifications: next };
+}
+
+/**
+ * Build a sorted, deduplicated, filtered view model of notifications (newest first).
+ * Collapses same-day duplicate reminders so only the latest shows action buttons,
+ * and separates actively snoozed reminders into `snoozedItems`.
  */
 export function getNotificationFeed(notifications = [], {
     filter = "all",
@@ -181,15 +332,55 @@ export function getNotificationFeed(notifications = [], {
 } = {}) {
     const pruned = pruneNotifications(notifications, { nowIso });
     const nowMs = Date.parse(nowIso);
-    const ordered = pruned.slice().reverse().map(n => ({
-        ...n,
-        group: dayBucket(n.at, nowMs),
-    }));
+    const newestFirst = pruned.slice().reverse();
+
+    const byKey = new Map();
+    const snoozedItems = [];
+    for (const n of newestFirst) {
+        const key = notificationDedupeKey(n);
+        const untilMs = n.snoozedUntil ? Date.parse(n.snoozedUntil) : NaN;
+        const isActiveSnooze = n.status === "snoozed" && Number.isFinite(untilMs) && Number.isFinite(nowMs) && untilMs > nowMs;
+        if (isActiveSnooze) {
+            if (!byKey.has(key)) {
+                byKey.set(key, { item: n, snoozed: true, count: Math.max(1, Number(n.repeatCount) || 1), ids: [n.id] });
+                snoozedItems.push({ ...n, group: dayBucket(n.at, nowMs), collapsedIds: [n.id] });
+            } else {
+                byKey.get(key).ids.push(n.id);
+            }
+            continue;
+        }
+        if (!byKey.has(key)) {
+            byKey.set(key, {
+                item: {
+                    ...n,
+                    group: dayBucket(n.at, nowMs),
+                    repeatCount: Math.max(1, Number(n.repeatCount) || 1),
+                    collapsedIds: [n.id],
+                },
+                snoozed: false,
+                count: Math.max(1, Number(n.repeatCount) || 1),
+                ids: [n.id],
+            });
+        } else {
+            const entry = byKey.get(key);
+            if (!entry.snoozed) {
+                entry.count += Math.max(1, Number(n.repeatCount) || 1);
+                entry.ids.push(n.id);
+                entry.item.repeatCount = entry.count;
+                entry.item.collapsedIds = entry.ids;
+                if (!n.read) { entry.item.read = false; }
+            }
+        }
+    }
+
+    const ordered = [...byKey.values()].filter(e => !e.snoozed).map(e => e.item);
     const unreadCount = ordered.filter(n => !n.read).length;
     const deferredCount = ordered.filter(n => n.status === "deferred").length;
     const items = filter === "unread" ? ordered.filter(n => !n.read) : ordered;
     return {
         items,
+        snoozedItems,
+        snoozedCount: snoozedItems.length,
         unreadCount,
         deferredCount,
         totalCount: ordered.length,

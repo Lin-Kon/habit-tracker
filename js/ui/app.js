@@ -32,6 +32,7 @@ document.addEventListener("click", e => {
 /* Runs a destructive change immediately, keeps a snapshot (also in localStorage) and offers Undo. */
 export const notified = {};
 export function notifyBehind() {
+    dispatch("notifications/releaseSnoozes", {});
     if (state.rough[TODAY()]) { return; }
     if (isQuietHoursActive(state.settings.quietHours, nowMin())) { return; }
     const canOsNotify = state.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted";
@@ -41,8 +42,23 @@ export function notifyBehind() {
         notified[k] = 1;
         const title = "Behind schedule: " + b.h.name + (b.slot ? " (" + b.slot.name + ")" : "");
         const body = "Due by the end of the " + b.p.name.toLowerCase() + " (" + formatTime(b.p.to) + ").";
-        dispatch("notifications/enqueue", { title, body, priority: "normal", kind: "reminder", actionView: "day" });
-        if (canOsNotify) {
+        const res = dispatch("notifications/enqueue", {
+            title,
+            body,
+            priority: "normal",
+            kind: "reminder",
+            actionView: "day",
+            dedupeKey: k,
+            meta: {
+                habitId: b.h.id,
+                slotId: b.slot ? b.slot.id : null,
+                dateKey: TODAY(),
+                habitType: b.h.type || "chk",
+                unit: b.h.unit || "",
+                target: b.h.target || "",
+            },
+        });
+        if (canOsNotify && !(res && res.deduped)) {
             try { new Notification(title, { body }); }
             catch { /* Notification blocked or unsupported in this browser context. */ }
         }
@@ -55,8 +71,8 @@ export function notifyBehind() {
             notified[sk] = 1;
             const title = "Wind-down reminder";
             const body = "Your default bedtime is in " + diff + " min.";
-            dispatch("notifications/enqueue", { title, body, priority: "low", kind: "sleep", actionView: "home" });
-            if (canOsNotify) {
+            const res = dispatch("notifications/enqueue", { title, body, priority: "low", kind: "sleep", actionView: "home", dedupeKey: sk });
+            if (canOsNotify && !(res && res.deduped)) {
                 try { new Notification(title, { body }); }
                 catch { /* Notification blocked or unsupported in this browser context. */ }
             }

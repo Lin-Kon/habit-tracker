@@ -1,5 +1,5 @@
 import { state } from "#domain/state.js";
-import { clearNotifications, enqueueNotification, markAllNotificationsRead, markNotificationRead, pruneNotifications, releaseDeferredNotifications, removeNotification } from "#domain/focus.js";
+import { clearNotifications, enqueueNotification, markAllNotificationsRead, markNotificationRead, pruneNotifications, releaseDeferredNotifications, releaseExpiredSnoozes, removeNotification, snoozeNotification, unsnoozeNotification } from "#domain/focus.js";
 import { calibrateHonesty, composeMentorLine, deepenCloseness, normalizeMentorState } from "#domain/mentor-engine.js";
 import { awardEffortXp, purchaseUpgrade } from "#domain/base.js";
 import { registerCommand } from "./dispatcher.js";
@@ -66,6 +66,40 @@ export function registerFocusCommands() {
         state.notifications = res.notifications;
         if (res.removed > 0) { ctx.emit("notification/removed", { id: payload?.id }); }
         return { ok: true, removed: res.removed };
+    });
+    registerCommand("notifications/removeGroup", (payload, ctx) => {
+        const ids = Array.isArray(payload?.ids) ? payload.ids.filter(Boolean) : [];
+        let removed = 0;
+        let next = state.notifications;
+        for (const id of ids) {
+            const res = removeNotification(next, id);
+            next = res.notifications;
+            removed += res.removed;
+        }
+        state.notifications = next;
+        if (removed > 0) { ctx.emit("notification/removed", { ids, removed }); }
+        return { ok: true, removed };
+    });
+    registerCommand("notifications/snooze", (payload, ctx) => {
+        const res = snoozeNotification(state.notifications, payload?.id, {
+            minutes: payload?.minutes,
+            untilIso: payload?.untilIso,
+        });
+        state.notifications = res.notifications;
+        if (res.ok) { ctx.emit("notification/snoozed", { id: payload?.id, snoozedUntil: res.snoozedUntil }); }
+        return res;
+    });
+    registerCommand("notifications/unsnooze", (payload, ctx) => {
+        const res = unsnoozeNotification(state.notifications, payload?.id);
+        state.notifications = res.notifications;
+        if (res.ok) { ctx.emit("notification/unsnoozed", { id: payload?.id }); }
+        return res;
+    });
+    registerCommand("notifications/releaseSnoozes", (_payload, ctx) => {
+        const res = releaseExpiredSnoozes(state.notifications);
+        state.notifications = res.notifications;
+        if (res.released > 0) { ctx.emit("notification/snoozesReleased", { released: res.released }); }
+        return { ok: true, released: res.released, skipCommit: res.released === 0 };
     });
     registerCommand("notifications/restore", (payload, ctx) => {
         const items = pruneNotifications(payload?.items || []);

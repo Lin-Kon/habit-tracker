@@ -6,6 +6,7 @@ import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
 import { openPlanCreator, openPlanEditor } from "./views/plan-creator.js";
+import { openPlanDetail } from "./views/view-plan.js";
 
 /* goals.js: everything the Goals screen changes. Goals hold objectives; objectives are measured by check, count or amount.
    Each action is registered with the shared action table (ui-kit.js), so this file is the single place for goal behaviour. */
@@ -16,6 +17,7 @@ onAction("data-xgnew", () => {
         step: 2,
         onCreated: res => {
             if (res?.item?.id) {
+                openPlanDetail("goals", res.item.id);
                 ui.gOpen = res.item.id;
                 ui.gObjNew = res.item.id;
             }

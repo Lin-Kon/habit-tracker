@@ -4,11 +4,13 @@ import { state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { burstConfetti } from "#ui/kit/celebrate.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
+import { paginationBar } from "#ui/kit/pagination.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { openPlanCreator } from "./plan-creator.js";
 import { planStatusBadge, planStatusBar } from "./plan-fields.js";
+import { planIcon } from "./plan-icons.js";
 
 /* promises-card.js: Unified Promises list/card collection matching Habits, Tasks, and Goals.
    No outer wrapper card; uses planStatusBar + itemGrid/itemCard directly inside Plan. */
@@ -71,19 +73,16 @@ function promiseRow(p, vm, viewMode) {
     const logLabel = isFull ? "Full" : loggedToday ? "Logged today" : "+1 Log";
 
     const actions = isActive
-        ? html`
-            <button type="button" class="btn-ghost" data-los-log-promise="${p.id}"${logDisabled ? " disabled" : ""}>${logLabel}</button>
-            <button type="button" class="btn-ghost" data-los-eval-promise="${p.id}">${isFull ? "Complete" : "Evaluate"}</button>
-            <button type="button" class="btn-ghost" data-los-cancel-promise="${p.id}">Cancel</button>`
-        : status !== "archived"
-            ? html`<button type="button" class="btn-ghost" data-los-arch-promise="${p.id}">Archive</button>`
-            : "";
+        ? html`<button type="button" class="btn-ghost" data-los-log-promise="${p.id}"${logDisabled ? " disabled" : ""}>${logLabel}</button>`
+        : "";
 
     return itemCard({
         viewMode,
-        title: p.title,
-        badge: status !== "active" ? planStatusBadge(statusLabel, statusTone) : "",
+        title: html`${planIcon("promises")}${p.title}`,
+        badge: status !== "active" ? planStatusBadge(statusLabel, statusTone) : planStatusBadge(`${progress}/${target}`, ""),
         description: meta,
+        hitAttrs: `data-plan-detail="promises" data-plan-item="${p.id}"`,
+        ariaLabel: `Open promise ${p.title}`,
         extra: html`<div class="los-bar"><div class="los-bar-fill" style="width:${pct}%"></div></div>`,
         actions,
     });
@@ -124,6 +123,25 @@ export function promisesCard(vm = buildLifeOsViewModel(), { viewMode = "list" } 
         extra: consequenceSelect,
     });
 
+    const total = filtered.length;
+    const effSize = promisePageSize > 0 ? promisePageSize : Math.max(1, total);
+    const totalPages = Math.max(1, Math.ceil(total / effSize));
+    promisePage = Math.max(1, Math.min(totalPages, promisePage));
+    const start = (promisePage - 1) * effSize;
+    const pagePromises = promisePageSize > 0 ? filtered.slice(start, start + effSize) : filtered;
+    const pager = paginationBar({
+        page: promisePage,
+        totalPages,
+        total,
+        summary: total ? `${start + 1}–${Math.min(total, start + pagePromises.length)} of ${total}` : "",
+        attr: "data-los-ppage",
+        label: "Promises pagination",
+        pageSize: promisePageSize,
+        pageSizeOptions: PROMISE_PAGE_OPTIONS,
+        pageSizeAttr: "data-los-ppage-size",
+        pageSizeLabel: "Promises per page",
+    });
+
     const emptyMsg = allPromises.length === 0
         ? html`No promises yet. <button type="button" class="link-btn" data-los-promise-new-toggle>Create your first promise</button>`
         : `No ${promiseStatusFilter === "all" ? "" : promiseStatusFilter + " "}promises match this filter.`;
@@ -132,11 +150,26 @@ export function promisesCard(vm = buildLifeOsViewModel(), { viewMode = "list" } 
       <section aria-label="Evidence-Gated Promises">
         ${cooldownNotice}
         ${statusBar}
-        ${filtered.length === 0
+        ${pagePromises.length === 0
             ? html`<p class="empty">${emptyMsg}</p>`
-            : itemGrid({ viewMode, items: filtered.map(p => promiseRow(p, vm, viewMode)) })}
+            : html`${itemGrid({ viewMode, items: pagePromises.map(p => promiseRow(p, vm, viewMode)) })}${pager}`}
       </section>`;
 }
+
+let promisePage = 1;
+let promisePageSize = 10;
+const PROMISE_PAGE_OPTIONS = [10, 20, 50, { value: 0, label: "All" }];
+
+onAction("data-los-ppage", el => {
+    promisePage = Math.max(1, Number(el.dataset.losPpage) || 1);
+    render();
+});
+
+onChange("data-los-ppage-size", el => {
+    promisePageSize = Number(el.value);
+    promisePage = 1;
+    render();
+});
 
 onAction("data-los-log-promise", el => {
     const vm = buildLifeOsViewModel();

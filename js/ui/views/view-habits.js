@@ -1,11 +1,10 @@
 import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
-import { periodOf } from "#domain/schedule-rules.js";
 import { gl } from "#domain/goals-logic.js";
 import { planStatusCounts } from "#domain/plan-agenda.js";
-import { ICONS, PAL, WINDOW, act, buildNewHabit, cycleEnd, dayNo, daysLeft, freq, freqLabel, habitFieldPlan, hasSlots, kids, nearEnd, newHabitFields, safeColor, startWindow } from "#domain/habits.js";
+import { ICONS, PAL, WINDOW, act, buildNewHabit, cycleEnd, dayNo, daysLeft, freq, freqLabel, habitFieldPlan, hasSlots, isDone, isDue, kids, nearEnd, newHabitFields, safeColor, skipped, startWindow, streak } from "#domain/habits.js";
 import { habitsGroups, habitsOrder } from "#domain/habits-logic.js";
-import { TODAY, WD, fmt, wdOrder } from "#domain/time-math.js";
+import { TODAY, WD, addDays, fmt, wdOrder } from "#domain/time-math.js";
 
 import { addHabit, deleteHabit, extendCycle, setAllCollapsed, setHabitColor, setHabitField, setHabitFlag, setHabitIcon, setHabitsSort, setHabitsViewMode, setSlotDeadline, toggleArchived, toggleCategoryCollapsed, toggleWeekday } from "#application/habit-commands.js";
 
@@ -19,6 +18,7 @@ import { aiBuilder, aiEditPreview, aiNewPreview, applyAiBuilderToHabit } from ".
 import { habManagePanel } from "./habit-manage.js";
 import { openPlanCreator } from "./plan-creator.js";
 import { planStatusBadge, planStatusBar } from "./plan-fields.js";
+import { PLAN_ICONS, planIcon } from "./plan-icons.js";
 
 /* view-habits.js: the Habits tab (compact grouped list, inline edit panel, new-habit form, reorder mode) plus shared pickers, drawn with html templates.
    habits-logic.js decide what is shown; this file draws it. The pickers take attr as attribute markup: a string, or a template result. */
@@ -231,16 +231,6 @@ export function setHabitStatusFilter(status) {
     habitStatusFilter = ["active", "archived", "all"].includes(status) ? status : "active";
 }
 
-function habitGoalLink(x) {
-    if (!x.obj) { return null; }
-    for (const g of gl()) {
-        if (!Array.isArray(g.obj)) { continue; }
-        const o = g.obj.find(item => item && item.id === x.obj);
-        if (o) { return { goal: g, obj: o }; }
-    }
-    return null;
-}
-
 function habitBadge(x, isArch) {
     if (isArch) { return planStatusBadge("Archived", ""); }
     if (x.tier === "anchor") { return planStatusBadge("Anchor", "active"); }
@@ -248,41 +238,64 @@ function habitBadge(x, isArch) {
     return "";
 }
 
-function habitChips(x) {
-    const chips = [];
-    if (x.type !== "group" && x.created > TODAY()) {
-        chips.push(planStatusBadge("Starts " + fmt(x.created, { day: "numeric", month: "short" }), ""));
-    } else if (x.type !== "group" && nearEnd(x)) {
-        chips.push(planStatusBadge("⚠ " + leftText(x), "warn"));
+function habitCardExtra(x, viewMode, isArch) {
+    if (viewMode === "list" || x.type === "group") { return ""; }
+    const today = TODAY();
+    const cur = streak(x);
+    const days = [];
+    for (let i = 6; i >= 0; i--) {
+        const d = addDays(today, -i);
+        const done = isDone(x, d);
+        const skip = skipped(x, d);
+        const due = isDue(x, d);
+        const cls = done ? "is-done" : (skip ? "is-skip" : (due ? "is-miss" : "is-off"));
+        const todayCls = i === 0 ? " is-today" : "";
+        days.push(html`<span class="pd-dot ${cls}${todayCls}" aria-hidden="true"></span>`);
     }
-    if (x.by && !hasSlots(x) && periodOf(x.by)) {
-        chips.push(planStatusBadge("by " + periodOf(x.by).name.toLowerCase(), ""));
+    const metaParts = [];
+    if (cur > 0) { metaParts.push(`${cur}d streak`); }
+    if (viewMode === "cards") {
+        if (x.target) { metaParts.push(`Goal: ${x.target}${x.unit ? " " + x.unit : ""}`); }
+        if (nearEnd(x) && !isArch) { metaParts.push(`⚠ ${leftText(x)}`); }
+        const linked = x.obj ? gl().flatMap(g => (g.obj || []).map(o => ({ g, o }))).find(p => p.o && p.o.id === x.obj) : null;
+        if (linked) { metaParts.push(html`${planIcon("goals")}${linked.g.name}`); }
     }
-    if (x.timer) {
-        chips.push(planStatusBadge("⏱ Timer", ""));
-    } else if (x.mpu) {
-        chips.push(planStatusBadge(`${x.mpu} min each`, ""));
-    }
-    const link = habitGoalLink(x);
-    if (link) {
-        chips.push(html`<button type="button" class="btn-ghost" data-plan-jump="goals" data-plan-item="${link.goal.id}">◎ ${link.goal.name} · ${link.obj.name}</button>`);
-    }
-    if (!chips.length) { return ""; }
-    return html`<div class="row wrap" style="gap:6px;align-items:center;margin-top:4px">${chips}</div>`;
+    return html`
+      <div class="los-card-stats">
+        <div class="pd-dots pd-dots-sm" aria-hidden="true">${days}</div>
+        ${metaParts.length ? html`<span class="meta">${metaParts.reduce((acc, part, idx) => idx ? html`${acc} · ${part}` : part, "")}</span>` : ""}
+        ${viewMode === "cards" && x.cue ? html`<small class="muted los-gal-sub">Cue: ${x.cue}</small>` : ""}
+      </div>`;
 }
 
 const hrow = (x, kid, viewMode = "list") => {
     const isEditing = ui.editing === x.id;
     const isArch = Boolean(x.archived || x.arch);
+    const doneToday = x.type !== "group" && !isArch && isDone(x, TODAY());
+    const isCard = viewMode !== "list" && !isEditing;
+    const habitColor = x.color ? safeColor(x.color) : "";
+    const actions = !isEditing && x.type !== "group" && !isArch
+        ? (isCard
+            ? html`<button type="button" class="los-card-check${doneToday ? " is-done" : ""}" data-hab-checkin="${x.id}" aria-pressed="${String(doneToday)}" aria-label="${doneToday ? "Edit check-in" : "Check in"} ${x.name}">
+                ${viewMode === "compact"
+                    ? html`<span class="los-card-check-icon" aria-hidden="true">${PLAN_ICONS.check}</span>`
+                    : html`<span class="chk${doneToday ? " on" : ""}" aria-hidden="true"></span>`}
+                <span>${doneToday ? (viewMode === "compact" ? "Done" : "Done today") : "Check in"}</span>
+              </button>`
+            : html`<button type="button" class="chk${doneToday ? " on" : ""}" data-hab-checkin="${x.id}" aria-pressed="${String(doneToday)}" aria-label="${doneToday ? "Edit check-in" : "Check in"} ${x.name}" title="${doneToday ? "Done today" : "Check in today"}"></button>`)
+        : (isEditing ? html`<button type="button" class="btn-ghost" data-edit="${x.id}">Close</button>` : "");
     return itemCard({
         viewMode,
         className: kid ? "kid" : "",
+        style: habitColor ? `--c:${habitColor}` : "",
         expanded: isEditing,
-        title: x.name,
+        title: html`${x.icon ? html`<span style="margin-right:6px" aria-hidden="true">${x.icon}</span>` : planIcon("hab")}${x.name}`,
         badge: habitBadge(x, isArch),
-        description: habitSummary(x),
-        extra: isEditing ? editPanel(x) : habitChips(x),
-        actions: html`${nearEnd(x) ? html`<button class="btn-ghost" data-extend="${x.id}">Add 66 days</button>` : ""}<button class="btn-ghost" data-edit="${x.id}">${isEditing ? "Close" : "Edit"}</button>`,
+        description: viewMode === "compact" ? "" : habitSummary(x),
+        hitAttrs: isEditing ? "" : `data-plan-detail="hab" data-plan-item="${x.id}"`,
+        ariaLabel: `Open habit ${x.name}`,
+        extra: isEditing ? editPanel(x) : habitCardExtra(x, viewMode, isArch),
+        actions,
     });
 };
 const withKids = (b, viewMode = "list") => [hrow(b.habit, false, viewMode), ...b.kids.map(k => hrow(k, true, viewMode))];

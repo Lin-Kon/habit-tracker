@@ -15,6 +15,7 @@ import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { TIERS, categoryOptions, goalFields, objectiveOptionGroups, planKindMeta, promiseFields, taskFields } from "./plan-fields.js";
+import { planIcon } from "./plan-icons.js";
 
 /* plan-creator.js: Smooth, zero-flash DRY modal composer for creating AND editing Plan items
    (Task, Habit, Goal, Promise). Reuses shared fields from plan-fields.js and updates #upc-root in place. */
@@ -106,7 +107,7 @@ function renderStepOne() {
           ${PLAN_KINDS.map(k => html`
             <button type="button" class="los-form-panel upc-kind-card${k.id === kind ? " on" : ""}" data-upc-kind="${k.id}" role="radio" aria-checked="${String(k.id === kind)}" style="text-align:left;cursor:pointer;gap:4px;padding:12px;border-width:${k.id === kind ? "2px" : "1px"}">
               <span class="row" style="justify-content:space-between;align-items:center;gap:6px">
-                <span style="font-weight:600;font-size:.92rem">${k.icon} ${k.label}</span>
+                <span style="font-weight:600;font-size:.92rem">${planIcon(k.id)}${k.label}</span>
                 <span class="los-badge${k.id === kind ? " los-badge-active" : ""}">${k.short}</span>
               </span>
               <span class="meta" style="font-size:.78rem;line-height:1.35">${k.summary}</span>

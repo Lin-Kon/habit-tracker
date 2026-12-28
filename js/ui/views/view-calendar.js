@@ -12,6 +12,7 @@ import { segmentedTabs } from "#ui/kit/segmented-tabs.js";
 import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 import { onSwipe } from "#ui/kit/swipe.js";
 import { ci, ic, valText } from "./view-day.js";
+import { planIcon } from "./plan-icons.js";
 
 /* view-calendar.js: the Calendar tab (week grid by category, group and habit; month overview; day detail), drawn with html templates.
    calendar-logic.js decides what each cell shows; this file draws it. Browsing is limited by bounds(). */
@@ -113,9 +114,9 @@ export function dayDetail(d, S) {
     const agenda = planAgendaForDate(d, { tasks: state.tasks || [], goals: gl(), promises: state.promises || [] });
     const agendaBlock = agenda.total ? html`
         <div class="dcat">Plan agenda</div>
-        ${agenda.tasks.map(t => html`<div class="dl"><span>☑ ${t.title}</span><b>${t.priority || "task"}</b></div>`)}
-        ${agenda.goals.map(g => html`<div class="dl"><span>◎ ${g.name}</span><b>Goal due</b></div>`)}
-        ${agenda.promises.map(p => html`<div class="dl"><span>◇ ${p.title}</span><b>${p.progress || 0}/${p.target || 1}</b></div>`)}
+        ${agenda.tasks.map(t => html`<div class="dl"><span>${planIcon("tasks")}${t.title}</span><b>${t.priority || "task"}</b></div>`)}
+        ${agenda.goals.map(g => html`<div class="dl"><span>${planIcon("goals")}${g.name}</span><b>Goal due</b></div>`)}
+        ${agenda.promises.map(p => html`<div class="dl"><span>${planIcon("promises")}${p.title}</span><b>${p.progress || 0}/${p.target || 1}</b></div>`)}
     ` : "";
     const nothing = !rows.length && !agenda.total;
     return html`<div class="detail">

@@ -8,6 +8,7 @@ import { setRollover, setWeekStart, setWeekend } from "#application/settings-com
 import { setHabitsViewMode } from "#application/habit-commands.js";
 
 import { overlapBlock } from "#ui/insights.js";
+import { bottomPagerPrefRow } from "#ui/kit/bottom-pager.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { applyListQuery, listToolbar } from "#ui/kit/list-toolbar.js";
 import { overflowMenu } from "#ui/kit/overflow-menu.js";
@@ -22,10 +23,12 @@ import { planManageSettings } from "./habit-manage.js";
 import { promisesCard, wrappedReviewsCard } from "./plan-cards.js";
 import { setPromiseStatusFilter } from "./promises-card.js";
 import { openPlanCreator } from "./plan-creator.js";
+import { planDetailView } from "./plan-detail.js";
+import { PLAN_ICONS, planIcon } from "./plan-icons.js";
 import { calView } from "./view-calendar.js";
 import { goalsView, setGoalStatusFilter } from "./view-goals.js";
 import { habitsScreen, iconPicker, setHabitStatusFilter } from "./view-habits.js";
-import { setTaskStatusFilter, tasksSection } from "./tasks-card.js";
+import { setOnTaskDeleted, setTaskStatusFilter, tasksSection } from "./tasks-card.js";
 
 /* Lazy-load view-reports.js so startup skips report charts until opened. */
 let reportsMod = null;
@@ -63,15 +66,7 @@ const planSearchState = {
     agendaExpanded: false,
 };
 
-const PLAN_ICONS = {
-    hab: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>`,
-    tasks: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m9 12 2 2 4-4"/></svg>`,
-    goals: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>`,
-    promises: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 9l8 12 8-12-8-9Z"/></svg>`,
-    cal: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>`,
-    plus: html`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>`,
-    check: html`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>`,
-};
+let planDetail = { tab: "", id: "" };
 let planSearchTimer = null;
 
 function planSettingsView() {
@@ -122,6 +117,7 @@ function planSettingsView() {
                 ${hours.map(h => html`<option value="${h}"${rollover === h ? " selected" : ""}>${String(h).padStart(2, "0")}:00</option>`)}
               </select>
             </label>
+            ${bottomPagerPrefRow()}
           </div>
         </div>
         ${planManageSettings(iconPicker)}
@@ -131,7 +127,7 @@ function planSettingsView() {
 
 function getPlanViewMode() {
     const saved = planSearchState.viewMode || state.settings?.hv?.mode;
-    return saved === "list" || saved === "compact" ? saved : "cards";
+    return saved === "cards" || saved === "compact" ? saved : "list";
 }
 
 function planSearchBar(showViewToggle = true) {
@@ -154,9 +150,9 @@ function planSearchBar(showViewToggle = true) {
             ariaLabel: "Plan search results layout",
             attr: "data-plan-view",
             options: [
-                { value: "cards", label: "Large cards (1 column)" },
-                { value: "compact", label: "Medium grid (2 columns)" },
-                { value: "list", label: "List view" },
+                { value: "cards", label: "Details (1 column)" },
+                { value: "compact", label: "Grid (2 columns)" },
+                { value: "list", label: "List" },
             ],
         };
     }
@@ -173,16 +169,17 @@ function planSearchBar(showViewToggle = true) {
 }
 
 function renderPlanResultItems(items, { viewMode, badge, tab, getTitle, getDesc, getMeta }) {
-    const isList = viewMode === "list";
+    const isCompact = viewMode === "compact";
     return itemGrid({
         viewMode,
         items: items.map(it => itemCard({
             viewMode,
-            title: getTitle(it),
-            badge: html`<span class="los-badge">${badge}</span>`,
+            title: html`${it.icon ? html`<span style="margin-right:6px" aria-hidden="true">${it.icon}</span>` : planIcon(tab)}${getTitle(it)}`,
+            badge: viewMode === "list" ? html`<span class="los-badge">${badge}</span>` : "",
             meta: getMeta ? getMeta(it) : "",
-            description: getDesc ? getDesc(it) : "",
-            actions: html`<button type="button" class="btn-ghost${isList ? "" : " los-gal-open-btn"}" data-plan-jump="${tab}" data-plan-item="${it.id || ""}">Open</button>`,
+            description: !isCompact && getDesc ? getDesc(it) : "",
+            hitAttrs: `data-plan-detail="${tab}" data-plan-item="${it.id || ""}"`,
+            ariaLabel: `Open ${getTitle(it)}`,
         })),
     });
 }
@@ -468,8 +465,10 @@ function planOverviewView({ counts, agendaItems, today }) {
           </span>
           <span class="meta" aria-hidden="true">Open →</span>
         </button>
-        ${upcomingAgendaStrip(agendaItems, today, { showEmpty: true })}
-        ${planGoalSnapshotCard()}
+        <div class="los-plan-overview-split">
+          ${upcomingAgendaStrip(agendaItems, today, { showEmpty: true })}
+          ${planGoalSnapshotCard()}
+        </div>
       </div>`;
 }
 
@@ -487,12 +486,9 @@ function planHero({ overdueBadge, todaySummary, overflowItems }) {
         return html`
           <div class="los-card los-section-header">
             <div class="los-sh-top">
-              <div>
-                <div class="row" style="gap:6px;align-items:center">
-                  <button type="button" class="btn-ghost" data-ptab="overview" aria-label="Back to Plan overview">← Plan</button>
-                  <h2 class="los-sh-title">${meta.title}</h2>
-                </div>
-                <p class="meta" style="margin:2px 0 0">${meta.desc}</p>
+              <div class="row" style="gap:6px;align-items:center;min-width:0">
+                <button type="button" class="btn-ghost" data-ptab="overview" aria-label="Back to Plan overview">← Plan</button>
+                <h2 class="los-sh-title">${meta.title}</h2>
               </div>
               <div class="los-sh-actions">
                 ${planPrimaryAction(planTab)}
@@ -502,17 +498,15 @@ function planHero({ overdueBadge, todaySummary, overflowItems }) {
                 })}
               </div>
             </div>
+            <p class="meta" style="margin:0">${meta.desc}</p>
           </div>`;
     }
     return html`
       <div class="los-card los-section-header">
         <div class="los-sh-top">
-          <div>
-            <div class="row wrap" style="gap:8px;align-items:center">
-              <h2 class="los-sh-title">Plan</h2>
-              ${overdueBadge}
-            </div>
-            <p class="meta" style="margin:2px 0 0">${todaySummary}</p>
+          <div class="row wrap" style="gap:8px;align-items:center;min-width:0">
+            <h2 class="los-sh-title">Plan</h2>
+            ${overdueBadge}
           </div>
           <div class="los-sh-actions">
             <button type="button" class="btn-ghost" data-chat-coach aria-label="Ask Coach to plan">✨ Coach</button>
@@ -523,12 +517,16 @@ function planHero({ overdueBadge, todaySummary, overflowItems }) {
             })}
           </div>
         </div>
+        <p class="meta" style="margin:0">${todaySummary}</p>
       </div>`;
 }
 
 export function planView() {
     if (planSearchState.showSettings) {
         return planSettingsView();
+    }
+    if (planDetail.tab && planDetail.id) {
+        return planDetailView(planDetail);
     }
     const today = TODAY();
     const agendaItems = upcomingAgendaItems({
@@ -612,14 +610,12 @@ export function insightsView() {
     const hero = html`
       <div class="los-card los-section-header">
         <div class="los-sh-top">
-          <div>
-            <h2 class="los-sh-title">Insights</h2>
-            <p class="meta" style="margin:2px 0 0;font-variant-numeric:tabular-nums">Level ${bs.lv} · ${bs.earned}/${bs.total} badges · completion trends and patterns.</p>
-          </div>
+          <h2 class="los-sh-title">Insights</h2>
           <div class="los-sh-actions">
             <button type="button" class="btn-ghost" data-chat-coach aria-label="Ask Coach about your trends">✨ Coach</button>
           </div>
         </div>
+        <p class="meta" style="margin:0;font-variant-numeric:tabular-nums">Level ${bs.lv} · ${bs.earned}/${bs.total} badges · completion trends and patterns.</p>
       </div>`;
     const tabs = segmentedTabs({
         tabs: [
@@ -668,6 +664,7 @@ if (typeof document !== "undefined" && !document.documentElement.dataset.planSea
 }
 onAction("data-plan-toggle-settings", () => {
     planSearchState.showSettings = !planSearchState.showSettings;
+    if (planSearchState.showSettings) { planDetail = { tab: "", id: "" }; }
     render();
 });
 onChange("data-plan-pref", el => {
@@ -704,19 +701,47 @@ onAction("data-plan-agenda-toggle", () => {
     planSearchState.agendaExpanded = !planSearchState.agendaExpanded;
     render();
 });
+export function openPlanDetail(tab, id) {
+    if (!["hab", "tasks", "goals", "promises"].includes(tab) || !id) { return; }
+    planTab = tab;
+    planDetail = { tab, id };
+    ui.editing = null;
+    ui.gOpen = null;
+    ui.gObjNew = null;
+    ui.gObjEdit = null;
+    ui.gArm = null;
+    planSearchState.showSettings = false;
+    ui.exploreHome = false;
+    ui.view = "plan";
+    render();
+}
+export function closePlanDetail(fallbackTab = "") {
+    const nextTab = fallbackTab || planDetail.tab || planTab;
+    if (["overview", "cal", "hab", "tasks", "goals", "promises"].includes(nextTab)) {
+        planTab = nextTab;
+    }
+    planDetail = { tab: "", id: "" };
+    ui.editing = null;
+    render();
+}
+setOnTaskDeleted(id => {
+    if (planDetail.tab === "tasks" && planDetail.id === id) {
+        planTab = "tasks";
+        planDetail = { tab: "", id: "" };
+        ui.editing = null;
+    }
+});
 export function openPlanTab(tab, itemId = "") {
     if (["overview", "cal", "hab", "tasks", "goals", "promises"].includes(tab)) {
         planTab = tab;
     }
-    if (itemId) {
+    if (itemId && ["hab", "tasks", "goals", "promises"].includes(tab)) {
         if (tab === "hab") {
             const h = (state.habits || []).find(x => x && x.id === itemId);
             if (h) { setHabitStatusFilter((h.archived || h.arch) ? "archived" : "active"); }
-            ui.editing = itemId;
         } else if (tab === "goals") {
             const g = gl().find(x => x && x.id === itemId);
             if (g) { setGoalStatusFilter(g.status || "active"); }
-            ui.gOpen = itemId;
         } else if (tab === "tasks") {
             const t = (state.tasks || []).find(x => x && x.id === itemId);
             if (t) { setTaskStatusFilter(t.status || "open"); }
@@ -725,7 +750,12 @@ export function openPlanTab(tab, itemId = "") {
             const p = (state.promises || []).find(x => x && x.id === itemId);
             if (p) { setPromiseStatusFilter(p.status || "active"); }
         }
+        planSearchState.query = "";
+        planSearchState.scope = "all";
+        openPlanDetail(tab, itemId);
+        return;
     }
+    planDetail = { tab: "", id: "" };
     planSearchState.query = "";
     planSearchState.scope = "all";
     planSearchState.showSettings = false;
@@ -741,6 +771,12 @@ export function openInsightsTab(tab) {
     ui.view = "insights";
     render();
 }
+onAction("data-plan-detail", el => {
+    openPlanDetail(el.dataset.planDetail, el.dataset.planItem || "");
+});
+onAction("data-plan-detail-back", el => {
+    closePlanDetail(el.dataset.planDetailBack || "");
+});
 onAction("data-plan-jump", el => {
     openPlanTab(el.dataset.planJump, el.dataset.planItem || "");
 });
@@ -757,6 +793,7 @@ onAction("data-cal-add-plan", el => {
 });
 onAction("data-first-habit", () => {
     planTab = "hab";
+    planDetail = { tab: "", id: "" };
     ui.showNew = false;
     ui.habManage = "";
     ui.reorder = false;
@@ -769,6 +806,7 @@ onAction("data-first-habit", () => {
 });
 onAction("data-ptab", el => {
     planTab = el.dataset.ptab;
+    planDetail = { tab: "", id: "" };
     planSearchState.query = "";
     planSearchState.scope = "all";
     render();

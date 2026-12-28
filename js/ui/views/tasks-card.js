@@ -11,11 +11,13 @@ import { dispatch } from "#application/dispatcher.js";
 
 import { burstConfetti } from "#ui/kit/celebrate.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
+import { paginationBar } from "#ui/kit/pagination.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, render } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
 import { openPlanCreator, openPlanEditor } from "./plan-creator.js";
 import { PRIORITY_LABELS, planStatusBadge, planStatusBar } from "./plan-fields.js";
+import { planIcon } from "./plan-icons.js";
 
 /* tasks-card.js: Unified Tasks list/card collection with status filters (open, completed,
    deferred, cancelled, all), inline subtasks checklist, and modal create/edit via plan-creator.js. */
@@ -36,77 +38,70 @@ const TASK_STATUS_META = {
 };
 
 let taskStatusFilter = "open";
+let onTaskDeleted = null;
+
+export function setOnTaskDeleted(fn) {
+    onTaskDeleted = typeof fn === "function" ? fn : null;
+}
 
 export function setTaskStatusFilter(status) {
     taskStatusFilter = TASK_STATUS_KEYS.includes(status) || status === "all" ? status : "open";
 }
 
-function taskSubtasks(task, subs, prog, secKey) {
-    const pct = prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
-    return html`<details class="los-disclosure" data-sec="${secKey}"${openSec[secKey] ? " open" : ""}>
-        <summary>${prog.total ? `Subtasks (${prog.done}/${prog.total})` : "Subtasks"}</summary>
-        ${prog.total ? html`<div class="los-bar" style="margin:6px 0"><div class="los-bar-fill" style="width:${pct}%"></div></div>` : ""}
-        ${subs.length
-            ? html`<ul class="los-list" style="margin-top:6px">${subs.map(s => html`<li class="los-list-item mh">
-                <label class="chkrow"><input type="checkbox" data-sub-toggle="${task.id}" data-sub-id="${s.id}"${s.done ? " checked" : ""}> ${s.done ? html`<s>${s.title}</s>` : s.title}</label>
-                <button type="button" class="btn-ghost" data-sub-del="${task.id}" data-sub-id="${s.id}" aria-label="Remove ${s.title}">Remove</button>
-            </li>`)}</ul>`
-            : html`<p class="hint">No subtasks yet.</p>`}
-        <form class="row wrap" data-sub-add="${task.id}" style="margin-top:6px;gap:6px">
-            <input name="title" placeholder="Add a step…" maxlength="120" required aria-label="New subtask for ${task.title}">
-            <button type="submit" class="btn-ghost">Add step</button>
-        </form>
-    </details>`;
-}
-
 export function taskRow(task, viewMode = "list") {
-    const subs = Array.isArray(task.subtasks) ? task.subtasks : [];
     const prog = subtaskProgress(task);
-    const secKey = `tsk_${task.id}`;
     const status = task.status || "open";
     const isOpen = status === "open";
     const [statusLabel, statusTone] = TASK_STATUS_META[status] || [status, ""];
     const prio = normalizePriority(task.priority);
     const linkedGoal = goalById(task.goalId, gl());
     const dueIso = typeof task.dueAt === "string" && /^\d{4}-\d{2}-\d{2}/.test(task.dueAt) ? task.dueAt.slice(0, 10) : "";
+    const areaLabel = task.lifeArea ? task.lifeArea.charAt(0).toUpperCase() + task.lifeArea.slice(1) : "";
     const meta = [
-        task.estMinutes ? `${task.estMinutes} min` : "",
         dueIso ? `Due ${formatDate(dueIso)}` : "",
+        task.estMinutes ? `${task.estMinutes} min` : "",
+        areaLabel,
         prog.total ? `${prog.done}/${prog.total} steps` : "",
-    ].filter(Boolean).join(" · ");
+        linkedGoal ? html`${planIcon("goals")}${linkedGoal.name}` : "",
+    ].filter(Boolean).reduce((acc, part, idx) => idx ? html`${acc} · ${part}` : part, "");
 
     const badge = !isOpen
         ? planStatusBadge(statusLabel, statusTone)
         : (prio !== "normal" ? planStatusBadge(PRIORITY_LABELS[prio], prio === "high" ? "active" : "") : "");
 
-    const goalChip = linkedGoal
-        ? html`<div class="row wrap" style="gap:4px;align-items:center;margin-top:2px"><span class="meta">Goal:</span><button type="button" class="btn-ghost" data-plan-jump="goals" data-plan-item="${linkedGoal.id}">◎ ${linkedGoal.name}</button></div>`
+    const isCard = viewMode !== "list";
+    const subPct = prog.total ? Math.round((prog.done / prog.total) * 100) : 0;
+    const extra = isCard
+        ? html`
+          ${prog.total ? html`<div class="los-bar" aria-hidden="true"><div class="los-bar-fill" style="width:${subPct}%"></div></div>` : ""}
+          ${task.notes && viewMode === "cards" ? html`<small class="muted los-gal-sub">${task.notes}</small>` : ""}`
         : "";
 
     const actions = isOpen
-        ? html`
-            <button type="button" class="btn-ghost" data-task-edit-toggle="${task.id}">Edit</button>
-            <button type="button" class="btn-ghost" data-task-status-set="${task.id}" data-next-status="deferred">Defer</button>
-            <button type="button" class="btn-ghost" data-task-to-habit="${task.id}">Make habit</button>
-            <button type="button" class="btn-ghost" data-task-status-set="${task.id}" data-next-status="cancelled">Cancel</button>
-            <button type="button" class="btn-ghost" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>`
-        : html`
-            <button type="button" class="btn-ghost" data-task-status-set="${task.id}" data-next-status="open">Reopen</button>
-            <button type="button" class="btn-ghost" data-task-del="${task.id}" aria-label="Delete ${task.title}">Delete</button>`;
+        ? (isCard
+            ? html`<button type="button" class="los-card-check" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}">
+                <span class="chk" aria-hidden="true"></span>
+                <span>Complete</span>
+              </button>`
+            : html`<button type="button" class="chk" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}" title="Complete task"></button>`)
+        : "";
 
     return itemCard({
         viewMode,
         className: "task-row",
-        expanded: subs.length > 0 || Boolean(openSec[secKey]),
-        title: isOpen
-            ? html`<button type="button" class="chk" data-task-complete="${task.id}" aria-pressed="false" aria-label="Complete ${task.title}" style="vertical-align:middle;margin-right:6px"></button>${task.title}`
-            : (status === "completed" ? html`<s>${task.title}</s>` : task.title),
+        title: html`${planIcon("tasks")}${status === "completed" ? html`<s>${task.title}</s>` : task.title}`,
         badge,
         description: meta,
-        extra: html`${goalChip}${task.notes ? html`<p class="desc">${task.notes}</p>` : ""}${isOpen || subs.length ? taskSubtasks(task, subs, prog, secKey) : ""}`,
+        extra,
+        hitAttrs: `data-plan-detail="tasks" data-plan-item="${task.id}"`,
+        ariaLabel: `Open task ${task.title}`,
         actions,
     });
 }
+
+let taskPage = 1;
+let taskPageSize = 15;
+const TASK_PAGE_OPTIONS = [15, 30, 50, { value: 0, label: "All" }];
 
 export function tasksSection({ viewMode = "list", showHeader = true, showStatusFilter = false } = {}) {
     const allTasks = (Array.isArray(state.tasks) ? state.tasks : []).filter(Boolean);
@@ -116,6 +111,12 @@ export function tasksSection({ viewMode = "list", showHeader = true, showStatusF
         ? allTasks
         : allTasks.filter(t => (t.status || "open") === activeFilter);
     const tasks = sortTasksByPriority(visible);
+    const total = tasks.length;
+    const effSize = taskPageSize > 0 ? taskPageSize : Math.max(1, total);
+    const totalPages = Math.max(1, Math.ceil(total / effSize));
+    taskPage = Math.max(1, Math.min(totalPages, taskPage));
+    const start = (taskPage - 1) * effSize;
+    const pageTasks = taskPageSize > 0 ? tasks.slice(start, start + effSize) : tasks;
 
     const statusBar = showStatusFilter
         ? planStatusBar({
@@ -127,21 +128,45 @@ export function tasksSection({ viewMode = "list", showHeader = true, showStatusF
         })
         : "";
 
+    const pager = paginationBar({
+        page: taskPage,
+        totalPages,
+        total,
+        summary: total ? `${start + 1}–${Math.min(total, start + pageTasks.length)} of ${total}` : "",
+        attr: "data-task-page",
+        label: "Tasks pagination",
+        pageSize: taskPageSize,
+        pageSizeOptions: TASK_PAGE_OPTIONS,
+        pageSizeAttr: "data-task-page-size",
+        pageSizeLabel: "Tasks per page",
+    });
+
     const emptyMsg = allTasks.length === 0
         ? "No tasks yet. Use + New task to add a one-off task and keep it out of your recurring habits."
         : `No ${activeFilter === "all" ? "" : activeFilter + " "}tasks.`;
 
     return html`<section class="today-tasks" aria-label="Tasks">
         ${showHeader ? html`<div class="row" style="justify-content:space-between;align-items:center">
-            <h2 class="tsec">Tasks${tasks.length ? html` <span class="meta">(${tasks.length})</span>` : ""}</h2>
+            <h2 class="tsec">Tasks${total ? html` <span class="meta">(${total})</span>` : ""}</h2>
             <button type="button" class="nb" data-task-new-toggle>+ New task</button>
         </div>` : ""}
         ${statusBar}
-        ${tasks.length
-            ? itemGrid({ viewMode, items: tasks.map(t => taskRow(t, viewMode)) })
+        ${pageTasks.length
+            ? html`${itemGrid({ viewMode, items: pageTasks.map(t => taskRow(t, viewMode)) })}${pager}`
             : html`<p class="empty">${emptyMsg}</p>`}
     </section>`;
 }
+
+onAction("data-task-page", el => {
+    taskPage = Math.max(1, Number(el.dataset.taskPage) || 1);
+    render();
+});
+
+onChange("data-task-page-size", el => {
+    taskPageSize = Number(el.value);
+    taskPage = 1;
+    render();
+});
 
 onAction("data-task-new-toggle", () => {
     openPlanCreator({ kind: "task", step: 2 });
@@ -155,6 +180,7 @@ onAction("data-task-edit-toggle", el => {
 
 onAction("data-task-status", el => {
     taskStatusFilter = el.dataset.taskStatus || "open";
+    taskPage = 1;
     render();
 });
 
@@ -183,8 +209,13 @@ onAction("data-task-complete", el => {
 });
 
 onAction("data-task-del", el => {
-    const res = dispatch("tasks/delete", { id: el.dataset.taskDel });
-    if (res?.ok) { toast("Task deleted.", false, { tone: "warn" }); render(); }
+    const id = el.dataset.taskDel;
+    const res = dispatch("tasks/delete", { id });
+    if (res?.ok) {
+        toast("Task deleted.", false, { tone: "warn" });
+        if (onTaskDeleted) { onTaskDeleted(id); }
+        render();
+    }
 });
 
 onAction("data-task-to-habit", el => {

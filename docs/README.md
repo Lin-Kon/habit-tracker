@@ -50,6 +50,7 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 | [Structure, API readiness & navigation standard](standards/structure-and-navigation.md) | Domain separation, ownership, JSON-to-API readiness, content-pack seams, and anti-tunnel navigation rules |
 | [Life OS Visual and UX Standard](standards/ui-ux.md) | Material depth, typography, spacing, emotional safety, and screen UX rules |
 | [UI Implementation Guide](standards/ui-implementation.md) | Agent execution rules, distinct area compositions, decision rules, examples, anti-patterns, and acceptance criteria |
+| [Ergonomics & thumb-zone standard](standards/ergonomics-and-thumb-zones.md) | Motor-control psychology, thumb-reach zones, swipe safety, and button placement across phone and laptop viewports |
 | [Vendoring & package maturity standard](standards/vendoring.md) | Ongoing promotion gates, contract tests, and migration rules for `@lin-kon/*` packages |
 
 ## Life phases & narrative

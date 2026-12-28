@@ -10,33 +10,54 @@ import { addAllPlanSteps, addPlanStep, skipPlanStep, unskipPlanStep } from "#app
 import { setCoachTone, toggleCoach } from "#application/settings-commands.js";
 import { getAI, getVault } from "#application/ports.js";
 
-import { segmentedTabs } from "#ui/kit/segmented-tabs.js";
+import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
+import { applyListQuery, listToolbar } from "#ui/kit/list-toolbar.js";
 import { overflowMenu } from "#ui/kit/overflow-menu.js";
-import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
-import { html } from "#ui/kit/template.js";
+import { html, markup } from "#ui/kit/template.js";
+import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
+import { unifiedSearchView } from "#ui/kit/unified-search.js";
 import { mentor } from "../mentor.js";
+import { PLAN_ICONS } from "./plan-icons.js";
 import { ic } from "./view-day.js";
 import { finishOb, ob, obView } from "./view-guide-ob.js";
 import { mentorBoundariesCard, mentorToneCard, suggestedTechniquesCard } from "./mentor-cards.js";
 import { momentCoachCard } from "./moment-coach-card.js";
-import { mentorRecommendationsCard } from "./mentor-recommendations-card.js";
 import { mentorOutcomesCard } from "./mentor-outcomes-card.js";
 import { lifePhaseCard } from "./life-phase-card.js";
 
-/* view-guide.js: the Coach / Guide tab (Today, My plan, Explore, This week, Settings).
-   Uses calm editorial spacing, a 2-column desktop bento grid, and 1-level sibling tabs:
-   - Today: mentor note, one small step, current phase, moment coach, techniques
-   - My plan: starter habit suggestions in a clean 2-col grid
-   - Explore: mentor-shaped recommendations with filters & topic tuning
-   - This week: weekly letter, encrypted reflection, and usefulness outcomes
-   - Settings: Coach privacy/tone, mentor voice/boundaries, life phase & AI status. */
+/* view-guide.js: the Coach tab refactored to match the universal Plan/Discover hub pattern.
+   - Overview hub: calm daily mentor note banner, universal search, 2x2 tiles (Today, My plan,
+     This week, Discover), and split snapshots (One small step today + Weekly reflection).
+   - Drill-in pages (← Coach header): Today, My plan, This week, Settings.
+   - Explore recommendations now live in Discover (view-discover.js) to avoid duplication. */
 
-export let guideTab = "today", showHidden = false, showGuideSettings = false;
+export let guideTab = "overview", showHidden = false, showGuideSettings = false;
 
 export const disclaimer = html`<p class="legend">Guidance here is general and written to be gentle and safe for most people. It is not medical, legal or financial advice. If you have a health condition, are in pain, or feel unwell or very low for more than a couple of weeks, please talk to a doctor or someone you trust.</p>`;
 
 const hasStepHabit = s => state.habits.some(h => h.step === s.id || normName(h.name) === normName(s.name));
+
+const GUIDE_ICONS = {
+    today: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+    plan: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>`,
+    week: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14.5"/><path d="M8 7h8M8 11h8M8 15h4"/></svg>`,
+    discover: html`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="15.8 8.2 13.8 13.8 8.2 15.8 10.2 10.2 15.8 8.2"/></svg>`,
+};
+
+const GUIDE_PAGE_META = {
+    today: { title: "Today", desc: "Mentor note, one small step, moment-aware nudges, and suggested techniques." },
+    plan: { title: "My plan", desc: "Starter habit suggestions tailored to your answers." },
+    week: { title: "This week", desc: "Weekly letter, encrypted reflection, and usefulness outcomes." },
+};
+
+const guideSearchState = {
+    query: "",
+    scope: "all",
+    viewMode: "list",
+};
+
+let guideSearchTimer = null;
 
 function toneLabelOf(toneId) {
     const found = TONES.find(t => t[0] === toneId);
@@ -51,6 +72,140 @@ function aiModeSummary() {
     return "Offline fallback";
 }
 
+function guideSearchBar(showViewToggle = true) {
+    const config = {
+        className: "los-universal-bar",
+        label: "Search and layout for Coach",
+        search: {
+            id: "guide-search",
+            value: guideSearchState.query,
+            placeholder: "Search plan steps, techniques, saved ideas, reflections…",
+            ariaLabel: "Search Coach plan steps, techniques, saved ideas, and reflections",
+            attr: "data-guide-search",
+            clearAttr: "data-guide-search-clear",
+            clearLabel: "Clear Coach search",
+        },
+    };
+    if (showViewToggle) {
+        config.view = {
+            value: guideSearchState.viewMode,
+            ariaLabel: "Coach results layout",
+            attr: "data-guide-view",
+            options: [
+                { value: "cards", label: "Details (1 column)" },
+                { value: "compact", label: "Grid (2 columns)" },
+                { value: "list", label: "List" },
+            ],
+        };
+    }
+    return listToolbar(config);
+}
+
+function renderSearchItems(items, { viewMode, badge, tab, getTitle, getDesc, getMeta }) {
+    const isCompact = viewMode === "compact";
+    return itemGrid({
+        viewMode,
+        items: items.map(it => itemCard({
+            viewMode,
+            title: getTitle(it),
+            badge: viewMode === "list" ? html`<span class="los-badge">${badge}</span>` : "",
+            meta: getMeta ? getMeta(it) : "",
+            description: !isCompact && getDesc ? getDesc(it) : "",
+            hitAttrs: `data-gtab="${tab}"`,
+            ariaLabel: `Open ${getTitle(it)}`,
+        })),
+    });
+}
+
+function guideSearchResults(query) {
+    const viewMode = guideSearchState.viewMode;
+    const locked = getVault().vaultLocked();
+    const steps = applyListQuery(buildPlan(state.profile), {
+        query,
+        getSearchText: s => `${s?.name || ""} ${s?.area || ""} ${s?.why || ""}`,
+    });
+    const los = buildLifeOsViewModel(TODAY());
+    const techniques = applyListQuery(los.techniques || [], {
+        query,
+        getSearchText: t => `${t?.name || ""} ${t?.summary || ""}`,
+    });
+    const ideas = applyListQuery(state.knowledgeBank || [], {
+        query,
+        getSearchText: k => `${k?.title || ""} ${k?.summary || ""}`,
+    });
+    const reflectionKeys = locked ? [] : Object.keys(state.reflections || {}).sort().reverse();
+    const reflections = applyListQuery(
+        reflectionKeys.map(k => ({ key: k, text: getVault().reflGet(k) || "" })).filter(r => r.text),
+        { query, getSearchText: r => `${r.key} ${r.text}` },
+    );
+
+    return unifiedSearchView({
+        query,
+        activeScope: guideSearchState.scope,
+        scopeAttr: "data-guide-scope",
+        expandAttr: "data-guide-scope",
+        label: "Search results across Coach",
+        pillsLabel: "Filter Coach search results",
+        emptyText: `No plan steps, techniques, saved ideas, or reflections match “${query}”.`,
+        sections: [
+            {
+                id: "plan",
+                title: "Plan steps",
+                count: steps.length,
+                previewLimit: 4,
+                render: expanded => renderSearchItems(expanded ? steps : steps.slice(0, 4), {
+                    viewMode,
+                    badge: "Step",
+                    tab: "plan",
+                    getTitle: s => `${s.icon ? `${s.icon} ` : ""}${s.name}`,
+                    getMeta: s => hasStepHabit(s) ? "Added" : s.area,
+                    getDesc: s => s.why || "",
+                }),
+            },
+            {
+                id: "techniques",
+                title: "Techniques",
+                count: techniques.length,
+                previewLimit: 4,
+                render: expanded => renderSearchItems(expanded ? techniques : techniques.slice(0, 4), {
+                    viewMode,
+                    badge: "Tip",
+                    tab: "today",
+                    getTitle: t => t.name || "Technique",
+                    getDesc: t => t.summary || "",
+                }),
+            },
+            {
+                id: "ideas",
+                title: "Saved ideas",
+                count: ideas.length,
+                previewLimit: 4,
+                render: expanded => renderSearchItems(expanded ? ideas : ideas.slice(0, 4), {
+                    viewMode,
+                    badge: "Idea",
+                    tab: "today",
+                    getTitle: k => k.title || "Untitled idea",
+                    getMeta: k => k.appliedAt ? "Applied" : "Saved",
+                    getDesc: k => k.summary || "",
+                }),
+            },
+            {
+                id: "week",
+                title: "Reflections",
+                count: reflections.length,
+                previewLimit: 4,
+                render: expanded => renderSearchItems(expanded ? reflections : reflections.slice(0, 4), {
+                    viewMode,
+                    badge: "Reflection",
+                    tab: "week",
+                    getTitle: r => `Week of ${fmt(r.key, { day: "numeric", month: "short" })}`,
+                    getDesc: r => r.text,
+                }),
+            },
+        ],
+    });
+}
+
 function guideHero() {
     const p = state.profile;
     const m = mentor();
@@ -59,6 +214,37 @@ function guideHero() {
     const statusBadge = on
         ? html`<span class="los-badge los-badge-active">${toneLabelOf(p?.tone)}</span>`
         : html`<span class="los-badge">Paused</span>`;
+    const overflow = overflowMenu({
+        label: "More options for Coach",
+        items: [
+            { label: on ? "Pause coach notes" : "Turn coach notes on", attr: "data-coachtoggle", pressed: !on },
+            { label: "Update answers", attr: "data-obstart" },
+            { label: "Settings", attr: "data-guide-toggle-settings" },
+        ],
+    });
+
+    if (guideTab !== "overview") {
+        const meta = GUIDE_PAGE_META[guideTab] || GUIDE_PAGE_META.today;
+        const plan = guideTab === "plan" ? buildPlan(p) : [];
+        const remaining = guideTab === "plan"
+            ? plan.filter(s => state.plan[s.id] !== "skip" && !hasStepHabit(s)).length
+            : 0;
+        const primary = guideTab === "plan" && remaining > 0
+            ? html`<button type="button" class="btn primary" data-stepall>Add remaining (${remaining})</button>`
+            : html`<button type="button" class="btn primary" data-chat-coach aria-label="Open Coach chat">✨ Chat</button>`;
+        return html`
+          <div class="los-card los-section-header">
+            <div class="los-sh-top">
+              <div class="row" style="gap:6px;align-items:center;min-width:0">
+                <button type="button" class="btn-ghost" data-gtab="overview" aria-label="Back to Coach overview">← Coach</button>
+                <h2 class="los-sh-title">${meta.title}</h2>
+              </div>
+              <div class="los-sh-actions">${primary}${overflow}</div>
+            </div>
+            <p class="meta" style="margin:0">${meta.desc}</p>
+          </div>`;
+    }
+
     return html`
       <div class="los-card los-section-header">
         <div class="los-sh-top">
@@ -68,23 +254,159 @@ function guideHero() {
           </div>
           <div class="los-sh-actions">
             <button type="button" class="btn primary" data-chat-coach aria-label="Open Coach chat">✨ Chat</button>
-            ${overflowMenu({
-                label: "More options for Coach",
-                items: [
-                    { label: on ? "Pause coach notes" : "Turn coach notes on", attr: "data-coachtoggle", pressed: !on },
-                    { label: "Update answers", attr: "data-obstart" },
-                    { label: "Settings", attr: "data-guide-toggle-settings" },
-                ],
-            })}
+            ${overflow}
           </div>
         </div>
         <p class="meta" style="margin:0"><span aria-hidden="true">${m.emoji}</span> ${m.name} · ${ph.title}</p>
       </div>`;
 }
 
+function guideTile({ label, icon, badge, desc, extra = "", attrs, addAttrs = "", addLabel = "" }) {
+    const openAttrs = attrs ? markup(` ${attrs.trim()}`) : "";
+    const plusAttrs = addAttrs ? markup(` ${addAttrs.trim()}`) : "";
+    return html`
+      <article class="los-plan-tile">
+        <button type="button" class="los-plan-tile-open"${openAttrs}>
+          <span class="los-plan-tile-head">
+            <span class="los-plan-tile-label">
+              <span class="los-plan-tile-icon" aria-hidden="true">${icon}</span>
+              <span>${label}</span>
+            </span>
+          </span>
+          <span class="los-plan-tile-desc">${desc}</span>
+          ${extra}
+          <span class="los-plan-tile-foot">${badge}</span>
+        </button>
+        ${plusAttrs ? html`<button type="button" class="los-plan-add-btn"${plusAttrs} aria-label="${addLabel}" title="${addLabel}">${PLAN_ICONS.plus}</button>` : ""}
+      </article>`;
+}
+
+function mentorNoteBanner() {
+    const p = state.profile, m = mentor();
+    if (!coachOn()) {
+        return html`
+          <article class="los-coach-note los-coach-note-paused" aria-label="Coach notes paused">
+            <div class="los-coach-note-head">
+              <span class="los-coach-avatar" aria-hidden="true">${m.emoji}</span>
+              <div class="los-coach-note-who grow">
+                <b>${m.name}</b>
+                <span class="meta">Coach notes are paused</span>
+              </div>
+              <button type="button" class="btn" data-coachtoggle>Resume notes</button>
+            </div>
+            <p class="meta" style="margin:0">Daily reflections and quotes are hidden until you turn them back on. Your plan and chat still work normally.</p>
+          </article>`;
+    }
+    return html`
+      <article class="los-coach-note" aria-label="Coach note for today">
+        <div class="los-coach-note-head">
+          <span class="los-coach-avatar" aria-hidden="true">${m.emoji}</span>
+          <div class="los-coach-note-who">
+            <b>${m.name}</b>
+            <span class="meta">${toneLabelOf(p?.tone)} tone · today's note</span>
+          </div>
+        </div>
+        <p class="los-coach-note-text">${coachNote()}</p>
+        <p class="los-coach-wisdom">“${wisdomToday()}”</p>
+      </article>`;
+}
+
+function buildGuideOverviewTiles({ due, doneCount, left, shown, addedCount, pendingCount, planPct, reflBadge }) {
+    return [
+        guideTile({
+            label: "Today",
+            icon: GUIDE_ICONS.today,
+            badge: html`<span class="los-badge${due.length && !left.length ? " los-badge-active" : ""}">${due.length ? `${doneCount}/${due.length} done` : "Open"}</span>`,
+            desc: "One small step, moment cues & tips",
+            attrs: `data-gtab="today"`,
+        }),
+        guideTile({
+            label: "My plan",
+            icon: GUIDE_ICONS.plan,
+            badge: pendingCount
+                ? html`<span class="los-badge los-badge-active">${pendingCount} pending</span>`
+                : html`<span class="los-badge">All added</span>`,
+            desc: shown.length ? `${addedCount}/${shown.length} starter habits added` : "Starter habit suggestions",
+            extra: shown.length ? html`<span class="los-bar"><span class="los-bar-fill" style="width:${planPct}%"></span></span>` : "",
+            attrs: `data-gtab="plan"`,
+            addAttrs: pendingCount ? `data-stepall` : "",
+            addLabel: "Add remaining plan steps",
+        }),
+        guideTile({
+            label: "This week",
+            icon: GUIDE_ICONS.week,
+            badge: reflBadge,
+            desc: "Weekly letter, reflection & outcomes",
+            attrs: `data-gtab="week"`,
+        }),
+        guideTile({
+            label: "Discover",
+            icon: GUIDE_ICONS.discover,
+            badge: html`<span class="los-badge">Open →</span>`,
+            desc: "Curated picks, ideas & experiments",
+            attrs: `data-view="discover"`,
+        }),
+    ];
+}
+
+function guideOverview() {
+    const p = state.profile, t = TODAY(), ws = weekStartOf(t);
+    const active = act().filter(h => h.type !== "group");
+    const due = active.filter(h => vis(h, t) && (isWeekly(h) || isDue(h, t)));
+    const doneCount = due.filter(h => isDone(h, t)).length;
+    const left = due.filter(h => !isDone(h, t));
+    const next = left.find(y => y.tiny) || left[0];
+    const dayPct = due.length ? Math.round((doneCount / due.length) * 100) : 0;
+
+    const shown = buildPlan(p).filter(s => state.plan[s.id] !== "skip");
+    const addedCount = shown.filter(hasStepHabit).length;
+    const pendingCount = shown.length - addedCount;
+    const planPct = shown.length ? Math.round((addedCount / shown.length) * 100) : 0;
+
+    const locked = getVault().vaultLocked();
+    const curRefl = locked ? "" : (getVault().reflGet(ws) || "");
+    const reflBadge = locked
+        ? html`<span class="los-badge">Vault locked</span>`
+        : html`<span class="los-badge${curRefl ? " los-badge-active" : ""}">${curRefl ? "Saved" : "Not written"}</span>`;
+
+    const stepText = !due.length
+        ? "Nothing scheduled yet. Open My plan and add one small habit that feels easy."
+        : !left.length
+            ? "Everything scheduled is done. Rest well."
+            : html`<b>${ic(next)}${next.name}</b>${next.tiny ? ". On a hard day, even " + next.tiny + " " + (next.unit || "") + " counts." : ". Start with the smallest version you can."}`;
+    const tiles = buildGuideOverviewTiles({ due, doneCount, left, shown, addedCount, pendingCount, planPct, reflBadge });
+
+    return html`
+      <div class="los-plan-overview">
+        ${mentorNoteBanner()}
+        <div class="los-plan-grid" aria-label="Coach sections">${tiles}</div>
+        <div class="los-plan-overview-split">
+          <section class="los-card los-plan-card" aria-label="One small step today">
+            <div class="los-plan-card-head">
+              <b>One small step today</b>
+              ${due.length ? html`<span class="meta" style="font-variant-numeric:tabular-nums">${doneCount}/${due.length} done</span>` : ""}
+            </div>
+            ${due.length ? html`<div class="los-bar"><div class="los-bar-fill" style="width:${dayPct}%"></div></div>` : ""}
+            <p class="meta" style="margin:0">${stepText}</p>
+            <div class="row wrap" style="gap:6px;margin-top:auto">
+              ${!due.length ? html`<button type="button" class="btn-ghost" data-gtab="plan">Browse plan →</button>` : ""}
+              <button type="button" class="btn-ghost" data-view="day">Open Log →</button>
+            </div>
+          </section>
+          <section class="los-card los-plan-card" aria-label="Weekly letter preview">
+            <div class="los-plan-card-head">
+              <b>This week</b>
+              <button type="button" class="btn-ghost" data-gtab="week">Open →</button>
+            </div>
+            <p class="meta" style="margin:0">${locked ? "Reflections are locked in your vault." : (curRefl || "Write a short note on what you are proud of and what would make next week easier.")}</p>
+          </section>
+        </div>
+      </div>`;
+}
+
 /* ---- Today: calm mentor note banner, 2-col step & phase grid, moment coach, techniques */
 export function guideToday() {
-    const p = state.profile, ph = phaseInfo(p), t = TODAY(), m = mentor();
+    const p = state.profile, ph = phaseInfo(p), t = TODAY();
     const active = act().filter(h => h.type !== "group");
     const due = active.filter(h => vis(h, t) && (isWeekly(h) || isDue(h, t)));
     const doneCount = due.filter(h => isDone(h, t)).length;
@@ -97,31 +419,10 @@ export function guideToday() {
             ? "Everything scheduled is done. Rest well."
             : html`<b>${ic(next)}${next.name}</b>${next.tiny ? ". On a hard day, even " + next.tiny + " " + (next.unit || "") + " counts." : ". Start with the smallest version you can."}`;
     const los = buildLifeOsViewModel(t);
+    const lifePhase = String(state.settings?.lifePhase || "").trim();
     return html`
       <div class="los-plan-overview">
-        ${coachOn() ? html`
-        <article class="los-coach-note" aria-label="Coach note for today">
-          <div class="los-coach-note-head">
-            <span class="los-coach-avatar" aria-hidden="true">${m.emoji}</span>
-            <div class="los-coach-note-who">
-              <b>${m.name}</b>
-              <span class="meta">${toneLabelOf(p?.tone)} tone · today's note</span>
-            </div>
-          </div>
-          <p class="los-coach-note-text">${coachNote()}</p>
-          <p class="los-coach-wisdom">“${wisdomToday()}”</p>
-        </article>` : html`
-        <article class="los-coach-note los-coach-note-paused" aria-label="Coach notes paused">
-          <div class="los-coach-note-head">
-            <span class="los-coach-avatar" aria-hidden="true">${m.emoji}</span>
-            <div class="los-coach-note-who grow">
-              <b>${m.name}</b>
-              <span class="meta">Coach notes are paused</span>
-            </div>
-            <button type="button" class="btn" data-coachtoggle>Resume notes</button>
-          </div>
-          <p class="meta" style="margin:0">Daily reflections and quotes are hidden until you turn them back on. Your plan and chat still work normally.</p>
-        </article>`}
+        ${mentorNoteBanner()}
         <div class="los-coach-grid">
           <section class="los-card los-plan-card" aria-label="One small step today">
             <div class="los-plan-card-head">
@@ -145,9 +446,14 @@ export function guideToday() {
               <button type="button" class="btn-ghost" data-obstart>Update</button>
             </div>
             <p class="meta" style="margin:0">${ph.text}</p>
+            ${lifePhase ? html`
+              <div class="row wrap" style="gap:6px;align-items:center;margin-top:auto">
+                <span class="los-badge los-badge-active">${lifePhase}</span>
+                <button type="button" class="link" data-guide-toggle-settings>Settings</button>
+              </div>` : ""}
           </section>
         </div>
-        ${momentCoachCard()}
+        ${momentCoachCard({ open: true })}
         ${suggestedTechniquesCard(los)}
       </div>`;
 }
@@ -174,8 +480,7 @@ export function stepCard(s) {
 
 const planArea = (areaId, shown) => {
     const items = shown.filter(s => s.area === areaId);
-    if (!items.length)
-        {return "";}
+    if (!items.length) { return ""; }
     const focus = FOCUS.find(x => x[0] === areaId);
     return html`
       <section class="los-plan-overview" style="gap:8px">
@@ -217,11 +522,6 @@ export function guidePlan() {
         ${hidden}
         ${plan.length ? "" : html`<p class="empty">No suggestions yet. Update your answers to get some.</p>`}
       </div>`;
-}
-
-/* ---- Explore: mentor-shaped recommendations kept out of Today so Today stays calm */
-export function guideExplore() {
-    return html`<div class="los-plan-overview">${mentorRecommendationsCard()}</div>`;
 }
 
 /* ---- This week: editorial weekly letter, encrypted reflections, and usefulness log */
@@ -323,10 +623,8 @@ function guideSettingsView() {
 }
 
 export function guideView() {
-    if (ob)
-        {return obView();}
-    if (showGuideSettings)
-        {return guideSettingsView();}
+    if (ob) { return obView(); }
+    if (showGuideSettings) { return guideSettingsView(); }
     if (!state.profile) {
         return html`
           <section class="los-card los-section-header" aria-label="Coach setup">
@@ -350,26 +648,69 @@ export function guideView() {
             </div>
           </section>`;
     }
-    const plan = buildPlan(state.profile);
-    const shown = plan.filter(s => state.plan[s.id] !== "skip");
-    const pendingPlanCount = shown.filter(s => !hasStepHabit(s)).length;
-    const tabs = segmentedTabs({
-        tabs: [
-            { id: "today", label: "Today" },
-            { id: "plan", label: pendingPlanCount ? `My plan (${pendingPlanCount})` : "My plan" },
-            { id: "explore", label: "Explore" },
-            { id: "week", label: "This week" },
-        ],
-        activeId: guideTab,
-        attr: "data-gtab",
-        label: "Coach sections",
-    });
-    const body = { today: guideToday, plan: guidePlan, explore: guideExplore, week: guideWeek }[guideTab] || guideToday;
-    return html`<div class="los-section-header">${guideHero()}${tabs}${body()}${disclaimer}</div>`;
+    const query = guideSearchState.query.trim();
+    const showViewToggle = Boolean(query);
+    const body = {
+        overview: guideOverview,
+        today: guideToday,
+        plan: guidePlan,
+        week: guideWeek,
+    }[guideTab] || guideOverview;
+    return html`<div class="los-section-header">${guideHero()}${guideSearchBar(showViewToggle)}${query ? guideSearchResults(query) : body()}${disclaimer}</div>`;
 }
 
-/* ---- Guide tab and starter-plan event handlers */
-onAction("data-gtab", el => { guideTab = el.dataset.gtab; showGuideSettings = false; render(); });
+if (typeof document !== "undefined" && !document.documentElement.dataset.guideSearchBound) {
+    document.documentElement.dataset.guideSearchBound = "1";
+    document.addEventListener("input", e => {
+        const el = e.target;
+        if (!el || el.id !== "guide-search") { return; }
+        guideSearchState.query = el.value || "";
+        clearTimeout(guideSearchTimer);
+        guideSearchTimer = setTimeout(() => {
+            render();
+            const next = document.getElementById("guide-search");
+            if (next) {
+                next.focus();
+                try { next.setSelectionRange(next.value.length, next.value.length); } catch { /* noop */ }
+            }
+        }, 150);
+    });
+    document.addEventListener("keydown", e => {
+        if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) { return; }
+        const view = document.getElementById("guide-search");
+        if (!view) { return; }
+        const tag = e.target?.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable) { return; }
+        e.preventDefault();
+        view.focus();
+    });
+}
+
+/* ---- Guide tab, search, and starter-plan event handlers */
+onAction("data-gtab", el => {
+    const next = el.dataset.gtab || "overview";
+    guideTab = ["overview", "today", "plan", "week"].includes(next) ? next : "overview";
+    guideSearchState.query = "";
+    guideSearchState.scope = "all";
+    showGuideSettings = false;
+    render();
+});
+onAction("data-guide-search-clear", () => {
+    guideSearchState.query = "";
+    guideSearchState.scope = "all";
+    render();
+    document.getElementById("guide-search")?.focus();
+});
+onAction("data-guide-scope", el => {
+    const next = el.dataset.guideScope || "all";
+    guideSearchState.scope = ["all", "plan", "techniques", "ideas", "week"].includes(next) ? next : "all";
+    render();
+});
+onAction("data-guide-view", el => {
+    const v = el.dataset.guideView;
+    guideSearchState.viewMode = v === "cards" || v === "compact" ? v : "list";
+    render();
+});
 onAction("data-guide-toggle-settings", () => { showGuideSettings = !showGuideSettings; render(); });
 onAction("data-coachtoggle", () => toggleCoach());
 onInput("tonesel", el => setCoachTone(el.value));
@@ -377,8 +718,7 @@ onAction("data-obfinish", () => finishOb(() => { guideTab = "plan"; showGuideSet
 
 onAction("data-stepadd", el => {
     const r = addPlanStep(el.dataset.stepadd);
-    if (r.ok)
-        {toast(r.habit ? "Added “" + r.habit.name + "”. You will find it in your Log." : "That habit already exists.");}
+    if (r.ok) { toast(r.habit ? "Added “" + r.habit.name + "”. You will find it in your Log." : "That habit already exists."); }
 });
 onAction("data-stepall", () => {
     const n = addAllPlanSteps().added;

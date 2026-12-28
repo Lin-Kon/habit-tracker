@@ -17,12 +17,12 @@ const DOMAIN_LINK = {
     task: { view: "plan", label: "Open Plan →" },
     goal: { view: "plan", label: "Open Plan →" },
     promise: { view: "plan", label: "Open Plan →" },
-    knowledge: { view: "brain", label: "Open Brain →" },
+    knowledge: { view: "palace", label: "Open Memory Palace →" },
 };
 
 let lastMomentFeedback = "";
 
-export function momentCoachCard() {
+export function momentCoachCard({ open = false } = {}) {
     const res = buildMomentGuidance({
         dateKey: TODAY(),
         habits: state.habits,
@@ -36,7 +36,7 @@ export function momentCoachCard() {
     if (!res.suggestions.length && !res.uncertainties.length) { return ""; }
 
     return html`
-        <details class="los-card los-disclosure" aria-label="Moment-aware Coach guidance">
+        <details class="los-card los-disclosure" aria-label="Moment-aware Coach guidance"${open ? " open" : ""}>
             <summary>
                 <b>Coach right now</b>
                 <span class="meta"> — ${res.summaryLine}</span>

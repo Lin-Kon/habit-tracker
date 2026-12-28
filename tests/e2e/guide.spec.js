@@ -19,7 +19,8 @@ test("the questionnaire steps forward and back, and a rest day can be set and un
     page.on("pageerror", e => errors.push(String(e)));
     await page.goto("/");
     await page.locator('.bnav button[data-view="guide"]').click();
-    // with a saved profile the questionnaire opens at its first question
+    // with a saved profile the questionnaire opens from the Coach overflow menu
+    await page.locator('details:has([aria-label="More options for Coach"]) > summary').click();
     await page.locator('[data-obstart]:visible').first().click();
     await expect(page.locator("#view")).toContainText("First, a little about you");
     await page.locator("[data-obback]").first().click();

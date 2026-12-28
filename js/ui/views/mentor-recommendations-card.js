@@ -14,6 +14,7 @@ import {
 } from "#application/settings-commands.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onChange, render } from "#ui/kit/ui-kit.js";
+import { paginationBar } from "#ui/kit/pagination.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* mentor-recommendations-card.js: Enriched mentor-shaped interest & learning picks (MENTOR-009).
@@ -22,7 +23,9 @@ import { toast } from "#ui/kit/toast.js";
    saving, dismissal, and topic corrections, and never invents user knowledge or availability. */
 
 let activeCategory = "all";
-let showAll = false;
+let recPage = 1;
+let recPageSize = 6;
+const REC_PAGE_OPTIONS = [6, 12, 24, { value: 0, label: "All" }];
 
 function habitKeywordsFromState() {
     const names = (state.habits || []).map(h => h.name || "");
@@ -79,7 +82,24 @@ export function mentorRecommendationsCard() {
         category: activeCategory,
         prefs: state.settings.mentorRecommendations,
     });
-    const visibleItems = showAll ? res.items : res.items.slice(0, 3);
+    const totalRecs = res.items.length;
+    const effRecSize = recPageSize > 0 ? recPageSize : Math.max(1, totalRecs);
+    const totalRecPages = Math.max(1, Math.ceil(totalRecs / effRecSize));
+    recPage = Math.max(1, Math.min(totalRecPages, recPage));
+    const recStart = (recPage - 1) * effRecSize;
+    const visibleItems = recPageSize > 0 ? res.items.slice(recStart, recStart + effRecSize) : res.items;
+    const recPager = paginationBar({
+        page: recPage,
+        totalPages: totalRecPages,
+        total: totalRecs,
+        summary: totalRecs ? `${recStart + 1}–${Math.min(totalRecs, recStart + visibleItems.length)} of ${totalRecs}` : "",
+        attr: "data-rec-page",
+        label: "Curated picks pagination",
+        pageSize: recPageSize,
+        pageSizeOptions: REC_PAGE_OPTIONS,
+        pageSizeAttr: "data-rec-page-size",
+        pageSizeLabel: "Picks per page",
+    });
 
     return html`
         <section class="los-card" aria-label="Mentor-shaped Recommendations">
@@ -102,10 +122,7 @@ export function mentorRecommendationsCard() {
             ${renderTopicCorrections(res.prefs)}
             ${visibleItems.length ? html`
                 <ul class="los-list">${visibleItems.map(renderRecommendationItem)}</ul>
-                ${res.items.length > 3 ? html`
-                    <div class="row wrap" style="gap:8px;margin-top:8px">
-                        <button type="button" class="btn-ghost" data-rec-more="1">${showAll ? "Show fewer" : `Show all ${res.items.length} matches`}</button>
-                    </div>` : ""}
+                ${recPager}
             ` : html`<p class="muted">No recommendations match those filters right now. Try clearing muted topics or restoring dismissed picks.</p>`}
             <div class="row wrap" style="gap:8px;margin-top:8px;align-items:center">
                 ${res.dismissedCount > 0 ? html`<button type="button" class="link" data-rec-restore="1">Restore dismissed (${res.dismissedCount})</button>` : ""}
@@ -126,12 +143,18 @@ export function mentorRecommendationsCard() {
 
 onAction("data-rec-cat", el => {
     activeCategory = el.dataset.recCat || "all";
-    showAll = false;
+    recPage = 1;
     render();
 });
 
-onAction("data-rec-more", () => {
-    showAll = !showAll;
+onAction("data-rec-page", el => {
+    recPage = Math.max(1, Number(el.dataset.recPage) || 1);
+    render();
+});
+
+onChange("data-rec-page-size", el => {
+    recPageSize = Number(el.value);
+    recPage = 1;
     render();
 });
 

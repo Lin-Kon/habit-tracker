@@ -36,7 +36,7 @@ export async function publishHabitToFeed(habitId) {
     const habit = (state.habits || []).find(h => h && h.id === habitId);
     if (!habit) { return { ok: false, error: "Habit not found." }; }
 
-    const currentStreak = typeof streak === "function" ? streak(habit, TODAY()) : 0;
+    const currentStreak = typeof streak === "function" ? streak(habit) : 0;
     const built = buildPublicHabitSnapshot(habit, {
         handle: state.account.handle,
         streak: currentStreak
@@ -83,6 +83,7 @@ export function cloneCommunityHabit(templateItem) {
     return { ok: true, habit: built.habit };
 }
 
+/** @param {any} [opts] */
 export async function reportCommunityItem({ itemId, reason = "inappropriate" } = {}) {
     state.account = normalizeAccountState(state.account);
     if (!state.account.enabled || !state.account.userId) {

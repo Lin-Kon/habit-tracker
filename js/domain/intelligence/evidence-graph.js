@@ -84,6 +84,186 @@ function recencyMultiplier(slice, dateStr, nowMs) {
     return 0.35 + 0.65 * Math.pow(0.5, ageDays / halfLife);
 }
 
+function addGoalNodes(addNode, goalList) {
+    for (const g of goalList) {
+        if (!g?.id) { continue; }
+        const label = g.title || g.name || "Goal";
+        const objText = Array.isArray(g.obj) ? g.obj.map(o => o?.name || "").join(" ") : "";
+        addNode({
+            key: `goal:${g.id}`,
+            slice: "goals",
+            id: g.id,
+            label,
+            text: `${label} ${g.desc || ""} ${objText}`,
+            excerpt: String(g.desc || label).slice(0, 140),
+            date: g.updatedAt || g.createdAt || "",
+        });
+    }
+}
+
+function addHabitNodes(addNode, link, habitList) {
+    for (const h of habitList) {
+        if (!h) { continue; }
+        const id = h.id || h.name;
+        const key = `habit:${id}`;
+        addNode({
+            key,
+            slice: "habits",
+            id,
+            label: h.name || "Habit",
+            text: `${h.name || ""} ${h.desc || ""} ${h.purpose || ""} ${h.unit || ""}`,
+            excerpt: String(h.purpose || h.desc || h.name || "").slice(0, 140),
+            date: h.created || "",
+        });
+        if (h.goalId) { link(key, `goal:${h.goalId}`); }
+    }
+}
+
+function addTaskNodes(addNode, link, tasks) {
+    for (const t of Array.isArray(tasks) ? tasks : []) {
+        if (!t?.id) { continue; }
+        const key = `task:${t.id}`;
+        addNode({
+            key,
+            slice: "tasks",
+            id: t.id,
+            label: t.title || "Task",
+            text: `${t.title || ""} ${t.notes || ""} ${t.lifeArea || ""}`,
+            excerpt: String(t.notes || `${t.status || "open"} task: ${t.title}`).slice(0, 140),
+            date: t.updatedAt || t.dueAt || t.createdAt || "",
+        });
+        if (t.goalId) { link(key, `goal:${t.goalId}`); }
+    }
+}
+
+function addPromiseNodes(addNode, link, promises) {
+    for (const p of Array.isArray(promises) ? promises : []) {
+        if (!p?.id) { continue; }
+        const key = `promise:${p.id}`;
+        addNode({
+            key,
+            slice: "promises",
+            id: p.id,
+            label: p.title || p.text || "Promise",
+            text: `${p.title || ""} ${p.text || ""}`,
+            excerpt: String(`${p.status || "active"} promise: ${p.title || p.text || ""}`).slice(0, 140),
+            date: p.updatedAt || p.createdAt || "",
+        });
+        if (p.goalId) { link(key, `goal:${p.goalId}`); }
+    }
+}
+
+function addKnowledgeNodes(addNode, link, items) {
+    for (const k of Array.isArray(items) ? items : []) {
+        if (!k?.id) { continue; }
+        const key = `knowledge:${k.id}`;
+        const tags = Array.isArray(k.tags) ? k.tags.join(" ") : "";
+        const notes = typeof k.notes === "string" ? k.notes : "";
+        addNode({
+            key,
+            slice: "knowledge",
+            id: k.id,
+            label: k.title || "Idea",
+            text: `${k.title || ""} ${k.summary || ""} ${notes} ${tags} ${k.source || ""}`,
+            excerpt: String(k.summary || notes || k.title || "").slice(0, 140),
+            date: k.updatedAt || k.createdAt || "",
+        });
+        if (k.goalId) { link(key, `goal:${k.goalId}`); }
+        if (k.palaceLink?.locusId) { link(key, `palace:${k.palaceLink.locusId}`); }
+    }
+}
+
+function addPalaceNodes(addNode, link, palaces) {
+    for (const pal of Array.isArray(palaces) ? palaces : []) {
+        for (const room of Array.isArray(pal?.rooms) ? pal.rooms : []) {
+            for (const l of Array.isArray(room?.loci) ? room.loci : []) {
+                if (!l?.id) { continue; }
+                const key = `palace:${l.id}`;
+                addNode({
+                    key,
+                    slice: "palace",
+                    id: l.id,
+                    label: l.anchor || "Memory pin",
+                    text: `${l.anchor || ""} ${l.note || l.content || ""} ${room.name || ""} ${pal.name || ""}`,
+                    excerpt: String(l.note || l.content || `Pin in ${room.name || pal.name || "palace"}`).slice(0, 140),
+                    date: l.nextReview || "",
+                });
+                if (l.knowledgeId) { link(key, `knowledge:${l.knowledgeId}`); }
+            }
+        }
+    }
+}
+
+function addExperimentNodes(addNode, experiments) {
+    for (const exp of Array.isArray(experiments) ? experiments : []) {
+        if (!exp?.id) { continue; }
+        const obsText = Array.isArray(exp.observations) ? exp.observations.map(o => o?.text || "").join(" ") : "";
+        addNode({
+            key: `experiment:${exp.id}`,
+            slice: "experiments",
+            id: exp.id,
+            label: exp.question || "Experiment",
+            text: `${exp.question || ""} ${exp.idea || ""} ${exp.learning || ""} ${obsText}`,
+            excerpt: String(exp.learning || exp.idea || exp.question || "").slice(0, 140),
+            date: exp.updatedAt || exp.createdAt || "",
+        });
+    }
+}
+
+function addMoodNodes(addNode, moodList) {
+    for (const m of moodList) {
+        if (!m || typeof m !== "object") { continue; }
+        const date = String(m.date || "");
+        const tags = Array.isArray(m.tags) ? m.tags.join(" ") : "";
+        const sentiment = m.mood <= 2 ? "low rough hard kharap" : m.mood >= 4 ? "good happy high bhalo" : "steady";
+        addNode({
+            key: `mood:${date}`,
+            slice: "mood",
+            id: date,
+            label: `Mood (${date || "undated"})`,
+            text: `${date} ${tags} mood energy ${sentiment}`,
+            excerpt: `mood ${m.mood ?? "?"}/5${m.energy ? `, energy ${m.energy}/5` : ""}${tags ? ` · ${tags}` : ""}`,
+            date,
+        });
+    }
+}
+
+function addReflectionNodes(addNode, reflSource) {
+    for (const [date, val] of Object.entries(reflSource)) {
+        if (val && typeof val === "object" && (val.ct || val.encrypted)) { continue; }
+        const text = typeof val === "string" ? val : "";
+        if (!text.trim()) { continue; }
+        addNode({
+            key: `refl:${date}`,
+            slice: "reflections",
+            id: date,
+            label: `Reflection (${date})`,
+            text: `${date} ${text}`,
+            excerpt: text.slice(0, 140),
+            date,
+        });
+    }
+}
+
+function wireGraphEdges(link, s, { isExternal, habitList }) {
+    if (!isExternal) {
+        for (const k of Array.isArray(s.knowledgeBank) ? s.knowledgeBank : []) {
+            if (!k?.id) { continue; }
+            if (k.goalId) { link(`knowledge:${k.id}`, `goal:${k.goalId}`); }
+            if (k.palaceLink?.locusId) { link(`knowledge:${k.id}`, `palace:${k.palaceLink.locusId}`); }
+            for (const lid of Array.isArray(k.linkedIds) ? k.linkedIds : []) {
+                link(`knowledge:${k.id}`, `knowledge:${lid}`);
+            }
+        }
+        for (const t of Array.isArray(s.tasks) ? s.tasks : []) {
+            if (t?.id && t.goalId) { link(`task:${t.id}`, `goal:${t.goalId}`); }
+        }
+    }
+    for (const h of habitList) {
+        if (h?.id && h.goalId) { link(`habit:${h.id}`, `goal:${h.goalId}`); }
+    }
+}
+
 /**
  * Assemble typed graph nodes & edges while strictly enforcing the privacy membrane.
  * - scope="local": includes all local non-Vault slices (excludes locked reflections).
@@ -99,8 +279,7 @@ function buildTypedGraph(srcState = {}, { scope = "local", vaultLocked = true } 
 
     const nodes = new Map(); // nodeKey -> { key, slice, id, label, text, excerpt, date, edges:Set }
     const addNode = node => {
-        if (!node?.key) { return; }
-        if (!nodes.has(node.key)) {
+        if (node?.key && !nodes.has(node.key)) {
             nodes.set(node.key, { ...node, edges: new Set() });
         }
     };
@@ -117,174 +296,24 @@ function buildTypedGraph(srcState = {}, { scope = "local", vaultLocked = true } 
     const goalList = isExternal ? (shared.goals || []) : selectGoals(s);
     const moodList = isExternal ? (Array.isArray(shared.mood) ? shared.mood : []) : selectMoodEntries(s);
 
-    for (const g of goalList) {
-        if (!g?.id) { continue; }
-        const label = g.title || g.name || "Goal";
-        const objText = Array.isArray(g.obj) ? g.obj.map(o => o?.name || "").join(" ") : "";
-        addNode({
-            key: `goal:${g.id}`,
-            slice: "goals",
-            id: g.id,
-            label,
-            text: `${label} ${g.desc || ""} ${objText}`,
-            excerpt: String(g.desc || label).slice(0, 140),
-            date: g.updatedAt || g.createdAt || "",
-        });
-    }
-
-    if (allowedSlice("habits")) {
-        for (const h of habitList) {
-            if (!h) { continue; }
-            const id = h.id || h.name;
-            const key = `habit:${id}`;
-            addNode({
-                key,
-                slice: "habits",
-                id,
-                label: h.name || "Habit",
-                text: `${h.name || ""} ${h.desc || ""} ${h.purpose || ""} ${h.unit || ""}`,
-                excerpt: String(h.purpose || h.desc || h.name || "").slice(0, 140),
-                date: h.created || "",
-            });
-            if (h.goalId) { link(key, `goal:${h.goalId}`); }
-        }
-    }
-
+    addGoalNodes(addNode, goalList);
+    if (allowedSlice("habits")) { addHabitNodes(addNode, link, habitList); }
     if (!isExternal) {
-        for (const t of Array.isArray(s.tasks) ? s.tasks : []) {
-            if (!t?.id) { continue; }
-            const key = `task:${t.id}`;
-            addNode({
-                key,
-                slice: "tasks",
-                id: t.id,
-                label: t.title || "Task",
-                text: `${t.title || ""} ${t.notes || ""} ${t.lifeArea || ""}`,
-                excerpt: String(t.notes || `${t.status || "open"} task: ${t.title}`).slice(0, 140),
-                date: t.updatedAt || t.dueAt || t.createdAt || "",
-            });
-            if (t.goalId) { link(key, `goal:${t.goalId}`); }
-        }
-
-        for (const p of Array.isArray(s.promises) ? s.promises : []) {
-            if (!p?.id) { continue; }
-            const key = `promise:${p.id}`;
-            addNode({
-                key,
-                slice: "promises",
-                id: p.id,
-                label: p.title || p.text || "Promise",
-                text: `${p.title || ""} ${p.text || ""}`,
-                excerpt: String(`${p.status || "active"} promise: ${p.title || p.text || ""}`).slice(0, 140),
-                date: p.updatedAt || p.createdAt || "",
-            });
-            if (p.goalId) { link(key, `goal:${p.goalId}`); }
-        }
-
-        for (const k of Array.isArray(s.knowledgeBank) ? s.knowledgeBank : []) {
-            if (!k?.id) { continue; }
-            const key = `knowledge:${k.id}`;
-            const tags = Array.isArray(k.tags) ? k.tags.join(" ") : "";
-            const notes = typeof k.notes === "string" ? k.notes : "";
-            addNode({
-                key,
-                slice: "knowledge",
-                id: k.id,
-                label: k.title || "Idea",
-                text: `${k.title || ""} ${k.summary || ""} ${notes} ${tags} ${k.source || ""}`,
-                excerpt: String(k.summary || notes || k.title || "").slice(0, 140),
-                date: k.updatedAt || k.createdAt || "",
-            });
-            if (k.goalId) { link(key, `goal:${k.goalId}`); }
-            if (k.palaceLink?.locusId) { link(key, `palace:${k.palaceLink.locusId}`); }
-        }
-
-        for (const pal of Array.isArray(s.memoryPalaces) ? s.memoryPalaces : []) {
-            for (const room of Array.isArray(pal?.rooms) ? pal.rooms : []) {
-                for (const l of Array.isArray(room?.loci) ? room.loci : []) {
-                    if (!l?.id) { continue; }
-                    const key = `palace:${l.id}`;
-                    addNode({
-                        key,
-                        slice: "palace",
-                        id: l.id,
-                        label: l.anchor || "Memory pin",
-                        text: `${l.anchor || ""} ${l.note || l.content || ""} ${room.name || ""} ${pal.name || ""}`,
-                        excerpt: String(l.note || l.content || `Pin in ${room.name || pal.name || "palace"}`).slice(0, 140),
-                        date: l.nextReview || "",
-                    });
-                    if (l.knowledgeId) { link(key, `knowledge:${l.knowledgeId}`); }
-                }
-            }
-        }
-
-        for (const exp of Array.isArray(s.experiments) ? s.experiments : []) {
-            if (!exp?.id) { continue; }
-            const obsText = Array.isArray(exp.observations) ? exp.observations.map(o => o?.text || "").join(" ") : "";
-            addNode({
-                key: `experiment:${exp.id}`,
-                slice: "experiments",
-                id: exp.id,
-                label: exp.question || "Experiment",
-                text: `${exp.question || ""} ${exp.idea || ""} ${exp.learning || ""} ${obsText}`,
-                excerpt: String(exp.learning || exp.idea || exp.question || "").slice(0, 140),
-                date: exp.updatedAt || exp.createdAt || "",
-            });
-        }
+        addTaskNodes(addNode, link, s.tasks);
+        addPromiseNodes(addNode, link, s.promises);
+        addKnowledgeNodes(addNode, link, s.knowledgeBank);
+        addPalaceNodes(addNode, link, s.memoryPalaces);
+        addExperimentNodes(addNode, s.experiments);
     }
-
-    if (allowedSlice("mood")) {
-        for (const m of moodList) {
-            if (!m || typeof m !== "object") { continue; }
-            const date = String(m.date || "");
-            const tags = Array.isArray(m.tags) ? m.tags.join(" ") : "";
-            addNode({
-                key: `mood:${date}`,
-                slice: "mood",
-                id: date,
-                label: `Mood (${date || "undated"})`,
-                text: `${date} ${tags} mood energy ${m.mood <= 2 ? "low rough hard kharap" : m.mood >= 4 ? "good happy high bhalo" : "steady"}`,
-                excerpt: `mood ${m.mood ?? "?"}/5${m.energy ? `, energy ${m.energy}/5` : ""}${tags ? ` · ${tags}` : ""}`,
-                date,
-            });
-        }
-    }
+    if (allowedSlice("mood")) { addMoodNodes(addNode, moodList); }
 
     // Reflections: strictly excluded whenever vaultLocked is true OR shareSlices.reflections is false externally
     const reflSource = isExternal ? shared.reflections : (!vaultLocked ? s.reflections : null);
     if (!vaultLocked && reflSource && typeof reflSource === "object") {
-        for (const [date, val] of Object.entries(reflSource)) {
-            if (val && typeof val === "object" && (val.ct || val.encrypted)) { continue; }
-            const text = typeof val === "string" ? val : "";
-            if (!text.trim()) { continue; }
-            addNode({
-                key: `refl:${date}`,
-                slice: "reflections",
-                id: date,
-                label: `Reflection (${date})`,
-                text: `${date} ${text}`,
-                excerpt: text.slice(0, 140),
-                date,
-            });
-        }
+        addReflectionNodes(addNode, reflSource);
     }
 
-    // Second pass: ensure knowledge -> palace/goal and habit -> goal edges wire symmetrically regardless of insertion order
-    for (const k of (!isExternal && Array.isArray(s.knowledgeBank) ? s.knowledgeBank : [])) {
-        if (!k?.id) { continue; }
-        if (k.goalId) { link(`knowledge:${k.id}`, `goal:${k.goalId}`); }
-        if (k.palaceLink?.locusId) { link(`knowledge:${k.id}`, `palace:${k.palaceLink.locusId}`); }
-        for (const lid of Array.isArray(k.linkedIds) ? k.linkedIds : []) {
-            link(`knowledge:${k.id}`, `knowledge:${lid}`);
-        }
-    }
-    for (const h of habitList) {
-        if (h?.id && h.goalId) { link(`habit:${h.id}`, `goal:${h.goalId}`); }
-    }
-    for (const t of (!isExternal && Array.isArray(s.tasks) ? s.tasks : [])) {
-        if (t?.id && t.goalId) { link(`task:${t.id}`, `goal:${t.goalId}`); }
-    }
-
+    wireGraphEdges(link, s, { isExternal, habitList });
     return { nodes, excludedVaultNotes: Boolean(vaultLocked), scope: isExternal ? "external_ai" : "local" };
 }
 

@@ -46,6 +46,14 @@ test("filterSharedContext enforces slice toggles and excludes vault-locked refle
 
     const unlockedOut = filterSharedContext(sample, { vaultLocked: false });
     assert.deepEqual(unlockedOut.reflections, { "2026-12-20": "Private note" });
+
+    // Canonical settings.goals takes precedence over empty legacy top-level goals array.
+    const canonical = filterSharedContext({
+        goals: [],
+        settings: { goals: [{ id: "g-canon", title: "Canonical goal" }] },
+        account: normalizeAccountState({ enabled: true, shareSlices: { goals: true } }),
+    });
+    assert.deepEqual(canonical.goals, [{ id: "g-canon", title: "Canonical goal" }]);
 });
 
 test("dispatcher commands toggle opt-in and share slices while preserving local profile", () => {

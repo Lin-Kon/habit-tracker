@@ -33,6 +33,7 @@ import {
 } from "#domain/knowledge-bank.js";
 import { applyGardenEvidence } from "./evidence-seam.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
+import { selectActiveGoals } from "#domain/selectors.js";
 import { registerCommand } from "./dispatcher.js";
 import { getVault } from "./ports.js";
 
@@ -101,11 +102,7 @@ function detachKnowledgeLinksForLoci(locusIds) {
 
 export function registerKnowledgeCommands() {
     registerCommand("knowledge/findRelevant", payload => {
-        const activeGoalIds = new Set(
-            (state.goals || [])
-                .filter(g => g && !g.archived && g.status !== "done")
-                .map(g => g.id)
-        );
+        const activeGoalIds = new Set(selectActiveGoals(state.settings?.goals || []).map(g => g.id));
         return {
             ok: true,
             skipCommit: true,

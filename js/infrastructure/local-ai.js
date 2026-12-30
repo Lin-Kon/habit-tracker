@@ -198,6 +198,8 @@ Output ONLY valid JSON, no markdown or explanation.`,
 /**
  * Streams a multi-turn coach chat completion through the active AI provider.
  * Calls onToken(deltaText, fullText) as tokens arrive and returns the full response text.
+ * @param {any[]} messages
+ * @param {{ onToken?: Function, signal?: AbortSignal, temperature?: number, maxTokens?: number }} [opts]
  */
 export async function streamCoachChat(messages, { onToken, signal, temperature = 0.4, maxTokens = 260 } = {}) {
     const sysMsg = Array.isArray(messages) ? messages.find(m => m?.role === "system") : null;

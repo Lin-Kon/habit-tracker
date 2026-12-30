@@ -75,9 +75,10 @@ export function binomialZScore(k, n, p0) {
 
 /**
  * Apply Benjamini-Hochberg False Discovery Rate (FDR) control across M hypothesis tests.
- * @param {Array<{ id: string, pValue: number }>} tests
+ * @template {{ id: string, pValue: number }} T
+ * @param {T[]} [tests=[]]
  * @param {number} [q=0.15]
- * @returns {Array<{ id: string, pValue: number, rank: number, threshold: number, accepted: boolean, qValue: number }>}
+ * @returns {Array<T & { rank: number, threshold: number, accepted: boolean, qValue: number }>}
  */
 export function benjaminiHochberg(tests = [], q = 0.15) {
     const clean = (Array.isArray(tests) ? tests : [])

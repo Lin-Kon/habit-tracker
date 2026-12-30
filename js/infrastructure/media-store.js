@@ -188,7 +188,7 @@ export async function putMedia(blobOrBytes, meta = {}, { encrypt = false, crypto
         await new Promise((res, rej) => {
             const tx = db.transaction(MEDIA_META_STORE, "readwrite");
             tx.objectStore(MEDIA_META_STORE).put(updated);
-            tx.oncomplete = () => res();
+            tx.oncomplete = () => res(undefined);
             tx.onerror = () => rej(tx.error);
             tx.onabort = () => rej(tx.error || new Error("Media metadata update aborted"));
         });
@@ -241,7 +241,7 @@ export async function putMedia(blobOrBytes, meta = {}, { encrypt = false, crypto
             tx.objectStore(MEDIA_STORE_NAME).put(new Blob([payloadBytes], { type: encrypted ? "application/octet-stream" : mime }), id);
         }
         tx.objectStore(MEDIA_META_STORE).put(record);
-        tx.oncomplete = () => res();
+        tx.oncomplete = () => res(undefined);
         tx.onerror = () => rej(tx.error);
         tx.onabort = () => rej(tx.error || new Error("Media write aborted"));
     });
@@ -295,7 +295,7 @@ export async function releaseMediaOwner(id, ownerSlice, ownerId) {
         await new Promise((res, rej) => {
             const tx = db.transaction(MEDIA_META_STORE, "readwrite");
             tx.objectStore(MEDIA_META_STORE).put(updated);
-            tx.oncomplete = () => res();
+            tx.oncomplete = () => res(undefined);
             tx.onerror = () => rej(tx.error);
             tx.onabort = () => rej(tx.error || new Error("Media owner release aborted"));
         });
@@ -337,7 +337,7 @@ export async function sealAllPrivateMedia(cryptoKey, { privateSlices = PRIVATE_M
                     tx.objectStore(MEDIA_STORE_NAME).put(new Blob([enc.bytes], { type: "application/octet-stream" }), meta.id);
                 }
                 tx.objectStore(MEDIA_META_STORE).put(nextMeta);
-                tx.oncomplete = () => res();
+                tx.oncomplete = () => res(undefined);
                 tx.onerror = () => rej(tx.error);
                 tx.onabort = () => rej(tx.error || new Error("Media seal aborted"));
             });
@@ -384,7 +384,7 @@ export async function unsealAllPrivateMedia(cryptoKey) {
                     tx.objectStore(MEDIA_STORE_NAME).put(new Blob([plainBytes], { type: meta.mime }), meta.id);
                 }
                 tx.objectStore(MEDIA_META_STORE).put(nextMeta);
-                tx.oncomplete = () => res();
+                tx.oncomplete = () => res(undefined);
                 tx.onerror = () => rej(tx.error);
                 tx.onabort = () => rej(tx.error || new Error("Media unseal aborted"));
             });
@@ -484,7 +484,7 @@ export async function putRawEncryptedMedia(encBytes, meta) {
             tx.objectStore(MEDIA_STORE_NAME).put(new Blob([bytes], { type: "application/octet-stream" }), record.id);
         }
         tx.objectStore(MEDIA_META_STORE).put(record);
-        tx.oncomplete = () => res();
+        tx.oncomplete = () => res(undefined);
         tx.onerror = () => rej(tx.error);
         tx.onabort = () => rej(tx.error || new Error("Raw encrypted media write aborted"));
     });
@@ -506,7 +506,7 @@ export async function deleteMedia(id) {
         const tx = db.transaction([MEDIA_STORE_NAME, MEDIA_META_STORE], "readwrite");
         tx.objectStore(MEDIA_STORE_NAME).delete(id);
         tx.objectStore(MEDIA_META_STORE).delete(id);
-        tx.oncomplete = () => res();
+        tx.oncomplete = () => res(undefined);
         tx.onerror = () => rej(tx.error);
         tx.onabort = () => rej(tx.error || new Error("Media delete aborted"));
     });

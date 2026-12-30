@@ -556,7 +556,7 @@ test("brain integrity upgrades: re-place detach, delete cleans relatedIds, maste
     reset();
     state.knowledgeBank = [];
     state.memoryPalaces = [];
-    state.goals = [{ id: "g-active", title: "Ship v2", status: "active", archived: false }];
+    state.settings = { ...state.settings, goals: [{ id: "g-active", title: "Ship v2", status: "active", archived: false }] };
     resetDispatcher();
     registerAllCommands();
 

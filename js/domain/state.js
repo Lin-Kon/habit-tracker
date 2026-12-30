@@ -34,6 +34,7 @@ export const state = {
   notifications: [],
   tasks: [],
   knowledgeBank: [],
+  /** @type {Array<{ id: string, name: string, emoji: string, style: string, line: string, visits?: number, lastSeenAt?: string, createdAt?: string, updatedAt?: string }>} */
   friends: createDefaultFriends(),
   friendMessages: [],
   periodReflections: [],
@@ -54,6 +55,7 @@ export const state = {
   circles: defaultCirclesState(),
   routine: { blocks: [], bufferPct: 15, setupDismissed: false },
   cosmetics: normalizeInventory(),
+  /** @type {Record<string, any>} */
   settings: {
     notify: false, hideDone: false, coachOn: true, promptSeen: false,
     weekStart: 6, weekend: [5, 6], rollover: 4, timeFormat: "12h", dateFormat: "short", avatarSize: "medium",

@@ -131,7 +131,7 @@ const isNonEmptyStr = v => typeof v === "string" && v.trim().length > 0;
  * Validate and apply a parsed habit export without touching UI or persistence.
  * Accepts either a raw habit array or an export envelope object. Mutates live
  * state only after all sections pass validation.
- * @param {ImportedHabit[] | HabitExportEnvelope | unknown} parsed Parsed JSON export array or envelope.
+ * @param {any} parsed Parsed JSON export array or envelope.
  * @returns {{ ok: boolean, error: string | null, count: number }}
  */
 export function importHabits(parsed) {

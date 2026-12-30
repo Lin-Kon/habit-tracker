@@ -5,7 +5,7 @@
    Pure, browser-free domain module. */
 
 import { isDue, isWeekly, streak } from "../habits.js";
-import { habitVitality } from "../vitality.js";
+import { habitVitality } from "../contracts/habit-vitality.js";
 import { isHabitCompletedOn, isHabitSkippedOn, selectActiveGoals, selectActiveHabits, selectActivePromises, selectDueRecallLoci, selectOpenTasks, taskDueDate } from "../selectors.js";
 import { buildMindActionOverview } from "../mind-action-alignment.js";
 

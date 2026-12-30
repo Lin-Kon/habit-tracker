@@ -5,6 +5,7 @@ export const DEFAULT_SHARE_SLICES = Object.freeze({
     reflections: false
 });
 
+/** @returns {{ enabled: boolean, userId: string | null, handle: string | null, backupEnabled: boolean, shareSlices: { habits: boolean, goals: boolean, mood: boolean, reflections: boolean }, lastSyncAt: number | null }} */
 export function defaultAccountState() {
     return {
         enabled: false,
@@ -23,6 +24,7 @@ export function defaultCirclesState() {
     };
 }
 
+/** @returns {{ enabled: boolean, userId: string | null, handle: string | null, backupEnabled: boolean, shareSlices: { habits: boolean, goals: boolean, mood: boolean, reflections: boolean }, lastSyncAt: number | null }} */
 export function normalizeAccountState(raw) {
     const base = defaultAccountState();
     if (!raw || typeof raw !== "object") { return base; }
@@ -93,10 +95,12 @@ export function filterSharedContext(srcState, { vaultLocked = true } = {}) {
     const habits = slices.habits && Array.isArray(srcState?.habits)
         ? srcState.habits.filter(h => h && !h.archived && !h.arch)
         : [];
-    const rawGoals = Array.isArray(srcState?.goals)
-        ? srcState.goals
-        : Array.isArray(srcState?.settings?.goals)
-            ? srcState.settings.goals
+    // Canonical settings.goals takes precedence over legacy top-level goals;
+    // cannot import selectors.js here because state.js imports account-rules.js.
+    const rawGoals = Array.isArray(srcState?.settings?.goals)
+        ? srcState.settings.goals.filter(Boolean)
+        : Array.isArray(srcState?.goals)
+            ? srcState.goals.filter(Boolean)
             : [];
     const goals = slices.goals ? rawGoals : [];
     const mood = slices.mood

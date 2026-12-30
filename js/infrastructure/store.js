@@ -253,7 +253,7 @@ export async function idbWriteSlices(state) {
                     writer: tabId,
                 }, MANIFEST_ROW);
             };
-            t.oncomplete = () => res();
+            t.oncomplete = () => res(undefined);
             t.onerror = () => rej(t.error);
             t.onabort = () => rej(t.error || new Error("transaction aborted"));
         });
@@ -497,13 +497,11 @@ const WRITE_COALESCE_MS = 100;
 function enqueueStoreWrite(state) {
     coalesceDirty = false;
     pendingWrites += 1;
-    storeChain = storeChain.then(() => {
+    storeChain = storeChain.then(async () => {
         if (storeMode === activeDriver.id) {
-            return activeDriver.writeState(state)
+            await activeDriver.writeState(state)
                 .then(res => {
-                    if (res && typeof res.rev === "number") {
-                        lastKnownRev = Math.max(lastKnownRev, res.rev);
-                    }
+                    if (res && typeof res.rev === "number") { lastKnownRev = Math.max(lastKnownRev, res.rev); }
                     return res;
                 })
                 .catch(e => {
@@ -511,6 +509,7 @@ function enqueueStoreWrite(state) {
                     storeErr = String((e && e.message) || e);
                     localWrite(state);
                 });
+            return;
         }
         localWrite(state);
     }).finally(() => {

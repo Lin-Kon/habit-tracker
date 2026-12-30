@@ -5,6 +5,7 @@ import { restoreCloudSession } from "./account-auth-commands.js";
 import { getDiscover, registerInfra } from "./ports.js";
 
 /* start.js: application-layer startup sequence (no DOM, no storage imports). */
+/** @param {any} [opts] */
 export function orchestrateStartup({ infra, boot, initPlugins } = {}) {
     if (infra && typeof infra === "object") {
         registerInfra(infra);
@@ -32,6 +33,7 @@ function assignSafe(target, source) {
     }
 }
 
+/** @param {any} [opts] */
 export async function start({ load, persist } = {}) {
     const res = load ? await load() : {};
     const raw = res && "data" in res ? res.data : res;

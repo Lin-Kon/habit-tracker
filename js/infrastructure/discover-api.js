@@ -1,7 +1,49 @@
 import { SAMPLE_DISCOVER_CATALOG, normalizeCatalogItem } from "#domain/discover-catalog.js";
+import {
+    DEFAULT_TIMEOUT_MS,
+    MAX_ITEMS_PER_PROVIDER,
+    clampQuery,
+    createCircuitBreaker,
+    createDiscoverCache,
+    createDiscoverResilience,
+    createProviderRateLimiter,
+    fetchJsonResilient,
+    forceHttps,
+} from "./discover-resilience.js";
+import {
+    createDiscoverPreviewClient,
+    extractGoodreadsTitle,
+    extractImdbId,
+    extractYouTubeVideoId,
+    mapOpenLibraryDoc,
+    mapTvMazeEntry,
+} from "./discover-previews.js";
+
+export {
+    createCircuitBreaker,
+    createDiscoverCache,
+    createDiscoverResilience,
+    createProviderRateLimiter,
+    extractGoodreadsTitle,
+    extractImdbId,
+    extractYouTubeVideoId,
+};
+
+const sharedRuntime = createDiscoverResilience();
+let networkEnabled = false;
+
+const previewClient = createDiscoverPreviewClient({
+    sharedRuntime,
+    isNetworkEnabled: () => networkEnabled,
+});
+
+export const fetchYouTubeOEmbed = previewClient.fetchYouTubeOEmbed;
+export const fetchOpenGraphPreview = previewClient.fetchOpenGraphPreview;
+export const fetchImdbShowPreview = previewClient.fetchImdbShowPreview;
+export const fetchGoodreadsBookPreview = previewClient.fetchGoodreadsBookPreview;
 
 function matchLocal(items, types, query) {
-    const q = String(query || "").trim().toLowerCase();
+    const q = clampQuery(query).toLowerCase();
     const allow = Array.isArray(types) && types.length ? new Set(types) : null;
     return (items || [])
         .filter(Boolean)
@@ -18,36 +60,19 @@ function createOfflineDiscoverAdapter() {
         id: "offline-sample",
         isConfigured: () => false,
         async searchBooks(query = "") {
-            return {
-                ok: true,
-                offline: true,
-                source: "sample",
-                items: matchLocal(SAMPLE_DISCOVER_CATALOG, ["book"], query),
-            };
+            return { ok: true, offline: true, source: "sample", items: matchLocal(SAMPLE_DISCOVER_CATALOG, ["book"], query) };
         },
         async searchMedia(query = "") {
-            return {
-                ok: true,
-                offline: true,
-                source: "sample",
-                items: matchLocal(SAMPLE_DISCOVER_CATALOG, ["movie", "show", "song"], query),
-            };
+            return { ok: true, offline: true, source: "sample", items: matchLocal(SAMPLE_DISCOVER_CATALOG, ["movie", "show", "song"], query) };
         },
         async searchWiki(query = "") {
-            return {
-                ok: true,
-                offline: true,
-                source: "sample",
-                items: matchLocal(SAMPLE_DISCOVER_CATALOG, ["wiki", "technique"], query),
-            };
+            return { ok: true, offline: true, source: "sample", items: matchLocal(SAMPLE_DISCOVER_CATALOG, ["wiki", "technique"], query) };
+        },
+        async searchWikidata(query = "") {
+            return { ok: true, offline: true, source: "sample", items: matchLocal(SAMPLE_DISCOVER_CATALOG, ["wiki", "technique"], query) };
         },
         async searchAll(query = "") {
-            return {
-                ok: true,
-                offline: true,
-                source: "sample",
-                items: matchLocal(SAMPLE_DISCOVER_CATALOG, null, query),
-            };
+            return { ok: true, offline: true, source: "sample", items: matchLocal(SAMPLE_DISCOVER_CATALOG, null, query) };
         },
     };
 }
@@ -59,14 +84,12 @@ export function registerDiscoverAdapter(adapter) {
         throw new Error("Invalid discover adapter");
     }
     const fallback = createOfflineDiscoverAdapter();
-    activeAdapter = {
-        ...fallback,
-        ...adapter,
-    };
+    activeAdapter = { ...fallback, ...adapter };
     return activeAdapter;
 }
 
 export function resetDiscoverAdapter() {
+    networkEnabled = false;
     activeAdapter = createOfflineDiscoverAdapter();
     return activeAdapter;
 }
@@ -75,11 +98,21 @@ export function getDiscoverAdapter() {
     return activeAdapter;
 }
 
+export function getDiscoverHealth() {
+    return sharedRuntime.getHealth({ adapterId: activeAdapter.id, networkEnabled });
+}
+
+export function clearDiscoverCache() {
+    sharedRuntime.clearCache();
+    return { ok: true };
+}
+
 /**
  * Query the active Discover metadata adapter with guaranteed offline/sample fallback.
  * Never throws or disrupts core tracking when offline or when a remote API fails.
  */
 export async function searchDiscoverRemote(kind = "all", query = "", { fallbackCatalog = SAMPLE_DISCOVER_CATALOG } = {}) {
+    const cleanQuery = clampQuery(query);
     const typeMap = {
         book: ["book"],
         media: ["movie", "show", "song"],
@@ -98,31 +131,54 @@ export async function searchDiscoverRemote(kind = "all", query = "", { fallbackC
     const allowed = typeMap[kind] ?? null;
 
     if (!activeAdapter.isConfigured?.()) {
-        return {
-            ok: true,
-            offline: true,
-            source: "sample",
-            items: matchLocal(fallbackCatalog, allowed, query),
-        };
+        if (cleanQuery) {
+            const cachedSearch = sharedRuntime.cache.get(`search:${kind}:${cleanQuery.toLowerCase()}`);
+            if (cachedSearch && Array.isArray(cachedSearch.value?.items)) {
+                return {
+                    ok: true,
+                    offline: true,
+                    cached: true,
+                    stale: cachedSearch.stale,
+                    source: cachedSearch.value.source || "cache-fallback",
+                    items: cachedSearch.value.items,
+                };
+            }
+        }
+        return { ok: true, offline: true, source: "sample", items: matchLocal(fallbackCatalog, allowed, cleanQuery) };
     }
 
     try {
-        const res = await activeAdapter[method](query);
+        const res = await activeAdapter[method](cleanQuery);
         if (!res || res.ok === false || !Array.isArray(res.items)) {
             return {
                 ok: true,
                 offline: true,
                 source: "fallback",
                 error: res?.error || "Remote lookup unavailable; showing local library.",
-                items: matchLocal(fallbackCatalog, allowed, query),
+                rateLimited: Boolean(res?.rateLimited),
+                circuitOpen: Boolean(res?.circuitOpen),
+                items: matchLocal(fallbackCatalog, allowed, cleanQuery),
             };
         }
         const normalized = res.items
             .map(it => normalizeCatalogItem({ ...it, source: it.source || activeAdapter.id || "api" }))
             .filter(Boolean);
+        if (cleanQuery && !res.offline) {
+            sharedRuntime.cache.set(`search:${kind}:${cleanQuery.toLowerCase()}`, {
+                source: res.source || activeAdapter.id || "api",
+                items: normalized,
+            }, { ttlMs: 6 * 60 * 60 * 1000 });
+        }
         return {
             ok: true,
             offline: Boolean(res.offline),
+            cached: Boolean(res.cached),
+            stale: Boolean(res.stale),
+            partial: Boolean(res.partial),
+            degradedProviders: Array.isArray(res.degradedProviders) ? res.degradedProviders : undefined,
+            rateLimited: Boolean(res.rateLimited),
+            circuitOpen: Boolean(res.circuitOpen),
+            error: res.error,
             source: res.source || activeAdapter.id || "api",
             items: normalized,
         };
@@ -132,65 +188,9 @@ export async function searchDiscoverRemote(kind = "all", query = "", { fallbackC
             offline: true,
             source: "fallback",
             error: err instanceof Error ? err.message : "Remote lookup failed.",
-            items: matchLocal(fallbackCatalog, allowed, query),
+            items: matchLocal(fallbackCatalog, allowed, cleanQuery),
         };
     }
-}
-
-const DEFAULT_TIMEOUT_MS = 8000;
-
-async function fetchJsonWithTimeout(fetchImpl, url, timeoutMs = DEFAULT_TIMEOUT_MS) {
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-    try {
-        const res = await fetchImpl(url, controller ? { signal: controller.signal } : undefined);
-        if (!res || !res.ok) {
-            throw new Error(`HTTP ${res?.status ?? "error"}`);
-        }
-        return await res.json();
-    } finally {
-        if (timer) { clearTimeout(timer); }
-    }
-}
-
-function forceHttps(raw) {
-    const s = String(raw || "").trim();
-    if (!s) { return ""; }
-    return s.replace(/^http:\/\//i, "https://");
-}
-
-function mapOpenLibraryDoc(doc, idx) {
-    const title = String(doc?.title || "").trim();
-    if (!title) { return null; }
-    const authors = Array.isArray(doc?.author_name) ? doc.author_name.slice(0, 2).join(", ") : "";
-    const year = doc?.first_publish_year ? String(doc.first_publish_year) : "";
-    const creator = [authors, year].filter(Boolean).join(" · ");
-    const subjects = Array.isArray(doc?.subject)
-        ? doc.subject.map(s => String(s || "").trim()).filter(s => s && s.length <= 28).slice(0, 4)
-        : [];
-    const rawKey = String(doc?.key || "").trim();
-    const keySlug = (rawKey || `doc_${idx}`).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
-    const coverId = Number(doc?.cover_i);
-    const thumbnailUrl = Number.isInteger(coverId) && coverId > 0
-        ? `https://covers.openlibrary.org/b/id/${coverId}-M.jpg`
-        : "";
-    const url = rawKey.startsWith("/") ? `https://openlibrary.org${rawKey}` : "";
-    return {
-        id: `ol_${keySlug}`,
-        type: "book",
-        title,
-        creator,
-        summary: year ? `Published ${year} via Open Library.` : "Found via Open Library.",
-        tags: subjects.length ? subjects : ["book"],
-        status: "planned",
-        progress: "",
-        linkedHabitId: "",
-        source: "api",
-        url,
-        thumbnailUrl,
-        year,
-        siteName: "Open Library",
-    };
 }
 
 function mapWikipediaPage(page) {
@@ -200,9 +200,7 @@ function mapWikipediaPage(page) {
     const idSlug = String(page?.pageid || title.toLowerCase()).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
     const thumbnailUrl = forceHttps(page?.thumbnail?.source);
     const pageId = Number(page?.pageid);
-    const url = Number.isInteger(pageId) && pageId > 0
-        ? `https://en.wikipedia.org/?curid=${pageId}`
-        : "";
+    const url = Number.isInteger(pageId) && pageId > 0 ? `https://en.wikipedia.org/?curid=${pageId}` : "";
     return {
         id: `wiki_${idSlug}`,
         type: "wiki",
@@ -239,146 +237,127 @@ function mapWikidataEntity(entity) {
     };
 }
 
-function stripHtmlTags(raw) {
-    return String(raw || "")
-        .replace(/<[^>]*>/g, " ")
-        .replace(/\s+([.,!?;:])/g, "$1")
-        .replace(/\s+/g, " ")
-        .trim();
-}
-
-function mapTvMazeEntry(entry, idx) {
-    const show = entry?.show;
-    const title = String(show?.name || "").trim();
-    if (!title) { return null; }
-    const year = String(show?.premiered || "").slice(0, 4);
-    const network = show?.network?.name || show?.webChannel?.name || "TVmaze";
-    const genres = Array.isArray(show?.genres)
-        ? show.genres.map(g => String(g || "").trim()).filter(Boolean).slice(0, 4)
-        : [];
-    const summary = stripHtmlTags(show?.summary).slice(0, 360);
-    const idSlug = String(show?.id || idx).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 40);
-    const thumbnailUrl = forceHttps(show?.image?.medium);
-    const url = String(show?.url || "").trim();
-    return {
-        id: `tvmaze_${idSlug}`,
-        type: "show",
-        title,
-        creator: [network, year].filter(Boolean).join(" · "),
-        summary: summary || "TV show found via TVmaze.",
-        tags: genres.length ? genres : ["show"],
-        status: "planned",
-        progress: "",
-        linkedHabitId: "",
-        source: "api",
-        url,
-        thumbnailUrl,
-        year,
-        siteName: network,
-    };
-}
-
 /**
- * Create a zero-key, CORS-friendly live Discover adapter backed by
+ * Create a zero-key, CORS-friendly, resilient Discover adapter backed by
  * Open Library (books), TVmaze (shows), Wikipedia (summaries), and Wikidata (entities).
- * Strict opt-in: only called when the user enables live lookups in Settings.
  */
-export function createOpenLibraryWikipediaAdapter({ fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export function createOpenLibraryWikipediaAdapter({
+    fetchImpl = globalThis.fetch,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    maxRetries = 1,
+    retryDelayMs = 450,
+    resilience = null,
+} = {}) {
+    const runtime = resilience || (fetchImpl === globalThis.fetch
+        ? sharedRuntime
+        : createDiscoverResilience({ storage: null }));
     const hasFetch = () => typeof fetchImpl === "function";
 
-    async function searchBooks(query = "") {
-        const q = String(query || "").trim();
-        if (!q) {
-            return { ok: true, offline: true, source: "open-library", items: [] };
+    async function runProviderSearch({ provider, source, query, buildUrl, cachePrefix, isEmptyPayload, mapResult }) {
+        const q = clampQuery(query);
+        if (!q) { return { ok: true, offline: true, source, items: [] }; }
+        const res = await fetchJsonResilient({
+            provider,
+            url: buildUrl(q),
+            cacheKey: `${cachePrefix}:${q.toLowerCase()}`,
+            fetchImpl,
+            timeoutMs,
+            maxRetries,
+            retryDelayMs,
+            runtime,
+            allowNetwork: true,
+            isEmptyPayload,
+        });
+        if (!res.ok) {
+            return { ok: false, offline: true, source, rateLimited: res.rateLimited, circuitOpen: res.circuitOpen, error: res.error, items: [] };
         }
-        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=key,title,author_name,first_publish_year,subject,cover_i`;
-        const data = await fetchJsonWithTimeout(fetchImpl, url, timeoutMs);
-        const docs = Array.isArray(data?.docs) ? data.docs : [];
         return {
             ok: true,
-            offline: false,
-            source: "open-library",
-            items: docs.map(mapOpenLibraryDoc).filter(Boolean),
+            offline: Boolean(res.offline),
+            cached: Boolean(res.cached),
+            stale: Boolean(res.stale),
+            error: res.error,
+            source,
+            items: mapResult(res.data),
         };
     }
 
-    async function searchWiki(query = "") {
-        const q = String(query || "").trim();
-        if (!q) {
-            return { ok: true, offline: true, source: "wikipedia", items: [] };
-        }
-        const url = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=extracts|pageimages&piprop=thumbnail&pithumbsize=240&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`;
-        const data = await fetchJsonWithTimeout(fetchImpl, url, timeoutMs);
-        const pagesObj = data?.query?.pages && typeof data.query.pages === "object" ? data.query.pages : {};
-        const pages = Object.values(pagesObj).sort((a, b) => (a?.index ?? 99) - (b?.index ?? 99));
-        return {
-            ok: true,
-            offline: false,
-            source: "wikipedia",
-            items: pages.map(mapWikipediaPage).filter(Boolean),
-        };
-    }
+    const searchBooks = query => runProviderSearch({
+        provider: "open-library",
+        source: "open-library",
+        query,
+        cachePrefix: "ol:book",
+        buildUrl: q => `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=key,title,author_name,first_publish_year,subject,cover_i`,
+        isEmptyPayload: d => !Array.isArray(d?.docs) || d.docs.length === 0,
+        mapResult: d => (Array.isArray(d?.docs) ? d.docs.slice(0, MAX_ITEMS_PER_PROVIDER) : []).map(mapOpenLibraryDoc).filter(Boolean),
+    });
 
-    async function searchWikidata(query = "") {
-        const q = String(query || "").trim();
-        if (!q) {
-            return { ok: true, offline: true, source: "wikidata", items: [] };
-        }
-        const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&limit=6&format=json&origin=*`;
-        const data = await fetchJsonWithTimeout(fetchImpl, url, timeoutMs);
-        const list = Array.isArray(data?.search) ? data.search : [];
-        return {
-            ok: true,
-            offline: false,
-            source: "wikidata",
-            items: list.map(mapWikidataEntity).filter(Boolean),
-        };
-    }
+    const searchWiki = query => runProviderSearch({
+        provider: "wikipedia",
+        source: "wikipedia",
+        query,
+        cachePrefix: "wp:wiki",
+        buildUrl: q => `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=6&prop=extracts|pageimages&piprop=thumbnail&pithumbsize=240&exintro=1&explaintext=1&exsentences=2&format=json&origin=*`,
+        isEmptyPayload: d => !d?.query?.pages || Object.keys(d.query.pages).length === 0,
+        mapResult: d => Object.values(d?.query?.pages && typeof d.query.pages === "object" ? d.query.pages : {})
+            .sort((a, b) => (a?.index ?? 99) - (b?.index ?? 99))
+            .slice(0, MAX_ITEMS_PER_PROVIDER)
+            .map(mapWikipediaPage)
+            .filter(Boolean),
+    });
 
-    async function searchMedia(query = "") {
-        const q = String(query || "").trim();
-        if (!q) {
-            return { ok: true, offline: true, source: "tvmaze", items: [] };
-        }
-        const url = `https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`;
-        const data = await fetchJsonWithTimeout(fetchImpl, url, timeoutMs);
-        const entries = Array.isArray(data) ? data.slice(0, 6) : [];
-        return {
-            ok: true,
-            offline: false,
-            source: "tvmaze",
-            items: entries.map(mapTvMazeEntry).filter(Boolean),
-        };
-    }
+    const searchWikidata = query => runProviderSearch({
+        provider: "wikidata",
+        source: "wikidata",
+        query,
+        cachePrefix: "wd:entity",
+        buildUrl: q => `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(q)}&language=en&limit=6&format=json&origin=*`,
+        isEmptyPayload: d => !Array.isArray(d?.search) || d.search.length === 0,
+        mapResult: d => (Array.isArray(d?.search) ? d.search.slice(0, MAX_ITEMS_PER_PROVIDER) : []).map(mapWikidataEntity).filter(Boolean),
+    });
+
+    const searchMedia = query => runProviderSearch({
+        provider: "tvmaze",
+        source: "tvmaze",
+        query,
+        cachePrefix: "tvm:show",
+        buildUrl: q => `https://api.tvmaze.com/search/shows?q=${encodeURIComponent(q)}`,
+        isEmptyPayload: d => !Array.isArray(d) || d.length === 0,
+        mapResult: d => (Array.isArray(d) ? d.slice(0, 6) : []).map(mapTvMazeEntry).filter(Boolean),
+    });
 
     async function searchAll(query = "") {
-        const q = String(query || "").trim();
-        if (!q) {
-            return { ok: true, offline: true, source: "open-library-wikipedia", items: [] };
-        }
-        const settled = await Promise.allSettled([
-            searchBooks(q),
-            searchMedia(q),
-            searchWiki(q),
-            searchWikidata(q),
-        ]);
+        const q = clampQuery(query);
+        if (!q) { return { ok: true, offline: true, source: "open-library-wikipedia", items: [] }; }
+        const settled = await Promise.all([searchBooks(q), searchMedia(q), searchWiki(q), searchWikidata(q)]);
         const items = [];
+        const degradedProviders = [];
         let anyOk = false;
+        let allCached = true;
+        let anyStale = false;
         let firstErr = "";
         for (const r of settled) {
-            if (r.status === "fulfilled" && r.value?.ok) {
+            if (r?.ok) {
                 anyOk = true;
-                items.push(...(r.value.items || []));
-            } else if (r.status === "rejected" && !firstErr) {
-                firstErr = r.reason instanceof Error ? r.reason.message : "Live lookup failed.";
+                if (!r.cached) { allCached = false; }
+                if (r.stale) { anyStale = true; }
+                items.push(...(r.items || []));
+            } else {
+                degradedProviders.push(r?.source || "unknown");
+                if (!firstErr && r?.error) { firstErr = r.error; }
             }
         }
         if (!anyOk) {
-            return { ok: false, offline: true, source: "fallback", error: firstErr || "Live lookup failed.", items: [] };
+            return { ok: false, offline: true, source: "fallback", degradedProviders, error: firstErr || "Live lookup failed.", items: [] };
         }
         return {
             ok: true,
-            offline: false,
+            offline: anyStale && allCached,
+            cached: allCached,
+            stale: anyStale,
+            partial: degradedProviders.length > 0,
+            degradedProviders: degradedProviders.length ? degradedProviders : undefined,
+            error: degradedProviders.length ? `Some sources were unavailable (${degradedProviders.join(", ")}).` : undefined,
             source: "open-library-wikipedia",
             items,
         };
@@ -392,6 +371,7 @@ export function createOpenLibraryWikipediaAdapter({ fetchImpl = globalThis.fetch
         searchWiki,
         searchWikidata,
         searchAll,
+        getHealth: () => runtime.getHealth({ adapterId: "open-library-wikipedia" }),
     };
 }
 
@@ -401,238 +381,13 @@ export function createOpenLibraryWikipediaAdapter({ fetchImpl = globalThis.fetch
  */
 export function syncDiscoverAdapterFromSettings(settings, options = {}) {
     const enabled = Boolean(settings?.discoverPrefs?.liveLookupEnabled);
+    const hasCustomOptions = options && Object.keys(options).length > 0;
     if (enabled) {
+        networkEnabled = true;
+        if (!hasCustomOptions && activeAdapter.id === "open-library-wikipedia") {
+            return activeAdapter;
+        }
         return registerDiscoverAdapter(createOpenLibraryWikipediaAdapter(options));
     }
     return resetDiscoverAdapter();
-}
-
-const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
-
-/**
- * Extract an 11-character YouTube video ID from standard watch, short, youtu.be,
- * or embed URLs (or a bare 11-char ID). Returns "" when input is not a valid YouTube video.
- */
-export function extractYouTubeVideoId(input) {
-    const raw = String(input || "").trim();
-    if (!raw) { return ""; }
-    if (YT_ID_RE.test(raw)) { return raw; }
-    let parsed;
-    try {
-        parsed = new URL(raw);
-    } catch {
-        return "";
-    }
-    const host = parsed.hostname.toLowerCase().replace(/^www\./, "").replace(/^m\./, "");
-    if (host === "youtu.be") {
-        const seg = parsed.pathname.replace(/^\/+/, "").split("/")[0];
-        return YT_ID_RE.test(seg) ? seg : "";
-    }
-    if (host === "youtube.com" || host === "youtube-nocookie.com") {
-        const v = parsed.searchParams.get("v") || "";
-        if (YT_ID_RE.test(v)) { return v; }
-        const m = parsed.pathname.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})/);
-        if (m) { return m[1]; }
-    }
-    return "";
-}
-
-/**
- * Fetch public zero-key YouTube video metadata via YouTube's oEmbed endpoint.
- * Never throws; returns canonical watch URL and videoId even when offline.
- */
-export async function fetchYouTubeOEmbed(input, { fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
-    const vid = extractYouTubeVideoId(input);
-    if (!vid) {
-        return { ok: false, error: "Invalid YouTube URL or video ID." };
-    }
-    const watchUrl = `https://www.youtube.com/watch?v=${encodeURIComponent(vid)}`;
-    if (typeof fetchImpl !== "function") {
-        return { ok: false, videoId: vid, url: watchUrl, error: "Fetch is unavailable in this environment." };
-    }
-    try {
-        const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(watchUrl)}&format=json`;
-        const data = await fetchJsonWithTimeout(fetchImpl, oembedUrl, timeoutMs);
-        return {
-            ok: true,
-            videoId: vid,
-            url: watchUrl,
-            title: String(data?.title || "").trim(),
-            authorName: String(data?.author_name || "").trim(),
-            siteName: String(data?.provider_name || "YouTube").trim(),
-            thumbnailUrl: forceHttps(data?.thumbnail_url),
-        };
-    } catch (err) {
-        return {
-            ok: false,
-            videoId: vid,
-            url: watchUrl,
-            error: err instanceof Error ? err.message : "YouTube metadata unavailable.",
-        };
-    }
-}
-
-/**
- * Optionally fetch Open Graph title/description/siteName via the user's deployed
- * worker/proxy.js (/og-preview route). Never throws; returns { ok: false, error } when unavailable.
- */
-export async function fetchOpenGraphPreview(targetUrl, { proxyUrl = "", fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
-    const cleanProxy = String(proxyUrl || "").trim().replace(/\/+$/, "");
-    const cleanTarget = String(targetUrl || "").trim();
-    if (!cleanProxy) {
-        return { ok: false, error: "No metadata proxy URL configured." };
-    }
-    if (!cleanTarget) {
-        return { ok: false, error: "Enter a URL to fetch metadata." };
-    }
-    if (typeof fetchImpl !== "function") {
-        return { ok: false, error: "Fetch is unavailable in this environment." };
-    }
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-    try {
-        const res = await fetchImpl(`${cleanProxy}/og-preview`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: cleanTarget }),
-            ...(controller ? { signal: controller.signal } : {}),
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data || data.ok === false) {
-            return { ok: false, error: data?.error || `Metadata preview failed (HTTP ${res.status}).` };
-        }
-        return {
-            ok: true,
-            url: String(data.url || cleanTarget),
-            title: String(data.title || "").trim(),
-            description: String(data.description || "").trim(),
-            siteName: String(data.siteName || "").trim(),
-        };
-    } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : "Metadata preview failed." };
-    } finally {
-        if (timer) { clearTimeout(timer); }
-    }
-}
-
-const IMDB_ID_RE = /^tt\d{7,10}$/i;
-
-/**
- * Extract an IMDb title ID (e.g. "tt0903747") from an IMDb URL or bare ID.
- * Returns "" when input is not a valid IMDb title reference.
- */
-export function extractImdbId(input) {
-    const raw = String(input || "").trim();
-    if (!raw) { return ""; }
-    if (IMDB_ID_RE.test(raw)) { return raw.toLowerCase(); }
-    let parsed;
-    try {
-        parsed = new URL(raw);
-    } catch {
-        return "";
-    }
-    const host = parsed.hostname.toLowerCase().replace(/^(?:www|m)\./, "");
-    if (!host.endsWith("imdb.com")) { return ""; }
-    const m = parsed.pathname.match(/\/title\/(tt\d{7,10})/i);
-    return m ? m[1].toLowerCase() : "";
-}
-
-/**
- * Zero-key IMDb lookup via TVmaze (works for TV shows; movies return ok: false
- * with the canonical IMDb URL and ID so the link can still be saved cleanly).
- */
-export async function fetchImdbShowPreview(input, { fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
-    const imdbId = extractImdbId(input);
-    if (!imdbId) {
-        return { ok: false, error: "Invalid IMDb title URL or ID." };
-    }
-    const canonicalUrl = `https://www.imdb.com/title/${imdbId}/`;
-    if (typeof fetchImpl !== "function") {
-        return { ok: false, imdbId, url: canonicalUrl, siteName: "IMDb", error: "Fetch is unavailable." };
-    }
-    try {
-        const lookupUrl = `https://api.tvmaze.com/lookup/shows?imdb=${encodeURIComponent(imdbId)}`;
-        const show = await fetchJsonWithTimeout(fetchImpl, lookupUrl, timeoutMs);
-        const mapped = mapTvMazeEntry({ show }, 0);
-        if (!mapped) {
-            return { ok: false, imdbId, url: canonicalUrl, siteName: "IMDb", error: "Show not found on TVmaze." };
-        }
-        return {
-            ok: true,
-            imdbId,
-            ...mapped,
-            url: canonicalUrl,
-            siteName: mapped.siteName || "IMDb",
-        };
-    } catch (err) {
-        return {
-            ok: false,
-            imdbId,
-            url: canonicalUrl,
-            siteName: "IMDb",
-            error: err instanceof Error ? err.message : "IMDb lookup unavailable.",
-        };
-    }
-}
-
-/**
- * Parse a human-readable book title slug from a Goodreads URL
- * (e.g. ".../book/show/40121378-atomic-habits" -> "Atomic Habits").
- */
-export function extractGoodreadsTitle(input) {
-    const raw = String(input || "").trim();
-    if (!raw) { return ""; }
-    let parsed;
-    try {
-        parsed = new URL(raw);
-    } catch {
-        return "";
-    }
-    const host = parsed.hostname.toLowerCase().replace(/^(?:www|m)\./, "");
-    if (!host.endsWith("goodreads.com")) { return ""; }
-    const m = parsed.pathname.match(/\/book\/show\/\d+[.-]([a-z0-9_.-]+)/i);
-    if (!m) { return ""; }
-    return decodeURIComponent(m[1])
-        .replace(/[_-]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .replace(/\b\w/g, c => c.toUpperCase());
-}
-
-/**
- * Zero-key Goodreads enrichment: parses the URL slug immediately (works offline),
- * then queries Open Library for author, year, subjects, and cover thumbnail.
- */
-export async function fetchGoodreadsBookPreview(input, { fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
-    const raw = String(input || "").trim();
-    const slugTitle = extractGoodreadsTitle(raw);
-    if (!slugTitle) {
-        return { ok: false, error: "Could not parse a book title from that Goodreads URL." };
-    }
-    if (typeof fetchImpl !== "function") {
-        return { ok: false, title: slugTitle, url: raw, siteName: "Goodreads", error: "Fetch is unavailable." };
-    }
-    try {
-        const searchUrl = `https://openlibrary.org/search.json?q=${encodeURIComponent(slugTitle)}&limit=1&fields=key,title,author_name,first_publish_year,subject,cover_i`;
-        const data = await fetchJsonWithTimeout(fetchImpl, searchUrl, timeoutMs);
-        const doc = Array.isArray(data?.docs) ? data.docs[0] : null;
-        const mapped = doc ? mapOpenLibraryDoc(doc, 0) : null;
-        if (!mapped) {
-            return { ok: false, title: slugTitle, url: raw, siteName: "Goodreads", error: "No Open Library match found." };
-        }
-        return {
-            ok: true,
-            ...mapped,
-            url: raw,
-            siteName: "Goodreads",
-        };
-    } catch (err) {
-        return {
-            ok: false,
-            title: slugTitle,
-            url: raw,
-            siteName: "Goodreads",
-            error: err instanceof Error ? err.message : "Open Library lookup unavailable.",
-        };
-    }
 }

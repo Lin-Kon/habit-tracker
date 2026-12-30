@@ -1,5 +1,6 @@
 import { normalizeDiscoverCatalog } from "./discover-catalog.js";
 import { RECOMMENDATION_CATALOG } from "./mentor-recommendations.js";
+import { selectGoals } from "./selectors.js";
 import { normalizeExperiments } from "./self-discovery.js";
 
 /* tags.js: Pure, browser-free domain module for system-wide tag aggregation.
@@ -71,7 +72,7 @@ function collectSources(appState = {}) {
     const moods = Array.isArray(s.moodLogs) ? s.moodLogs.filter(Boolean) : [];
     const picks = Array.isArray(RECOMMENDATION_CATALOG) ? RECOMMENDATION_CATALOG.filter(Boolean) : [];
     const habits = (Array.isArray(s.habits) ? s.habits : []).filter(h => h && h.type !== "group" && !h.archived && !h.arch);
-    const goals = (Array.isArray(s.goals) ? s.goals : []).filter(Boolean);
+    const goals = selectGoals(s);
     const tasks = (Array.isArray(s.tasks) ? s.tasks : []).filter(Boolean);
     const promises = (Array.isArray(s.promises) ? s.promises : []).filter(Boolean);
     const experiments = normalizeExperiments(s.experiments);

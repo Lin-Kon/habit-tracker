@@ -12,6 +12,7 @@ import {
 import { commit } from "./commit.js";
 import { getCloud } from "./ports.js";
 
+/** @param {any} [opts] */
 export async function inviteCircleMember({ name, relationship, handle, notes } = {}) {
     state.circles = normalizeCirclesState(state.circles);
     const built = createCircleInviteEntry({ name, relationship, handle, notes });
@@ -57,6 +58,7 @@ export function removeCircleMember(memberId) {
     return { ok: true };
 }
 
+/** @param {any} [opts] */
 export async function shareCircleCheckIn({ habitId, note = "" } = {}) {
     state.account = normalizeAccountState(state.account);
     if (!state.account.enabled || !state.account.userId) {

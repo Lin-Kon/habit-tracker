@@ -186,6 +186,7 @@ export async function runMediaGc({
 /**
  * Schedule a single non-blocking idle media GC pass after startup.
  * Respects DEFAULT_GC_GRACE_MS (24 h) so Undo stays intact.
+ * @param {{ idleMs?: number, timeoutMs?: number, onResult?: Function }} [opts]
  */
 export function scheduleIdleMediaGc({
     idleMs = 2000,

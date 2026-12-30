@@ -5,7 +5,7 @@
    are stripped cleanly. Pure, browser-free domain module. */
 
 import { gl } from "../goals-logic.js";
-import { computeEcologySnapshot } from "../garden-ecology.js";
+import { computeEcologySnapshot } from "../contracts/ecology-kernel.js";
 import { buildMindActionOverview } from "../mind-action-alignment.js";
 import { selectActiveGoals, selectActiveHabits, selectActivePromises, selectDueOrOverdueTasks, selectLatestMood, selectOpenTasks } from "../selectors.js";
 import { isHabitCompletedOn } from "../selectors.js";

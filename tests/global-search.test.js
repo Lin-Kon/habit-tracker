@@ -151,3 +151,14 @@ test("searchGlobalIndex returns live per-category counts and respects scope filt
     assert.equal(empty.total, 0);
     assert.equal(empty.items.length, 0);
 });
+
+test("buildGlobalSearchIndex surfaces canonical task dueAt dates and settings.goals", () => {
+    const s = sampleState();
+    s.tasks = [{ id: "t-due", title: "Renew passport", priority: "high", status: "open", dueAt: "2027-02-10T09:00:00Z" }];
+    const index = buildGlobalSearchIndex(s);
+    const taskEntry = index.find(i => i.id === "task:t-due");
+    assert.ok(taskEntry);
+    assert.match(taskEntry.subtitle, /Due 2027-02-10/);
+    assert.ok(taskEntry.keywords.includes("2027-02-10"));
+    assert.equal(searchGlobalIndex(index, { query: "2027-02-10", scope: "tasks" }).items.length, 1);
+});

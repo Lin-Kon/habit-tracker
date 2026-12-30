@@ -99,6 +99,7 @@ export function restoreCloudSession() {
     return { ok: true, account: state.account };
 }
 
+/** @param {any} [opts] */
 export async function uploadEncryptedBackup({ passphrase } = {}) {
     state.account = normalizeAccountState(state.account);
     if (!state.account.enabled || !state.account.userId) {
@@ -138,6 +139,7 @@ export async function uploadEncryptedBackup({ passphrase } = {}) {
     return { ok: true, lastSyncAt: state.account.lastSyncAt, sliceCount: Object.keys(payload.slices).length };
 }
 
+/** @param {any} [opts] */
 export async function restoreEncryptedBackup({ passphrase } = {}) {
     state.account = normalizeAccountState(state.account);
     if (!state.account.enabled || !state.account.userId) {

@@ -22,6 +22,7 @@ let _store = {
     storeMode: "idb",
 };
 
+/** @type {any} */
 let _vault = {
     armIdle: () => { },
     fieldGet: (obj, field) => (obj && typeof obj[field] === "string" ? obj[field] : ""),
@@ -112,6 +113,7 @@ let _peerDiscovery = {
     setPeerOptIn: () => { },
 };
 
+/** @type {any} */
 let _media = {
     acquireMediaUrl: async () => null,
     deleteMedia: async () => { },
@@ -144,6 +146,7 @@ let _admin = {
     setAdminDevMode: () => false,
 };
 
+/** @type {any} */
 let _discover = {
     getDiscoverAdapter: () => ({ id: "offline-sample", isConfigured: () => false }),
     registerDiscoverAdapter: () => null,
@@ -157,9 +160,13 @@ let _discover = {
     fetchImdbShowPreview: async () => ({ ok: false, error: "IMDb lookup unavailable." }),
     extractGoodreadsTitle: () => "",
     fetchGoodreadsBookPreview: async () => ({ ok: false, error: "Goodreads lookup unavailable." }),
+    getDiscoverHealth: () => ({ adapterId: "offline-sample", networkEnabled: false, cacheEntries: 0, stats: {}, providers: {} }),
+    clearDiscoverCache: () => ({ ok: true }),
 };
 
-/** Register infrastructure adapters at app startup (composition root). */
+/** Register infrastructure adapters at app startup (composition root).
+ * @param {any} [adapters]
+ */
 export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin, discover } = {}) {
     if (store) { _store = { ..._store, ...store }; }
     if (vault) { _vault = { ..._vault, ...vault }; }

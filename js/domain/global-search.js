@@ -1,6 +1,8 @@
 /* global-search.js: pure, browser-free index builder, ranked token search, and
    context-aware adaptive ranking engine for Life OS Ctrl/Cmd+K search. */
 
+import { selectGoals, taskDueDate } from "./selectors.js";
+
 /**
  * Scrollable category filter pills shown in the global command & search palette.
  */
@@ -307,14 +309,15 @@ function buildTaskEntries(tasks) {
     const label = t.title || "Untitled task";
     const subtasks = Array.isArray(t.subtasks) ? t.subtasks.map(s => s?.title || "").filter(Boolean) : [];
     const statusLabel = t.status === "completed" ? "Done" : (t.priority || "Open");
-    const subtitle = [statusLabel, t.due ? `Due ${t.due}` : ""].filter(Boolean).join(" · ");
+    const due = taskDueDate(t);
+    const subtitle = [statusLabel, due ? `Due ${due}` : ""].filter(Boolean).join(" · ");
     return {
       id: `task:${t.id || label}`,
       scope: "tasks",
       label,
       subtitle,
       hint: "Task",
-      keywords: [t.status || "", t.priority || "", t.due || "", "task"],
+      keywords: [t.status || "", t.priority || "", due, "task"],
       body: truncateText(subtasks.join(", ")),
       target: { type: "plan-tab", tab: "tasks", itemId: t.id || "" },
       editTarget: t.id ? { type: "edit-plan-item", kind: "task", itemId: t.id } : null,
@@ -535,7 +538,7 @@ export function buildGlobalSearchIndex(appState = {}, options = {}) {
   /** @type {any} */
   const opts = options && typeof options === "object" ? options : {};
   const settings = safeState.settings && typeof safeState.settings === "object" ? safeState.settings : {};
-  const goals = Array.isArray(settings.goals) ? settings.goals : [];
+  const goals = selectGoals(safeState);
 
   return [
     ...buildActionEntries({

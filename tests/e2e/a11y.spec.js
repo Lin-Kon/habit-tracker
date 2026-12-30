@@ -27,6 +27,7 @@ test.beforeEach(async ({ page }) => {
 for (const [label, view] of VIEWS) {
     test(`${label} has no serious or critical WCAG 2.2 AA violations`, async ({ page }) => {
         await page.goto("/");
+        await expect(page.locator("#view")).not.toBeEmpty();
         if (view === "set") {
             await page.locator("#menu-btn").click();
             await page.locator("#settings-btn").click();

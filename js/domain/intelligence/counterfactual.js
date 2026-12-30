@@ -3,7 +3,7 @@
    garden roots, canopy vigor, season, promises, routine load, and burnout risk —
    100% offline with zero AI required. */
 
-import { computeEcologySnapshot, recordEcologyEvidence } from "../garden-ecology.js";
+import { computeEcologySnapshot, recordEcologyEvidence } from "../contracts/ecology-kernel.js";
 import { selectActiveHabits, selectActivePromises } from "../selectors.js";
 import { estimatePersonalState } from "./state-estimator.js";
 

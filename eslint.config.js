@@ -17,6 +17,7 @@ export default [
         rules: {
             curly: "error",
             eqeqeq: ["error", "always", { null: "ignore" }],
+            "max-depth": ["warn", 5],
             "no-empty": ["error", { allowEmptyCatch: true }],
             "no-unused-vars": ["warn", { argsIgnorePattern: "^_", caughtErrors: "none" }],
             "no-var": "error",

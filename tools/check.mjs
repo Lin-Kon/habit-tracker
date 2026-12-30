@@ -28,6 +28,8 @@ const steps = docsOnly
         ["Import cycles", "node", ["tools/check-cycles.mjs"]],
         ["Named imports", "node", ["tools/check-imports.mjs"]],
         ["Architecture layers", "node", ["tools/check-layers.mjs"]],
+        ["Feature boundaries", "node", ["tools/check-boundaries.mjs"]],
+        ["Size & SW budgets", "node", ["tools/check-size.mjs"]],
         ["Stylesheet rules", "node", ["tools/check-css.mjs"]],
         ["CSS audit", "node", ["tools/check-css-audit.mjs", "--summary"]],
         ["JS conventions", "node", ["tools/check-js.mjs"]],
@@ -35,6 +37,7 @@ const steps = docsOnly
         ["Sample coverage", "node", ["tools/check-sample.mjs"]],
         ["Docs & links", "node", ["tools/check-docs.mjs"]],
         ["Domain types", "node", ["node_modules/typescript/bin/tsc", "-p", "tsconfig.domain.json", "--pretty", "false"]],
+        ["Runtime type ratchet", "node", ["tools/check-typecheck-ratchet.mjs"]],
         ["ESLint", "node", ["node_modules/eslint/bin/eslint.js", "--cache", "--cache-location", ".eslintcache", "."]],
         ["Unit tests", "node", ["--test", "--test-concurrency=4", "tests/*.test.js"]],
     ];

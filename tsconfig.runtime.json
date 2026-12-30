@@ -1,0 +1,22 @@
+{
+    "extends": "./jsconfig.json",
+    "compilerOptions": {
+        "allowJs": true,
+        "checkJs": true,
+        "noEmit": true,
+        "strict": false,
+        "skipLibCheck": true,
+        "resolveJsonModule": true
+    },
+    "include": [
+        "types/**/*.d.ts",
+        "js/domain/**/*.js",
+        "js/application/**/*.js",
+        "js/infrastructure/**/*.js"
+    ],
+    "exclude": [
+        "node_modules",
+        "_site",
+        "vendor"
+    ]
+}

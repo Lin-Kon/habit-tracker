@@ -4,7 +4,7 @@
       "id": "mp_sample_home",
       "name": "Childhood Home",
       "theme": "home",
-      "createdAt": "2026-12-06",
+      "createdAt": "2026-12-09",
       "rooms": [
         {
           "id": "rm_sample_door",
@@ -20,7 +20,7 @@
               "intervalDays": 1,
               "ease": 2.5,
               "reps": 0,
-              "nextReview": "2026-12-27",
+              "nextReview": "2026-12-30",
               "lastReview": null,
               "attempts": 0
             },
@@ -33,8 +33,8 @@
               "intervalDays": 1,
               "ease": 2.36,
               "reps": 1,
-              "nextReview": "2026-12-26",
-              "lastReview": "2026-12-25",
+              "nextReview": "2026-12-29",
+              "lastReview": "2026-12-28",
               "attempts": 2
             }
           ]
@@ -53,8 +53,8 @@
               "intervalDays": 3,
               "ease": 2.6,
               "reps": 2,
-              "nextReview": "2026-12-27",
-              "lastReview": "2026-12-24",
+              "nextReview": "2026-12-30",
+              "lastReview": "2026-12-27",
               "attempts": 2
             },
             {
@@ -66,8 +66,8 @@
               "intervalDays": 8,
               "ease": 2.7,
               "reps": 3,
-              "nextReview": "2026-12-31",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-03",
+              "lastReview": "2026-12-26",
               "attempts": 3
             },
             {
@@ -79,8 +79,8 @@
               "intervalDays": 6,
               "ease": 2.5,
               "reps": 2,
-              "nextReview": "2026-12-29",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-01",
+              "lastReview": "2026-12-26",
               "attempts": 3
             }
           ]
@@ -99,8 +99,8 @@
               "intervalDays": 14,
               "ease": 2.8,
               "reps": 4,
-              "nextReview": "2027-01-06",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-09",
+              "lastReview": "2026-12-26",
               "attempts": 4
             },
             {
@@ -112,8 +112,8 @@
               "intervalDays": 4,
               "ease": 2.46,
               "reps": 2,
-              "nextReview": "2026-12-27",
-              "lastReview": "2026-12-23",
+              "nextReview": "2026-12-30",
+              "lastReview": "2026-12-26",
               "attempts": 3
             }
           ]
@@ -124,7 +124,7 @@
       "id": "mp_sample_library",
       "name": "Grand Reading Hall",
       "theme": "library",
-      "createdAt": "2026-12-15",
+      "createdAt": "2026-12-18",
       "rooms": [
         {
           "id": "rm_sample_foyer",
@@ -140,7 +140,7 @@
               "intervalDays": 1,
               "ease": 2.5,
               "reps": 0,
-              "nextReview": "2026-12-27",
+              "nextReview": "2026-12-30",
               "lastReview": null,
               "attempts": 0
             },
@@ -153,8 +153,8 @@
               "intervalDays": 3,
               "ease": 2.5,
               "reps": 2,
-              "nextReview": "2026-12-27",
-              "lastReview": "2026-12-24",
+              "nextReview": "2026-12-30",
+              "lastReview": "2026-12-27",
               "attempts": 2
             }
           ]
@@ -173,8 +173,8 @@
               "intervalDays": 7,
               "ease": 2.6,
               "reps": 3,
-              "nextReview": "2026-12-30",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-02",
+              "lastReview": "2026-12-26",
               "attempts": 3
             },
             {
@@ -186,8 +186,8 @@
               "intervalDays": 2,
               "ease": 2.36,
               "reps": 1,
-              "nextReview": "2026-12-26",
-              "lastReview": "2026-12-24",
+              "nextReview": "2026-12-29",
+              "lastReview": "2026-12-27",
               "attempts": 2
             }
           ]
@@ -198,7 +198,7 @@
       "id": "mp_sample_garden",
       "name": "Botanical Conservatory",
       "theme": "nature",
-      "createdAt": "2026-12-19",
+      "createdAt": "2026-12-22",
       "rooms": [
         {
           "id": "rm_sample_atrium",
@@ -214,8 +214,8 @@
               "intervalDays": 5,
               "ease": 2.55,
               "reps": 2,
-              "nextReview": "2026-12-28",
-              "lastReview": "2026-12-23",
+              "nextReview": "2026-12-31",
+              "lastReview": "2026-12-26",
               "attempts": 2
             }
           ]
@@ -234,8 +234,8 @@
               "intervalDays": 11,
               "ease": 2.75,
               "reps": 3,
-              "nextReview": "2027-01-03",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-06",
+              "lastReview": "2026-12-26",
               "attempts": 3
             }
           ]
@@ -246,7 +246,7 @@
       "id": "mp_sample_dsa",
       "name": "Algorithm Observatory",
       "theme": "observatory",
-      "createdAt": "2026-12-17",
+      "createdAt": "2026-12-20",
       "rooms": [
         {
           "id": "rm_sample_arrays",
@@ -262,7 +262,7 @@
               "intervalDays": 1,
               "ease": 2.5,
               "reps": 0,
-              "nextReview": "2026-12-27",
+              "nextReview": "2026-12-30",
               "lastReview": null,
               "attempts": 0
             },
@@ -275,8 +275,8 @@
               "intervalDays": 1,
               "ease": 2.36,
               "reps": 1,
-              "nextReview": "2026-12-26",
-              "lastReview": "2026-12-25",
+              "nextReview": "2026-12-29",
+              "lastReview": "2026-12-28",
               "attempts": 2
             },
             {
@@ -288,8 +288,8 @@
               "intervalDays": 6,
               "ease": 2.6,
               "reps": 3,
-              "nextReview": "2026-12-29",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-01",
+              "lastReview": "2026-12-26",
               "attempts": 3
             },
             {
@@ -301,8 +301,8 @@
               "intervalDays": 12,
               "ease": 2.75,
               "reps": 4,
-              "nextReview": "2027-01-04",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-07",
+              "lastReview": "2026-12-26",
               "attempts": 4
             }
           ]
@@ -321,8 +321,8 @@
               "intervalDays": 3,
               "ease": 2.5,
               "reps": 2,
-              "nextReview": "2026-12-27",
-              "lastReview": "2026-12-24",
+              "nextReview": "2026-12-30",
+              "lastReview": "2026-12-27",
               "attempts": 2
             },
             {
@@ -334,7 +334,7 @@
               "intervalDays": 1,
               "ease": 2.5,
               "reps": 0,
-              "nextReview": "2026-12-27",
+              "nextReview": "2026-12-30",
               "lastReview": null,
               "attempts": 0
             },
@@ -347,8 +347,8 @@
               "intervalDays": 7,
               "ease": 2.65,
               "reps": 3,
-              "nextReview": "2026-12-30",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-02",
+              "lastReview": "2026-12-26",
               "attempts": 3
             }
           ]
@@ -367,8 +367,8 @@
               "intervalDays": 2,
               "ease": 2.36,
               "reps": 1,
-              "nextReview": "2026-12-26",
-              "lastReview": "2026-12-24",
+              "nextReview": "2026-12-29",
+              "lastReview": "2026-12-27",
               "attempts": 2
             },
             {
@@ -380,8 +380,8 @@
               "intervalDays": 4,
               "ease": 2.46,
               "reps": 2,
-              "nextReview": "2026-12-27",
-              "lastReview": "2026-12-23",
+              "nextReview": "2026-12-30",
+              "lastReview": "2026-12-26",
               "attempts": 3
             },
             {
@@ -393,8 +393,8 @@
               "intervalDays": 8,
               "ease": 2.7,
               "reps": 3,
-              "nextReview": "2026-12-31",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-03",
+              "lastReview": "2026-12-26",
               "attempts": 3
             },
             {
@@ -406,8 +406,8 @@
               "intervalDays": 14,
               "ease": 2.8,
               "reps": 4,
-              "nextReview": "2027-01-06",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-09",
+              "lastReview": "2026-12-26",
               "attempts": 4
             }
           ]
@@ -426,8 +426,8 @@
               "intervalDays": 5,
               "ease": 2.55,
               "reps": 2,
-              "nextReview": "2026-12-28",
-              "lastReview": "2026-12-23",
+              "nextReview": "2026-12-31",
+              "lastReview": "2026-12-26",
               "attempts": 2
             },
             {
@@ -439,7 +439,7 @@
               "intervalDays": 1,
               "ease": 2.5,
               "reps": 0,
-              "nextReview": "2026-12-27",
+              "nextReview": "2026-12-30",
               "lastReview": null,
               "attempts": 0
             },
@@ -452,8 +452,8 @@
               "intervalDays": 9,
               "ease": 2.7,
               "reps": 3,
-              "nextReview": "2027-01-01",
-              "lastReview": "2026-12-23",
+              "nextReview": "2027-01-04",
+              "lastReview": "2026-12-26",
               "attempts": 3
             }
           ]

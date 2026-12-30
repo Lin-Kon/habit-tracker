@@ -1,0 +1,25 @@
+{
+  "code": "bn-roman",
+  "label": "Banglish (Romanized Bengali)",
+  "version": "1.0.0",
+  "addressOptions": [
+    {
+      "value": "tui",
+      "label": "Tui (close friend)"
+    },
+    {
+      "value": "tumi",
+      "label": "Tumi (warm / home)"
+    },
+    {
+      "value": "apni",
+      "label": "Apni (respectful)"
+    }
+  ],
+  "defaultAddress": "tumi",
+  "toneHints": {
+    "tui": "Reply naturally in Romanized Bengali (Banglish) using 'tui' like a close, caring friend at home.",
+    "tumi": "Reply naturally in Romanized Bengali (Banglish) using 'tumi' like a warm, trusted companion at home.",
+    "apni": "Reply naturally in Romanized Bengali (Banglish) using 'apni' with respectful, warm, personal tone."
+  }
+}

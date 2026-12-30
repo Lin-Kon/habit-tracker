@@ -27,8 +27,8 @@
       "locale": "en",
       "version": "1.0.0",
       "url": "./packs/samples/habits-sample.json",
-      "bytes": 90591,
-      "sha256": "7533c158554a20d88d40a4c53fd4f47412927f257fd1a6f10c7f6be3b0d8d03f",
+      "bytes": 88504,
+      "sha256": "044ac14a5a267bb209309b7a5705000a2b7690d1a9481262a287a6561f27f80c",
       "label": "Sample habits, goals & notifications"
     },
     {
@@ -38,7 +38,7 @@
       "version": "1.0.0",
       "url": "./packs/samples/lifeos-sample.json",
       "bytes": 28031,
-      "sha256": "a0be64aea8e4bad092118daee5a90c9288bb98d1b5dec7750782afe9125782d4",
+      "sha256": "f9bc3c4981983a0c29e21e5e970f8d8e8f7caf0824f9e770f4b1d900de0e639b",
       "label": "Sample Life OS workspace data"
     },
     {
@@ -48,7 +48,7 @@
       "version": "1.0.0",
       "url": "./packs/samples/palace-sample.json",
       "bytes": 19446,
-      "sha256": "efc9359e3a1dc98a250864c1d8bf64a27dca5bc225043731ce5b34fb8223aef0",
+      "sha256": "269e8d0e0399c380f540fd1fac33559c21408ff308ee7cb44a4226f3cd2e2646",
       "label": "Sample memory palaces"
     },
     {
@@ -58,7 +58,7 @@
       "version": "1.0.0",
       "url": "./packs/samples/social-sample.json",
       "bytes": 4355,
-      "sha256": "c184b377b34685dfdfc35d8035c9a18142a8959470411ce4d0e03daec3a37da7",
+      "sha256": "f4c67b8b9457280dad93285f3d9d52dbafcc9efa3bf1ccf1df348f1b7aa2fc31",
       "label": "Sample friends, messages & garden"
     },
     {
@@ -110,6 +110,76 @@
       "bytes": 1739,
       "sha256": "13a604a01848c7e88006f83f97d52b0c2f59a4b5cf9d22a39a6746afbf6f83fa",
       "label": "Bird companion dialogue (Peep)"
+    },
+    {
+      "id": "chat-locale-en",
+      "category": "locales",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/locales/chat-en.json",
+      "bytes": 653,
+      "sha256": "bbbe86600a27576ff124bf5a69912ac52c033d4f2134f5c5aa7d6752d14222f6",
+      "label": "Companion chat locale pack (English)"
+    },
+    {
+      "id": "chat-locale-bn",
+      "category": "locales",
+      "locale": "bn",
+      "version": "1.0.0",
+      "url": "./packs/locales/chat-bn.json",
+      "bytes": 751,
+      "sha256": "ce09a99e8ae7865a0edb670ee90c34503b9567e32efb62eb1becf20b7adfb097",
+      "label": "Companion chat locale pack (Bengali)"
+    },
+    {
+      "id": "chat-locale-bn-roman",
+      "category": "locales",
+      "locale": "bn-roman",
+      "version": "1.0.0",
+      "url": "./packs/locales/chat-bn-roman.json",
+      "bytes": 720,
+      "sha256": "cab6d00532be175d0345c8fdd5315d6448c2b79404a668f5302adf50aad620df",
+      "label": "Companion chat locale pack (Banglish)"
+    },
+    {
+      "id": "intel-mentor-recommendations",
+      "category": "intel",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/intel/mentor-recommendations.json",
+      "bytes": 26338,
+      "sha256": "2e6145bdad6b1bfc6158581bfd4e76106464f0c7033a5c716eb9fc31a1eed2ed",
+      "label": "Curated mentor recommendations catalog"
+    },
+    {
+      "id": "intel-story-library",
+      "category": "intel",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/intel/story-library.json",
+      "bytes": 9176,
+      "sha256": "b37e1e21f37f014716d0aa8f41468e6b11a2b9e24a68cc6c9e3f3668f08947ca",
+      "label": "Story vignettes & character arcs catalog"
+    },
+    {
+      "id": "intel-palace-templates",
+      "category": "intel",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/intel/palace-template-catalog.json",
+      "bytes": 115530,
+      "sha256": "730c4a93628b35698b2b4a132624cba0619cfbf454b0abe68e20fbd5b5a70484",
+      "label": "Memory Palace SVG template catalog"
+    },
+    {
+      "id": "intel-science-notes",
+      "category": "intel",
+      "locale": "en",
+      "version": "1.0.0",
+      "url": "./packs/intel/science-notes.json",
+      "bytes": 7177,
+      "sha256": "7d34f20741e038976f7e8ff65adc91eb7da9262275097208f1ebcdddffc5c643",
+      "label": "Verified peer-reviewed science notes catalog"
     }
   ]
 }

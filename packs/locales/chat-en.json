@@ -1,0 +1,25 @@
+{
+  "code": "en",
+  "label": "English",
+  "version": "1.0.0",
+  "addressOptions": [
+    {
+      "value": "casual",
+      "label": "Casual (close friend)"
+    },
+    {
+      "value": "warm",
+      "label": "Warm (home-like)"
+    },
+    {
+      "value": "formal",
+      "label": "Respectful (formal)"
+    }
+  ],
+  "defaultAddress": "warm",
+  "toneHints": {
+    "casual": "Speak like a close, relaxed local friend. Keep it natural, warm, and unhurried.",
+    "warm": "Speak like a trusted, calm companion at home. Avoid corporate or social-media buzzwords.",
+    "formal": "Speak respectfully, clearly, and politely while staying warm and personal."
+  }
+}

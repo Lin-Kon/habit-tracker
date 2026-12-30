@@ -1,0 +1,25 @@
+{
+  "code": "bn",
+  "label": "বাংলা (Bengali)",
+  "version": "1.0.0",
+  "addressOptions": [
+    {
+      "value": "tui",
+      "label": "তুই (tui — close friend)"
+    },
+    {
+      "value": "tumi",
+      "label": "তুমি (tumi — warm / home)"
+    },
+    {
+      "value": "apni",
+      "label": "আপনি (apni — respectful)"
+    }
+  ],
+  "defaultAddress": "tumi",
+  "toneHints": {
+    "tui": "Reply naturally in Bengali using তুই (tui) like a very close, caring childhood friend at home.",
+    "tumi": "Reply naturally in Bengali using তুমি (tumi) like a warm, trusted family friend at home.",
+    "apni": "Reply naturally in Bengali using আপনি (apni) with respectful, warm, personal tone."
+  }
+}

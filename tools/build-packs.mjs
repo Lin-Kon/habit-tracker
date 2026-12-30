@@ -48,6 +48,11 @@ import { CAT_PROFILE, CAT_PROACTIVE_LINES } from "../js/domain/dialogue/pet-cat.
 import { DOG_PROFILE, DOG_PROACTIVE_LINES } from "../js/domain/dialogue/pet-dog.js";
 import { SNAKE_PROFILE, SNAKE_PROACTIVE_LINES } from "../js/domain/dialogue/pet-snake.js";
 import { BIRD_PROFILE, BIRD_PROACTIVE_LINES } from "../js/domain/dialogue/pet-bird.js";
+import { RECOMMENDATION_CATEGORIES, CORRECTION_TOPICS, RECOMMENDATION_CATALOG } from "../js/domain/mentor-recommendations.js";
+import { STORY_CATEGORIES, VIGNETTES, CHARACTER_ARCS } from "../js/domain/story-library.js";
+import { TEMPLATE_CATEGORIES, TEMPLATE_STYLES, BUILTIN_SVG_TEMPLATES } from "../js/domain/palace-template-catalog.js";
+import { SCIENCE_PAPERS, LOCALE_SCIENCE_NOTES } from "../js/domain/science-notes.js";
+import { getLocalePack } from "../js/ui/chat/core/chat-locale.js";
 
 const PACKS_DIR = path.join(ROOT_DIR, "packs");
 const MANIFEST_PATH = path.join(PACKS_DIR, "manifest.json");
@@ -166,6 +171,77 @@ const PACK_SPECS = [
         build: () => ({
             profile: BIRD_PROFILE,
             proactiveLines: BIRD_PROACTIVE_LINES,
+        }),
+    },
+    {
+        id: "chat-locale-en",
+        category: "locales",
+        locale: "en",
+        url: "./packs/locales/chat-en.json",
+        label: "Companion chat locale pack (English)",
+        build: () => getLocalePack("en"),
+    },
+    {
+        id: "chat-locale-bn",
+        category: "locales",
+        locale: "bn",
+        url: "./packs/locales/chat-bn.json",
+        label: "Companion chat locale pack (Bengali)",
+        build: () => getLocalePack("bn"),
+    },
+    {
+        id: "chat-locale-bn-roman",
+        category: "locales",
+        locale: "bn-roman",
+        url: "./packs/locales/chat-bn-roman.json",
+        label: "Companion chat locale pack (Banglish)",
+        build: () => getLocalePack("bn-roman"),
+    },
+    {
+        id: "intel-mentor-recommendations",
+        category: "intel",
+        locale: "en",
+        url: "./packs/intel/mentor-recommendations.json",
+        label: "Curated mentor recommendations catalog",
+        build: () => ({
+            categories: RECOMMENDATION_CATEGORIES,
+            correctionTopics: CORRECTION_TOPICS,
+            items: RECOMMENDATION_CATALOG,
+        }),
+    },
+    {
+        id: "intel-story-library",
+        category: "intel",
+        locale: "en",
+        url: "./packs/intel/story-library.json",
+        label: "Story vignettes & character arcs catalog",
+        build: () => ({
+            categories: STORY_CATEGORIES,
+            vignettes: VIGNETTES,
+            characterArcs: CHARACTER_ARCS,
+        }),
+    },
+    {
+        id: "intel-palace-templates",
+        category: "intel",
+        locale: "en",
+        url: "./packs/intel/palace-template-catalog.json",
+        label: "Memory Palace SVG template catalog",
+        build: () => ({
+            categories: TEMPLATE_CATEGORIES,
+            styles: TEMPLATE_STYLES,
+            templates: BUILTIN_SVG_TEMPLATES,
+        }),
+    },
+    {
+        id: "intel-science-notes",
+        category: "intel",
+        locale: "en",
+        url: "./packs/intel/science-notes.json",
+        label: "Verified peer-reviewed science notes catalog",
+        build: () => ({
+            papers: SCIENCE_PAPERS,
+            localeOverrides: LOCALE_SCIENCE_NOTES,
         }),
     },
 ];

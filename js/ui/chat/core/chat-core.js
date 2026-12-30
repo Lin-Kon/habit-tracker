@@ -28,10 +28,13 @@ export { createAudioStore } from "./chat-audio-store.js";
 export {
     buildLocaleSystemHint,
     getLocalePack,
+    getLocalePackVersion,
     listLocalePacks,
     loadLocalePack,
     registerLocalePack,
     resolveLocaleCode,
+    rollbackLocalePack,
+    validateLocalePack,
 } from "./chat-locale.js";
 export { createChatMemory } from "./chat-memory.js";
 export { createChatSettings } from "./chat-settings.js";

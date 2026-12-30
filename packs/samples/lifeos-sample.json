@@ -4,7 +4,7 @@
       "id": "task_sample_grammar_mock",
       "title": "Complete 50-question BCS English syntax drill",
       "notes": "Time yourself for 35 minutes and flag tricky preposition rules.",
-      "dueAt": "2026-12-27T18:00:00",
+      "dueAt": "2026-12-30T18:00:00",
       "estMinutes": 40,
       "priority": "high",
       "goalId": "sg1",
@@ -27,15 +27,15 @@
         }
       ],
       "status": "open",
-      "createdAt": "2026-12-25",
-      "updatedAt": "2026-12-26",
+      "createdAt": "2026-12-28",
+      "updatedAt": "2026-12-29",
       "completedAt": null
     },
     {
       "id": "task_sample_read",
       "title": "Read one chapter & synthesize 3 key takeaways",
       "notes": "Capture one useful idea afterward and test active recall.",
-      "dueAt": "2026-12-27T21:00:00",
+      "dueAt": "2026-12-30T21:00:00",
       "estMinutes": 30,
       "priority": "high",
       "goalId": "sg1",
@@ -53,15 +53,15 @@
         }
       ],
       "status": "open",
-      "createdAt": "2026-12-25",
-      "updatedAt": "2026-12-25",
+      "createdAt": "2026-12-28",
+      "updatedAt": "2026-12-28",
       "completedAt": null
     },
     {
       "id": "task_sample_arch_doc",
       "title": "Draft offline storage migration checklist",
       "notes": "Verify IndexedDB slice boundaries and backup encryption round-trip.",
-      "dueAt": "2026-12-29T17:00:00",
+      "dueAt": "2027-01-01T17:00:00",
       "estMinutes": 45,
       "priority": "normal",
       "goalId": "sg3",
@@ -84,23 +84,23 @@
         }
       ],
       "status": "open",
-      "createdAt": "2026-12-24",
-      "updatedAt": "2026-12-26",
+      "createdAt": "2026-12-27",
+      "updatedAt": "2026-12-29",
       "completedAt": null
     },
     {
       "id": "task_sample_shoes",
       "title": "Rotate running shoes & prep morning gear",
       "notes": "Set out water bottle and timer before 22:30.",
-      "dueAt": "2026-12-28T22:00:00",
+      "dueAt": "2026-12-31T22:00:00",
       "estMinutes": 10,
       "priority": "low",
       "goalId": "sg2",
       "lifeArea": "health",
       "subtasks": [],
       "status": "open",
-      "createdAt": "2026-12-26",
-      "updatedAt": "2026-12-26",
+      "createdAt": "2026-12-29",
+      "updatedAt": "2026-12-29",
       "completedAt": null
     },
     {
@@ -125,9 +125,9 @@
         }
       ],
       "status": "completed",
-      "createdAt": "2026-12-23",
-      "updatedAt": "2026-12-26",
-      "completedAt": "2026-12-26"
+      "createdAt": "2026-12-26",
+      "updatedAt": "2026-12-29",
+      "completedAt": "2026-12-29"
     },
     {
       "id": "task_sample_declutter",
@@ -140,8 +140,8 @@
       "lifeArea": "other",
       "subtasks": [],
       "status": "deferred",
-      "createdAt": "2026-12-21",
-      "updatedAt": "2026-12-25",
+      "createdAt": "2026-12-24",
+      "updatedAt": "2026-12-28",
       "completedAt": null
     }
   ],
@@ -176,20 +176,20 @@
       "origin": "user",
       "goalId": "sg1",
       "taskId": "task_sample_read",
-      "createdAt": "2026-12-15",
-      "updatedAt": "2026-12-26",
+      "createdAt": "2026-12-18",
+      "updatedAt": "2026-12-29",
       "recallCount": 4,
-      "lastRecalledAt": "2026-12-26",
+      "lastRecalledAt": "2026-12-29",
       "lastRecallQuality": 5,
       "applications": [
         {
-          "at": "2026-12-26",
+          "at": "2026-12-29",
           "note": "Used during evening chapter synthesis.",
           "goalId": "sg1",
           "taskId": "task_sample_read"
         }
       ],
-      "appliedAt": "2026-12-26",
+      "appliedAt": "2026-12-29",
       "applicationNote": "Used during evening chapter synthesis.",
       "palaceLink": {
         "palaceId": "mp_sample_home",
@@ -227,20 +227,20 @@
       "origin": "coach",
       "goalId": "sg1",
       "taskId": "task_sample_grammar_mock",
-      "createdAt": "2026-12-18",
-      "updatedAt": "2026-12-25",
+      "createdAt": "2026-12-21",
+      "updatedAt": "2026-12-28",
       "recallCount": 3,
-      "lastRecalledAt": "2026-12-25",
+      "lastRecalledAt": "2026-12-28",
       "lastRecallQuality": 5,
       "applications": [
         {
-          "at": "2026-12-25",
+          "at": "2026-12-28",
           "note": "Paired morning tea with 10-minute grammar warm-up.",
           "goalId": "sg1",
           "taskId": "task_sample_grammar_mock"
         }
       ],
-      "appliedAt": "2026-12-25",
+      "appliedAt": "2026-12-28",
       "applicationNote": "Paired morning tea with 10-minute grammar warm-up.",
       "palaceLink": {
         "palaceId": "mp_sample_home",
@@ -276,20 +276,20 @@
       "origin": "coach",
       "goalId": "sg2",
       "taskId": null,
-      "createdAt": "2026-12-20",
-      "updatedAt": "2026-12-23",
+      "createdAt": "2026-12-23",
+      "updatedAt": "2026-12-26",
       "recallCount": 2,
-      "lastRecalledAt": "2026-12-23",
+      "lastRecalledAt": "2026-12-26",
       "lastRecallQuality": 4,
       "applications": [
         {
-          "at": "2026-12-23",
+          "at": "2026-12-26",
           "note": "Did a 10-minute run instead of 30 on deadline day.",
           "goalId": "sg2",
           "taskId": null
         }
       ],
-      "appliedAt": "2026-12-23",
+      "appliedAt": "2026-12-26",
       "applicationNote": "Did a 10-minute run instead of 30 on deadline day.",
       "palaceLink": {
         "palaceId": "mp_sample_home",
@@ -326,10 +326,10 @@
       "origin": "user",
       "goalId": "sg1",
       "taskId": "task_sample_grammar_mock",
-      "createdAt": "2026-12-22",
-      "updatedAt": "2026-12-22",
+      "createdAt": "2026-12-25",
+      "updatedAt": "2026-12-25",
       "recallCount": 1,
-      "lastRecalledAt": "2026-12-22",
+      "lastRecalledAt": "2026-12-25",
       "lastRecallQuality": 3,
       "applications": [],
       "appliedAt": null,
@@ -366,8 +366,8 @@
       "origin": "user",
       "goalId": "sg3",
       "taskId": "task_sample_arch_doc",
-      "createdAt": "2026-12-24",
-      "updatedAt": "2026-12-24",
+      "createdAt": "2026-12-27",
+      "updatedAt": "2026-12-27",
       "recallCount": 0,
       "lastRecalledAt": null,
       "lastRecallQuality": null,
@@ -381,7 +381,7 @@
     {
       "id": "reflection_sample_week",
       "period": "weekly",
-      "periodKey": "2026-12-27",
+      "periodKey": "2026-12-30",
       "text": "I returned to steady reading and grammar drills after a mid-week deadline rush.",
       "whatMattered": "Using the minimum viable floor on Thursday kept my momentum intact without burnout.",
       "learned": "Starting with a 10-minute timer removes almost all friction.",
@@ -389,13 +389,13 @@
       "goalId": "sg1",
       "taskId": "task_sample_read",
       "habitId": "s10",
-      "createdAt": "2026-12-26",
-      "updatedAt": "2026-12-26"
+      "createdAt": "2026-12-29",
+      "updatedAt": "2026-12-29"
     },
     {
       "id": "reflection_sample_prev_week",
       "period": "weekly",
-      "periodKey": "2026-12-20",
+      "periodKey": "2026-12-23",
       "text": "Morning runs felt effortless once I laid out gear the night before.",
       "whatMattered": "Reducing morning decisions saved 20 minutes of hesitation.",
       "learned": "Evening wind-down directly drives morning energy.",
@@ -403,15 +403,15 @@
       "goalId": "sg2",
       "taskId": "task_sample_review",
       "habitId": "s7",
-      "createdAt": "2026-12-20",
-      "updatedAt": "2026-12-20"
+      "createdAt": "2026-12-23",
+      "updatedAt": "2026-12-23"
     }
   ],
   "periodPlans": [
     {
       "id": "plan_sample_week",
       "period": "weekly",
-      "periodKey": "2026-12-27",
+      "periodKey": "2026-12-30",
       "title": "Steady BCS Syntax & Deep Work Sprint",
       "priorities": [
         "Complete 50-question syntax drill",
@@ -437,8 +437,8 @@
         "kb_sample_if_then"
       ],
       "status": "active",
-      "createdAt": "2026-12-25",
-      "updatedAt": "2026-12-26"
+      "createdAt": "2026-12-28",
+      "updatedAt": "2026-12-29"
     },
     {
       "id": "plan_sample_month",
@@ -468,13 +468,13 @@
         "kb_sample_min_viable"
       ],
       "status": "draft",
-      "createdAt": "2026-12-17",
-      "updatedAt": "2026-12-24"
+      "createdAt": "2026-12-20",
+      "updatedAt": "2026-12-27"
     }
   ],
   "reviews": [
     {
-      "id": "rev_weekly_2026-12-27",
+      "id": "rev_weekly_2026-12-30",
       "period": "weekly",
       "label": "This Week",
       "headline": "24 logged check-ins led by \"Deep work\" and \"English grammar\".",
@@ -540,10 +540,10 @@
           "status": "pending"
         }
       ],
-      "createdAt": "2026-12-27T08:15:00.000Z"
+      "createdAt": "2026-12-30T08:15:00.000Z"
     },
     {
-      "id": "rev_weekly_2026-12-20",
+      "id": "rev_weekly_2026-12-23",
       "period": "weekly",
       "label": "Last Week",
       "headline": "21 logged check-ins with steady weekday momentum.",
@@ -586,13 +586,13 @@
           "status": "approved"
         }
       ],
-      "createdAt": "2026-12-20T08:15:00.000Z"
+      "createdAt": "2026-12-23T08:15:00.000Z"
     }
   ],
   "moodLogs": [
     {
-      "date": "2026-12-14",
-      "at": "2026-12-14T09:15:00.000Z",
+      "date": "2026-12-17",
+      "at": "2026-12-17T09:15:00.000Z",
       "mood": 4,
       "energy": 4,
       "tags": [
@@ -601,7 +601,7 @@
       "note": "Strong start to the two-week sprint.",
       "checkIns": [
         {
-          "at": "2026-12-14T09:15:00.000Z",
+          "at": "2026-12-17T09:15:00.000Z",
           "mood": 4,
           "energy": 4,
           "tags": [
@@ -611,15 +611,15 @@
       ]
     },
     {
-      "date": "2026-12-15",
-      "at": "2026-12-15T09:15:00.000Z",
+      "date": "2026-12-18",
+      "at": "2026-12-18T09:15:00.000Z",
       "mood": 4,
       "energy": 3,
       "tags": [],
       "note": "Cleared grammar chapter early.",
       "checkIns": [
         {
-          "at": "2026-12-15T09:15:00.000Z",
+          "at": "2026-12-18T09:15:00.000Z",
           "mood": 4,
           "energy": 3,
           "tags": []
@@ -627,8 +627,8 @@
       ]
     },
     {
-      "date": "2026-12-16",
-      "at": "2026-12-16T09:15:00.000Z",
+      "date": "2026-12-19",
+      "at": "2026-12-19T09:15:00.000Z",
       "mood": 3,
       "energy": 3,
       "tags": [
@@ -637,7 +637,7 @@
       "note": "Light afternoon slump; kept water intake up.",
       "checkIns": [
         {
-          "at": "2026-12-16T09:15:00.000Z",
+          "at": "2026-12-19T09:15:00.000Z",
           "mood": 3,
           "energy": 3,
           "tags": [
@@ -647,8 +647,8 @@
       ]
     },
     {
-      "date": "2026-12-17",
-      "at": "2026-12-17T09:15:00.000Z",
+      "date": "2026-12-20",
+      "at": "2026-12-20T09:15:00.000Z",
       "mood": 5,
       "energy": 5,
       "tags": [
@@ -658,7 +658,7 @@
       "note": "Morning run + 90m deep work clicked.",
       "checkIns": [
         {
-          "at": "2026-12-17T09:15:00.000Z",
+          "at": "2026-12-20T09:15:00.000Z",
           "mood": 5,
           "energy": 5,
           "tags": [
@@ -669,15 +669,15 @@
       ]
     },
     {
-      "date": "2026-12-18",
-      "at": "2026-12-18T09:15:00.000Z",
+      "date": "2026-12-21",
+      "at": "2026-12-21T09:15:00.000Z",
       "mood": 4,
       "energy": 4,
       "tags": [],
       "note": "Steady pace across study blocks.",
       "checkIns": [
         {
-          "at": "2026-12-18T09:15:00.000Z",
+          "at": "2026-12-21T09:15:00.000Z",
           "mood": 4,
           "energy": 4,
           "tags": []
@@ -685,8 +685,8 @@
       ]
     },
     {
-      "date": "2026-12-19",
-      "at": "2026-12-19T09:15:00.000Z",
+      "date": "2026-12-22",
+      "at": "2026-12-22T09:15:00.000Z",
       "mood": 3,
       "energy": 4,
       "tags": [
@@ -695,7 +695,7 @@
       "note": "Met study group; less solo reading.",
       "checkIns": [
         {
-          "at": "2026-12-19T09:15:00.000Z",
+          "at": "2026-12-22T09:15:00.000Z",
           "mood": 3,
           "energy": 4,
           "tags": [
@@ -705,8 +705,8 @@
       ]
     },
     {
-      "date": "2026-12-20",
-      "at": "2026-12-20T09:15:00.000Z",
+      "date": "2026-12-23",
+      "at": "2026-12-23T09:15:00.000Z",
       "mood": 4,
       "energy": 3,
       "tags": [
@@ -715,7 +715,7 @@
       "note": "Quiet Sunday reset and weekly review.",
       "checkIns": [
         {
-          "at": "2026-12-20T09:15:00.000Z",
+          "at": "2026-12-23T09:15:00.000Z",
           "mood": 4,
           "energy": 3,
           "tags": [
@@ -725,8 +725,8 @@
       ]
     },
     {
-      "date": "2026-12-21",
-      "at": "2026-12-21T09:15:00.000Z",
+      "date": "2026-12-24",
+      "at": "2026-12-24T09:15:00.000Z",
       "mood": 4,
       "energy": 4,
       "tags": [
@@ -735,7 +735,7 @@
       "note": "Quiet morning walk helped reset.",
       "checkIns": [
         {
-          "at": "2026-12-21T09:15:00.000Z",
+          "at": "2026-12-24T09:15:00.000Z",
           "mood": 4,
           "energy": 4,
           "tags": [
@@ -745,15 +745,15 @@
       ]
     },
     {
-      "date": "2026-12-22",
-      "at": "2026-12-22T09:15:00.000Z",
+      "date": "2026-12-25",
+      "at": "2026-12-25T09:15:00.000Z",
       "mood": 3,
       "energy": 3,
       "tags": [],
       "note": "Steady pace, hit minimum floor on literature.",
       "checkIns": [
         {
-          "at": "2026-12-22T09:15:00.000Z",
+          "at": "2026-12-25T09:15:00.000Z",
           "mood": 3,
           "energy": 3,
           "tags": []
@@ -761,8 +761,8 @@
       ]
     },
     {
-      "date": "2026-12-23",
-      "at": "2026-12-23T09:15:00.000Z",
+      "date": "2026-12-26",
+      "at": "2026-12-26T09:15:00.000Z",
       "mood": 2,
       "energy": 2,
       "tags": [
@@ -772,7 +772,7 @@
       "note": "Tight deadline day; switched to minimum viable floor.",
       "checkIns": [
         {
-          "at": "2026-12-23T09:15:00.000Z",
+          "at": "2026-12-26T09:15:00.000Z",
           "mood": 2,
           "energy": 2,
           "tags": [
@@ -783,8 +783,8 @@
       ]
     },
     {
-      "date": "2026-12-24",
-      "at": "2026-12-24T09:15:00.000Z",
+      "date": "2026-12-27",
+      "at": "2026-12-27T09:15:00.000Z",
       "mood": 4,
       "energy": 3,
       "tags": [
@@ -793,7 +793,7 @@
       "note": "Recovered after a full night's sleep.",
       "checkIns": [
         {
-          "at": "2026-12-24T09:15:00.000Z",
+          "at": "2026-12-27T09:15:00.000Z",
           "mood": 4,
           "energy": 3,
           "tags": [
@@ -803,8 +803,8 @@
       ]
     },
     {
-      "date": "2026-12-25",
-      "at": "2026-12-25T09:15:00.000Z",
+      "date": "2026-12-28",
+      "at": "2026-12-28T09:15:00.000Z",
       "mood": 4,
       "energy": 4,
       "tags": [
@@ -813,7 +813,7 @@
       "note": "Deep work session clicked without phone distractions.",
       "checkIns": [
         {
-          "at": "2026-12-25T09:15:00.000Z",
+          "at": "2026-12-28T09:15:00.000Z",
           "mood": 4,
           "energy": 4,
           "tags": [
@@ -823,8 +823,8 @@
       ]
     },
     {
-      "date": "2026-12-26",
-      "at": "2026-12-26T09:15:00.000Z",
+      "date": "2026-12-29",
+      "at": "2026-12-29T09:15:00.000Z",
       "mood": 5,
       "energy": 4,
       "tags": [
@@ -833,7 +833,7 @@
       "note": "Finished the chapter and reviewed memory palace loci.",
       "checkIns": [
         {
-          "at": "2026-12-26T09:15:00.000Z",
+          "at": "2026-12-29T09:15:00.000Z",
           "mood": 5,
           "energy": 4,
           "tags": [
@@ -843,8 +843,8 @@
       ]
     },
     {
-      "date": "2026-12-27",
-      "at": "2026-12-27T09:15:00.000Z",
+      "date": "2026-12-30",
+      "at": "2026-12-30T09:15:00.000Z",
       "mood": 4,
       "energy": 4,
       "tags": [
@@ -854,7 +854,7 @@
       "note": "Clear head after morning meditation.",
       "checkIns": [
         {
-          "at": "2026-12-27T09:15:00.000Z",
+          "at": "2026-12-30T09:15:00.000Z",
           "mood": 4,
           "energy": 4,
           "tags": [
@@ -863,7 +863,7 @@
           ]
         },
         {
-          "at": "2026-12-27T14:15:00.000Z",
+          "at": "2026-12-30T14:15:00.000Z",
           "mood": 3,
           "energy": 3,
           "tags": [
@@ -918,8 +918,8 @@
       "target": 5,
       "progress": 4,
       "periodDays": 7,
-      "startDate": "2026-12-23",
-      "endDate": "2026-12-30",
+      "startDate": "2026-12-26",
+      "endDate": "2027-01-02",
       "consequenceType": "habit_cooldown",
       "consequenceLabel": "1-week new-habit creation cooldown",
       "consequenceDays": 7,
@@ -938,8 +938,8 @@
       "target": 4,
       "progress": 3,
       "periodDays": 7,
-      "startDate": "2026-12-24",
-      "endDate": "2026-12-31",
+      "startDate": "2026-12-27",
+      "endDate": "2027-01-03",
       "consequenceType": "timer_freeze",
       "consequenceLabel": "1-day timer freeze",
       "consequenceDays": 1,
@@ -958,8 +958,8 @@
       "target": 3,
       "progress": 3,
       "periodDays": 7,
-      "startDate": "2026-12-17",
-      "endDate": "2026-12-24",
+      "startDate": "2026-12-20",
+      "endDate": "2026-12-27",
       "consequenceType": "timer_freeze",
       "consequenceLabel": "1-day timer freeze",
       "consequenceDays": 1,
@@ -978,8 +978,8 @@
       "target": 5,
       "progress": 3,
       "periodDays": 7,
-      "startDate": "2026-12-02",
-      "endDate": "2026-12-09",
+      "startDate": "2026-12-05",
+      "endDate": "2026-12-12",
       "consequenceType": "timer_freeze",
       "consequenceLabel": "1-day timer freeze",
       "consequenceDays": 1,
@@ -997,8 +997,8 @@
     {
       "type": "timer_freeze",
       "label": "1-day timer freeze",
-      "startsOn": "2026-12-09",
-      "endsOn": "2026-12-10",
+      "startsOn": "2026-12-12",
+      "endsOn": "2026-12-13",
       "reason": "Missed promise: Unplugged bedtime by 23:00 five nights"
     }
   ],
@@ -1017,7 +1017,7 @@
     "kids": "",
     "money": "",
     "tone": "warm",
-    "at": "2026-11-27"
+    "at": "2026-11-30"
   },
   "routine": {
     "blocks": [

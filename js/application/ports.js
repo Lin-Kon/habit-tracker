@@ -164,10 +164,16 @@ let _discover = {
     clearDiscoverCache: () => ({ ok: true }),
 };
 
+/** @type {any} */
+let _easterEggs = {
+    loadEasterEggs: () => ({ unlocked: {}, comboBest: 0 }),
+    saveEasterEggs: () => { },
+};
+
 /** Register infrastructure adapters at app startup (composition root).
  * @param {any} [adapters]
  */
-export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin, discover } = {}) {
+export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin, discover, easterEggs } = {}) {
     if (store) { _store = { ..._store, ...store }; }
     if (vault) { _vault = { ..._vault, ...vault }; }
     if (sync) { _sync = { ..._sync, ...sync }; }
@@ -176,6 +182,7 @@ export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, ad
     if (media) { _media = { ..._media, ...media }; }
     if (admin) { _admin = { ..._admin, ...admin }; }
     if (discover) { _discover = { ..._discover, ...discover }; }
+    if (easterEggs) { _easterEggs = { ..._easterEggs, ...easterEggs }; }
 }
 
 export const getStore = () => _store;
@@ -186,6 +193,7 @@ export const getPeerDiscovery = () => _peerDiscovery;
 export const getMedia = () => _media;
 export const getAdmin = () => _admin;
 export const getDiscover = () => _discover;
+export const getEasterEggs = () => _easterEggs;
 
 let cloudPort = null;
 export function registerCloud(adapter) { cloudPort = adapter; }

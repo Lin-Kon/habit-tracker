@@ -1,4 +1,6 @@
 import { html } from "./template.js";
+import { evaluateComboEgg } from "#domain/easter-eggs.js";
+import { getEasterEggs } from "#application/ports.js";
 
 /* toast.js: unified, stackable toast queue for all confirmations and adjustments.
    Renders inside #toast (so existing selectors/E2E assertions continue to match).
@@ -66,6 +68,8 @@ function pruneToastStack(stack) {
     }
 }
 
+const toastTimers = new WeakMap();
+
 function wireToastLifecycle(stack, item, duration, onUndo) {
     let closed = false;
     let remaining = duration;
@@ -76,6 +80,7 @@ function wireToastLifecycle(stack, item, duration, onUndo) {
         if (closed) { return; }
         closed = true;
         clearTimeout(timer);
+        toastTimers.delete(item);
         dismissItem(stack, item);
     };
     const resume = () => {
@@ -89,7 +94,14 @@ function wireToastLifecycle(stack, item, duration, onUndo) {
         clearTimeout(timer);
         remaining = Math.max(0, remaining - (Date.now() - startTime));
     };
+    const reset = (nextDuration = duration) => {
+        if (closed) { return; }
+        clearTimeout(timer);
+        remaining = nextDuration;
+        resume();
+    };
 
+    toastTimers.set(item, { reset });
     item.addEventListener?.("mouseenter", pause);
     item.addEventListener?.("mouseleave", resume);
     if (typeof item.querySelector === "function") {
@@ -102,18 +114,104 @@ function wireToastLifecycle(stack, item, duration, onUndo) {
     resume();
 }
 
+function findMatchingToast(stack, key) {
+    const kids = stack.children;
+    if (!kids || !key) { return null; }
+    for (let i = 0; i < kids.length; i++) {
+        const el = kids[i];
+        if (el && el.dataset?.closing !== "1" && el.dataset?.toastKey === key) {
+            return el;
+        }
+    }
+    return null;
+}
+
+function updateComboScoreboard(item, next) {
+    const eggStore = getEasterEggs();
+    const { nextState, isRecord, unlockedEgg, changed } = evaluateComboEgg(eggStore.loadEasterEggs(), next);
+    if (changed) { eggStore.saveEasterEggs(nextState); }
+
+    if (next >= 3 || nextState.unlocked["toast-combo-5"]) {
+        let board = typeof item.querySelector === "function" ? item.querySelector(".toast-score") : null;
+        if (!board && typeof document.createElement === "function") {
+            board = document.createElement("span");
+            board.className = "toast-score";
+            item.appendChild?.(board);
+        }
+        if (board) {
+            board.textContent = isRecord ? `New best ${nextState.comboBest}×` : `Best ${nextState.comboBest}×`;
+            board.classList?.toggle("is-record", isRecord);
+        }
+    }
+
+    if (unlockedEgg) {
+        toast(unlockedEgg.line, false, { tone: unlockedEgg.tone || "ok", duration: 4800, skipCombo: true });
+    }
+    return isRecord;
+}
+
+function bumpToastCount(item, duration) {
+    const next = (Number(item.dataset?.toastCount) || 1) + 1;
+    if (item.dataset) { item.dataset.toastCount = String(next); }
+    const isRecord = updateComboScoreboard(item, next);
+
+    let badge = typeof item.querySelector === "function" ? item.querySelector(".toast-count") : null;
+    if (!badge && typeof document.createElement === "function") {
+        badge = document.createElement("span");
+        badge.className = "toast-count";
+        item.appendChild?.(badge);
+    }
+    if (badge) {
+        badge.textContent = `×${next}`;
+        badge.setAttribute?.("aria-label", `Repeated ${next} times`);
+        if (badge.classList) {
+            badge.classList.toggle("is-record", isRecord);
+            badge.classList.remove("is-bump");
+            void badge.offsetWidth;
+            badge.classList.add("is-bump");
+        }
+    }
+    if (item.classList) {
+        item.classList.remove("is-pulse");
+        void item.offsetWidth;
+        item.classList.add("is-pulse");
+    }
+    const bar = typeof item.querySelector === "function" ? item.querySelector(".toast-bar") : null;
+    if (bar && bar.style) {
+        bar.style.animation = "none";
+        void bar.offsetWidth;
+        bar.style.animation = "";
+        bar.style.animationDuration = `${duration}ms`;
+    }
+    toastTimers.get(item)?.reset(duration);
+}
+
 export function toast(text, undo = false, opts = {}) {
     if (typeof document === "undefined" || !document.body) { return; }
     const stack = getStack();
     stack.hidden = false;
-    pruneToastStack(stack);
 
     const tone = opts.tone || (typeof text === "string" && /\bfailed\b|\bcould not\b|\binvalid\b/i.test(text) ? "err" : "");
     const hasUndo = Boolean(undo || opts.onUndo);
     const duration = opts.duration || (hasUndo ? 10000 : 3800);
+    const dedupeKey = (hasUndo || opts.skipCombo) ? "" : `${tone}|${String(text ?? "")}`;
+
+    if (dedupeKey) {
+        const existing = findMatchingToast(stack, dedupeKey);
+        if (existing) {
+            bumpToastCount(existing, duration);
+            return;
+        }
+    }
+
+    pruneToastStack(stack);
 
     const item = document.createElement("div");
     item.className = "toast-item" + (tone ? ` toast-item--${tone}` : "");
+    if (item.dataset && dedupeKey) {
+        item.dataset.toastKey = dedupeKey;
+        item.dataset.toastCount = "1";
+    }
     const undoBtn = opts.onUndo
         ? html`<button type="button" class="toast-undo">Undo</button>`
         : undo

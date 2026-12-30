@@ -1,7 +1,7 @@
 import { state, ui, getViewState } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
-import { homeDomainSnapshot, homeTimers, pickNextAction } from "#domain/home-logic.js";
+import { homeDomainSnapshot, homeTimers, pickNextAction, rankHomeUtilities } from "#domain/home-logic.js";
 import { selectGardenStage } from "#domain/selectors.js";
 import { ecologyStageLabel } from "#domain/garden.js";
 import { parseVoiceLogTranscript } from "#domain/voice-log.js";
@@ -22,6 +22,7 @@ import { dispatch } from "#application/dispatcher.js";
 
 import { adjustChips, orphCard } from "#ui/timers.js";
 import { dateStrip } from "#ui/kit/nav.js";
+import { overflowMenu } from "#ui/kit/overflow-menu.js";
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
@@ -33,31 +34,81 @@ import { ic } from "./view-day.js";
 const MOOD_EMOJIS = ["", "😞", "😕", "😐", "🙂", "😄"];
 
 /* view-home.js: the Today tab.
-   Order: date strip, compact utility bar (feeling, sleep, focus mode, pomodoro), optional expanded feeling drawer,
+   Order: date strip, priority-sorted quick utility bar (top 4 inline + overflow ⋮), optional expanded feeling drawer,
    active timers (when running), hero progress + next up, today's habits, and a slim quick-start timer strip. */
+const HOME_UTIL_INLINE_LIMIT = 4;
+
+function renderHomeUtilInline(id, ctx) {
+    const { active, sleepLabel, sleepAria, sleepElapsed, P, moodText, los } = ctx;
+    if (id === "mood") {
+        return html`<button type="button" class="btn-ghost home-util-btn${ui.moodOpen ? " on" : ""}" data-mood-toggle aria-expanded="${String(!!ui.moodOpen)}" title="Feeling and day context">${moodText}</button>`;
+    }
+    if (id === "sleep") {
+        return html`<button type="button" class="btn-ghost home-util-btn" data-sleeptog aria-pressed="${String(!!active)}" aria-label="${sleepAria}">${sleepLabel}${sleepElapsed}</button>`;
+    }
+    if (id === "focus") {
+        return html`<section aria-label="Focus Mode and Alerts" class="home-util-slot">
+            <button type="button" class="btn-ghost home-util-btn${los.focusActive ? " on" : ""}" data-los-focus="${los.focusActive ? "0" : "1"}" aria-pressed="${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${los.notificationsCount > 0 ? html` <span class="set-badge">${los.notificationsCount}</span>` : ""}</button>
+        </section>`;
+    }
+    if (id === "pomo") {
+        return html`<button type="button" class="btn-ghost home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomo ${P.on ? P.focus + "/" + P.short + " on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>`;
+    }
+    if (id === "voice") {
+        return html`<button type="button" class="btn-ghost home-util-btn" data-quick-voice aria-label="Voice capture" title="Voice capture: habit, task, promise, goal, idea, mood, or reflection">🎙️ Voice</button>`;
+    }
+    return html`<button type="button" class="btn-ghost home-util-btn" data-explore-open aria-label="Explore home">🏡 Explore</button>`;
+}
+
+function toHomeUtilMenuItem(id, ctx) {
+    const { active, P, moodText, los } = ctx;
+    if (id === "mood") {
+        return { label: moodText, attr: "data-mood-toggle", active: Boolean(ui.moodOpen), expanded: Boolean(ui.moodOpen) };
+    }
+    if (id === "sleep") {
+        return { label: active ? `☀️ Awake (${hmFmt(Math.max(0, (Date.now() - active) / 60000))})` : "🌙 Sleep", attr: "data-sleeptog", active: Boolean(active), pressed: Boolean(active) };
+    }
+    if (id === "focus") {
+        const count = Number(los.notificationsCount) || 0;
+        return { label: `${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${count > 0 ? ` (${count})` : ""}`, attr: "data-los-focus", value: los.focusActive ? "0" : "1", active: Boolean(los.focusActive), pressed: Boolean(los.focusActive) };
+    }
+    if (id === "pomo") {
+        return { label: `🍅${P.on ? ` ${P.focus}/${P.short}` : " Pomo"}`, attr: "data-xpomo", active: Boolean(P.on), pressed: Boolean(P.on) };
+    }
+    if (id === "voice") {
+        return { label: "🎙️ Voice capture", attr: "data-quick-voice" };
+    }
+    return { label: "🏡 Explore home", attr: "data-explore-open" };
+}
+
 export function homeUtilities(T, los) {
-    const active = state.settings.sleep && state.settings.sleep.active;
-    const sleepLabel = active ? "☀️ Awake" : "🌙 Sleep";
-    const sleepAria = active ? "I'm awake" : "Going to sleep";
-    const sleepElapsed = active ? html` <span class="meta">(${hmFmt(Math.max(0, (Date.now() - active) / 60000))})</span>` : "";
-    const P = T.pomo;
-    const hasTodayMood = Array.isArray(los.recentMoods) && los.recentMoods.some(e => e.date === TODAY());
-    const moodEmoji = MOOD_EMOJIS[los.latestMood.mood] || "🙂";
-    const moodText = los.activeShock !== "none"
-        ? `${moodEmoji} ${los.schedule.mode}`
-        : hasTodayMood
-            ? `${moodEmoji} Mood`
-            : "🙂 Feeling?";
-    return html`<div class="home-utils" role="toolbar" aria-label="Quick toggles">
-        <button type="button" class="nb home-util-btn${ui.moodOpen ? " on" : ""}" data-mood-toggle aria-expanded="${String(!!ui.moodOpen)}" title="Feeling and day context">${moodText}</button>
-        <button type="button" class="nb home-util-btn" data-sleeptog aria-pressed="${String(!!active)}" aria-label="${sleepAria}">${sleepLabel}${sleepElapsed}</button>
-        <section aria-label="Focus Mode and Alerts" class="home-util-slot">
-            <button type="button" class="nb home-util-btn${los.focusActive ? " on" : ""}" data-los-focus="${los.focusActive ? "0" : "1"}" aria-pressed="${String(!!los.focusActive)}">${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${los.notificationsCount > 0 ? html` <span class="set-badge">${los.notificationsCount}</span>` : ""}</button>
-        </section>
-        <button type="button" class="nb home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomo ${P.on ? P.focus + "/" + P.short + " on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>
-        ${isVoiceInputSupported() ? html`<button type="button" class="nb home-util-btn" data-quick-voice aria-label="Voice capture" title="Voice capture: habit, task, promise, goal, idea, mood, or reflection">🎙️ Voice</button>` : ""}
-        <button type="button" class="nb home-util-btn" data-explore-open aria-label="Explore home">🏡 Explore</button>
-    </div>`;
+    const sleep = state.settings.sleep || {};
+    const active = sleep.active;
+    const ctx = {
+        active,
+        sleepLabel: active ? "☀️ Awake" : "🌙 Sleep",
+        sleepAria: active ? "I'm awake" : "Going to sleep",
+        sleepElapsed: active ? html` <span class="meta">(${hmFmt(Math.max(0, (Date.now() - active) / 60000))})</span>` : "",
+        P: T.pomo,
+        moodText: los.activeShock !== "none" ? `${MOOD_EMOJIS[los.latestMood.mood] || "🙂"} ${los.schedule.mode}` : `${MOOD_EMOJIS[los.latestMood.mood] || "🙂"} Mood`,
+        los,
+    };
+    const order = rankHomeUtilities({
+        sleepStart: sleep.start,
+        sleepEnd: sleep.end,
+        sleepActive: Boolean(active),
+        focusActive: Boolean(los.focusActive),
+        notificationsCount: Number(los.notificationsCount) || 0,
+        pomoOn: Boolean(ctx.P.on),
+        timerActive: T.mode === "running" || T.mode === "break",
+        moodOpen: Boolean(ui.moodOpen),
+        hasMoodToday: Array.isArray(los.recentMoods) && los.recentMoods.some(e => e.date === TODAY()),
+        hasActiveShock: los.activeShock !== "none",
+        voiceSupported: isVoiceInputSupported(),
+    });
+    const inlineIds = order.slice(0, HOME_UTIL_INLINE_LIMIT);
+    const overflowItems = order.slice(HOME_UTIL_INLINE_LIMIT).map(id => toHomeUtilMenuItem(id, ctx));
+    return html`<div class="home-utils" role="toolbar" aria-label="Quick toggles"><div class="home-utils-inline">${inlineIds.map(id => renderHomeUtilInline(id, ctx))}</div>${overflowItems.length ? overflowMenu({ label: "More quick actions", title: "More quick actions", className: "home-utils-more", items: overflowItems }) : ""}</div>`;
 }
 
 export function homeView() {

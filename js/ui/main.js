@@ -65,6 +65,7 @@ import * as mediaArchive from "#infrastructure/media-archive.js";
 import * as packLoader from "#infrastructure/pack-loader.js";
 import * as adminAccess from "#infrastructure/admin-access.js";
 import * as discoverApi from "#infrastructure/discover-api.js";
+import * as easterEggs from "#infrastructure/easter-egg-store.js";
 import { createOpfsBackend } from "#infrastructure/media-pipeline.js";
 import { orchestrateStartup } from "#application/start.js";
 import { scheduleIdleMediaGc } from "#application/media-commands.js";
@@ -136,7 +137,7 @@ registerFeatureSlot("knowledge-graph-card", knowledgeGraphCard);
 registerFeatureAction("discover:openTab", tab => openDiscoverTab(tab));
 
 orchestrateStartup({
-    infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort, admin: adminAccess, discover: discoverApi },
+    infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort, admin: adminAccess, discover: discoverApi, easterEggs },
     boot,
     initPlugins,
 });

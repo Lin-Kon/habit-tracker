@@ -2,6 +2,7 @@ import { state } from "./state.js";
 import { runH } from "./stats.js";
 import { byName } from "./today-logic.js";
 import { bgH, canTime, runLong } from "./timer-logic.js";
+import { hm2m, nowMin } from "./time-math.js";
 import { selectActiveGoals, selectActivePromises, selectOpenTasks } from "./selectors.js";
 
 /* home-logic.js: what the Today timer area shows. Decisions only: which card is up, which habits are offered,
@@ -120,4 +121,98 @@ export function pickNextAction(plan = {}, los = {}, timers = {}) {
         subtitle: "Nothing scheduled right now.",
         actionLabel: "",
     };
+}
+
+function parseClockMinutes(hhmm, fallback) {
+    if (typeof hhmm !== "string" || !/^\d{1,2}:\d{2}$/.test(hhmm.trim())) { return fallback; }
+    const mins = hm2m(hhmm.trim());
+    return Number.isFinite(mins) && mins >= 0 && mins < 1440 ? mins : fallback;
+}
+
+function minutesUntil(fromMin, targetMin) {
+    return ((targetMin - fromMin) % 1440 + 1440) % 1440;
+}
+
+function minutesSince(fromMin, pastMin) {
+    return ((fromMin - pastMin) % 1440 + 1440) % 1440;
+}
+
+/**
+ * Pure priority ranking for Today's home utility bar.
+ * Active states always surface first; near bedtime promotes Sleep, morning
+ * promotes Mood check-in, and daytime promotes Focus / Pomo.
+ *
+ * @param {{
+ *   nowMinutes?: number,
+ *   sleepStart?: string,
+ *   sleepEnd?: string,
+ *   sleepActive?: boolean,
+ *   focusActive?: boolean,
+ *   notificationsCount?: number,
+ *   pomoOn?: boolean,
+ *   timerActive?: boolean,
+ *   moodOpen?: boolean,
+ *   hasMoodToday?: boolean,
+ *   hasActiveShock?: boolean,
+ *   voiceSupported?: boolean,
+ * }} [ctx]
+ * @returns {Array<"mood" | "sleep" | "focus" | "pomo" | "voice" | "explore">}
+ */
+export function rankHomeUtilities(ctx = {}) {
+    const now = Number.isFinite(ctx.nowMinutes) ? ((Math.floor(ctx.nowMinutes) % 1440) + 1440) % 1440 : nowMin();
+    const bedMin = parseClockMinutes(ctx.sleepStart, 60); // default 01:00
+    const wakeMin = parseClockMinutes(ctx.sleepEnd, 540); // default 09:00
+    const toBed = minutesUntil(now, bedMin);
+    const pastBed = minutesSince(now, bedMin);
+    const sinceWake = minutesSince(now, wakeMin);
+
+    const nearBedtime = toBed <= 120 || pastBed <= 180;
+    const preBedtime = toBed <= 240;
+    const morningWindow = !nearBedtime && sinceWake <= 240;
+
+    const sleepScore = ctx.sleepActive
+        ? 1000
+        : nearBedtime
+            ? 95
+            : preBedtime
+                ? 65
+                : 25;
+
+    const moodScore = ctx.moodOpen
+        ? 950
+        : ctx.hasActiveShock
+            ? 120
+            : !ctx.hasMoodToday
+                ? (morningWindow ? 85 : 70)
+                : 45;
+
+    const focusScore = ctx.focusActive
+        ? 900
+        : (Number(ctx.notificationsCount) || 0) > 0
+            ? 88
+            : nearBedtime || preBedtime
+                ? 35
+                : 60;
+
+    const pomoScore = (ctx.pomoOn || ctx.timerActive)
+        ? 890
+        : nearBedtime || preBedtime
+            ? 30
+            : 55;
+
+    /** @type {Array<{ id: "mood" | "sleep" | "focus" | "pomo" | "voice" | "explore", score: number }>} */
+    const entries = [
+        { id: "sleep", score: sleepScore },
+        { id: "mood", score: moodScore },
+        { id: "focus", score: focusScore },
+        { id: "pomo", score: pomoScore },
+    ];
+    if (ctx.voiceSupported) {
+        entries.push({ id: "voice", score: 20 });
+    }
+    entries.push({ id: "explore", score: 10 });
+
+    return entries
+        .sort((a, b) => b.score - a.score)
+        .map(item => item.id);
 }

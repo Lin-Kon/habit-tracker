@@ -7,7 +7,7 @@ import { html } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 import { paginationBar } from "#ui/kit/pagination.js";
 import { scienceNote } from "#ui/kit/science-note.js";
-import { openDiscoverTab } from "./view-discover.js";
+import { runFeatureAction } from "#ui/kit/feature-slots.js";
 import { PROP_PALETTE, PROP_SLOTS, propCloseupBackdrop, propInnerGraphic, renderTemplateSvg, sceneBackdrop } from "./palace-scene-art.js";
 import { SCENE_H, SCENE_W, clampCoord, domainToScene, resolvePalaceBackdropUrl, sceneUi } from "./palace-scene-interactions.js";
 import { ROOM_ACCENTS, formatIntervalShort, uiState } from "./palace-state.js";
@@ -633,7 +633,7 @@ onAction("data-mps-pin-page", el => {
 });
 
 onAction("data-mps-open-library", () => {
-    openDiscoverTab("library");
+    runFeatureAction("discover:openTab", "library");
 });
 
 function sceneSwapTemplateDrawer(ctx) {

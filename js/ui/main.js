@@ -69,6 +69,9 @@ import { createOpfsBackend } from "#infrastructure/media-pipeline.js";
 import { orchestrateStartup } from "#application/start.js";
 import { scheduleIdleMediaGc } from "#application/media-commands.js";
 import { commit } from "#application/commit.js";
+import { registerFeatureAction, registerFeatureSlot } from "#ui/kit/feature-slots.js";
+import { knowledgeGraphCard } from "#ui/views/knowledge-graph-card.js";
+import { openDiscoverTab } from "#ui/views/view-discover.js";
 import { boot } from "./app.js";
 import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
@@ -128,6 +131,9 @@ const aiPort = {
     detectOnDeviceCapabilities: onDeviceAI.detectOnDeviceCapabilities,
     summarizeOnDevice: onDeviceAI.summarizeOnDevice,
 };
+
+registerFeatureSlot("knowledge-graph-card", knowledgeGraphCard);
+registerFeatureAction("discover:openTab", tab => openDiscoverTab(tab));
 
 orchestrateStartup({
     infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort, admin: adminAccess, discover: discoverApi },

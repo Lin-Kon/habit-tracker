@@ -49,6 +49,8 @@ function renderRecommendationItem(item) {
             <p class="meta" style="margin:0">${item.whyItFits}</p>
             <div class="row wrap" style="gap:6px;margin-top:2px">
                 <button type="button" class="nb chip" data-rec-save="${item.id}" aria-pressed="${String(item.saved)}">${item.saved ? "Saved" : "Save"}</button>
+                <button type="button" class="nb chip" data-disc-to-plan="${item.title}" aria-label="Add ${item.title} to Plan">+ Plan</button>
+                <button type="button" class="nb chip" data-disc-to-brain="${item.title}" data-disc-summary="${item.summary || item.creatorOrType || ""}" aria-label="Save ${item.title} to Knowledge Bank">Save note</button>
                 <button type="button" class="nb chip" data-rec-dismiss="${item.id}">Dismiss</button>
                 ${primaryTag ? html`<button type="button" class="nb chip" data-rec-mute="${primaryTag}">Less "${primaryTag}"</button>` : ""}
             </div>

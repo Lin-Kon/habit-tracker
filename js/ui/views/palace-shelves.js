@@ -17,7 +17,7 @@ import { html } from "#ui/kit/template.js";
 import { navigateTo } from "#ui/kit/nav.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
-import { discoverIcon } from "./discover-icons.js";
+import { discoverIcon } from "#ui/kit/media-icons.js";
 
 /* palace-shelves.js: Multi-row bookshelves inside Memory Palace ("My Shelves").
    Users add items from Discover -> Library; here they switch shelves inside the
@@ -139,6 +139,39 @@ function shelfStyleSwitch(current) {
       </div>`;
 }
 
+function renderShelfArrangeBar(it, { prevId, nextId, canMoveShelf, shelves, activeShelfId }) {
+  return html`
+                    <div class="disc-shelf-arrange-bar" role="group" aria-label="Reorder ${it.title}">
+                      <button type="button" class="disc-shelf-nudge" data-mp-move-from="${it.id}" data-mp-move-to="${prevId}" aria-label="Move ${it.title} left"${prevId ? "" : " disabled"}>←</button>
+                      <button type="button" class="disc-shelf-nudge" data-mp-move-from="${it.id}" data-mp-move-to="${nextId}" aria-label="Move ${it.title} right"${nextId ? "" : " disabled"}>→</button>
+                      <button type="button" class="disc-shelf-nudge" data-mp-shelf-remove="${it.id}" aria-label="Remove ${it.title} from shelf" title="Remove from shelf">×</button>
+                    </div>
+                    ${canMoveShelf ? html`
+                      <select class="disc-sort-sel" data-mp-move-shelf="${it.id}" aria-label="Move ${it.title} to shelf">
+                        ${shelves.map(s => html`<option value="${s.id}"${s.id === activeShelfId ? " selected" : ""}>${s.name}</option>`)}
+                      </select>` : ""}`;
+}
+
+function renderShelfCoverItem(it, { isSquare, arrange, prevId, nextId, canMoveShelf, shelves, activeShelfId }) {
+  const statusCls = it.status === "ongoing" ? " is-ongoing" : it.status === "done" ? " is-done" : " is-planned";
+  const metaSub = it.status === "ongoing" && it.progress ? it.progress : "";
+  const coverBtn = html`
+                  <button type="button" class="disc-shelf-cover-btn${statusCls}" role="listitem" data-mp-shelf-open="${it.id}" aria-label="Open ${it.title}">
+                    <span class="disc-shelf-cover-art${isSquare ? " is-square" : ""}">
+                      ${it.thumbnailUrl ? html`<img src="${it.thumbnailUrl}" alt="" loading="lazy" referrerpolicy="no-referrer">` : coverFallbackMarkup(it)}
+                      ${it.status === "ongoing" ? html`<span class="disc-shelf-progress" aria-hidden="true"></span>` : ""}
+                    </span>
+                    <span class="disc-shelf-cover-title">${it.title}</span>
+                    ${metaSub ? html`<span class="disc-shelf-cover-sub">${metaSub}</span>` : ""}
+                  </button>`;
+  if (!arrange) { return coverBtn; }
+  return html`
+                  <div class="disc-shelf-cover-wrap" draggable="true" data-mp-drag-id="${it.id}">
+                    ${coverBtn}
+                    ${renderShelfArrangeBar(it, { prevId, nextId, canMoveShelf, shelves, activeShelfId })}
+                  </div>`;
+}
+
 function renderShelfCovers(typeId, items, arrange = false, shelves = [], activeShelfId = "") {
   const isSquare = ["song", "hobby", "technique", "wiki"].includes(typeId);
   const shown = items.slice(0, 28);
@@ -151,34 +184,16 @@ function renderShelfCovers(typeId, items, arrange = false, shelves = [], activeS
           <div class="disc-shelf-track">
             <div class="disc-shelf-covers disc-shelf-row">
               ${row.map(it => {
-                const statusCls = it.status === "ongoing" ? " is-ongoing" : it.status === "done" ? " is-done" : " is-planned";
-                const metaSub = it.status === "ongoing" && it.progress ? it.progress : "";
                 const idx = indexById.get(it.id) ?? 0;
-                const prevId = idx > 0 ? shown[idx - 1].id : "";
-                const nextId = idx < shown.length - 1 ? shown[idx + 1].id : "";
-                const coverBtn = html`
-                  <button type="button" class="disc-shelf-cover-btn${statusCls}" role="listitem" data-mp-shelf-open="${it.id}" aria-label="Open ${it.title}">
-                    <span class="disc-shelf-cover-art${isSquare ? " is-square" : ""}">
-                      ${it.thumbnailUrl ? html`<img src="${it.thumbnailUrl}" alt="" loading="lazy" referrerpolicy="no-referrer">` : coverFallbackMarkup(it)}
-                      ${it.status === "ongoing" ? html`<span class="disc-shelf-progress" aria-hidden="true"></span>` : ""}
-                    </span>
-                    <span class="disc-shelf-cover-title">${it.title}</span>
-                    ${metaSub ? html`<span class="disc-shelf-cover-sub">${metaSub}</span>` : ""}
-                  </button>`;
-                if (!arrange) { return coverBtn; }
-                return html`
-                  <div class="disc-shelf-cover-wrap" draggable="true" data-mp-drag-id="${it.id}">
-                    ${coverBtn}
-                    <div class="disc-shelf-arrange-bar" role="group" aria-label="Reorder ${it.title}">
-                      <button type="button" class="disc-shelf-nudge" data-mp-move-from="${it.id}" data-mp-move-to="${prevId}" aria-label="Move ${it.title} left"${prevId ? "" : " disabled"}>←</button>
-                      <button type="button" class="disc-shelf-nudge" data-mp-move-from="${it.id}" data-mp-move-to="${nextId}" aria-label="Move ${it.title} right"${nextId ? "" : " disabled"}>→</button>
-                      <button type="button" class="disc-shelf-nudge" data-mp-shelf-remove="${it.id}" aria-label="Remove ${it.title} from shelf" title="Remove from shelf">×</button>
-                    </div>
-                    ${canMoveShelf ? html`
-                      <select class="disc-sort-sel" data-mp-move-shelf="${it.id}" aria-label="Move ${it.title} to shelf">
-                        ${shelves.map(s => html`<option value="${s.id}"${s.id === activeShelfId ? " selected" : ""}>${s.name}</option>`)}
-                      </select>` : ""}
-                  </div>`;
+                return renderShelfCoverItem(it, {
+                  isSquare,
+                  arrange,
+                  prevId: idx > 0 ? shown[idx - 1].id : "",
+                  nextId: idx < shown.length - 1 ? shown[idx + 1].id : "",
+                  canMoveShelf,
+                  shelves,
+                  activeShelfId,
+                });
               })}
             </div>
           </div>`)}
@@ -362,22 +377,8 @@ function renderShelfSwitcherBar({ home, shelves, activeShelf, rooms, activeZone,
     </div>`;
 }
 
-export function palaceShelvesSection() {
-  const ctx = getShelvesContext();
-  const { shelves, activeShelf } = ctx;
-  const totalAcrossShelves = shelves.reduce((sum, s) => sum + s.itemIds.length, 0);
-  const allShelfItems = getShelfItems(activeShelf);
-  const typeId = shelfUi.typeId || "all";
-  const filtered = typeId === "all" ? allShelfItems : allShelfItems.filter(it => it.type === typeId);
-  const items = sortShelfItems(filtered, shelfUi.sortMode);
-  const shelfMeta = SHELF_LABELS[typeId] || { title: activeShelf?.name || `${catalogTypeMeta(typeId).singular} shelf` };
-  const style = ["covers", "tilted", "spines", "minimal"].includes(shelfUi.style) ? shelfUi.style : "covers";
-  const arrange = Boolean(shelfUi.arrange && style === "covers");
-
-  const switcher = renderShelfSwitcherBar({ ...ctx, arrange });
-
-  if (!totalAcrossShelves && shelves.length <= 1 && !arrange) {
-    return html`
+function renderEmptyShelvesSection(switcher, activeShelf) {
+  return html`
       <section class="mp-my-shelves" aria-label="My Shelves">
         <div class="mp-section-head">
           <h3 class="mp-section-label">My Shelves <span class="meta mp-tabular">(0)</span></h3>
@@ -391,8 +392,9 @@ export function palaceShelvesSection() {
           </div>
         </div>
       </section>`;
-  }
+}
 
+function renderShelfControlsBar(typeId, allShelfItems, style, arrange) {
   const typePills = html`
     <div class="row wrap" role="group" aria-label="Filter My Shelves by type" style="gap:6px">
       <button type="button" class="nb chip" data-mp-shelf-type="all" aria-pressed="${String(typeId === "all")}">All (${allShelfItems.length})</button>
@@ -402,25 +404,7 @@ export function palaceShelvesSection() {
         return html`<button type="button" class="nb chip" data-mp-shelf-type="${t.id}" aria-pressed="${String(typeId === t.id)}">${t.label} (${count})</button>`;
       })}
     </div>`;
-
-  const body = !items.length
-    ? html`<p class="meta" style="margin:0">${allShelfItems.length ? "No items in this category on this shelf yet." : `${activeShelf?.name || "This shelf"} is empty. Add items from Discover → Library or move items here from another shelf.`}</p>`
-    : style === "tilted"
-      ? renderShelfTilted(items)
-      : style === "spines"
-        ? renderShelfRotatedSpines(shelfMeta.title, items)
-        : style === "minimal"
-          ? renderShelfMinimalCaption(shelfMeta.title, items)
-          : renderShelfCovers(typeId, items, arrange, shelves, activeShelf?.id || "");
-
   return html`
-    <section class="mp-my-shelves" aria-label="My Shelves">
-      <div class="mp-section-head">
-        <h3 class="mp-section-label">My Shelves <span class="meta mp-tabular">(${totalAcrossShelves})</span></h3>
-        <button type="button" class="btn-ghost" data-view="discover">+ Add from Library</button>
-      </div>
-      <div class="los-card los-plan-card disc-shelf-card">
-        ${switcher}
         <div class="los-plan-card-head" style="flex-wrap:wrap;gap:6px">
           ${typePills}
           <div class="row wrap" style="gap:6px;align-items:center">
@@ -435,10 +419,55 @@ export function palaceShelvesSection() {
             ${shelfStyleSwitch(style)}
             <button type="button" class="btn-ghost" data-mp-shelf-arrange aria-pressed="${String(arrange)}">${arrange ? "Done" : "Arrange"}</button>
           </div>
-        </div>
+        </div>`;
+}
+
+function renderShelfBody({ typeId, items, allShelfItems, activeShelf, style, arrange, shelves, shelfTitle }) {
+  if (!items.length) {
+    const msg = allShelfItems.length
+      ? "No items in this category on this shelf yet."
+      : `${activeShelf?.name || "This shelf"} is empty. Add items from Discover → Library or move items here from another shelf.`;
+    return html`<p class="meta" style="margin:0">${msg}</p>`;
+  }
+  if (style === "tilted") { return renderShelfTilted(items); }
+  if (style === "spines") { return renderShelfRotatedSpines(shelfTitle, items); }
+  if (style === "minimal") { return renderShelfMinimalCaption(shelfTitle, items); }
+  return renderShelfCovers(typeId, items, arrange, shelves, activeShelf?.id || "");
+}
+
+export function palaceShelvesSection() {
+  const ctx = getShelvesContext();
+  const { shelves, activeShelf } = ctx;
+  const totalAcrossShelves = shelves.reduce((sum, s) => sum + s.itemIds.length, 0);
+  const allShelfItems = getShelfItems(activeShelf);
+  const typeId = shelfUi.typeId || "all";
+  const filtered = typeId === "all" ? allShelfItems : allShelfItems.filter(it => it.type === typeId);
+  const items = sortShelfItems(filtered, shelfUi.sortMode);
+  const shelfMeta = SHELF_LABELS[typeId] || { title: activeShelf?.name || `${catalogTypeMeta(typeId).singular} shelf` };
+  const style = ["covers", "tilted", "spines", "minimal"].includes(shelfUi.style) ? shelfUi.style : "covers";
+  const arrange = Boolean(shelfUi.arrange && style === "covers");
+  const switcher = renderShelfSwitcherBar({ ...ctx, arrange });
+
+  if (!totalAcrossShelves && shelves.length <= 1 && !arrange) {
+    return renderEmptyShelvesSection(switcher, activeShelf);
+  }
+  const body = renderShelfBody({ typeId, items, allShelfItems, activeShelf, style, arrange, shelves, shelfTitle: shelfMeta.title });
+  const hint = arrange
+    ? "Rename this shelf, assign its Home zone, drag covers to reorder, move items between shelves, or save a named preset."
+    : "Items added from Discover → Library go to Shelf 1 in your Home palace. Select any item to open details.";
+
+  return html`
+    <section class="mp-my-shelves" aria-label="My Shelves">
+      <div class="mp-section-head">
+        <h3 class="mp-section-label">My Shelves <span class="meta mp-tabular">(${totalAcrossShelves})</span></h3>
+        <button type="button" class="btn-ghost" data-view="discover">+ Add from Library</button>
+      </div>
+      <div class="los-card los-plan-card disc-shelf-card">
+        ${switcher}
+        ${renderShelfControlsBar(typeId, allShelfItems, style, arrange)}
         ${renderShelfPresetsBar(typeId, arrange && items.length > 0)}
         ${body}
-        <p class="meta" style="margin:4px 0 0">${arrange ? "Rename this shelf, assign its Home zone, drag covers to reorder, move items between shelves, or save a named preset." : "Items added from Discover → Library go to Shelf 1 in your Home palace. Select any item to open details."}</p>
+        <p class="meta" style="margin:4px 0 0">${hint}</p>
       </div>
     </section>`;
 }

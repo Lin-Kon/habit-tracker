@@ -12,6 +12,7 @@ import { getAI, getVault } from "#application/ports.js";
 
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { applyListQuery, listToolbar } from "#ui/kit/list-toolbar.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { overflowMenu } from "#ui/kit/overflow-menu.js";
 import { toast } from "#ui/kit/toast.js";
 import { html, markup } from "#ui/kit/template.js";
@@ -207,6 +208,21 @@ function guideSearchResults(query) {
     });
 }
 
+function syncGuideHeaderTitle() {
+    if (typeof document === "undefined") { return; }
+    const h1 = document.querySelector(".hdr-brand h1");
+    if (!h1) { return; }
+    let title = "Life OS";
+    if (ob) {
+        title = "Coach";
+    } else if (showGuideSettings) {
+        title = "Settings";
+    } else if (guideTab !== "overview") {
+        title = GUIDE_PAGE_META[guideTab]?.title || "Life OS";
+    }
+    if (h1.textContent !== title) { h1.textContent = title; }
+}
+
 function guideHero() {
     const p = state.profile;
     const m = mentor();
@@ -234,16 +250,11 @@ function guideHero() {
             ? html`<button type="button" class="btn primary" data-stepall>Add remaining (${remaining})</button>`
             : html`<button type="button" class="btn primary" data-chat-coach aria-label="Open Coach chat">✨ Chat</button>`;
         return html`
-          <div class="los-card los-section-header">
-            <div class="los-sh-top">
-              <div class="row" style="gap:6px;align-items:center;min-width:0">
-                <button type="button" class="btn-ghost" data-gtab="overview" aria-label="Back to Coach overview">← Coach</button>
-                <h2 class="los-sh-title">${meta.title}</h2>
-              </div>
-              <div class="los-sh-actions">${primary}${overflow}</div>
-            </div>
-            <p class="meta" style="margin:0">${meta.desc}</p>
-          </div>`;
+          <div class="los-sh-top">
+            <button type="button" class="btn-ghost" data-gtab="overview" aria-label="Back to Coach overview">← Coach</button>
+            <div class="los-sh-actions">${primary}${overflow}</div>
+          </div>
+          <p class="meta" style="margin:0">${meta.desc}</p>`;
     }
 
     return html`
@@ -603,18 +614,11 @@ function guideSettingsView() {
     const on = coachOn();
     return html`
       <section class="los-section-header" aria-label="Coach Settings">
-        <div class="los-card los-section-header">
-          <div class="los-sh-top">
-            <div class="row wrap" style="gap:8px;align-items:center">
-              <h2 class="los-sh-title">Coach settings</h2>
-              ${p ? (on ? html`<span class="los-badge los-badge-active">${toneLabelOf(p.tone)}</span>` : html`<span class="los-badge">Paused</span>`) : ""}
-            </div>
-            <div class="los-sh-actions">
-              <button type="button" class="btn-ghost" data-guide-toggle-settings>← Back to Coach</button>
-            </div>
-          </div>
-          <p class="muted" style="margin:0">Configure coach tone, mentor honesty &amp; boundaries, life phase, privacy, and AI engine.</p>
+        <div class="los-sh-top">
+          <button type="button" class="btn-ghost" data-guide-toggle-settings>← Coach</button>
+          ${p ? (on ? html`<span class="los-badge los-badge-active">${toneLabelOf(p.tone)}</span>` : html`<span class="los-badge">Paused</span>`) : ""}
         </div>
+        <p class="meta" style="margin:0">Configure coach tone, mentor honesty &amp; boundaries, life phase, privacy, and AI engine.</p>
         ${coachSettingsCard()}
         ${mentorToneCard(undefined, { compact: false })}
         ${mentorBoundariesCard()}
@@ -625,6 +629,7 @@ function guideSettingsView() {
 }
 
 export function guideView() {
+    syncGuideHeaderTitle();
     if (ob) { return obView(); }
     if (showGuideSettings) { return guideSettingsView(); }
     if (!state.profile) {
@@ -695,7 +700,7 @@ onAction("data-gtab", el => {
     guideSearchState.query = "";
     guideSearchState.scope = "all";
     showGuideSettings = false;
-    render();
+    navigateTo("guide");
 });
 onAction("data-guide-search-clear", () => {
     guideSearchState.query = "";
@@ -713,7 +718,10 @@ onAction("data-guide-view", el => {
     guideSearchState.viewMode = v === "cards" || v === "compact" ? v : "list";
     render();
 });
-onAction("data-guide-toggle-settings", () => { showGuideSettings = !showGuideSettings; render(); });
+onAction("data-guide-toggle-settings", () => {
+    showGuideSettings = !showGuideSettings;
+    navigateTo("guide");
+});
 onAction("data-coachtoggle", () => toggleCoach());
 onInput("tonesel", el => setCoachTone(el.value));
 onAction("data-obfinish", () => finishOb(() => { guideTab = "plan"; showGuideSettings = false; }));

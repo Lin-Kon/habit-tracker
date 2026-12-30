@@ -6,6 +6,7 @@ import { html } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { onSwipe } from "#ui/kit/swipe.js";
+import { intelligenceSummaryBlock } from "./intelligence-inspector.js";
 
 /* reviews-card.js: Wrapped Reviews interactive story & 1-click plan revision card. */
 let reviewSlideIdx = 0;
@@ -125,6 +126,7 @@ export function wrappedReviewsCard() {
         ${vm.latestReview && !vm.latestReview.dismissed
       ? renderReviewStory(vm.latestReview)
       : html`<p class="muted">Generate a review to launch your interactive Wrapped story &amp; 1-click plan revisions.</p>`}
+        ${intelligenceSummaryBlock()}
         ${yearInReviewSection()}
       </section>`;
 }

@@ -1,40 +1,7 @@
 /* overlays.css: sync media and adjustment toasts. */
 @layer components {
 
-    /* ---- the sync sheet */
-    .ovc {
-        display: grid;
-        gap: 10px;
-        width: 100%;
-        max-width: 440px;
-        padding: 16px;
-        border: var(--card-border);
-        border-radius: var(--r-card);
-        background: var(--card-bg);
-        box-shadow: var(--card-rim), var(--shadow-lift);
-    }
-
-    .ovc h2 {
-        margin: 0;
-    }
-
-    .ovc p {
-        margin: 0;
-    }
-
-    .ovc textarea {
-        min-height: 90px;
-    }
-
-    .qrcv {
-        display: block;
-        width: 100%;
-        max-width: 360px;
-        margin: 0 auto;
-        border-radius: var(--r-sm);
-        background: var(--qr-bg);
-        image-rendering: pixelated;
-    }
+    /* ---- sync media */
 
     .vid {
         width: 100%;
@@ -690,7 +657,6 @@
 
     @supports (backdrop-filter: blur(16px)) {
 
-        :root[data-surface="glass"] .ovc,
         :root[data-surface="glass"] .toast-item {
             backdrop-filter: var(--card-blur);
         }

@@ -10,16 +10,19 @@ import { state, getViewState } from "#domain/state.js";
 import { TODAY } from "#domain/time-math.js";
 import { normalizeIntensity } from "#domain/intensity.js";
 import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
-import { normalizeBanditState, resetBanditState, selectContextualLever } from "#domain/intelligence/lever-bandit.js";
+import { normalizeBanditState, selectContextualLever } from "#domain/intelligence/lever-bandit.js";
 import { queryEvidenceGraph } from "#domain/intelligence/evidence-graph.js";
-import { commit } from "#application/commit.js";
+import { simulateScenario } from "#domain/intelligence/counterfactual.js";
+import { formatWilsonRange, wilsonInterval } from "#domain/intelligence/stat-bounds.js";
+import { summarizeMentorOutcomes } from "#domain/mentor-outcomes.js";
+import { dispatch } from "#application/dispatcher.js";
 import { html, markup } from "#ui/kit/template.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 const inspUi = () => getViewState("intelInspector", { graphQuery: "" });
 
-function sparklineSvg(series = []) {
+export function adherenceSparklineSvg(series = []) {
     if (!series.length) { return ""; }
     const w = 260;
     const h = 58;
@@ -55,11 +58,52 @@ function sparklineSvg(series = []) {
     </svg>`);
 }
 
-function ensureIntelSettings() {
-    if (!state.settings.intelligence || typeof state.settings.intelligence !== "object") {
-        state.settings.intelligence = {};
-    }
-    return state.settings.intelligence;
+function overallFeedbackCi(summary) {
+    const helpfulVotes = summary.byMentor.reduce((acc, m) => acc + (m.helpfulVotes || 0), 0);
+    const totalVotes = summary.byMentor.reduce((acc, m) => acc + (m.totalVotes || 0), 0);
+    const ci = wilsonInterval(helpfulVotes, totalVotes);
+    return {
+        helpfulVotes,
+        totalVotes,
+        pct: totalVotes > 0 ? Math.round((helpfulVotes / totalVotes) * 100) : null,
+        range: formatWilsonRange(ci),
+    };
+}
+
+/** Shared local intelligence summary block for Weekly Wrapped and Settings. */
+export function intelligenceSummaryBlock({ simOpen = false, showCoachLink = false } = {}) {
+    const today = TODAY();
+    const est = estimatePersonalState(state, { today });
+    const outcomes = summarizeMentorOutcomes(state.settings?.mentorOutcomes);
+    const fb = overallFeedbackCi(outcomes);
+    const restSim = simulateScenario(state, { kind: "rest_days", days: 3 }, { today });
+    const badgeCls = est.regime === "burnout_risk" ? " intel-badge-soft" : est.regime === "in_flow" ? " los-badge-active" : "";
+    const fbText = fb.totalVotes > 0
+        ? `${fb.pct}% helpful (${fb.helpfulVotes}/${fb.totalVotes}) · 95% Wilson CI: ${fb.range}`
+        : `No feedback votes yet (${outcomes.totalSamples} outcome${outcomes.totalSamples === 1 ? "" : "s"} logged)`;
+    return html`
+        <div class="intel-section intel-summary" aria-label="Local intelligence summary">
+            <div class="intel-row-head">
+                <b>Adherence &amp; coach signals</b>
+                <span class="los-badge${badgeCls}">${est.label}</span>
+            </div>
+            ${intelMetricsStrip(est)}
+            <div class="intel-ci-row">
+                <span class="meta"><b>Feedback CI:</b> ${fbText}</span>
+                <span class="los-badge">${outcomes.label}</span>
+            </div>
+            <details class="los-disclosure intel-sim-disclosure"${simOpen ? " open" : ""}>
+                <summary><b>What if I take 3 rest days?</b></summary>
+                <p class="meta intel-note">${restSim.summary}</p>
+                <div class="los-stats-row">
+                    <span class="los-badge">Roots: <b>${Math.round(restSim.baseline.rootDepth * 100)}% → ${Math.round(restSim.projected.rootDepth * 100)}%</b></span>
+                    <span class="los-badge">Vigor: <b>${Math.round(restSim.projected.vigor * 100)}%</b></span>
+                    <span class="los-badge">Load: <b>${restSim.projected.dailyMinutes} min/day</b></span>
+                </div>
+                <small class="meta">${restSim.guarantees.join(" · ")}</small>
+            </details>
+            ${showCoachLink ? html`<div class="row wrap" style="gap:6px"><button type="button" class="btn-ghost" data-view="guide">Inspect full Coach signals →</button></div>` : ""}
+        </div>`;
 }
 
 function intelMetricsStrip(est) {
@@ -72,7 +116,7 @@ function intelMetricsStrip(est) {
             <div><span class="meta">Energy</span><b class="intel-kpi">${est.energyBucket}</b></div>
             <div><span class="meta">Confidence</span><b class="intel-kpi">${est.confidence}</b></div>
         </div>
-        ${sparklineSvg(est.sparkline14d)}
+        ${adherenceSparklineSvg(est.sparkline14d)}
         <p class="meta intel-note">${est.evidence[0] || "Collecting baseline data locally."}</p>`;
 }
 
@@ -148,35 +192,18 @@ export function intelligenceInspectorCard({ open = false } = {}) {
 }
 
 onAction("data-intel-reset", () => {
-    ensureIntelSettings().leverBandit = resetBanditState();
-    commit();
+    dispatch("intelligence/resetLeverBandit");
     toast("Adaptive lever weights reset.", false, { tone: "ok", duration: 1800 });
     render();
 });
 
 onAction("data-intel-pin", el => {
-    const lever = el.dataset.intelPin;
-    const store = ensureIntelSettings();
-    const cur = normalizeBanditState(store.leverBandit);
-    cur.pinnedLever = cur.pinnedLever === lever ? null : lever;
-    if (cur.pinnedLever) { cur.mutedLevers = cur.mutedLevers.filter(l => l !== lever); }
-    store.leverBandit = cur;
-    commit();
+    dispatch("intelligence/toggleLeverPin", { lever: el.dataset.intelPin });
     render();
 });
 
 onAction("data-intel-mute", el => {
-    const lever = el.dataset.intelMute;
-    const store = ensureIntelSettings();
-    const cur = normalizeBanditState(store.leverBandit);
-    if (cur.mutedLevers.includes(lever)) {
-        cur.mutedLevers = cur.mutedLevers.filter(l => l !== lever);
-    } else {
-        cur.mutedLevers = [...cur.mutedLevers, lever];
-        if (cur.pinnedLever === lever) { cur.pinnedLever = null; }
-    }
-    store.leverBandit = cur;
-    commit();
+    dispatch("intelligence/toggleLeverMute", { lever: el.dataset.intelMute });
     render();
 });
 

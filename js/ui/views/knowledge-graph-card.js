@@ -1,4 +1,5 @@
 import { state, getViewState } from "#domain/state.js";
+import { selectGoals } from "#domain/selectors.js";
 import { buildKnowledgeGraph } from "#domain/knowledge-graph.js";
 import { buildKnowledgeFocusProfile } from "#domain/knowledge-focus.js";
 import { buildMindActionOverview } from "#domain/mind-action-alignment.js";
@@ -244,7 +245,7 @@ function graphFocusBar({ focus, mindAction, activeTopic, shareableCount, showImp
 export function knowledgeGraphCard() {
     const vs = graphUi();
     const knowledgeBank = state.knowledgeBank || [];
-    const goals = state.goals || [];
+    const goals = selectGoals(state);
     const memoryPalaces = state.memoryPalaces || [];
     const activePalace = vs.palaceFilter ? memoryPalaces.find(p => p.id === vs.palaceFilter) : null;
     const palaceFilter = activePalace ? activePalace.id : "";

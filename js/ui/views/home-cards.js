@@ -1,4 +1,5 @@
 import { state, ui, getViewState } from '#domain/state.js';
+import { selectGoals } from '#domain/selectors.js';
 import { TODAY } from '#domain/time-math.js';
 import { detectHomeAbsence } from '#domain/garden.js';
 import { dispatch } from '#application/dispatcher.js';
@@ -117,7 +118,7 @@ function periodPlanLinkCheckboxes(goals, tasks, habits, ideas) {
 }
 
 function periodPlanForm() {
-  const goals = (state.goals || []).filter((g) => !g.archived).slice(0, 6);
+  const goals = selectGoals(state).filter((g) => !g.archived).slice(0, 6);
   const tasks = (state.tasks || []).filter((t) => t && t.status === 'open').slice(0, 6);
   const habits = (state.habits || []).filter((h) => !h.archived && !h.arch).slice(0, 6);
   const ideas = (state.knowledgeBank || []).slice(-6).reverse();

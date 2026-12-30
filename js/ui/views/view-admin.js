@@ -211,8 +211,9 @@ export function bindAdminView() {
     });
 
     onAction("data-admin-cat-reset", () => {
-        resetDiscoverCatalog();
-        toast("Discover library reset to sample items.", false, { tone: "ok", duration: 1800 });
+        const res = resetDiscoverCatalog();
+        const count = res?.count || 0;
+        toast(count ? `Seeded ${count} sample items in Discover library.` : "Discover library reset to sample items.", false, { tone: "ok", duration: 1800 });
         render();
     });
 }
@@ -237,6 +238,30 @@ function retentionSelectRow({ prefKey, title, subtitle, value }) {
           ${RETENTION_DAY_OPTIONS.map(d => html`<option value="${d}"${value === d ? " selected" : ""}>${formatRetention(d)}${d === 0 ? " (default)" : ""}</option>`)}
         </select>
       </label>`;
+}
+
+function adminPalaceCapsRows(palaceCount, maxPalaces) {
+    return html`
+            <label class="los-pref-row">
+              <span class="los-pref-copy"><b>Max palaces per user</b><small style="font-variant-numeric:tabular-nums">Enforced by palace/create and palace/importPack (current: ${palaceCount}/${maxPalaces}).</small></span>
+              <select data-admin-pref="maxPalaces" aria-label="Maximum number of palaces">
+                <option value="3"${maxPalaces === 3 ? " selected" : ""}>3 palaces (default)</option>
+                <option value="5"${maxPalaces === 5 ? " selected" : ""}>5 palaces</option>
+                <option value="10"${maxPalaces === 10 ? " selected" : ""}>10 palaces</option>
+              </select>
+            </label>
+            <label class="los-pref-row">
+              <span class="los-pref-copy"><b>Max zones / rooms per palace</b><small style="font-variant-numeric:tabular-nums">Enforced when adding zones to any palace.</small></span>
+              <select data-admin-pref="maxZonesPerPalace" aria-label="Maximum zones or rooms per palace">
+                ${ALLOWED_MAX_ZONES_PER_PALACE.map(opt => html`<option value="${opt}"${getPalaceZoneCap() === opt ? " selected" : ""}>${opt === 0 ? "Unlimited" : `${opt} zones${opt === 12 ? " (default)" : ""}`}</option>`)}
+              </select>
+            </label>
+            <label class="los-pref-row">
+              <span class="los-pref-copy"><b>Max shelves in Home palace</b><small style="font-variant-numeric:tabular-nums">Enforced when creating new shelves in My Shelves.</small></span>
+              <select data-admin-pref="maxShelves" aria-label="Maximum number of shelves">
+                ${ALLOWED_MAX_SHELVES.map(opt => html`<option value="${opt}"${getDiscoverShelfCap() === opt ? " selected" : ""}>${opt === 0 ? "Unlimited" : `${opt} shelves${opt === 10 ? " (default)" : ""}`}</option>`)}
+              </select>
+            </label>`;
 }
 
 function adminCapsCard(counts, prefs, palaceCount, maxPalaces) {
@@ -275,26 +300,7 @@ function adminCapsCard(counts, prefs, palaceCount, maxPalaces) {
                 value: prefs.maxActivePromises,
                 unitLabel: "promises",
             })}
-            <label class="los-pref-row">
-              <span class="los-pref-copy"><b>Max palaces per user</b><small style="font-variant-numeric:tabular-nums">Enforced by palace/create and palace/importPack (current: ${palaceCount}/${maxPalaces}).</small></span>
-              <select data-admin-pref="maxPalaces" aria-label="Maximum number of palaces">
-                <option value="3"${maxPalaces === 3 ? " selected" : ""}>3 palaces (default)</option>
-                <option value="5"${maxPalaces === 5 ? " selected" : ""}>5 palaces</option>
-                <option value="10"${maxPalaces === 10 ? " selected" : ""}>10 palaces</option>
-              </select>
-            </label>
-            <label class="los-pref-row">
-              <span class="los-pref-copy"><b>Max zones / rooms per palace</b><small style="font-variant-numeric:tabular-nums">Enforced when adding zones to any palace.</small></span>
-              <select data-admin-pref="maxZonesPerPalace" aria-label="Maximum zones or rooms per palace">
-                ${ALLOWED_MAX_ZONES_PER_PALACE.map(opt => html`<option value="${opt}"${getPalaceZoneCap() === opt ? " selected" : ""}>${opt === 0 ? "Unlimited" : `${opt} zones${opt === 12 ? " (default)" : ""}`}</option>`)}
-              </select>
-            </label>
-            <label class="los-pref-row">
-              <span class="los-pref-copy"><b>Max shelves in Home palace</b><small style="font-variant-numeric:tabular-nums">Enforced when creating new shelves in My Shelves.</small></span>
-              <select data-admin-pref="maxShelves" aria-label="Maximum number of shelves">
-                ${ALLOWED_MAX_SHELVES.map(opt => html`<option value="${opt}"${getDiscoverShelfCap() === opt ? " selected" : ""}>${opt === 0 ? "Unlimited" : `${opt} shelves${opt === 10 ? " (default)" : ""}`}</option>`)}
-              </select>
-            </label>
+            ${adminPalaceCapsRows(palaceCount, maxPalaces)}
             ${capSelectRow({
                 prefKey: "statusDropdownThreshold",
                 title: "Status filter dropdown threshold",

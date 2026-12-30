@@ -1,5 +1,5 @@
 import { state } from "#domain/state.js";
-import { commit } from "#application/commit.js";
+import { dispatch } from "#application/dispatcher.js";
 import { html, markup } from "./template.js";
 import { onChange, render } from "./ui-kit.js";
 
@@ -12,9 +12,7 @@ export function isBottomPagerEnabled() {
 }
 
 export function setBottomPagerEnabled(enabled) {
-    state.settings = state.settings || {};
-    state.settings.showBottomPager = Boolean(enabled);
-    commit();
+    dispatch("settings/setBottomPager", { enabled: Boolean(enabled) });
 }
 
 /**

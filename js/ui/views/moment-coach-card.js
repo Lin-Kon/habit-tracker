@@ -5,9 +5,9 @@ import { buildMomentGuidance } from "#domain/moment-coach.js";
 import { normalizeNarrativeState } from "#domain/narrative-mentors.js";
 import { normalizeIntensity } from "#domain/intensity.js";
 import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
-import { recordBanditOutcome, selectContextualLever } from "#domain/intelligence/lever-bandit.js";
+import { selectContextualLever } from "#domain/intelligence/lever-bandit.js";
 import { logMentorOutcome } from "#application/settings-commands.js";
-import { commit } from "#application/commit.js";
+import { dispatch } from "#application/dispatcher.js";
 import { onAction } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { html } from "#ui/kit/template.js";
@@ -119,15 +119,11 @@ onAction("data-mc-fb", el => {
         dateKey: today,
         isRestDay: state.rough?.[today] === 2,
     });
-    state.settings.intelligence = state.settings.intelligence && typeof state.settings.intelligence === "object"
-        ? state.settings.intelligence
-        : {};
-    state.settings.intelligence.leverBandit = recordBanditOutcome(state.settings.intelligence.leverBandit, {
+    dispatch("intelligence/recordLeverOutcome", {
         lever: pick.chosen.lever,
         converted: kind === "helpful",
         context: ctx,
         dateKey: today,
     });
-    commit();
     toast(kind === "helpful" ? "Thanks — calibrated locally." : "Noted — framing updated locally.", false, { tone: "ok", duration: 1800 });
 });

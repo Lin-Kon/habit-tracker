@@ -1,8 +1,9 @@
-import { state, ui } from "#domain/state.js";
+import { state } from "#domain/state.js";
 import { AGES, FOCUS, KIDS, MONEYS, RELS, ROLES, TONES } from "#domain/coach.js";
 import { defaultProfile, dismissQuestionnaire, saveProfile } from "#application/guide-commands.js";
 
 import { html } from "#ui/kit/template.js";
+import { navigateTo } from "#ui/kit/nav.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 import { onSwipe } from "#ui/kit/swipe.js";
@@ -27,18 +28,16 @@ export function obStart() {
         step: state.profile ? 1 : 0,
         a: Object.assign(defaultProfile(), state.profile ? JSON.parse(JSON.stringify(state.profile)) : {})
     };
-    ui.view = "guide";
 }
 
 /* Save the completed draft to state, switch to the Plan tab, and clear ob before commit() redraws. */
 export function finishOb(onComplete) {
     const answers = ob.a;
     ob = null;
-    ui.view = "guide";
     if (onComplete)
         {onComplete();}
     saveProfile(answers);      // commits, which redraws: screen state is already set
-    window.scrollTo(0, 0);
+    navigateTo("guide");
     toast("Thank you. Here is a gentle starting plan. Add only what feels doable.");
 }
 
@@ -93,7 +92,7 @@ export function obView() {
 }
 
 /* ---- questionnaire event handlers */
-onAction("data-obstart", () => { obStart(); render(); window.scrollTo(0, 0); });
+onAction("data-obstart", () => { obStart(); navigateTo("guide"); });
 onAction("data-obnext", () => { ob.step = Math.min(6, ob.step + 1); render(); window.scrollTo(0, 0); });
 onAction("data-obback", () => { ob.step = Math.max(0, ob.step - 1); render(); });
 onSwipe("[data-ob-swipe]", {

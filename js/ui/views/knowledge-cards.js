@@ -1,4 +1,5 @@
 import { state, getViewState } from "#domain/state.js";
+import { selectGoals } from "#domain/selectors.js";
 import { ds } from "#domain/dates.js";
 import { formatDate } from "#domain/time-math.js";
 import { parseLinkMetadata } from "#domain/knowledge-bank.js";
@@ -32,7 +33,7 @@ function formatSmartListLabel(id) {
   }
   if (id.startsWith("list:goal:")) {
     const goalId = id.slice("list:goal:".length);
-    const goal = (state.goals || []).find(g => g && g.id === goalId);
+    const goal = selectGoals(state).find(g => g && g.id === goalId);
     return `Goal: ${goal ? (goal.title || goal.name || goalId) : goalId}`;
   }
   return id;
@@ -51,7 +52,7 @@ function collectManualLists(items) {
 
 function collectSmartLists(items) {
   const ids = new Set();
-  const activeGoalIds = new Set((state.goals || []).filter(g => g && !g.archived).map(g => g.id));
+  const activeGoalIds = new Set(selectGoals(state).filter(g => g && !g.archived).map(g => g.id));
   for (const item of Array.isArray(items) ? items : []) {
     for (const id of Array.isArray(item?.autoListIds) ? item.autoListIds : []) {
       if (!id) { continue; }
@@ -284,7 +285,7 @@ export function knowledgeEditCard() {
   if (!item) { vs.editId = null; return ""; }
   const allLists = collectManualLists(items);
   const tagsText = Array.isArray(item.tags) ? item.tags.join(", ") : "";
-  const goals = (state.goals || []).filter(g => !g.archived);
+  const goals = selectGoals(state).filter(g => !g.archived);
   const tasks = (state.tasks || []).filter(t => t && t.status === "open");
   return html`
     <section class="los-card" aria-label="Edit knowledge item">

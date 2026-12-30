@@ -1,12 +1,14 @@
 import { mentorToneCard } from "./mentor-cards.js";
+import { intelligenceSummaryBlock } from "./intelligence-inspector.js";
 import { routineSettingsCard } from "./routine-card.js";
 import { cloudAccountSection } from "./settings-account.js";
 import { aiSection, aiStatus } from "./settings-ai.js";
 import { storageBadge, storageSection } from "./settings-storage.js";
 import { communityFeedCard, guidanceCirclesCard, peerDiscoveryCard } from "./social-cards.js";
 import { state } from "#domain/state.js";
+import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
 import { INTENSITY_META, INTENSITY_TIERS, getIntensityMeta, normalizeIntensity } from "#domain/intensity.js";
-import { formatTime } from "#domain/time-math.js";
+import { TODAY, formatTime } from "#domain/time-math.js";
 import { SCIENCE_PAUSE_DURATIONS, areScienceNotesVisible, getScienceNoteSummary } from "#domain/science-notes.js";
 import { pauseScienceNotes, resetGuidanceIntensity, resumeAllSingleScienceNotes, resumeScienceNotes, setAccessibility, setAvatarSize, setDiscoverPref, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
 import { getDiscover, getPeerDiscovery, getVault } from "#application/ports.js";
@@ -318,21 +320,28 @@ function settingsBadges() {
 
 function discoverLiveSection() {
     const dp = state.settings?.discoverPrefs || { liveLookupEnabled: false, ogProxyUrl: "" };
+    const health = getDiscover().getDiscoverHealth?.() || { cacheEntries: 0 };
+    const cachedCount = Number(health.cacheEntries) || 0;
     return html`
-        <p class="note">Optional zero-key lookups for Discover → Library using Open Library (books), TVmaze (shows), Wikipedia (summaries), and Wikidata (entities). No API key is needed and no data leaves this device unless you run a search.</p>
+        <p class="note">Optional zero-key lookups for Discover → Library using Open Library (books), TVmaze (shows), Wikipedia (summaries), and Wikidata (entities). No API key is needed and no data leaves this device unless you opt in and run a search.</p>
         <label class="chkrow">
             <input type="checkbox" id="disc-live-on"${dp.liveLookupEnabled ? " checked" : ""}>
             Enable live Open Library, TVmaze, Wikipedia &amp; Wikidata lookup
         </label>
         <label class="note" for="disc-og-proxy">Open Graph metadata proxy URL (optional)</label>
         <input id="disc-og-proxy" type="url" value="${dp.ogProxyUrl || ""}" placeholder="https://your-worker.workers.dev">
-        <p class="hint">Points to your deployed <code>worker/proxy.js</code> to auto-fill page title and description for pasted links via <code>/og-preview</code>.</p>`;
+        <p class="hint">Points to your deployed <code>worker/proxy.js</code> to auto-fill page title and description for pasted links via <code>/og-preview</code>.</p>
+        <div class="row wrap" style="align-items:center;justify-content:space-between;gap:8px;margin-top:6px">
+            <span class="meta">Local lookup cache: <b>${cachedCount}</b> ${cachedCount === 1 ? "entry" : "entries"}</span>
+            <button type="button" class="btn-ghost" data-disc-cache-clear="1"${cachedCount ? "" : " disabled"}>Clear lookup cache</button>
+        </div>`;
 }
 
 export function settingsView() {
     const b = settingsBadges();
     const dataStats = estimateUserDataStats();
     const discoverLiveBadge = state.settings?.discoverPrefs?.liveLookupEnabled ? "Opted in" : "Offline only";
+    const intelBadge = estimatePersonalState(state, { today: TODAY() }).label;
     return html`<div class="set-page">
         <div class="row" style="margin-bottom:10px;gap:8px;align-items:center">
             <input id="set-filter" type="search" placeholder="Filter settings (e.g. sleep, theme, backup, AI)…" aria-label="Filter settings" autocomplete="off" style="flex:1;min-width:0">
@@ -346,6 +355,7 @@ export function settingsView() {
         ${sec("rem", "Notifications & quiet hours", b.remBadge, remindersSection())}
         <h2 class="set-group">Coaching, AI &amp; Community</h2>
         ${sec("intensity", "Guidance intensity", b.giBadge, guidanceIntensitySection())}
+        ${sec("intel", "Intelligence summary", intelBadge, intelligenceSummaryBlock({ simOpen: true, showCoachLink: true }))}
         ${sec("ai", "Local AI", aiStatus(), aiSection())}
         ${sec("discover-live", "Discover live lookups", discoverLiveBadge, discoverLiveSection())}
         ${sec("mentor", "Mentor tone & honesty", b.mentorBadge, mentorToneCard())}
@@ -478,6 +488,10 @@ onChange("disc-og-proxy", el => {
     } else if (res?.error) {
         toast(res.error, false, { tone: "warn" });
     }
+});
+onAction("data-disc-cache-clear", () => {
+    getDiscover().clearDiscoverCache?.();
+    savedPref("Discover lookup cache cleared.");
 });
 onAction("data-gi-reset", () => {
     resetGuidanceIntensity();

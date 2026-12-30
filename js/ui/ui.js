@@ -166,7 +166,7 @@ export function renderScreen() {
     }
     const appMenu = document.getElementById("app-menu");
     const menuBtn = document.getElementById("menu-btn");
-    if (appMenu && !appMenu.hidden) {
+    if (lastView !== null && lastView !== ui.view && appMenu && !appMenu.hidden) {
         appMenu.hidden = true;
         menuBtn?.setAttribute("aria-expanded", "false");
     }
@@ -186,7 +186,7 @@ export function renderScreen() {
     const viewEl = document.getElementById("view");
     const fk = focusKey(viewEl);
     const brandH1 = document.querySelector(".hdr-brand h1");
-    if (brandH1 && ui.view !== "discover" && ui.view !== "plan" && brandH1.textContent !== "Life OS") {
+    if (brandH1 && ui.view !== "discover" && ui.view !== "plan" && ui.view !== "guide" && brandH1.textContent !== "Life OS") {
         brandH1.textContent = "Life OS";
     }
     const screenFn = typeof screens[ui.view] === "function" ? screens[ui.view] : screens.home;

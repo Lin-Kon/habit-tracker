@@ -120,6 +120,26 @@ test("cleanValue validates all sync record prefixes", () => {
     assert.equal(cleanValue("s|rollover", 4), 4);
     assert.equal(cleanValue("s|keepDays", 90), 90);
     assert.equal(cleanValue("s|keepDays", 0), undefined);
+
+    // Additional boundary rejection & fallback branches
+    assert.equal(cleanValue("z|unknown", "x"), undefined);
+    assert.equal(cleanValue("m|plan|2026-12-01", "bad!"), undefined);
+    assert.equal(cleanValue("m|reflections|2026-W50", ""), undefined);
+    assert.equal(cleanValue("m|rest|2026-12-01", ["bad!"]), undefined);
+    assert.equal(cleanValue("m|badges|b1", "bad-date"), undefined);
+    assert.equal(cleanValue("s|weekend", [9]), undefined);
+    assert.equal(cleanValue("s|coachOn", "yes"), undefined);
+    assert.equal(cleanValue("s|weekStart", 9), undefined);
+    assert.equal(cleanValue("s|rollover", -1), undefined);
+    assert.equal(cleanValue("s|periods", [{ id: "p1", name: "AM", from: "06:00", to: "12:00" }, { id: "bad!", name: "PM", from: "12:00", to: "18:00" }]), undefined);
+    assert.equal(cleanValue("s|profile", { name: "Alex", focus: "not-array", at: "bad-date" }).focus.length, 0);
+    assert.equal(cleanValue("e|h1|2026-12-01", [{ d: 60 }])[0].t, "");
+    const accDefault = cleanValue("a|me", { id: "a2", name: "Pat", created: "bad", avatar: { emoji: "🙂", color: "nope" } });
+    assert.equal(typeof accDefault.created, "number");
+    assert.equal(cleanHabit({ name: "T", type: "time", created: "2026-12-01", target: "bad", freq: { t: "days", days: "nope" } }, "ht").target, undefined);
+    assert.deepEqual(cleanHabit({ name: "T", type: "yes", created: "2026-12-01", freq: { t: "days", days: "nope" } }, "hd").freq.days, []);
+    assert.equal(cleanHabit({ name: "T", type: "yes", created: "2026-12-01", desc: "d", icon: "x", freq: { t: "weekly", n: 0 } }, "hw").freq.n, 1);
+    assert.equal(cleanHabit({ name: "T", type: "yes", created: "2026-12-01", slots: [{ id: "s1", name: "A", by: "08:00" }, { id: "s2", name: "B", by: "09:00" }], need: 2 }, "hs").need, 2);
 });
 
 test("dedupeNames and planText produce deterministic summaries", () => {

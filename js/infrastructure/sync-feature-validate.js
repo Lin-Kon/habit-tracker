@@ -1,3 +1,5 @@
+import { SYNC_SLICE_SANITIZERS } from "./sync-slice-validate.js";
+
 /* sync-feature-validate.js: strict, field-by-field sanitizers for synced Life OS feature slices.
    Keeps sync-validate.js lean and guarantees no untrusted field, prototype key, or Vault blob
    enters app state during QR/LAN peer sync. */
@@ -390,4 +392,5 @@ export const SYNC_FEATURE_SANITIZERS = Object.freeze({
     mentorState: cleanMentorState,
     baseProgression: cleanBaseProgression,
     garden: cleanGarden,
+    ...SYNC_SLICE_SANITIZERS,
 });

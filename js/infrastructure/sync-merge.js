@@ -4,6 +4,39 @@ import { normName } from "#domain/schedule-rules.js";
 
 import { canon, cryptoOk, kidOf, vh } from "./sync-codec.js";
 import { KEYRE, PROTO, cleanValue, isObj, str } from "./sync-validate.js";
+import { vaultOn } from "./vault.js";
+
+const VAULT_SLICE_FIELDS = Object.freeze({
+    moodLogs: { idKey: "date", fields: ["note"] },
+    knowledgeBank: { idKey: "id", fields: ["notes"] },
+    friendMessages: { idKey: "id", fields: ["text"] },
+    periodReflections: { idKey: "id", fields: ["text", "whatMattered", "learned"] },
+});
+
+function preserveLocalVaultFields(sliceName, localVal, incomingVal) {
+    const spec = VAULT_SLICE_FIELDS[sliceName];
+    if (!spec || !Array.isArray(localVal) || !Array.isArray(incomingVal)) { return incomingVal; }
+    const vaultActive = typeof vaultOn === "function" && vaultOn();
+    const byId = new Map();
+    for (const item of localVal) {
+        if (isObj(item) && item[spec.idKey]) { byId.set(item[spec.idKey], item); }
+    }
+    return incomingVal.map(item => {
+        if (!isObj(item)) { return item; }
+        const prev = byId.get(item[spec.idKey]);
+        if (!prev) { return item; }
+        let copy = null;
+        for (const f of spec.fields) {
+            const incomingEmpty = item[f] === "" || item[f] === undefined;
+            const prevProtected = isObj(prev[f]) || (vaultActive && Boolean(prev[f]));
+            if (incomingEmpty && prevProtected) {
+                copy = copy || { ...item };
+                copy[f] = prev[f];
+            }
+        }
+        return copy || item;
+    });
+}
 
 /* sync-merge.js: pure sync planning, summary formatting, name deduplication, and plan application.
    Receives live sync state/helpers via ctx from sync-core.js so the import graph stays acyclic. */
@@ -87,7 +120,7 @@ export function applySyncPlan(plan, ctx) {
             ok(r);
             return;
         }
-        target[n] = r.v;
+        target[n] = preserveLocalVaultFields(n, target[n], r.v);
         ok(r);
     });
     (by.m || []).forEach(r => {

@@ -92,9 +92,14 @@ export {
    Everything that arrives is checked and rebuilt field by field (cleanHabit, cleanValue in sync-validate.js). If you add a field to a habit, add it to cleanHabit,
    or it will not travel. Habit and category names are unique: see dedupeNames(). */
 export const SYNC_KEY = KEY + "-sync", DEV_KEY = KEY + "-device", BASE_T = 1, TOMB_DAYS = 180;
-export const SYNC_FEATURES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression", "garden"];
+export const SYNC_FEATURES = [
+    "moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression", "garden",
+    "tasks", "knowledgeBank", "experiments", "friends", "friendMessages", "periodReflections", "periodPlans",
+    "focusMode", "routine", "cosmetics",
+];
+export const SYNC_SETTINGS_EXT = ["discoverCatalog", "discoverShelves", "observationPrefs", "intelligence"];
 const TOP_LEVEL_SYNC = new Set([...DOMAIN_SLICES, ...FEATURE_SLICES]);
-export const SYNC_SET = ["profile", "periods", "weekStart", "weekend", "rollover", "keepDays", "coachOn", "avatarImg", ...SYNC_FEATURES];
+export const SYNC_SET = ["profile", "periods", "weekStart", "weekend", "rollover", "keepDays", "coachOn", "avatarImg", ...SYNC_SETTINGS_EXT, ...SYNC_FEATURES];
 export const SYNC_MAP = ["plan", "reflections", "rough", "rest", "badges"];
 
 /* ---- stored state */
@@ -157,10 +162,24 @@ export function syncFlat() {
     SYNC_SET.forEach(k => {
         const src = sliceOf(k);
         if (src[k] === undefined || src[k] === null) { return; }
-        // Never emit mood note plaintext or Vault blobs in peer sync packets when Vault is enabled.
-        if (k === "moodLogs" && vaultOn() && Array.isArray(src[k])) {
-            F["s|moodLogs"] = src[k].map(e => (e && typeof e === "object" ? { ...e, note: "" } : e));
-            return;
+        // Never emit protected plaintext or Vault blobs in peer sync packets when Vault is enabled.
+        if (vaultOn() && Array.isArray(src[k])) {
+            if (k === "moodLogs") {
+                F["s|moodLogs"] = src[k].map(e => (e && typeof e === "object" ? { ...e, note: "" } : e));
+                return;
+            }
+            if (k === "knowledgeBank") {
+                F["s|knowledgeBank"] = src[k].map(e => (e && typeof e === "object" ? { ...e, notes: "" } : e));
+                return;
+            }
+            if (k === "friendMessages") {
+                F["s|friendMessages"] = src[k].map(e => (e && typeof e === "object" ? { ...e, text: "" } : e));
+                return;
+            }
+            if (k === "periodReflections") {
+                F["s|periodReflections"] = src[k].map(e => (e && typeof e === "object" ? { ...e, text: "", whatMattered: "", learned: "" } : e));
+                return;
+            }
         }
         F["s|" + k] = src[k];
     });

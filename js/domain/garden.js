@@ -1,3 +1,12 @@
+import {
+    computeEcologySnapshot,
+    getZoneEvidence,
+    normalizeGarden,
+    recordEcologyEvidence,
+} from "./garden-ecology.js";
+
+export { computeEcologySnapshot, getZoneEvidence, normalizeGarden, recordEcologyEvidence };
+
 /* Persistent visual care state for the user's living garden. */
 const CARE_KEYS = new Set(["water", "sunlight", "nutrients", "roots"]);
 
@@ -36,6 +45,10 @@ export const gardenStageLabel = stage =>
             : stage < 8 ? "Sapling"
                 : stage < 15 ? "Young tree"
                     : "Established tree";
+
+export function ecologyStageLabel(stage) {
+    return computeEcologySnapshot({ stage: Math.max(0, Math.floor(Number(stage) || 0)), legacyStageFloor: Math.max(0, Math.floor(Number(stage) || 0)) }).stageLabel;
+}
 
 export function gardenProgress(garden = DEFAULT_GARDEN) {
     const water = Math.max(0, Number(garden?.water || 0));

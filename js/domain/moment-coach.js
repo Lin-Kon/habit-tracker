@@ -5,6 +5,15 @@
    every domain-write suggestion as requiring explicit user confirmation. Pure domain module. */
 
 import { buildMindActionOverview } from "./mind-action-alignment.js";
+import {
+    isHabitCompletedOn,
+    selectActiveGoals,
+    selectActiveHabits,
+    selectActivePromises,
+    selectLatestMood,
+    selectOpenTasks,
+} from "./selectors.js";
+import { planMomentActions } from "./intelligence/moment-planner.js";
 
 export function classifyTimeBucket(hour = 12) {
     const h = Math.max(0, Math.min(23, Math.floor(Number(hour) || 0)));
@@ -31,34 +40,20 @@ export function isInQuietHours(hour, minute = 0, quietHours = null) {
     return start < end ? (now >= start && now < end) : (now >= start || now < end);
 }
 
-function extractLatestMood(moods) {
-    if (!moods || typeof moods !== "object") { return null; }
-    const keys = Object.keys(moods).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
-    if (!keys.length) { return null; }
-    const latestKey = keys[keys.length - 1];
-    const raw = moods[latestKey];
-    const score = typeof raw === "object" && raw !== null ? Number(raw.mood ?? raw.score ?? raw.v) : Number(raw);
-    if (!Number.isFinite(score) || score <= 0) { return null; }
-    return { date: latestKey, score };
+function extractLatestMood(moods, moodLogs = null) {
+    const latest = selectLatestMood(Array.isArray(moodLogs) ? moodLogs : [], moods);
+    return latest ? { date: latest.date, score: latest.mood, energy: latest.energy } : null;
 }
 
 function detectPromptEnergy(prompt) {
     const q = String(prompt || "").toLowerCase();
-    if (/(tired|exhaust|burnout|low energy|rough|drain|overwhelm|sleepy|stressed|anxious)/.test(q)) {
+    if (/(tired|exhaust|burnout|low energy|rough|drain|overwhelm|sleepy|stressed|anxious|klanto|kharap)/.test(q)) {
         return "low";
     }
     if (/(energized|pumped|fresh|focused|ready|great energy|sharp)/.test(q)) {
         return "high";
     }
     return null;
-}
-
-function isHabitDoneOn(habit, dateKey) {
-    if (!habit || !habit.log || !dateKey) { return false; }
-    const v = habit.log[dateKey];
-    if (v === false || v === "miss" || v === "missed" || v === "skip" || v === "skipped") { return false; }
-    if (v && typeof v === "object" && v.skipped) { return false; }
-    return Boolean(v);
 }
 
 /** @param {any} [opts] */
@@ -71,8 +66,10 @@ export function buildMomentGuidance({
     goals = [],
     promises = [],
     moods = {},
+    moodLogs = null,
     knowledgeBank = [],
     memoryPalaces = [],
+    routine = {},
     settings = {},
 } = {}) {
     const d = now instanceof Date ? now : new Date(now);
@@ -81,16 +78,18 @@ export function buildMomentGuidance({
     const timeBucket = classifyTimeBucket(hour);
     const inQuietHours = isInQuietHours(hour, minute, settings?.quietHours);
 
-    const latestMood = extractLatestMood(moods);
+    const latestMood = extractLatestMood(moods, moodLogs);
     const promptEnergy = detectPromptEnergy(prompt);
     const energyLevel = promptEnergy
-        || (latestMood ? (latestMood.score <= 2 ? "low" : latestMood.score >= 4 ? "high" : "steady") : "unknown");
+        || (latestMood
+            ? ((latestMood.energy ?? latestMood.score) <= 2 ? "low" : (latestMood.energy ?? latestMood.score) >= 4 ? "high" : "steady")
+            : "unknown");
 
-    const activeHabits = (Array.isArray(habits) ? habits : []).filter(h => h && h.type !== "group" && !h.archived && !h.arch);
-    const pendingHabits = dateKey ? activeHabits.filter(h => !isHabitDoneOn(h, dateKey)) : activeHabits;
-    const openTasks = (Array.isArray(tasks) ? tasks : []).filter(t => t && t.status === "open");
-    const activeGoals = (Array.isArray(goals) ? goals : []).filter(g => g && g.status !== "archived" && g.status !== "done");
-    const activePromises = (Array.isArray(promises) ? promises : []).filter(p => p && p.status === "active");
+    const activeHabits = selectActiveHabits(habits);
+    const pendingHabits = dateKey ? activeHabits.filter(h => !isHabitCompletedOn(h, dateKey)) : activeHabits;
+    const openTasks = selectOpenTasks(tasks);
+    const activeGoals = selectActiveGoals(goals);
+    const activePromises = selectActivePromises(promises);
     const knowledge = Array.isArray(knowledgeBank) ? knowledgeBank : [];
     const lifePhase = String(settings?.lifePhase || "").trim();
 
@@ -226,9 +225,28 @@ export function buildMomentGuidance({
     });
     signalsUsed.push(`balance:${mindAction.balance}`);
 
+    const planner = planMomentActions({
+        dateKey,
+        nowMinutes: hour * 60 + minute,
+        energyLevel,
+        inQuietHours,
+        isLateNight: timeBucket === "late_night",
+        isRestDay: Boolean(settings?.restToday),
+        habits,
+        tasks,
+        goals,
+        promises,
+        knowledgeBank,
+        memoryPalaces,
+        routine,
+        settings,
+    });
+    signalsUsed.push(`slot:${planner.slot.minutes}m`);
+
     const promptHint = [
         `Moment context (${signalsUsed.join(", ")}).`,
         `Brain vs Limbs: ${mindAction.summary}`,
+        `Open time slot: ~${planner.slot.minutes} min.`,
         isWindDown ? "Avoid pushing strenuous tasks during quiet hours or late night." : "",
         uncertainties.length ? `Ask briefly if helpful: ${uncertainties[0]}` : "",
         "Always ask for explicit user confirmation before making or changing habits, tasks, goals, or promises.",
@@ -239,10 +257,12 @@ export function buildMomentGuidance({
         hour,
         inQuietHours,
         moodScore: latestMood?.score ?? null,
+        energyScore: latestMood?.energy ?? null,
         energyLevel,
         lifePhase,
         signalsUsed,
         mindAction,
+        planner,
         suggestions: suggestions.slice(0, 4),
         uncertainties,
         confirmationRequired,

@@ -180,3 +180,30 @@ export function proactivePetMessage(garden = {}, now = new Date().toISOString())
         garden: savePetToGarden(garden, nextPet),
     };
 }
+
+/**
+ * Derive a calm, non-contradictory ambient pet presence note aligned with
+ * the Living Garden season and State Estimator regime.
+ */
+export function contextualPetLine(garden = {}, { seasonKey = "summer", regime = "steady" } = {}) {
+    const pet = getPetState(garden);
+    if (regime === "burnout_risk" || seasonKey === "solstice_rest") {
+        return {
+            mood: "resting",
+            line: `${pet.name} curls up quietly nearby — resting keeps everything safe.`,
+        };
+    }
+    if (seasonKey === "spring") {
+        return {
+            mood: pet.mood === "sleeping" ? "content" : pet.mood,
+            line: `${pet.name} noses at the new shoots waking gently after rest.`,
+        };
+    }
+    if (seasonKey === "autumn") {
+        return {
+            mood: "content",
+            line: `${pet.name} sits patiently beneath the warm leaves keeping watch.`,
+        };
+    }
+    return { mood: pet.mood, line: pet.line };
+}

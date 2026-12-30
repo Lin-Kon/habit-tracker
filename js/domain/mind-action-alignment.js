@@ -3,17 +3,14 @@
    (Habits + Tasks + Promises: actual execution). Pure, browser-free domain module. */
 
 import { buildKnowledgeFocusProfile } from "./knowledge-focus.js";
-
-function isHabitDoneOn(habit, dateKey) {
-    if (!habit || !habit.log) { return false; }
-    if (dateKey) {
-        const v = habit.log[dateKey];
-        if (v === false || v === "miss" || v === "missed" || v === "skip" || v === "skipped") { return false; }
-        if (v && typeof v === "object" && v.skipped) { return false; }
-        return Boolean(v);
-    }
-    return Object.values(habit.log).some(v => v === true || (v && typeof v === "object" && !v.skipped && v.done !== false));
-}
+import {
+    isHabitCompletedOn,
+    selectActiveHabits,
+    selectActivePromises,
+    selectCompletedTasks,
+    selectKeptPromises,
+    selectOpenTasks,
+} from "./selectors.js";
 
 function classifyBalance(brainActive, limbsActive) {
     if (brainActive && limbsActive) { return "aligned"; }
@@ -52,16 +49,16 @@ export function buildMindActionOverview({
 } = {}) {
     const brain = buildKnowledgeFocusProfile({ knowledgeBank, goals, memoryPalaces });
 
-    const activeHabits = (Array.isArray(habits) ? habits : []).filter(h => h && h.type !== "group" && !h.archived && !h.arch);
-    const habitsDone = activeHabits.filter(h => isHabitDoneOn(h, dateKey)).length;
+    const activeHabits = selectActiveHabits(habits);
+    const habitsDone = activeHabits.filter(h => isHabitCompletedOn(h, dateKey)).length;
 
     const allTasks = (Array.isArray(tasks) ? tasks : []).filter(Boolean);
-    const tasksDone = allTasks.filter(t => t.status === "done" || t.completed || t.done).length;
-    const tasksOpen = allTasks.filter(t => t.status === "open" || (!t.status && !t.completed && !t.done)).length;
+    const tasksDone = selectCompletedTasks(allTasks).length;
+    const tasksOpen = selectOpenTasks(allTasks).length;
 
     const allPromises = (Array.isArray(promises) ? promises : []).filter(Boolean);
-    const promisesKept = allPromises.filter(p => p.status === "kept" || p.status === "completed" || p.status === "done").length;
-    const promisesActive = allPromises.filter(p => p.status === "active").length;
+    const promisesKept = selectKeptPromises(allPromises).length;
+    const promisesActive = selectActivePromises(allPromises).length;
 
     const limbsTotalSignals = activeHabits.length + allTasks.length + allPromises.length;
     const limbsCompletedSignals = habitsDone + tasksDone + promisesKept;

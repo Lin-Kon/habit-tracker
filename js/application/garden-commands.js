@@ -1,5 +1,8 @@
 import { state } from "#domain/state.js";
-import { recordGardenCare } from "#domain/garden.js";
+import { applyGardenEvidence } from "./evidence-seam.js";
+import { computeEcologySnapshot } from "#domain/garden-ecology.js";
+import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
+import { TODAY } from "#domain/time-math.js";
 import { careForPet, selectPet, proactivePetMessage } from "#domain/pets.js";
 import { greetAsFriend, recommendAsFriend, replyAsFriend } from "#domain/friends.js";
 import { COSMETIC_CATALOG, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
@@ -11,9 +14,16 @@ import { getVault } from "./ports.js";
 
 export function registerGardenCommands() {
     registerCommand("garden/recordCare", (payload, ctx) => {
-        state.garden = recordGardenCare(state.garden, payload?.kind, payload?.amount, payload?.reason);
-        ctx.emit("garden/grown", state.garden.history[0]);
-        return { ok: true, garden: state.garden };
+        const res = applyGardenEvidence(ctx, {
+            kind: payload?.kind,
+            amount: payload?.amount,
+            reason: payload?.reason,
+            sourceKind: payload?.sourceKind || "manual",
+            sourceId: payload?.sourceId,
+            dateKey: payload?.dateKey,
+            actionKind: payload?.actionKind,
+        });
+        return { ok: true, garden: state.garden, applied: res.applied, duplicate: res.duplicate };
     });
     registerCommand("garden/setSpecies", (payload, ctx) => {
         const allowed = ["oak", "cherry", "willow", "pine"];
@@ -74,7 +84,18 @@ export function registerGardenCommands() {
             .filter(m => m.from === "friend")
             .slice(-2)
             .map(m => vault.fieldGet(m, "text", vault.friendMsgKey(m)));
-        const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies, { garden: state.garden });
+        const todayKey = TODAY();
+        const est = estimatePersonalState(state, { today: todayKey });
+        const eco = computeEcologySnapshot(state.garden, {
+            country: state.settings?.place?.country || "BD",
+            isRestDay: state.rough?.[todayKey] === 2,
+            regime: est.regime,
+        });
+        const { intent, text: replyText } = replyAsFriend(friend, text, friendHistory.length, recentReplies, {
+            garden: state.garden,
+            seasonKey: eco.season.key,
+            regime: est.regime,
+        });
 
         const now = new Date().toISOString();
         const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;

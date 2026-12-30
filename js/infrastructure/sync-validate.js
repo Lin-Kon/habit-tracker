@@ -10,7 +10,7 @@ export const DATE = /^\d{4}-\d\d-\d\d$/;
 export const HEX = /^#[0-9a-fA-F]{6}$/;
 export const TIME = /^\d\d:\d\d$/;
 export const PROTO = /__proto__|constructor|prototype/;
-export const KEYRE = /^(?:[hc]\|[\w.:-]{1,40}|[dken]\|[\w.:-]{1,40}\|\d{4}-\d\d-\d\d|s\|(?:profile|periods|weekStart|weekend|rollover|keepDays|coachOn|avatarImg|moodLogs|likings|promises|cooldowns|memoryPalaces|reviews|mentorState|baseProgression)|m\|(?:plan|reflections|rough|rest|badges)\|[\w.:-]{1,40}|o\|[hc]|a\|me)$/;
+export const KEYRE = /^(?:[hc]\|[\w.:-]{1,40}|[dken]\|[\w.:-]{1,40}\|\d{4}-\d\d-\d\d|s\|(?:profile|periods|weekStart|weekend|rollover|keepDays|coachOn|avatarImg|moodLogs|likings|promises|cooldowns|memoryPalaces|reviews|mentorState|baseProgression|garden)|m\|(?:plan|reflections|rough|rest|badges)\|[\w.:-]{1,40}|o\|[hc]|a\|me)$/;
 export const num = (v, lo, hi) => typeof v === "number" && isFinite(v) && v >= lo && v <= hi;
 export const str = (v, n) => typeof v === "string" ? v.slice(0, n) : "";
 

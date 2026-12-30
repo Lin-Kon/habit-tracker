@@ -94,7 +94,7 @@ export function normalizePresenceState(raw) {
     };
 }
 
-export function evaluateMentorPresence(mentorId, closeness, rawPresenceState) {
+export function evaluateMentorPresence(mentorId, closeness, rawPresenceState, options = {}) {
     const bondCloseness = Math.min(10, Math.max(1, Number(closeness) || 1));
     const bondStage = stageForCloseness(bondCloseness);
     const prefs = normalizePresenceState(rawPresenceState);
@@ -111,6 +111,15 @@ export function evaluateMentorPresence(mentorId, closeness, rawPresenceState) {
     const glyph = motifSet.glyphs[displayStage.id] || "🌱";
     const detail = motifSet.details[displayStage.id] || displayStage.description;
     const progressPct = Math.round(((bondCloseness - 1) / 9) * 100);
+    const seasonKey = String(options?.seasonKey || "").trim();
+    const regime = String(options?.regime || "").trim();
+    const gardenResonance = regime === "burnout_risk" || seasonKey === "solstice_rest"
+        ? "Quiet stillness — mirroring your garden's rest season."
+        : seasonKey === "spring"
+            ? "Fresh energy returning alongside your garden's new shoots."
+            : Number(options?.gardenStage) >= 4
+                ? "Steady companionship beside an established living tree."
+                : "";
 
     return {
         mentorId: MENTOR_VISUAL_MOTIFS[mentorId] ? mentorId : "companion",
@@ -120,6 +129,7 @@ export function evaluateMentorPresence(mentorId, closeness, rawPresenceState) {
         displayStage,
         glyph,
         detail,
+        gardenResonance,
         progressPct,
         paused: prefs.paused,
         hasReset: prefs.resetOffset > 0,

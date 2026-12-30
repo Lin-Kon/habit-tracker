@@ -1,6 +1,5 @@
 import { state } from "#domain/state.js";
 import { gl } from "#domain/goals-logic.js";
-import { coachContextSnapshot } from "#domain/coach.js";
 import { normalizeMentorState } from "#domain/mentor-engine.js";
 import { recommendTechniques } from "#domain/techniques.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
@@ -8,6 +7,11 @@ import { retrieveRelevantHistory } from "#domain/history-retrieval.js";
 import { detectNarrativeScenario, narrativeSystemHint, normalizeNarrativeState } from "#domain/narrative-mentors.js";
 import { buildMomentGuidance } from "#domain/moment-coach.js";
 import { summarizeSupportHypotheses } from "#domain/support-preferences.js";
+import { computeEcologySnapshot } from "#domain/garden-ecology.js";
+import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
+import { selectContextualLever } from "#domain/intelligence/lever-bandit.js";
+import { coachContextSnapshotV2, selectContextTier, verifyCitations } from "#domain/intelligence/context-contract-v2.js";
+import { normalizeIntensity } from "#domain/intensity.js";
 import { TODAY } from "#domain/time-math.js";
 import { offlineCoachReply } from "#domain/coach-offline.js";
 import { getAI } from "#application/ports.js";
@@ -181,9 +185,31 @@ registerChatProvider({
             tasks: state.tasks,
             goals: gl(),
             promises: state.promises,
-            moods: state.moods,
+            moodLogs: state.moodLogs,
             knowledgeBank: state.knowledgeBank,
+            memoryPalaces: state.memoryPalaces,
+            routine: state.routine,
             settings: state.settings,
+        });
+        const estimator = estimatePersonalState(state, { today: dateKey });
+        const eco = computeEcologySnapshot(state.garden, {
+            country: state.settings?.place?.country || "BD",
+            isRestDay: state.rough?.[dateKey] === 2,
+            regime: estimator.regime,
+        });
+        const intensity = normalizeIntensity(state.settings);
+        const leverPick = selectContextualLever(state.settings?.intelligence?.leverBandit, {
+            context: { intensityTier: intensity.tier, energyBucket: estimator.energyBucket, regime: estimator.regime },
+            dateKey,
+            isRestDay: state.rough?.[dateKey] === 2,
+        });
+        const ctxTier = selectContextTier(prompt);
+        const ctxV2 = coachContextSnapshotV2(state, {
+            tier: ctxTier,
+            query: prompt,
+            scope: "external_ai",
+            vaultLocked: true,
+            today: dateKey,
         });
         if (ctx.online === false) {
             const reply = offlineCoachReply(prompt, {
@@ -193,7 +219,11 @@ registerChatProvider({
                 tasks: state.tasks,
                 goals: gl(),
                 promises: state.promises,
-                moods: state.moods,
+                moodLogs: state.moodLogs,
+                rough: state.rough,
+                routine: state.routine,
+                memoryPalaces: state.memoryPalaces,
+                experiments: state.experiments,
                 settings: state.settings,
                 knowledgeBank: state.knowledgeBank,
                 garden: state.garden,
@@ -230,13 +260,17 @@ registerChatProvider({
             ? `Relevant user-approved history (cite only if helpful; locked vault notes are excluded): ${historyEvidence.items.map(it => `${it.slice}: ${it.label} — ${it.excerpt}`).join("; ")}.`
             : "";
         const support = summarizeSupportHypotheses(state.settings?.supportPreferences);
+        const ecoHint = `Living garden: ${eco.stageLabel} (${eco.season.label}), roots ${Math.round(eco.rootDepth * 100)}%, harmony ${Math.round(eco.harmony.index * 100)}% (${eco.harmony.hint}).`;
+        const regimeHint = `State estimator: ${estimator.label} (${estimator.evidence[0] || ""}). Preferred framing lever: ${leverPick.chosen.label}.`;
         const systemPrompt = [
             `You are a concise personal habit coach inside a Life OS app. ${toneGuide}`,
             narrativeHint,
             moment.promptHint,
+            ecoHint,
+            regimeHint,
             support.promptHint,
             `Honesty calibration: ${Math.round(ms.honesty * 100)}% (higher = more candid, lower = gentler framing).`,
-            coachContextSnapshot(),
+            ctxV2.text,
             historyHint,
             techHint,
             knowledgeHint,
@@ -292,8 +326,9 @@ registerChatProvider({
                 rawReply = finalReply || rawReply;
             }
             const parsed = extractActionProposal(rawReply);
+            const verified = verifyCitations(parsed.cleanText || rawReply, ctxV2.allowedCitations);
             const lastMsg = ctx.history[ctx.history.length - 1];
-            lastMsg.content = parsed.cleanText || (parsed.proposal ? "Here's a suggested action — tap **Confirm** to save it." : rawReply);
+            lastMsg.content = verified.cleanedText || (parsed.proposal ? "Here's a suggested action — tap **Confirm** to save it." : rawReply);
             if (parsed.proposal && ctx.bridge) {
                 const card = ctx.bridge.propose(parsed.proposal.type, parsed.proposal.payload, parsed.proposal);
                 if (card) { lastMsg.card = card; }
@@ -310,10 +345,21 @@ registerChatProvider({
                 ctx.models = [];
                 ctx.history[ctx.history.length - 1].content = offlineCoachReply(prompt, {
                     tone: ms.tone,
+                    dateKey,
                     habits: state.habits,
                     tasks: state.tasks,
+                    goals: gl(),
+                    promises: state.promises,
+                    moodLogs: state.moodLogs,
+                    rough: state.rough,
+                    routine: state.routine,
+                    memoryPalaces: state.memoryPalaces,
+                    experiments: state.experiments,
+                    settings: state.settings,
                     knowledgeBank: state.knowledgeBank,
                     garden: state.garden,
+                    narrativeMode: narrative.enabled,
+                    narrativePersona: narrative.selectedPersona,
                 });
             }
         } finally {

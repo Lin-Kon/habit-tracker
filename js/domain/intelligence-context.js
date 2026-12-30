@@ -4,6 +4,7 @@
    Notifications) can use the intelligence type it needs without duplicating logic. */
 
 import { TODAY } from "./time-math.js";
+import { selectActiveTimer, selectDueRecallLoci, selectMoodEntries, selectOverdueTasks } from "./selectors.js";
 
 /**
  * Classify an hour (0–23) into a calm day-part label.
@@ -36,33 +37,27 @@ export function buildAppContext(appState = {}, options = {}) {
 
   const isSleep = Boolean(opts.isSleep ?? settings.sleep?.active);
   const focusOn = Boolean(opts.focusOn ?? s.focusMode?.active);
-  const hasActiveTimer = Boolean(opts.hasActiveTimer ?? settings.activeTimer?.running);
+  const hasActiveTimer = Boolean(opts.hasActiveTimer ?? selectActiveTimer(settings).running);
 
   const reflVal = s.reflections && typeof s.reflections === "object" ? s.reflections[today] : null;
   const hasReflToday = typeof opts.hasReflToday === "boolean"
     ? opts.hasReflToday
     : Boolean(typeof reflVal === "string" ? reflVal.trim() : (reflVal?.text || reflVal?.note));
 
-  const moodLogs = Array.isArray(s.moodLogs) ? s.moodLogs : [];
+  const moodEntries = selectMoodEntries(s);
   const hasMoodToday = typeof opts.hasMoodToday === "boolean"
     ? opts.hasMoodToday
-    : moodLogs.some(m => m && (m.date === today || String(m.at || "").startsWith(today)));
+    : moodEntries.some(m => m.date === today);
 
   const tasks = Array.isArray(s.tasks) ? s.tasks : [];
   const overdueTasks = Number.isFinite(opts.overdueTasks)
     ? Number(opts.overdueTasks)
-    : tasks.filter(t => t && t.status !== "completed" && t.due && t.due < today).length;
+    : selectOverdueTasks(tasks, today).length;
 
   const palaces = Array.isArray(s.memoryPalaces) ? s.memoryPalaces : [];
   const dueRecall = Number.isFinite(opts.dueRecall)
     ? Number(opts.dueRecall)
-    : palaces.reduce((sum, p) => {
-      const rooms = Array.isArray(p?.rooms) ? p.rooms : [];
-      return sum + rooms.reduce((rSum, r) => {
-        const loci = Array.isArray(r?.loci) ? r.loci : [];
-        return rSum + loci.filter(l => l && l.nextReview && l.nextReview <= today).length;
-      }, 0);
-    }, 0);
+    : selectDueRecallLoci(palaces, today).length;
 
   return {
     today,

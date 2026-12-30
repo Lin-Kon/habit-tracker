@@ -5,7 +5,7 @@ import { archivePromise, cancelPromise, createPromise, evaluatePromise, isCooldo
 import { addLiking, logMoodEntry, removeLiking } from "#domain/mood.js";
 import { enqueueNotification } from "#domain/focus.js";
 import { addSubtask, createTask, removeSubtask, toggleSubtask, updateTask } from "#domain/tasks.js";
-import { recordGardenCare } from "#domain/garden.js";
+import { applyGardenEvidence } from "./evidence-seam.js";
 import { registerCommand } from "./dispatcher.js";
 import { getVault } from "./ports.js";
 
@@ -42,7 +42,7 @@ export function registerPromisesCommands() {
         if (idx < 0) { return { ok: false, error: "Task not found." }; }
         const res = updateTask(state.tasks[idx], { status: "completed" });
         state.tasks[idx] = res.task;
-        state.garden = recordGardenCare(state.garden, "sunlight", 1, `Completed task: ${res.task.title}`);
+        applyGardenEvidence(ctx, { kind: "sunlight", amount: 1, reason: `Completed task: ${res.task.title}`, sourceKind: "task", sourceId: res.task.id, actionKind: "complete" });
         ctx.emit("task/completed", res.task);
         return { ok: true, task: res.task };
     });

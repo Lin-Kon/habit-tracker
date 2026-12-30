@@ -3,6 +3,8 @@
    user goals per mentor. Never measures app opens or time-in-app, always surfaces sample
    uncertainty, and never claims causation from weak samples. Pure, browser-free module. */
 
+import { compareProportions, formatWilsonRange, wilsonInterval } from "./intelligence/stat-bounds.js";
+
 export const MIN_EVIDENCE_SAMPLES = 5;
 export const MODERATE_EVIDENCE_SAMPLES = 15;
 const MAX_OUTCOME_ENTRIES = 200;
@@ -105,15 +107,29 @@ export function summarizeMentorOutcomes(rawLedger) {
         .map(g => {
             const totalVotes = g.helpfulVotes + g.notHelpfulVotes;
             const helpfulnessPct = totalVotes > 0 ? Math.round((g.helpfulVotes / totalVotes) * 100) : null;
+            const ci = wilsonInterval(g.helpfulVotes, totalVotes);
+            const ciLabel = formatWilsonRange(ci);
             const unc = classifyUncertainty(g.sampleSize);
-            return { ...g, totalVotes, helpfulnessPct, ...unc };
+            const detailNote = totalVotes > 0
+                ? `${unc.note} 95% interval: ${ciLabel}.`
+                : unc.note;
+            return { ...g, totalVotes, helpfulnessPct, ci, ciLabel, ...unc, note: detailNote };
         })
         .sort((a, b) => b.sampleSize - a.sampleSize);
+
+    let comparison = null;
+    if (byMentor.length >= 2 && byMentor[0].totalVotes > 0 && byMentor[1].totalVotes > 0) {
+        comparison = compareProportions(
+            { id: byMentor[0].mentorId, k: byMentor[0].helpfulVotes, n: byMentor[0].totalVotes },
+            { id: byMentor[1].mentorId, k: byMentor[1].helpfulVotes, n: byMentor[1].totalVotes },
+        );
+    }
 
     const overallUnc = classifyUncertainty(ledger.entries.length);
     return {
         totalSamples: ledger.entries.length,
         byMentor,
+        comparison,
         ...overallUnc,
         privacyNote: "Tracks optional helpfulness, chosen actions, and goal returns only — never app opens or time-in-app.",
     };

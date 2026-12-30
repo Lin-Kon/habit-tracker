@@ -4,6 +4,9 @@
    and learnings, phrases uncertain patterns as hypotheses with supporting records, and
    supports user correction or dismissal. Pure, browser-free domain module. */
 
+import { selectActiveHabits, selectHabitCompletedDates, selectMoodEntries } from "./selectors.js";
+import { benjaminiHochberg, binomialZScore, formatWilsonRange, wilsonInterval } from "./intelligence/stat-bounds.js";
+
 const VALID_STATUSES = new Set(["active", "paused", "completed"]);
 const VALID_ENERGY = new Set(["", "low", "steady", "high"]);
 
@@ -118,51 +121,83 @@ export function derivePatternObservations(appState = {}, rawPrefs = {}) {
     const dismissedSet = new Set(prefs.dismissedIds);
     const rawObservations = [];
 
-    // 1. Weekday clustering hypothesis from habit logs
-    const habits = Array.isArray(st.habits) ? st.habits.filter(h => h && h.type !== "group" && !h.archived) : [];
+    // 1. Weekday clustering hypothesis from canonical habit logs (base-rate + Wilson CI + BH FDR)
+    const habits = selectActiveHabits(st.habits);
     const weekdayCounts = new Array(7).fill(0);
+    const weekdayDue = new Array(7).fill(0);
     const weekdayDates = Array.from({ length: 7 }, () => []);
+    const allSeenDates = new Set();
+    let totalCompletions = 0;
     for (const h of habits) {
-        const log = h && typeof h.log === "object" && h.log ? h.log : {};
-        for (const [dKey, val] of Object.entries(log)) {
-            if (!/^\d{4}-\d{2}-\d{2}$/.test(dKey) || !val || val === "skip" || val === "skipped" || val === "miss" || val === "missed") {
-                continue;
-            }
-            if (typeof val === "object" && val.skipped) { continue; }
+        const doneDates = selectHabitCompletedDates(h);
+        for (const dKey of doneDates) {
             const dayIdx = new Date(`${dKey}T00:00:00Z`).getUTCDay();
             weekdayCounts[dayIdx] += 1;
+            totalCompletions += 1;
+            allSeenDates.add(dKey);
             weekdayDates[dayIdx].push(`${dKey}: ${h.name}`);
+        }
+    }
+    if (allSeenDates.size > 0) {
+        const sortedDates = [...allSeenDates].sort();
+        const spanStart = Date.parse(`${sortedDates[0]}T00:00:00Z`);
+        const spanEnd = Date.parse(`${sortedDates[sortedDates.length - 1]}T00:00:00Z`);
+        if (Number.isFinite(spanStart) && Number.isFinite(spanEnd) && spanEnd >= spanStart) {
+            const daySpan = Math.min(90, Math.floor((spanEnd - spanStart) / 86400000) + 1);
+            for (let i = 0; i < daySpan; i += 1) {
+                const wd = new Date(spanStart + i * 86400000).getUTCDay();
+                weekdayDue[wd] += Math.max(1, habits.length);
+            }
         }
     }
     const maxWeekdayCount = Math.max(...weekdayCounts);
     if (maxWeekdayCount >= 3) {
         const bestIdx = weekdayCounts.indexOf(maxWeekdayCount);
+        const totalDue = weekdayDue.reduce((s, v) => s + v, 0);
+        const baseRate = totalDue > 0 ? Math.min(0.99, Math.max(0.01, totalCompletions / totalDue)) : 1 / 7;
+        const nTrials = Math.max(maxWeekdayCount, weekdayDue[bestIdx]);
+        const ci = wilsonInterval(maxWeekdayCount, nTrials);
+        const zTests = weekdayCounts
+            .map((k, idx) => ({ id: `wd-${idx}`, idx, ...binomialZScore(k, Math.max(k, weekdayDue[idx]), baseRate) }))
+            .filter(t => t.idx === bestIdx || weekdayCounts[t.idx] >= 2);
+        const bh = benjaminiHochberg(zTests, 0.15);
+        const bestBh = bh.find(t => t.id === `wd-${bestIdx}`);
+        const confidence = bestBh?.accepted && maxWeekdayCount >= 6
+            ? "moderate"
+            : bestBh?.accepted
+                ? "tentative"
+                : "low";
+        const rateText = totalDue > 0 && nTrials > maxWeekdayCount
+            ? ` (rate ${Math.round(ci.p * 100)}%, 95% CI ${formatWilsonRange(ci)})`
+            : ` (${maxWeekdayCount} recorded check-ins)`;
+        const fdrNote = bestBh?.accepted
+            ? " Passes FDR check, though schedule differences could still explain it."
+            : " Weak/unconfirmed after multiple-test adjustment — schedule differences may explain it.";
         rawObservations.push({
             id: "pat-weekday-peak",
             title: `More check-ins on ${WEEKDAY_NAMES[bestIdx]}`,
-            hypothesis: `Hypothesis: your momentum may lean toward ${WEEKDAY_NAMES[bestIdx]} (${maxWeekdayCount} recorded check-ins), though schedule differences could also explain it.`,
-            confidence: maxWeekdayCount >= 6 ? "moderate" : "low",
+            hypothesis: `Hypothesis: your momentum may lean toward ${WEEKDAY_NAMES[bestIdx]}${rateText}.${fdrNote}`,
+            confidence,
+            ci,
+            qValue: bestBh?.qValue ?? 1,
+            fdrAccepted: Boolean(bestBh?.accepted),
             evidenceRecords: weekdayDates[bestIdx].slice(-6),
         });
     }
 
-    // 2. Energy-linked mood note hypothesis
-    const moods = st.moods && typeof st.moods === "object" ? st.moods : {};
-    const moodEntries = Object.entries(moods)
-        .filter(([k]) => /^\d{4}-\d{2}-\d{2}$/.test(k))
-        .map(([k, v]) => ({
-            date: k,
-            score: typeof v === "object" && v !== null ? Number(v.mood ?? v.score ?? v.v) : Number(v),
-        }))
-        .filter(m => Number.isFinite(m.score) && m.score > 0);
+    // 2. Energy-linked mood note hypothesis (reads canonical moodLogs[] and legacy moods map)
+    const moodEntries = selectMoodEntries(st);
     if (moodEntries.length >= 3) {
-        const avg = moodEntries.reduce((sum, m) => sum + m.score, 0) / moodEntries.length;
+        const avg = moodEntries.reduce((sum, m) => sum + m.mood, 0) / moodEntries.length;
+        const energyItems = moodEntries.filter(m => m.energy !== null);
+        const avgEnergy = energyItems.length ? energyItems.reduce((s, m) => s + m.energy, 0) / energyItems.length : null;
+        const energyNote = avgEnergy !== null ? ` and energy around ${avgEnergy.toFixed(1)}/5` : "";
         rawObservations.push({
             id: "pat-mood-baseline",
             title: "Recent mood baseline",
-            hypothesis: `Hypothesis: across ${moodEntries.length} logged days, your mood has hovered around ${avg.toFixed(1)}/5. Treat this as a rough snapshot rather than a fixed trend.`,
+            hypothesis: `Hypothesis: across ${moodEntries.length} logged days, your mood has hovered around ${avg.toFixed(1)}/5${energyNote}. Treat this as a rough snapshot rather than a fixed trend.`,
             confidence: moodEntries.length >= 10 ? "moderate" : "low",
-            evidenceRecords: moodEntries.slice(-6).map(m => `${m.date}: mood ${m.score}/5`),
+            evidenceRecords: moodEntries.slice(-6).map(m => `${m.date}: mood ${m.mood}/5${m.energy !== null ? `, energy ${m.energy}/5` : ""}`),
         });
     }
 

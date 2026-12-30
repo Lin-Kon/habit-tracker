@@ -108,21 +108,32 @@ export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
 }
 
 export function aiProposalsSection() {
-  const pending = getAIProposals();
-  if (!pending.length) { return ""; }
+  const all = getAIProposals({ includeResolved: true });
+  const pending = all.filter(p => p.status === "pending");
+  const undoable = all.filter(p => p.status === "approved" && p.undoCommand && !p.undoneAt).slice(-2);
+  if (!pending.length && !undoable.length) { return ""; }
   return html`
-    <div class="knowledge-recall" aria-label="Pending AI proposals">
-      <b>Pending AI suggestions (approval required)</b>
+    <div class="knowledge-recall" aria-label="AI proposals">
+      ${pending.length ? html`<b>Pending AI suggestions (approval required)</b>` : ""}
       ${pending.map(p => html`
         <div class="knowledge-match">
-          <div>
-            <b>${p.summary}</b>
-            <span class="meta">${p.command}${p.reason ? ` · ${p.reason}` : ""}</span>
+          <div class="grow">
+            <div class="row wrap" style="gap:6px;align-items:center">
+              <b>${p.summary}</b>
+              ${p.riskTier ? html`<span class="los-badge${p.riskTier === "medium" ? " intel-badge-soft" : ""}">${p.riskTier} risk</span>` : ""}
+            </div>
+            <span class="meta">${p.diffPreview || p.command}${p.reason ? ` · ${p.reason}` : ""}</span>
+            ${p.counterfactualNote ? html`<small class="meta" style="display:block">${p.counterfactualNote}</small>` : ""}
           </div>
           <div class="row wrap" style="gap:6px">
             <button type="button" class="btn primary" data-ai-approve="${p.id}">Approve</button>
-            <button type="button" class="nb" data-ai-reject="${p.id}">Reject</button>
+            <button type="button" class="btn-ghost" data-ai-reject="${p.id}">Reject</button>
           </div>
+        </div>`)}
+      ${undoable.map(p => html`
+        <div class="knowledge-match">
+          <span class="meta grow">Applied: <b>${p.summary}</b></span>
+          <button type="button" class="btn-ghost" data-ai-undo="${p.id}">Undo</button>
         </div>`)}
     </div>`;
 }
@@ -371,7 +382,25 @@ onAction("data-los-upgrade", el => {
 
 onAction("data-ai-approve", el => {
   const res = dispatch("ai/approveProposal", { id: el.dataset.aiApprove });
-  reportResult(res, res?.ok ? `Applied: ${res.proposal?.summary || "change"}` : "");
+  if (res?.ok && res.undoCommand) {
+    const pid = res.proposal?.id;
+    toast(`Applied: ${res.proposal?.summary || "change"}`, true, {
+      tone: "ok",
+      onUndo: () => {
+        const uRes = dispatch("ai/undoProposal", { id: pid });
+        reportResult(uRes, uRes?.ok ? "Change undone." : "");
+        render();
+      },
+    });
+  } else {
+    reportResult(res, res?.ok ? `Applied: ${res.proposal?.summary || "change"}` : "");
+  }
+  render();
+});
+
+onAction("data-ai-undo", el => {
+  const res = dispatch("ai/undoProposal", { id: el.dataset.aiUndo });
+  reportResult(res, res?.ok ? "Change undone." : "");
   render();
 });
 

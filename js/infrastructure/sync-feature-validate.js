@@ -264,6 +264,122 @@ export function cleanMemoryPalaces(v) {
     return out;
 }
 
+const GARDEN_SPECIES = new Set(["oak", "cherry", "willow", "pine"]);
+const GARDEN_KINDS = new Set(["water", "sunlight", "nutrients", "roots"]);
+const PET_TYPES = new Set(["cat", "dog", "snake", "bird"]);
+const PROTO_KEY = /__proto__|constructor|prototype/;
+const SAFE_KEY = s => typeof s === "string" && s.length > 0 && s.length <= 120 && !PROTO_KEY.test(s);
+
+function cleanGardenPet(raw) {
+    if (!isObj(raw)) { return { type: "cat", name: "Tom", mood: "resting", careCount: 0 }; }
+    const type = PET_TYPES.has(raw.type) ? raw.type : "cat";
+    const history = Array.isArray(raw.history)
+        ? raw.history.slice(0, 8).filter(isObj).map(e => ({
+            action: str(e.action, 20) || "rest",
+            mood: str(e.mood, 20) || "resting",
+            userLine: str(e.userLine, 160),
+            line: str(e.line, 240),
+            at: str(e.at, 40),
+        }))
+        : [];
+    return {
+        type,
+        name: str(raw.name, 40) || "Tom",
+        mood: str(raw.mood, 24) || "resting",
+        line: str(raw.line, 240),
+        careCount: clampInt(raw.careCount, 0, 1e6, 0),
+        lastCareAt: str(raw.lastCareAt, 40) || null,
+        history,
+    };
+}
+
+export function cleanGarden(v) {
+    if (!isObj(v)) { return; }
+    const clampFloat = (x, max = 1e6) => {
+        const n = Number(x);
+        return Number.isFinite(n) && n >= 0 ? Number(Math.min(max, n).toFixed(4)) : 0;
+    };
+    const cleanReceipt = e => ({
+        id: SAFE_KEY(e.id) ? e.id : "",
+        kind: GARDEN_KINDS.has(e.kind) ? e.kind : "water",
+        amount: clampFloat(e.amount, 100),
+        ...(e.rawAmount !== undefined ? { rawAmount: clampFloat(e.rawAmount, 100) } : {}),
+        ...(e.effectiveAmount !== undefined ? { effectiveAmount: clampFloat(e.effectiveAmount, 100) } : {}),
+        reason: str(e.reason, 160),
+        sourceKind: str(e.sourceKind, 24),
+        sourceId: SAFE_KEY(e.sourceId) ? e.sourceId : "",
+        actionKind: str(e.actionKind, 24),
+        dateKey: DATE_RE.test(e.dateKey || "") ? e.dateKey : "",
+        at: str(e.at, 40),
+        isReturn: Boolean(e.isReturn),
+    });
+
+    const dailyCaps = {};
+    if (isObj(v.dailyCaps)) {
+        for (const [dKey, bucket] of Object.entries(v.dailyCaps).slice(-14)) {
+            if (!DATE_RE.test(dKey) || !isObj(bucket)) { continue; }
+            dailyCaps[dKey] = {
+                water: clampFloat(bucket.water, 1e4),
+                sunlight: clampFloat(bucket.sunlight, 1e4),
+                nutrients: clampFloat(bucket.nutrients, 1e4),
+                roots: clampFloat(bucket.roots, 1e4),
+            };
+        }
+    }
+
+    const epochRings = Array.isArray(v.epochRings)
+        ? v.epochRings.slice(0, 36).filter(r => isObj(r) && typeof r.period === "string").map(r => ({
+            id: str(r.id, 40),
+            period: str(r.period, 16),
+            totals: {
+                water: clampFloat(r.totals?.water),
+                sunlight: clampFloat(r.totals?.sunlight),
+                nutrients: clampFloat(r.totals?.nutrients),
+                roots: clampFloat(r.totals?.roots),
+            },
+            distinctDays: Array.isArray(r.distinctDays) ? r.distinctDays.filter(d => DATE_RE.test(d)).slice(0, 31) : [],
+            dayCount: clampInt(r.dayCount, 0, 366, 0),
+            entryCount: clampInt(r.entryCount, 0, 1e5, 0),
+            milestones: Array.isArray(r.milestones) ? r.milestones.map(m => str(m, 120)).filter(Boolean).slice(0, 3) : [],
+            dominantPillar: GARDEN_KINDS.has(r.dominantPillar) ? r.dominantPillar : "water",
+        }))
+        : [];
+
+    const petMemories = {};
+    if (isObj(v.petMemories)) {
+        for (const [k, pm] of Object.entries(v.petMemories)) {
+            if (PET_TYPES.has(k) && isObj(pm)) { petMemories[k] = cleanGardenPet({ ...pm, type: k }); }
+        }
+    }
+
+    return {
+        species: GARDEN_SPECIES.has(v.species) ? v.species : "oak",
+        stage: clampInt(v.stage, 0, 20, 0),
+        water: clampFloat(v.water),
+        sunlight: clampFloat(v.sunlight),
+        nutrients: clampFloat(v.nutrients),
+        roots: clampFloat(v.roots),
+        lastReason: str(v.lastReason, 160) || "A seed waiting for care",
+        history: Array.isArray(v.history) ? v.history.slice(0, 30).filter(isObj).map(h => ({
+            kind: GARDEN_KINDS.has(h.kind) ? h.kind : "water",
+            amount: clampFloat(h.amount, 100),
+            reason: str(h.reason, 160),
+            at: str(h.at, 40),
+        })) : [],
+        lastCareAt: str(v.lastCareAt, 40) || null,
+        pet: cleanGardenPet(v.pet),
+        petMemories,
+        petBondPoints: clampInt(v.petBondPoints, 0, 1e6, 0),
+        receiptKeys: Array.isArray(v.receiptKeys) ? v.receiptKeys.filter(SAFE_KEY).slice(-250) : [],
+        evidenceLog: Array.isArray(v.evidenceLog) ? v.evidenceLog.slice(0, 60).filter(isObj).map(cleanReceipt) : [],
+        dailyCaps,
+        epochRings,
+        rootDays: Array.isArray(v.rootDays) ? [...new Set(v.rootDays.filter(d => DATE_RE.test(d)))].sort().slice(-400) : [],
+        returnCount: clampInt(v.returnCount, 0, 1e5, 0),
+        legacyStageFloor: clampInt(v.legacyStageFloor, 0, 20, 0),
+    };
+}
+
 export const SYNC_FEATURE_SANITIZERS = Object.freeze({
     moodLogs: cleanMoodLogs,
     likings: cleanLikings,
@@ -273,4 +389,5 @@ export const SYNC_FEATURE_SANITIZERS = Object.freeze({
     reviews: cleanReviews,
     mentorState: cleanMentorState,
     baseProgression: cleanBaseProgression,
+    garden: cleanGarden,
 });

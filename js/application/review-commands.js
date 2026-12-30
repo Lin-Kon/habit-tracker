@@ -1,6 +1,6 @@
 import { state } from "#domain/state.js";
 import { decideProposal, generateWrappedReview } from "#domain/reviews.js";
-import { recordGardenCare } from "#domain/garden.js";
+import { applyGardenEvidence } from "./evidence-seam.js";
 import { createPeriodReflection } from "#domain/period-reflections.js";
 import { createPeriodPlan } from "#domain/period-plans.js";
 import { registerCommand } from "./dispatcher.js";
@@ -30,7 +30,7 @@ export function registerReviewCommands() {
         } else {
             state.periodReflections.push(reflection);
         }
-        state.garden = recordGardenCare(state.garden, "roots", 1, `Recorded a ${reflection.period} reflection`);
+        applyGardenEvidence(ctx, { kind: "roots", amount: 1, reason: `Recorded a ${reflection.period} reflection`, sourceKind: "reflection", sourceId: reflection.id, actionKind: "create" });
         ctx.emit("reflection/created", reflection);
         return { ok: true, reflection };
     });

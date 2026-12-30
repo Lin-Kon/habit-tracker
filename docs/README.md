@@ -70,6 +70,7 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 |---|---|---|
 | [Evidence-first & living UX](plans/evidence-living-ux-plan.md) | Working (one-time) | Remaining online cohort percentile adapter, broader companion reactions, and Day Log swipe polish |
 | [Discover hub & cross-tab synergy](plans/discover-hub-plan.md) | Working (one-time) | Coach cleanup, 1-tap `Plan`/`Palace` promotion, Admin sample catalogs, external API adapters, taste self-analysis & Palace SVG bookshelves |
+| [Post-ecology follow-ups & handoff](plans/post-ecology-handoff-plan.md) | Working (one-time) | Coach `navigateTo()` alignment, visual tuning, Weekly Wrapped intelligence summary, taste self-analysis, and external API adapter handoff |
 | [Companion visual direction & Coach hub](plans/companion-visual-direction.md) | Deferred (`draft`) | Planned personality-to-visual map, Cooperative Companion prototype storyboard, and integrated Today Coach hub |
 | [First real-user validation study](plans/user-validation-study.md) | Deferred (`draft`) | 25-minute usability and Day-7 return study protocol (run once 5+ external testers are available) |
 

@@ -37,7 +37,7 @@ function pickVariant(list, seed = 0, recentLines = []) {
 
 /** @param {any} [context] */
 function resolveContext(context = {}) {
-    if (!context || typeof context !== "object") { return { petName: "", stageLabel: "" }; }
+    if (!context || typeof context !== "object") { return { petName: "", stageLabel: "", seasonKey: "", regime: "" }; }
     const garden = context.garden && typeof context.garden === "object" ? context.garden : null;
     const petType = garden?.pet?.type;
     const rawPetName = context.petName || garden?.pet?.name || (petType && PET_PROFILES[petType]?.name) || "";
@@ -50,12 +50,19 @@ function resolveContext(context = {}) {
         : hasStage
             ? gardenStageLabel(Number(garden.stage))
             : "";
-    return { petName, stageLabel };
+    const seasonKey = String(context.seasonKey || "").trim();
+    const regime = String(context.regime || "").trim();
+    return { petName, stageLabel, seasonKey, regime };
 }
 
 function buildContextTail(style, intent, context) {
+    const { petName, stageLabel, seasonKey, regime } = resolveContext(context);
+    if ((regime === "burnout_risk" || seasonKey === "solstice_rest") && (intent === "effort" || intent === "default")) {
+        if (style === "playful") { return " We can keep things cozy today — no dramatic quests required."; }
+        if (style === "curious") { return " The garden is in a quiet rest season; soft steps or pausing both count."; }
+        return " Rest is part of the rhythm right now. Nothing needs pushing.";
+    }
     if (intent !== "garden" && intent !== "warm") { return ""; }
-    const { petName, stageLabel } = resolveContext(context);
     if (!petName && !stageLabel) { return ""; }
     const stagePhrase = stageLabel ? `your ${stageLabel.toLowerCase()}` : "";
 

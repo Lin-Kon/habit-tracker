@@ -2,6 +2,7 @@ import { state } from "./state.js";
 import { runH } from "./stats.js";
 import { byName } from "./today-logic.js";
 import { bgH, canTime, runLong } from "./timer-logic.js";
+import { selectActiveGoals, selectActivePromises, selectOpenTasks } from "./selectors.js";
 
 /* home-logic.js: what the Today timer area shows. Decisions only: which card is up, which habits are offered,
    and the times. No HTML here, so the rules can be tested by setting a state. view-home.js draws the result. */
@@ -43,13 +44,13 @@ export function homeTimers() {
 /* Compact cross-domain snapshot for the life-centered Home dashboard (TODAY-003). */
 export function homeDomainSnapshot(srcState = state, { habitsDone = 0, habitsTotal = 0 } = {}) {
     const tasks = Array.isArray(srcState?.tasks) ? srcState.tasks.filter(Boolean) : [];
-    const openTasks = tasks.filter(t => !t.done && t.status !== "done").length;
+    const openTasks = selectOpenTasks(tasks).length;
 
     const promises = Array.isArray(srcState?.promises) ? srcState.promises.filter(Boolean) : [];
-    const activePromises = promises.filter(p => p.status !== "kept" && p.status !== "broken" && p.status !== "archived").length;
+    const activePromises = selectActivePromises(promises).length;
 
     const goals = Array.isArray(srcState?.settings?.goals) ? srcState.settings.goals.filter(Boolean) : [];
-    const activeGoals = goals.filter(g => g.status !== "done" && g.status !== "paused").length;
+    const activeGoals = selectActiveGoals(goals).length;
 
     const learning = Array.isArray(srcState?.knowledgeBank) ? srcState.knowledgeBank.filter(Boolean).length : 0;
 

@@ -3,7 +3,7 @@ import { dismissKey } from "#domain/coach.js";
 import { dayVal, isDone, setVal, undoGrace, unitMins, useGrace } from "#domain/habits.js";
 import { addEntry, tmValue } from "#domain/stats.js";
 import { commit } from "./commit.js";
-import { recordGardenCare } from "#domain/garden.js";
+import { applyGardenEvidence } from "./evidence-seam.js";
 import { microRepPayload, normalizeAnchorPact } from "#domain/anchor-pacts.js";
 
 /* log-commands.js: what a person can do on the Log, as functions. No screen, no element, no toast: each one changes the data, commits, and returns a plain result.
@@ -20,7 +20,9 @@ export function toggleDone(id, date, slot) {
     const was = isDone(h, date);
     if (slot) { setVal(h, date, slot, (h.done[date] || {})[slot] ? 0 : 1); }
     else { setVal(h, date, null, h.done[date] ? 0 : 1); }
-    if (!was && isDone(h, date)) { state.garden = recordGardenCare(state.garden, "water", 1, `Completed habit: ${h.name}`) };
+    if (!was && isDone(h, date)) {
+        applyGardenEvidence(null, { kind: "water", amount: 1, reason: `Completed habit: ${h.name}`, sourceKind: "habit", sourceId: h.id, dateKey: date, actionKind: "complete" });
+    }
     commit();
     return { ok: true, habit: h, was };
 }
@@ -55,7 +57,9 @@ export function takeSmallStep(id, date, amount) {
     const was = isDone(h, date);
     if (tmValue(h)) { addEntry(h, date, { t: "", d: Math.round(amt * unitMins(h) * 60), man: 1 }); }
     else { setVal(h, date, null, (dayVal(h, date) || 0) + amt); }
-    if (!was && isDone(h, date)) { state.garden = recordGardenCare(state.garden, "water", 1, `Small step: ${h.name}`) };
+    if (!was && isDone(h, date)) {
+        applyGardenEvidence(null, { kind: "water", amount: 1, reason: `Small step: ${h.name}`, sourceKind: "habit", sourceId: h.id, dateKey: date, actionKind: "small_step" });
+    }
     commit();
     return { ok: true, habit: h, was };
 }
@@ -74,7 +78,9 @@ export function logMicroRep(id, date) {
     } else {
         setVal(h, date, null, 1);
     }
-    if (!was && isDone(h, date)) { state.garden = recordGardenCare(state.garden, "water", 1, `60s micro-rep: ${h.name}`); }
+    if (!was && isDone(h, date)) {
+        applyGardenEvidence(null, { kind: "water", amount: 1, reason: `60s micro-rep: ${h.name}`, sourceKind: "habit", sourceId: h.id, dateKey: date, actionKind: "micro_rep" });
+    }
     commit();
     return { ok: true, habit: h, was, microRep: payload };
 }

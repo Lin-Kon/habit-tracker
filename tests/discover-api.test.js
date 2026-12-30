@@ -2,9 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     createOpenLibraryWikipediaAdapter,
-    extractYouTubeVideoId,
-    fetchOpenGraphPreview,
-    fetchYouTubeOEmbed,
     getDiscoverAdapter,
     registerDiscoverAdapter,
     resetDiscoverAdapter,

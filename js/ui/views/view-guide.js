@@ -23,6 +23,7 @@ import { ic } from "./view-day.js";
 import { finishOb, ob, obView } from "./view-guide-ob.js";
 import { mentorBoundariesCard, mentorToneCard, suggestedTechniquesCard } from "./mentor-cards.js";
 import { momentCoachCard } from "./moment-coach-card.js";
+import { intelligenceInspectorCard } from "./intelligence-inspector.js";
 import { mentorOutcomesCard } from "./mentor-outcomes-card.js";
 import { lifePhaseCard } from "./life-phase-card.js";
 
@@ -454,6 +455,7 @@ export function guideToday() {
           </section>
         </div>
         ${momentCoachCard({ open: true })}
+        ${intelligenceInspectorCard({ open: false })}
         ${suggestedTechniquesCard(los)}
       </div>`;
 }

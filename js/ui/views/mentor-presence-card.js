@@ -2,6 +2,9 @@ import { state } from "#domain/state.js";
 import { normalizeNarrativeState } from "#domain/narrative-mentors.js";
 import { normalizeCompanionUnlockState } from "#domain/companion-unlocks.js";
 import { evaluateMentorPresence, PRESENCE_STAGES } from "#domain/mentor-presence.js";
+import { computeEcologySnapshot } from "#domain/garden-ecology.js";
+import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
+import { TODAY } from "#domain/time-math.js";
 import {
     resetMentorPresenceExpression,
     restoreMentorPresenceExpression,
@@ -20,7 +23,18 @@ export function mentorPresenceCard() {
     const unlocks = normalizeCompanionUnlockState(state.settings.companionUnlocks);
     const mentorId = nav.selectedPersona || unlocks.selectedMentorId || "companion";
     const bondCloseness = unlocks.bonds[mentorId]?.closeness ?? state.mentorState?.closeness ?? 1;
-    const p = evaluateMentorPresence(mentorId, bondCloseness, state.settings.mentorPresence);
+    const today = TODAY();
+    const est = estimatePersonalState(state, { today });
+    const eco = computeEcologySnapshot(state.garden, {
+        country: state.settings?.place?.country || "BD",
+        isRestDay: state.rough?.[today] === 2,
+        regime: est.regime,
+    });
+    const p = evaluateMentorPresence(mentorId, bondCloseness, state.settings.mentorPresence, {
+        seasonKey: eco.season.key,
+        regime: est.regime,
+        gardenStage: eco.stage,
+    });
 
     return html`
         <section class="los-card" aria-label="Mentor Visual Presence">
@@ -38,7 +52,7 @@ export function mentorPresenceCard() {
                 <div class="grow">
                     <b>${p.displayStage.label} stage</b>
                     <span class="meta"> · Bond ${p.bondCloseness.toFixed(1)}/10 (${p.bondStage.label})</span>
-                    <p class="muted">${p.detail}</p>
+                    <p class="muted">${p.detail}${p.gardenResonance ? ` ${p.gardenResonance}` : ""}</p>
                     <div class="los-bar" aria-label="Bond growth progress"><div class="los-bar-fill" style="width:${p.progressPct}%"></div></div>
                 </div>
             </div>

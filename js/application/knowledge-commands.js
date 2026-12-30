@@ -31,7 +31,7 @@ import {
     recordApplication,
     recordKnowledgeRecall,
 } from "#domain/knowledge-bank.js";
-import { recordGardenCare } from "#domain/garden.js";
+import { applyGardenEvidence } from "./evidence-seam.js";
 import { findRelevantKnowledge } from "#domain/knowledge-retrieval.js";
 import { registerCommand } from "./dispatcher.js";
 import { getVault } from "./ports.js";
@@ -139,7 +139,7 @@ export function registerKnowledgeCommands() {
             taskId: payload?.taskId,
         });
         state.knowledgeBank[idx] = res.item;
-        state.garden = recordGardenCare(state.garden, "nutrients", 1, `Applied idea: ${res.item.title}`);
+        applyGardenEvidence(ctx, { kind: "nutrients", amount: 1, reason: `Applied idea: ${res.item.title}`, sourceKind: "knowledge", sourceId: res.item.id, actionKind: "apply" });
         ctx.emit("knowledge/applied", res.item);
         return { ok: true, item: res.item, application: res.application };
     });
@@ -385,8 +385,7 @@ export function registerKnowledgeCommands() {
                 : q === 3
                     ? { kind: "water", amount: 1, reason: `Worked through a tricky recall on "${updatedLocus.anchor}"`, note: "Garden watered (+1) — effortful recall keeps memories alive." }
                     : { kind: "nutrients", amount: 1, reason: `Strengthened "${updatedLocus.anchor}" in Memory Palace`, note: "Garden nourished (+1 nutrient) — vivid recall logged." };
-        state.garden = recordGardenCare(state.garden, care.kind, care.amount, care.reason);
-        ctx.emit("garden/grown", state.garden.history[0]);
+        applyGardenEvidence(ctx, { kind: care.kind, amount: care.amount, reason: care.reason, sourceKind: "palace", sourceId: updatedLocus.id, actionKind: justMastered ? "master" : q < 3 ? "hard_recall" : "recall" });
         ctx.emit("palace/recalled", { palaceId: payload.palaceId, locus: updatedLocus, companionNote: care.note });
         return { ok: true, locus: updatedLocus, previousLocus, companionNote: care.note };
     });

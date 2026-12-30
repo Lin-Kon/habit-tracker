@@ -5,9 +5,11 @@
 
 import { recommendTechniques } from "./techniques.js";
 import { findRelevantKnowledge } from "./knowledge-retrieval.js";
-import { gardenProgress, gardenSeason } from "./garden.js";
+import { computeEcologySnapshot, gardenProgress, gardenSeason } from "./garden.js";
 import { detectNarrativeScenario, narrativeScenarioReply } from "./narrative-mentors.js";
 import { buildMomentGuidance } from "./moment-coach.js";
+import { estimatePersonalState } from "./intelligence/state-estimator.js";
+import { queryEvidenceGraph } from "./intelligence/evidence-graph.js";
 
 function toneWrap(tone, body) {
     if (tone === "strict") {
@@ -56,11 +58,13 @@ export function offlineCoachReply(prompt = "", snapshot = {}) {
         lines.push("**Low-energy mode (offline backup)**");
         lines.push("- Shrink today to one 2-minute anchor or choose a deliberate rest day.");
         lines.push("- Resting adds roots to your garden; your progress stays safe.");
-    } else if (/(garden|tree|root|pet|season)/.test(q)) {
+    } else if (/(garden|tree|root|pet|season|bagan|gach)/.test(q)) {
         const prog = gardenProgress(garden);
+        const eco = computeEcologySnapshot(garden);
         const season = gardenSeason(garden);
-        lines.push(`**Garden status:** ${prog.label} (${season.label})`);
-        lines.push(`- Total care: ${prog.totalCare} (${prog.progressIntoStage}/5 to next stage)`);
+        lines.push(`**Garden status:** ${eco.stageLabel} (${eco.season.label || season.label})`);
+        lines.push(`- Root depth: ${Math.round(eco.rootDepth * 100)}% (${eco.distinctRootDays} foundation days) · Harmony: ${Math.round(eco.harmony.index * 100)}%`);
+        lines.push(`- Total care: ${prog.totalCare} · ${eco.harmony.hintLabel}`);
         lines.push(`- ${prog.rootsNote}`);
     } else if (/(learn|idea|knowledge|remember|note|book|read|study)/.test(q)) {
         const matches = findRelevantKnowledge(knowledge, prompt, 3);
@@ -89,11 +93,39 @@ export function offlineCoachReply(prompt = "", snapshot = {}) {
         goals: snapshot.goals || [],
         promises: snapshot.promises || [],
         moods: snapshot.moods || {},
+        moodLogs: snapshot.moodLogs || null,
         knowledgeBank: knowledge,
+        memoryPalaces: snapshot.memoryPalaces || [],
+        routine: snapshot.routine || {},
         settings: snapshot.settings || {},
     });
+    const estimator = estimatePersonalState({ habits, moodLogs: snapshot.moodLogs || [], moods: snapshot.moods || {}, rough: snapshot.rough || {} }, {
+        today: snapshot.dateKey || undefined,
+    });
+    if (estimator.regime === "burnout_risk") {
+        lines.push(`- **Recovery signal:** ${estimator.evidence[0]} Favor rest or a 60s micro-rep today.`);
+    } else if (estimator.regime === "selective_avoidance" && estimator.selectiveHabits.length) {
+        lines.push(`- **Specific friction:** ${estimator.evidence[0]}`);
+    }
+    if (prompt.trim().length >= 3) {
+        const graphHits = queryEvidenceGraph(prompt, {
+            habits,
+            tasks,
+            goals: snapshot.goals || [],
+            promises: snapshot.promises || [],
+            knowledgeBank: knowledge,
+            memoryPalaces: snapshot.memoryPalaces || [],
+            moodLogs: snapshot.moodLogs || [],
+            experiments: snapshot.experiments || [],
+        }, { scope: "local", vaultLocked: true, limit: 2 });
+        if (graphHits.items.length) {
+            lines.push(`- Connected record: **${graphHits.items[0].label}** (${graphHits.items[0].reason})`);
+        }
+    }
     if (moment.inQuietHours || moment.timeBucket === "late_night") {
         lines.push(`- ${moment.summaryLine}`);
+    } else if (moment.planner?.tiers?.micro && /(tiny|short|quick|busy|minute|low)/.test(q)) {
+        lines.push(`- Quick option: **${moment.planner.tiers.micro.title}** — ${moment.planner.tiers.micro.reason}`);
     } else if (moment.uncertainties.length) {
         lines.push(`- Check-in: ${moment.uncertainties[0]}`);
     }

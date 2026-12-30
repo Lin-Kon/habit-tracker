@@ -2,6 +2,8 @@ import { state, ui, getViewState } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
 import { homeDomainSnapshot, homeTimers, pickNextAction } from "#domain/home-logic.js";
+import { selectGardenStage } from "#domain/selectors.js";
+import { ecologyStageLabel } from "#domain/garden.js";
 import { parseVoiceLogTranscript } from "#domain/voice-log.js";
 import { openFriendChat } from "#ui/chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
@@ -149,7 +151,8 @@ function renderCalmNextAction(action, t) {
 
 /* Zone 3 secondary life systems folded by default to keep Today calm (Phase 3A). */
 function homeSecondarySystems() {
-    const gardenStage = Number(state.garden?.stage) || 1;
+    const gardenStage = selectGardenStage(state.garden);
+    const gardenBadge = gardenStage === 0 ? "Seed" : `${ecologyStageLabel(gardenStage)} · S${gardenStage}`;
     const reflCount = (state.periodReflections || []).length;
     const planCount = (state.periodPlans || []).length;
     const kbCount = (state.knowledgeBank || []).length;
@@ -159,7 +162,7 @@ function homeSecondarySystems() {
     const brainOpen = openSec["home-brain"] === true || Boolean(editCardHtml);
     return html`<div class="today-secondary" aria-label="More life systems">
         <details class="today-disclosure" data-sec="home-garden"${gardenOpen ? " open" : ""}>
-            <summary><span>Garden</span><span class="los-badge">Stage ${gardenStage}</span></summary>
+            <summary><span>Garden</span><span class="los-badge">${gardenBadge}</span></summary>
             <div class="today-disclosure-body">
                 ${gardenCard()}
                 ${gardenMetricsCard()}
@@ -376,7 +379,8 @@ onAction("data-return-choice", async el => {
     ui.welcomeDismissedDate = TODAY();
     if (choice === "rest") {
         ui.exploreHome = true;
-        await dispatch("garden/recordCare", { kind: "roots", amount: 1, reason: "Gentle rest return" });
+        const returnDay = TODAY();
+        await dispatch("garden/recordCare", { kind: "roots", amount: 1, reason: "Gentle rest return", sourceKind: "day", sourceId: returnDay, dateKey: returnDay, actionKind: "gentle_return" });
         toast("Taking it slow—your garden is here whenever you are.");
         render();
         return;

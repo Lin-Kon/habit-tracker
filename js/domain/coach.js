@@ -7,7 +7,7 @@ import { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS
 import { adjustToneForIntensity } from "./intensity.js";
 import { selfEchoLine, weekdayPeakDiscovery } from "./discoveries.js";
 import { gl } from "./goals-logic.js";
-import { isoDateOf } from "./plan-agenda.js";
+import { selectDueOrOverdueTasks, selectLatestMood, selectOpenTasks } from "./selectors.js";
 
 export { AGES, AGETXT, FOCUS, KIDS, MONEYS, MSG, PHASE, RELS, ROLES, STEP, STEPS, TONES, WISDOM };
 
@@ -152,19 +152,13 @@ export function coachContextSnapshot() {
         return `- ${h.name} (${goal}): today=${status}, 7d=${s7.dn}/${s7.el}(${p7}%), 30d=${s30.dn}/${s30.el}(${p30}%), streak=${cur}d, best=${best}d`;
     });
 
-    const openTasks = (Array.isArray(state.tasks) ? state.tasks : []).filter(tk => tk && tk.status === "open");
-    const dueOrOverdueTasks = openTasks.filter(tk => {
-        const due = isoDateOf(tk.dueAt);
-        return Boolean(due && due <= t);
-    });
+    const openTasks = selectOpenTasks(state.tasks);
+    const dueOrOverdueTasks = selectDueOrOverdueTasks(state.tasks, t);
     const activeGoals = gl().filter(g => g && (g.status || "active") === "active");
     const activePromises = (Array.isArray(state.promises) ? state.promises : []).filter(pr => pr && pr.status === "active");
-    const moodKeys = Object.keys(state.moods || {}).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
-    const latestMoodKey = moodKeys.length ? moodKeys[moodKeys.length - 1] : null;
-    const latestMoodRaw = latestMoodKey ? state.moods[latestMoodKey] : null;
-    const latestMoodScore = typeof latestMoodRaw === "object" && latestMoodRaw !== null
-        ? Number(latestMoodRaw.mood ?? latestMoodRaw.score ?? latestMoodRaw.v)
-        : Number(latestMoodRaw);
+    const latestMood = selectLatestMood(state);
+    const latestMoodKey = latestMood?.date || null;
+    const latestMoodScore = latestMood?.mood ?? NaN;
     const lifePhase = String(state.settings?.lifePhase || "").trim();
 
     const lines = [
@@ -172,7 +166,7 @@ export function coachContextSnapshot() {
         p.name ? `User: ${p.name}.` : "",
         p.role ? `Life stage: ${p.role}.` : "",
         lifePhase ? `Life phase: ${lifePhase}.` : "",
-        Number.isFinite(latestMoodScore) && latestMoodScore > 0 ? `Latest mood (${latestMoodKey}): ${latestMoodScore}/5.` : "",
+        Number.isFinite(latestMoodScore) && latestMoodScore > 0 ? `Latest mood (${latestMoodKey}): ${latestMoodScore}/5${latestMood?.energy ? `, energy ${latestMood.energy}/5` : ""}.` : "",
         rough === 2 ? "Today is marked as a rest day." : rough ? "Today is marked as a rough day." : "",
         `Today (${t}): ${done.length}/${due.length} due habits done.`,
         left.length ? `Remaining today: ${left.slice(0, 6).join(", ")}.` : (due.length ? "All due habits for today are done." : "No habits due today."),

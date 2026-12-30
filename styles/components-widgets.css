@@ -1495,41 +1495,545 @@
         }
     }
 
+    .garden-card .row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .garden-metrics {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 8px 0;
+        color: var(--mute);
+        font-size: .82rem;
+    }
+
+    .garden-metrics span {
+        padding: 5px 8px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        background: var(--card);
+    }
+
+    .garden-card .nb.on {
+        border-color: var(--moss);
+        background: var(--moss);
+        color: var(--on);
+    }
+
+    .garden-pet {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    /* Living Memory Tree SVG & Anatomical Evidence Inspector */
+    .ltree-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        justify-content: space-between;
+    }
+
+    .ltree-head h3 {
+        margin: 0;
+    }
+
+    .ltree-head p {
+        margin: 2px 0 0;
+    }
+
+    .ltree-harmony-box {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        flex: 0 0 auto;
+    }
+
+    .lring-svg {
+        width: 48px;
+        height: 48px;
+        display: block;
+    }
+
+    .lring-track {
+        fill: none;
+        stroke: var(--miss);
+        stroke-width: 4.5;
+    }
+
+    .lring-seg {
+        fill: none;
+        stroke-width: 4.5;
+        stroke-linecap: butt;
+        transform: rotate(-90deg);
+        transform-origin: 24px 24px;
+    }
+
+    .lring-water { stroke: var(--emerald); }
+    .lring-sunlight { stroke: var(--amber); }
+    .lring-nutrients { stroke: var(--indigo); }
+    .lring-roots { stroke: var(--moss); }
+
+    .lring-val {
+        fill: var(--ink);
+        font-size: 10.5px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ltree-stage-wrap {
+        display: grid;
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .ltree-svg {
+        width: 100%;
+        height: auto;
+        display: block;
+        border-radius: var(--r-xl);
+        border: 1px solid var(--line);
+        overflow: hidden;
+    }
+
+    .ltree-sky {
+        fill: color-mix(in srgb, var(--moss) 7%, var(--card));
+    }
+
+    .ltree-svg.season-solstice_rest .ltree-sky {
+        fill: color-mix(in srgb, var(--indigo) 8%, var(--bg));
+    }
+
+    .ltree-svg.season-autumn .ltree-sky {
+        fill: color-mix(in srgb, var(--amber) 9%, var(--card));
+    }
+
+    .ltree-halo {
+        fill: color-mix(in srgb, var(--emerald) 10%, transparent);
+    }
+
+    .ltree-svg.season-solstice_rest .ltree-halo {
+        fill: color-mix(in srgb, var(--indigo) 10%, transparent);
+    }
+
+    .ltree-soil {
+        fill: color-mix(in srgb, var(--ink) 8%, var(--bg));
+    }
+
+    .ltree-soil-seam {
+        fill: color-mix(in srgb, var(--moss) 16%, var(--bg));
+    }
+
+    .ltree-horizon {
+        stroke: var(--line);
+        stroke-width: 1.5;
+    }
+
+    .ltree-zone {
+        cursor: pointer;
+        outline: none;
+        transition: opacity .16s ease, filter .16s ease;
+    }
+
+    .ltree-zone:hover,
+    .ltree-zone:focus-visible {
+        opacity: .92;
+    }
+
+    .ltree-zone.is-selected .ltree-root,
+    .ltree-zone.is-selected .ltree-trunk,
+    .ltree-zone.is-selected .ltree-foliage,
+    .ltree-zone.is-selected .ltree-blossom {
+        stroke: var(--ink);
+        stroke-width: 1.25;
+    }
+
+    .ltree-root {
+        fill: none;
+        stroke: color-mix(in srgb, var(--moss) 78%, var(--ink));
+        stroke-linecap: round;
+    }
+
+    .ltree-root-main {
+        stroke: var(--moss);
+    }
+
+    .ltree-root-fine {
+        opacity: .65;
+    }
+
+    .ltree-trunk,
+    .ltree-branch {
+        fill: color-mix(in srgb, var(--ink) 55%, var(--amber));
+        stroke: color-mix(in srgb, var(--ink) 55%, var(--amber));
+        stroke-linecap: round;
+    }
+
+    .ltree-seed {
+        fill: var(--amber);
+    }
+
+    .ltree-ring {
+        fill: none;
+        stroke: color-mix(in srgb, var(--card) 55%, transparent);
+        stroke-width: 1.1;
+        stroke-linecap: round;
+    }
+
+    .ltree-foliage-deep { fill: var(--moss); }
+    .ltree-foliage-mid { fill: color-mix(in srgb, var(--emerald) 72%, var(--moss)); }
+    .ltree-foliage-light { fill: var(--emerald); opacity: .88; }
+    .ltree-foliage.is-cherry.ltree-foliage-mid { fill: color-mix(in srgb, var(--pink) 56%, var(--card)); }
+    .ltree-foliage.is-cherry.ltree-foliage-light { fill: color-mix(in srgb, var(--pink) 72%, var(--card)); }
+    .ltree-foliage.is-autumn.ltree-foliage-deep { fill: color-mix(in srgb, var(--amber) 70%, var(--moss)); }
+    .ltree-foliage.is-autumn.ltree-foliage-mid { fill: var(--amber); opacity: .9; }
+    .ltree-foliage.is-autumn.ltree-foliage-light { fill: color-mix(in srgb, var(--amber) 78%, var(--pink)); }
+    .ltree-foliage.is-rest { opacity: .66; }
+
+    .ltree-frond {
+        fill: none;
+        stroke: var(--emerald);
+        stroke-width: 2;
+        stroke-linecap: round;
+        opacity: .8;
+    }
+
+    .ltree-frond.is-autumn { stroke: var(--amber); }
+    .ltree-frond.is-rest { stroke: var(--mute); opacity: .65; }
+
+    .ltree-blossom {
+        fill: var(--pink);
+        opacity: .88;
+    }
+
+    .ltree-blossom.is-bright {
+        fill: var(--indigo);
+        opacity: .82;
+    }
+
+    .ltree-string {
+        stroke: var(--mute);
+        stroke-width: 1;
+    }
+
+    .ltree-lantern-glow {
+        fill: color-mix(in srgb, var(--amber) 24%, transparent);
+    }
+
+    .ltree-lantern-body {
+        fill: var(--amber);
+    }
+
+    .ltree-bench {
+        fill: color-mix(in srgb, var(--amber) 55%, var(--ink));
+    }
+
+    .ltree-bench-leg {
+        stroke: color-mix(in srgb, var(--ink) 65%, var(--amber));
+        stroke-width: 1.6;
+        stroke-linecap: round;
+    }
+
+    .ltree-canopy-wrap {
+        transform-origin: 160px 140px;
+        animation: ltree-sway 7s ease-in-out infinite;
+    }
+
+    .ltree-mote {
+        fill: var(--amber);
+        opacity: .72;
+        animation: ltree-float 5.5s ease-in-out infinite;
+    }
+
+    .ltree-mote-2 { fill: var(--emerald); animation-delay: 1.4s; }
+    .ltree-mote-3 { fill: var(--indigo); animation-delay: 2.8s; }
+
+    @keyframes ltree-sway {
+        0%, 100% { transform: rotate(0deg); }
+        50% { transform: rotate(.8deg); }
+    }
+
+    @keyframes ltree-float {
+        0%, 100% { transform: translateY(0); opacity: .4; }
+        50% { transform: translateY(-6px); opacity: .88; }
+    }
+
+    .ltree-zone-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        justify-content: center;
+    }
+
+    .ltree-zone-tabs .btn-ghost.is-on,
+    .ltree-sim-bar .btn-ghost.is-on,
+    .ltree-footer .btn-ghost.is-on,
+    .garden-card .btn-ghost.is-on,
+    .intel-card .btn-ghost.is-on {
+        color: var(--moss);
+        background: color-mix(in srgb, var(--moss) 12%, transparent);
+        font-weight: 600;
+    }
+
+    .ltree-gates {
+        display: grid;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .ltree-gate-row {
+        display: grid;
+        grid-template-columns: 7.2rem minmax(0, 1fr) 2.8rem;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .ltree-num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ltree-fill-roots {
+        background: var(--indigo);
+    }
+
+    .ltree-inspector {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+        display: grid;
+        gap: 6px;
+    }
+
+    .ltree-inspector-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .ltree-receipt-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 6px;
+    }
+
+    .ltree-receipt-item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: .84rem;
+    }
+
+    .ltree-empty {
+        margin: 0;
+    }
+
+    .ltree-rings {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin-top: 4px;
+    }
+
+    .ltree-sim-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+    }
+
+    .ltree-sim-note {
+        width: 100%;
+        margin: 4px 0 0;
+    }
+
+    .ltree-footer {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+    }
+
+    /* Intelligence Inspector & Effort-Tiered Moment Planner */
+    .intel-sum {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .intel-body {
+        display: grid;
+        gap: 12px;
+        margin-top: 10px;
+    }
+
+    .intel-metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .intel-metrics > div {
+        display: grid;
+        gap: 2px;
+    }
+
+    .intel-kpi {
+        font-size: 1rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .intel-spark {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        display: block;
+        border-radius: var(--r-md);
+        background: color-mix(in srgb, var(--ink) 3%, var(--card));
+        border: 1px solid var(--line);
+    }
+
+    .intel-spark-grid {
+        stroke: var(--line);
+        stroke-dasharray: 3 3;
+        stroke-width: 1;
+    }
+
+    .intel-spark-slow {
+        fill: none;
+        stroke: var(--mute);
+        stroke-width: 1.6;
+        stroke-dasharray: 4 3;
+    }
+
+    .intel-spark-fast {
+        fill: none;
+        stroke: var(--moss);
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .intel-spark-dot {
+        fill: var(--emerald);
+    }
+
+    .intel-spark-rest {
+        fill: color-mix(in srgb, var(--indigo) 18%, transparent);
+    }
+
+    .intel-section {
+        display: grid;
+        gap: 6px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line);
+    }
+
+    .intel-row-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .intel-note {
+        margin: 0;
+    }
+
+    .intel-badge-soft {
+        color: var(--warn-ink);
+        background: var(--warn-bg);
+        border-color: var(--warn-line);
+    }
+
+    .intel-lever-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 6px;
+    }
+
+    .intel-lever-row {
+        display: grid;
+        grid-template-columns: minmax(7rem, 1.2fr) minmax(3rem, 1fr) auto auto auto;
+        gap: 6px;
+        align-items: center;
+        font-size: .82rem;
+    }
+
+    .intel-lever-row.is-active .intel-lever-name {
+        color: var(--moss);
+        font-weight: 600;
+    }
+
+    .intel-input {
+        width: 100%;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--bg);
+        color: var(--ink);
+        font-size: .86rem;
+        box-sizing: border-box;
+    }
+
+    .intel-tier-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 8px;
+    }
+
+    .intel-tier-card {
+        display: grid;
+        gap: 4px;
+        padding: 10px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: color-mix(in srgb, var(--moss) 3%, var(--card));
+    }
+
+    @media (max-width: 520px) {
+        .intel-metrics {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .intel-lever-row {
+            grid-template-columns: minmax(0, 1fr) auto auto;
+        }
+
+        .intel-lever-row .los-bar,
+        .intel-lever-row .ltree-num {
+            display: none;
+        }
+    }
+
     @media (prefers-reduced-motion: reduce) {
-        .garden-card .row {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            align-items: center;
-        }
-
-        .garden-metrics {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            padding: 8px 0;
-            color: var(--mute);
-            font-size: .82rem;
-        }
-
-        .garden-metrics span {
-            padding: 5px 8px;
-            border: 1px solid var(--line);
-            border-radius: var(--r-sm);
-            background: var(--card);
-        }
-
-        .garden-card .nb.on {
-            border-color: var(--moss);
-            background: var(--moss);
-            color: var(--on);
-        }
-
-        .garden-pet {
-            display: flex;
-            gap: 6px;
-            align-items: center;
-            flex-wrap: wrap;
+        .garden-card h3,
+        .pet-card .friend-avatar,
+        .ltree-canopy-wrap,
+        .ltree-mote {
+            animation: none;
         }
     }
 

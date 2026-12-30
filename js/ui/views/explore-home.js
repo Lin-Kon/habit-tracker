@@ -1,5 +1,8 @@
 import { state, ui } from "#domain/state.js";
-import { getPetState } from "#domain/pets.js";
+import { contextualPetLine, getPetState } from "#domain/pets.js";
+import { computeEcologySnapshot } from "#domain/garden-ecology.js";
+import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
+import { TODAY } from "#domain/time-math.js";
 import { COSMETIC_CATALOG, normalizeInventory } from "#domain/cosmetics.js";
 import { FRIEND_STYLE_TIPS } from "#domain/dialogue/friend-dialogue.js";
 import { dispatch } from "#application/dispatcher.js";
@@ -12,7 +15,8 @@ import { cosmeticsCard } from "./cosmetics-card.js";
 
 /* explore-home.js: the "Welcome home" room reached from Home's Explore button
    (garden, pet care, friend companion, and optional cosmetic decor). */
-function explorePetSection(pet, petBondPoints, outfitBadge) {
+function explorePetSection(pet, petBondPoints, outfitBadge, ambient = null) {
+    const shownLine = ambient?.line || pet.line || `${pet.name} is ${pet.mood}.`;
     return html`
         <div class="pet-card">
             <span class="friend-avatar">${pet.emoji || "🐾"}${outfitBadge}</span>
@@ -20,7 +24,7 @@ function explorePetSection(pet, petBondPoints, outfitBadge) {
                 <b>${pet.name} the ${pet.type}</b>
                 <span class="los-badge">${pet.bond}</span>
                 <span class="los-badge">All pets: ${petBondPoints}</span>
-                <p class="muted">${pet.line || `${pet.name} is ${pet.mood}.`}</p>
+                <p class="muted">${shownLine}</p>
             </div>
             <button type="button" class="nb" data-pet-open-chat>Chat</button>
             <button type="button" class="nb" data-pet-care="feed">Feed</button>
@@ -55,7 +59,15 @@ function exploreFriendSection(friend) {
 
 export function exploreHomeView() {
     const g = state.garden || {};
+    const today = TODAY();
+    const est = estimatePersonalState(state, { today });
+    const eco = computeEcologySnapshot(g, {
+        country: state.settings?.place?.country || "BD",
+        isRestDay: state.rough?.[today] === 2,
+        regime: est.regime,
+    });
     const pet = getPetState(g);
+    const ambientPet = contextualPetLine(g, { seasonKey: eco.season.key, regime: est.regime });
     const petBondPoints = Math.max(0, Number(g.petBondPoints || 0));
     const selectedFriendId = state.settings.selectedFriendId || "mira";
     const friend = (state.friends || []).find(entry => entry.id === selectedFriendId) || (state.friends || [])[0] || null;
@@ -91,7 +103,7 @@ export function exploreHomeView() {
                 <button type="button" class="btn" data-view="guide">💬 Talk with Coach</button>
                 <button type="button" class="nb" data-mentor-suggest>Coach suggestion</button>
             </div>
-            ${explorePetSection(pet, petBondPoints, outfitBadge)}
+            ${explorePetSection(pet, petBondPoints, outfitBadge, ambientPet)}
             ${exploreFriendSection(friend)}
             ${cosmeticsCard(equippedLabels)}
             <p class="muted">Look around, talk, remember, or rest. Your progress stays safe while you are away.</p>

@@ -65,7 +65,8 @@ Life OS connects five systems in a repeating cycle (**Direction → Planning →
 - **Smart life tracking:** Customizable habits, routines, schedules, calendars, and day boundaries adapting to mood, energy, time, and life shocks.
 - **Persistent mentors & adaptive relationships:** Distinct identities, philosophies, optional witty dark humor, and bond-based growth—without forcing intimate disclosures.
 - **Psychological intelligence & self-discovery:** Mood/energy logs, personal likings, grounded observations, and mentor-shaped suggestions (hobbies, films, sports, books, techniques).
-- **Proactive companionship & focus:** Context-aware nudges alongside Focus Mode to silence distractions when needed.
+- **Proactive companionship, focus & stillness:** Context-aware nudges alongside Focus Mode to silence distractions, plus **Step Away / Blank Quiet Mode** (draft plan: [step-away-plan.md](plans/step-away-plan.md)) so the app can voluntarily step back and return attention to the real world and inner self—zero streaks, zero capture, zero forced lockouts.
+- **Clear thinking & conversation prep (planned):** Local-first topic briefs, steelmanned counter-arguments, keywords, mind maps, beliefs (*"what would change my mind"*), questions, allegories, advice, theories, and attributed quotes inside the Brain systems (draft plan: [conversation-prep-plan.md](plans/conversation-prep-plan.md)).
 - **Satisfaction psychology & garden progression:** Celebratory micro-wins, living garden/tree grown from accumulated care and recall, and condition-weighted effort stats.
 - **Wrapped-style reviews & Memory Palace:** Narrative weekly/monthly/yearly reviews driving real plan revisions, plus an interactive Memory Palace with spaced repetition and share packs.
 - **Optional peer discovery & community:** Opt-in discovery, public habit templates, and free-will family/friend circles.

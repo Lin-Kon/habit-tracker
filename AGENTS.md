@@ -43,7 +43,7 @@ If an active doc conflicts with code/tests, report the mismatch rather than inve
 
 - **Layer boundaries (`tools/check-layers.mjs`):** `domain` → `application` → `infrastructure` → `ui`. Domain and application modules must stay pure, browser-free, and Node-importable.
 - **Sample coverage (`tools/check-sample.mjs`):** Register builders under `js/domain/sample/` and `SAMPLE_BUILDERS` in `js/domain/sample.js` when adding/updating `DOMAIN_SLICES` or `FEATURE_SLICES` (or list in `SAMPLE_OMITTED_SLICES`).
-- **Clock time display:** Store times internally as 24-hour `"HH:MM"` and **always** format user-facing times via `formatTime(hhmm)` from `#domain/time-math.js`.
+- **Clock time & date display:** Store times internally as 24-hour `"HH:MM"` and dates as ISO `"YYYY-MM-DD"` (or ISO timestamps). **Always** format user-facing times via `formatTime(hhmm)` and readable dates via `formatDate(iso)` (e.g., `"May 5"` in short mode, honoring `state.settings.dateFormat`) from `#domain/time-math.js`—never raw `.slice(0, 10)` in UI.
 - **Shared UI feedback primitives:**
   - `confirmDialog(message, { title, confirmLabel, cancelLabel, tone })` (`js/ui/kit/confirm.js`) instead of native `confirm()`.
   - `runBusy(el, fn)` (`js/ui/kit/ui-kit.js`) to guard async actions (`disabled` + `[aria-busy="true"]`).

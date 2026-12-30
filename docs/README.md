@@ -73,6 +73,9 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 | [Next priorities (by effort)](plans/next-priorities-plan.md) | Working (one-time) | Post-burn-down queue categorized into Extra High Effort, High, Medium, and Low tiers (real-user study, HLC sync, SW budget, remaining splits) |
 | [Companion visual direction & Coach hub](plans/companion-visual-direction.md) | Deferred (`draft`) | Planned personality-to-visual map, Cooperative Companion prototype storyboard, and integrated Today Coach hub |
 | [First real-user validation study](plans/user-validation-study.md) | Deferred (`draft`) | 25-minute usability and Day-7 return study protocol (run once 5+ external testers are available) |
+| [Step Away — solitude & quiet mode](plans/step-away-plan.md) | Deferred (`draft`) | Psychological/philosophical basis for offline noticing prompts, Step Away presence flow, and reversible Blank/Quiet or defamiliarized UI mode |
+| [Conversation prep & thinking toolkit](plans/conversation-prep-plan.md) | Deferred (`draft`) | Structured topic prep (claims, counter-arguments, keywords, mind maps) plus beliefs, questions, allegories, advice, theories, and quotes inside Brain |
+| [Hidden easter eggs & playful discovery](plans/easter-eggs-plan.md) | Deferred (`draft`) | Centralized registry and guardrails for non-intrusive hidden easter eggs (building on the shipped toast combo 5×/10× scoreboard) |
 
 ## History (`docs/history/`)
 

@@ -2,7 +2,7 @@ import { state, getViewState } from "#domain/state.js";
 import { selectGoals } from "#domain/selectors.js";
 import { ds } from "#domain/dates.js";
 import { formatDate } from "#domain/time-math.js";
-import { parseLinkMetadata } from "#domain/knowledge-bank.js";
+import { KNOWLEDGE_KINDS, KNOWLEDGE_KIND_LABELS, parseLinkMetadata } from "#domain/knowledge-bank.js";
 import { dispatch } from "#application/dispatcher.js";
 import { getVault } from "#application/ports.js";
 import { html } from "#ui/kit/template.js";
@@ -90,6 +90,7 @@ function matchesQuery(item, q, activeList, activeSmartList) {
 
 function itemMetaSummary(item) {
   const parts = [];
+  if (item.kind && KNOWLEDGE_KIND_LABELS[item.kind]) { parts.push(KNOWLEDGE_KIND_LABELS[item.kind]); }
   if (item.platform) { parts.push(item.platform); }
   if (item.publishedAt) { parts.push(item.publishedAt); }
   if (Array.isArray(item.listIds) && item.listIds.length) { parts.push(`Lists: ${item.listIds.join(", ")}`); }
@@ -115,26 +116,19 @@ function listFilterPills(lists, smartLists, activeList, activeSmartList) {
     </div>`;
 }
 
+const kindOptions = (selected = "") => KNOWLEDGE_KINDS.map(kind => html`<option value="${kind}"${selected === kind ? " selected" : ""}>${KNOWLEDGE_KIND_LABELS[kind]}</option>`);
+
 export function knowledgeCreateForm(urlPreview) {
   return html`
     <form id="knowledge-create-form" class="reflection-form">
       <label class="note" for="kb-create-url">Web link (optional)</label>
       <input id="kb-create-url" name="url" type="url" placeholder="Paste a link — YouTube, Wikipedia, article…">
       <div id="kb-url-preview" class="row wrap kb-check-row"${urlPreview ? "" : " hidden"}>
-        ${urlPreview ? html`
-        <span class="los-badge los-badge-active">${urlPreview.platform}</span>
-        <span class="los-badge">${urlPreview.domain}</span>
-        <small class="meta">Suggested title: <b>${urlPreview.suggestedTitle}</b></small>` : ""}
+        ${urlPreview ? html`<span class="los-badge los-badge-active">${urlPreview.platform}</span><span class="los-badge">${urlPreview.domain}</span><small class="meta">Suggested title: <b>${urlPreview.suggestedTitle}</b></small>` : ""}
       </div>
       <label class="note">Type &amp; title</label>
       <div class="row wrap kb-inline-row">
-        <select name="kind" aria-label="Item kind">
-          <option value="">Auto kind</option>
-          <option value="idea">Idea</option>
-          <option value="link">Link</option>
-          <option value="thought">Thought</option>
-          <option value="topic">Topic</option>
-        </select>
+        <select name="kind" aria-label="Item kind"><option value="">Auto kind</option>${kindOptions()}</select>
         <input name="title" class="kb-search-input" placeholder="Auto-filled from link if left blank" aria-label="Knowledge title">
       </div>
       <div class="row wrap kb-inline-row">
@@ -294,7 +288,10 @@ export function knowledgeEditCard() {
         <button type="button" class="nb" data-knowledge-edit-cancel>Cancel</button>
       </div>
       <form id="knowledge-edit-form" class="reflection-form" data-knowledge-id="${item.id}">
-        <input name="title" value="${item.title}" required aria-label="Edit knowledge title">
+        <div class="row wrap kb-inline-row">
+          <select name="kind" aria-label="Edit item kind">${kindOptions(item.kind)}</select>
+          <input name="title" class="kb-search-input" value="${item.title}" required aria-label="Edit knowledge title">
+        </div>
         <input name="url" type="url" value="${item.url || ""}" placeholder="Web link URL (optional)" aria-label="Edit web link URL">
         <textarea name="summary" rows="2" aria-label="Edit knowledge summary">${item.summary || ""}</textarea>
         ${getVault().fieldLocked(item, "notes")
@@ -416,6 +413,7 @@ onSubmit("knowledge-edit-form", async form => {
     const taskId = String(fd.get("taskId") || "") || null;
     const res = await dispatch("knowledge/update", {
       id: form.dataset.knowledgeId,
+      kind: String(fd.get("kind") || "").trim() || undefined,
       title: fd.get("title"),
       url: String(fd.get("url") || "").trim() || null,
       summary: fd.get("summary"),

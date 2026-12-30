@@ -2,7 +2,35 @@
    and application evidence. Pure, browser-free domain module. */
 const id = () => `knowledge-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
-const VALID_KINDS = new Set(["idea", "link", "thought", "topic"]);
+export const KNOWLEDGE_KINDS = [
+    "idea",
+    "link",
+    "thought",
+    "topic",
+    "belief",
+    "question",
+    "allegory",
+    "advice",
+    "theory",
+    "quote",
+    "argument",
+];
+
+export const KNOWLEDGE_KIND_LABELS = {
+    idea: "Idea",
+    link: "Link",
+    thought: "Thought",
+    topic: "Topic",
+    belief: "Belief",
+    question: "Question",
+    allegory: "Allegory",
+    advice: "Advice",
+    theory: "Theory",
+    quote: "Quote",
+    argument: "Argument",
+};
+
+const VALID_KINDS = new Set(KNOWLEDGE_KINDS);
 const VALID_VISIBILITY = new Set(["private", "shareable"]);
 
 /** @type {Array<[string, (host: string) => boolean]>} */

@@ -97,6 +97,16 @@ const DETAIL_PROFILE_BY_TYPE = Object.freeze({
         historyAction: "Log review",
         historyPlaceholder: "e.g. Re-read section on intervals",
     },
+    person: {
+        kindGroup: "text",
+        creatorLabel: "Tradition / Era",
+        progressPlaceholder: "e.g. Studying core works",
+        notesLabel: "Core ideas, strategy & lessons",
+        notesPlaceholder: "Mental models, tactics, quotes, and where they apply in real life…",
+        historyLabel: "Study & application log",
+        historyAction: "Log application",
+        historyPlaceholder: "e.g. Applied restraint before replying in a meeting",
+    },
 });
 
 export function catalogDetailProfile(typeId) {

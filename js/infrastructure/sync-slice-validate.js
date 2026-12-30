@@ -4,6 +4,7 @@
 
 import { COSMETIC_CATALOG, COSMETIC_CATEGORIES } from "#domain/cosmetics.js";
 import { MOTIVATIONAL_LEVERS } from "#domain/motivational-levers.js";
+import { KNOWLEDGE_KINDS } from "#domain/knowledge-bank.js";
 
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
@@ -75,7 +76,7 @@ export function cleanTasks(v) {
     return out;
 }
 
-const KB_KINDS = new Set(["idea", "link", "thought", "topic"]);
+const KB_KINDS = new Set(KNOWLEDGE_KINDS);
 
 export function cleanKnowledgeBank(v, { vaultActive = false } = {}) {
     if (!Array.isArray(v) || v.length > 500) { return; }
@@ -313,7 +314,7 @@ export function cleanCosmetics(v) {
     return { ownedIds, equipped };
 }
 
-const DISCOVER_TYPES = new Set(["book", "movie", "show", "song", "hobby", "technique", "wiki"]);
+const DISCOVER_TYPES = new Set(["book", "movie", "show", "song", "hobby", "technique", "wiki", "person"]);
 const DISCOVER_STATUSES = new Set(["planned", "ongoing", "done"]);
 
 export function cleanDiscoverCatalog(v) {

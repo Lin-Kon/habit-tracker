@@ -173,7 +173,7 @@ function renderShelfCoverItem(it, { isSquare, arrange, prevId, nextId, canMoveSh
 }
 
 function renderShelfCovers(typeId, items, arrange = false, shelves = [], activeShelfId = "") {
-  const isSquare = ["song", "hobby", "technique", "wiki"].includes(typeId);
+  const isSquare = ["song", "hobby", "technique", "wiki", "person"].includes(typeId);
   const shown = items.slice(0, 28);
   const rows = chunkRows(shown, 7);
   const indexById = new Map(shown.map((it, idx) => [it.id, idx]));

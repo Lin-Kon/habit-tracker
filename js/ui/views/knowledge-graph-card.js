@@ -21,6 +21,13 @@ const NODE_COLORS = {
     link: "var(--pink)",
     idea: "var(--moss)",
     thought: "var(--moss)",
+    belief: "var(--indigo)",
+    question: "var(--amber)",
+    allegory: "var(--pink)",
+    advice: "var(--emerald)",
+    theory: "var(--indigo)",
+    quote: "var(--moss)",
+    argument: "var(--amber)",
 };
 
 const graphUi = () => getViewState("knowledgeGraph", { topicFilter: "", palaceFilter: "", showImport: false, showFocusDetails: false });

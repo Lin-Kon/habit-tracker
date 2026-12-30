@@ -12,12 +12,19 @@ test.beforeEach(async ({ page }) => {
 
 test("Explore Home supports pet choice, friend chat, reflection, and draft planning", async ({ page }) => {
     await seedAndOpen(page);
-    await page.getByRole("button", { name: /Explore home/i }).click();
+    await page.locator(".home-utils-more > summary").click();
+    await page.locator("[data-explore-open]").click();
     await expect(page.getByText("Welcome home")).toBeVisible();
     await expect(page.getByLabel("Living garden")).toBeVisible();
-    await page.getByRole("button", { name: "Choose dog" }).click();
+    const feedBtn = page.locator('section[aria-label="My pets"] button[data-pet-care="feed"]');
+    for (let i = 0; i < 3; i++) {
+        await feedBtn.click();
+    }
+    const unlockDogBtn = page.locator('button[data-pet-unlock="dog"]');
+    await expect(unlockDogBtn).toHaveClass(/is-ready/);
+    await unlockDogBtn.click();
     await expect(page.getByText("Biscuit the dog", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: /Chat with Mira/i }).click();
+    await page.locator('button[data-friend-open-chat="mira"]').click();
     await page.locator("#cchatInput").fill("I want a quiet evening");
     await page.locator("#cchatForm button[type=submit]").click();
     await expect(page.locator("#cchatLog").getByText(/helps your mind unclench|low-power cozy evening|earn a soft evening/i)).toBeVisible();

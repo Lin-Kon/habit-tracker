@@ -153,6 +153,7 @@ test("Explore Home cosmetic storefront shows checkout preview", async ({ page })
     page.on("pageerror", e => errors.push(String(e)));
 
     await page.goto("/");
+    await page.locator('.home-utils-more > summary').click();
     await page.locator("[data-explore-open]").click();
     await page.locator("[data-cosmetics-panel] > summary").click();
     await page.locator('button[data-cosmetic-preview="light_lantern"]').click();

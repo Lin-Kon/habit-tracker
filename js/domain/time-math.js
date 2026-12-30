@@ -57,12 +57,14 @@ export function formatTimeRange(start, end, mode = state.settings?.timeFormat ||
     return `${formatTime(start, mode, { compact, lowercase: true })}–${formatTime(end, mode, { compact, lowercase: true })}`;
 }
 
-/* Format a "YYYY-MM-DD" date string using the user's short/long preference. */
+/* Format a "YYYY-MM-DD" or ISO timestamp string using the user's short/long preference (e.g. "May 5"). */
 export function formatDate(iso, style = state.settings?.dateFormat || "short") {
-    if (typeof iso !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) { return iso || ""; }
+    if (typeof iso !== "string") { return iso || ""; }
+    const m = iso.trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    if (!m) { return iso || ""; }
     /** @type {Intl.DateTimeFormatOptions} */
     const opts = style === "long"
         ? { weekday: "long", year: "numeric", month: "long", day: "numeric" }
         : { month: "short", day: "numeric" };
-    return parse(iso).toLocaleDateString(undefined, opts);
+    return parse(m[1]).toLocaleDateString(undefined, opts);
 }

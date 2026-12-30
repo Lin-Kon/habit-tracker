@@ -5,161 +5,68 @@
    Evidence Receipts explaining every branch and ring. */
 
 import { markup } from "#ui/kit/template.js";
+import {
+    mulberry32,
+    hashStr,
+    r1,
+    escapeAttr,
+    buildDefsSvg,
+    resolveDayPhase,
+    resolveWeatherState,
+    buildRainSvg,
+    buildSnowSvg,
+    buildBackdropSvg,
+} from "./garden-tree-atmosphere.js";
+import { buildBranchesSvg, buildRootsSvg, buildCanopySvg } from "./garden-tree-parts.js";
 
-function mulberry32(seed) {
-    let a = seed >>> 0;
-    return () => {
-        a |= 0;
-        a = (a + 0x6D2B79F5) | 0;
-        let t = Math.imul(a ^ (a >>> 15), 1 | a);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
+export { resolveDayPhase, resolveWeatherState };
+
+function blossomFlowerSvg(x, y, size, alt) {
+    const rx = r1(x);
+    const ry = r1(y);
+    const p = r1(size);
+    const cls = alt ? "ltree-blossom is-bright" : "ltree-blossom";
+    return `<g class="${cls}">`
+        + `<circle cx="${rx}" cy="${r1(ry - p * 0.72)}" r="${r1(p * 0.62)}"/>`
+        + `<circle cx="${r1(rx + p * 0.7)}" cy="${ry}" r="${r1(p * 0.62)}"/>`
+        + `<circle cx="${rx}" cy="${r1(ry + p * 0.72)}" r="${r1(p * 0.62)}"/>`
+        + `<circle cx="${r1(rx - p * 0.7)}" cy="${ry}" r="${r1(p * 0.62)}"/>`
+        + `<circle class="ltree-blossom-core" cx="${rx}" cy="${ry}" r="${r1(p * 0.42)}"/>`
+        + `</g>`;
 }
 
-function hashStr(s) {
-    let h = 2166136261;
-    const str = String(s || "oak");
-    for (let i = 0; i < str.length; i += 1) {
-        h ^= str.charCodeAt(i);
-        h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-}
-
-function r1(n) {
-    return Number(n.toFixed(1));
-}
-
-function buildBranchesSvg({ species, stage, trunkTopY, trunkW, cx, rand }) {
-    if (stage <= 0) { return ""; }
-    const segs = [];
-    const maxDepth = Math.min(3, stage === 1 ? 1 : stage === 2 ? 2 : 3);
-    const baseLen = 18 + stage * 6.5;
-
-    const grow = (x, y, angle, len, width, depth) => {
-        const bend = (rand() - 0.5) * (species === "willow" ? 14 : 8);
-        const ex = x + Math.sin(angle) * len;
-        const ey = y - Math.cos(angle) * len;
-        const qx = (x + ex) / 2 + Math.cos(angle) * bend;
-        const qy = (y + ey) / 2 + Math.sin(angle) * bend * 0.4;
-        segs.push(`<path class="ltree-branch" d="M${r1(x)} ${r1(y)} Q${r1(qx)} ${r1(qy)} ${r1(ex)} ${r1(ey)}" stroke-width="${r1(Math.max(1.4, width))}"/>`);
-        if (depth >= maxDepth) { return; }
-        const spread = species === "pine" ? 0.85 : species === "willow" ? 0.72 : species === "cherry" ? 0.68 : 0.58;
-        const shrink = species === "pine" ? 0.68 : 0.74;
-        grow(ex, ey, angle - spread * (0.78 + rand() * 0.35), len * shrink, width * 0.66, depth + 1);
-        grow(ex, ey, angle + spread * (0.78 + rand() * 0.35), len * shrink, width * 0.66, depth + 1);
-        if (depth === 1 && stage >= 3) {
-            grow(ex, ey, angle + (rand() - 0.5) * 0.32, len * 0.76, width * 0.62, depth + 1);
-        }
-    };
-
-    grow(cx, trunkTopY + 4, species === "cherry" ? -0.14 : -0.05, baseLen, trunkW * 0.58, 1);
-    grow(cx, trunkTopY + 8, species === "cherry" ? 0.24 : 0.12, baseLen * 0.9, trunkW * 0.52, 1);
-    return segs.join("");
-}
-
-function buildRootsSvg({ stage, rootDepth, groundY, cx, rand }) {
-    const spread = 24 + rootDepth * 74 + stage * 5;
-    const depthY = 14 + rootDepth * 34 + stage * 2.5;
-    const count = Math.max(2, Math.min(7, Math.round(2 + rootDepth * 5)));
-    const paths = [];
-    // Central taproot
-    paths.push(`<path class="ltree-root ltree-root-main" d="M${cx} ${groundY - 2} C${cx - 3} ${r1(groundY + depthY * 0.55)} ${cx + 4} ${r1(groundY + depthY * 0.8)} ${cx - 1} ${r1(groundY + depthY)}" stroke-width="${r1(Math.max(2.2, 2.5 + rootDepth * 4.5))}"/>`);
-    for (let i = 0; i < count; i += 1) {
-        const side = i % 2 === 0 ? -1 : 1;
-        const idx = Math.floor(i / 2) + 1;
-        const reach = spread * (0.35 + (idx / Math.ceil(count / 2 + 0.5)) * 0.65);
-        const endY = groundY + 10 + rand() * (depthY * 0.78);
-        const c1x = cx + side * reach * 0.35;
-        const c1y = groundY + 5 + rand() * 8;
-        const c2x = cx + side * reach * 0.72;
-        const c2y = groundY + (endY - groundY) * 0.65;
-        const sw = Math.max(1.2, (1.8 + rootDepth * 2.8) - idx * 0.4);
-        paths.push(`<path class="ltree-root" d="M${r1(cx + side * 2)} ${groundY} C${r1(c1x)} ${r1(c1y)} ${r1(c2x)} ${r1(c2y)} ${r1(cx + side * reach)} ${r1(endY)}" stroke-width="${r1(sw)}"/>`);
-        if (rootDepth >= 0.35 && idx <= 2) {
-            const subX = cx + side * reach * 0.68;
-            const subY = groundY + (endY - groundY) * 0.58;
-            paths.push(`<path class="ltree-root ltree-root-fine" d="M${r1(subX)} ${r1(subY)} Q${r1(subX + side * 10)} ${r1(subY + 7)} ${r1(subX + side * 16)} ${r1(subY + 14)}" stroke-width="1.1"/>`);
-        }
-    }
-    return paths.join("");
-}
-
-function buildPineCanopy({ stage, cx, trunkTopY, rad, toneClass }) {
-    const layers = Math.min(5, 1 + stage);
-    const tiers = [];
-    for (let i = 0; i < layers; i += 1) {
-        const frac = i / Math.max(1, layers);
-        const w = rad * (1.28 - frac * 0.7);
-        const yBase = trunkTopY + 18 - i * (12 + stage * 1.4);
-        const h = 24 + (1 - frac) * 14;
-        const d = `M${cx} ${r1(yBase - h)} L${r1(cx + w)} ${r1(yBase)} Q${cx} ${r1(yBase + 6)} ${r1(cx - w)} ${r1(yBase)} Z`;
-        tiers.push(`<path class="ltree-foliage ltree-foliage-${i % 2 === 0 ? "deep" : "mid"}${toneClass}" d="${d}"/>`);
-    }
-    return tiers.join("");
-}
-
-function buildWillowCanopy({ stage, cx, trunkTopY, rad, toneClass, rand }) {
-    const puff = (cls, x, y, rx, ry) => `<ellipse class="ltree-foliage ${cls}${toneClass}" cx="${r1(x)}" cy="${r1(y)}" rx="${r1(rx)}" ry="${r1(ry)}"/>`;
-    const puffs = [
-        puff("ltree-foliage-deep", cx, trunkTopY - 12, rad * 1.1, rad * 0.62),
-        puff("ltree-foliage-mid", cx - rad * 0.45, trunkTopY - 6, rad * 0.72, rad * 0.5),
-        puff("ltree-foliage-light", cx + rad * 0.42, trunkTopY - 8, rad * 0.68, rad * 0.48),
-    ];
-    const frondCount = 5 + stage * 2;
-    for (let i = 0; i < frondCount; i += 1) {
-        const fx = cx - rad * 0.92 + (i / Math.max(1, frondCount - 1)) * (rad * 1.84);
-        const startY = trunkTopY - 4 + Math.abs(i - frondCount / 2) * 1.8;
-        const len = 26 + rand() * (18 + stage * 6);
-        const d = `M${r1(fx)} ${r1(startY)} Q${r1(fx + (rand() - 0.5) * 8)} ${r1(startY + len * 0.55)} ${r1(fx + (rand() - 0.5) * 6)} ${r1(startY + len)}`;
-        puffs.push(`<path class="ltree-frond${toneClass}" d="${d}"/>`);
-    }
-    return puffs.join("");
-}
-
-function buildCloudCanopy({ species, stage, cx, trunkTopY, morph, toneClass, rand }) {
-    const rad = morph.canopyRadius;
-    const count = Math.min(9, 3 + stage + Math.round(morph.leafDensity * 2));
-    const spClass = species === "cherry" ? " is-cherry" : "";
-    const shapes = [];
-    for (let i = 0; i < count; i += 1) {
-        const theta = (i / count) * Math.PI * 2 + (rand() - 0.5) * 0.4;
-        const dist = rad * (i === 0 ? 0.08 : 0.44 + rand() * 0.34);
-        const px = r1(cx + Math.cos(theta) * dist * (species === "cherry" ? 1.15 : 1.05));
-        const py = r1(trunkTopY - 14 + Math.sin(theta) * dist * 0.52);
-        const rx = rad * (0.42 + rand() * 0.24);
-        const ry = r1(rx * (0.72 + rand() * 0.18));
-        const layer = i % 3 === 0 ? "deep" : i % 3 === 1 ? "mid" : "light";
-        shapes.push(`<ellipse class="ltree-foliage ltree-foliage-${layer}${toneClass}${spClass}" cx="${px}" cy="${py}" rx="${r1(rx)}" ry="${ry}"/>`);
-    }
-    return shapes.join("");
-}
-
-function buildCanopySvg({ species, stage, cx, trunkTopY, morph, seasonKey, rand }) {
-    if (stage <= 0) { return ""; }
-    const toneClass = seasonKey === "autumn" ? " is-autumn" : seasonKey === "solstice_rest" ? " is-rest" : "";
-    if (species === "pine") { return buildPineCanopy({ stage, cx, trunkTopY, rad: morph.canopyRadius, toneClass }); }
-    if (species === "willow") { return buildWillowCanopy({ stage, cx, trunkTopY, rad: morph.canopyRadius, toneClass, rand }); }
-    return buildCloudCanopy({ species, stage, cx, trunkTopY, morph, toneClass, rand });
-}
-
-function buildBlossomsSvg({ stage, cx, trunkTopY, morph, rand }) {
+function buildBlossomsSvg({ stage, cx, trunkTopY, morph, rad, rand }) {
     if (morph.blossomCount <= 0) { return ""; }
     if (stage === 0) {
-        return `<circle class="ltree-blossom" cx="${cx}" cy="${trunkTopY - 2}" r="3"/>`;
+        return blossomFlowerSvg(cx + 8, trunkTopY - 8, 2.2, false);
     }
     const items = [];
-    const rad = morph.canopyRadius * 0.92;
+    const spread = rad * 0.9;
     for (let i = 0; i < morph.blossomCount; i += 1) {
         const ang = rand() * Math.PI * 2;
-        const dist = Math.sqrt(rand()) * rad;
+        const dist = Math.sqrt(rand()) * spread;
         const bx = cx + Math.cos(ang) * dist;
-        const by = trunkTopY - 14 + Math.sin(ang) * dist * 0.54;
-        const br = r1(2.2 + rand() * 2.4);
-        items.push(`<circle class="ltree-blossom${i % 3 === 0 ? " is-bright" : ""}" cx="${r1(bx)}" cy="${r1(by)}" r="${br}"/>`);
+        const by = trunkTopY - 14 + Math.sin(ang) * dist * 0.52;
+        const sz = 2.0 + rand() * 1.4;
+        items.push(blossomFlowerSvg(bx, by, sz, i % 3 === 0));
     }
     return items.join("");
+}
+
+function buildDriftingPetalsSvg({ stage, species, seasonKey, cx, trunkTopY, rad, rand }) {
+    if (stage < 2 || seasonKey === "solstice_rest") { return ""; }
+    const isCherrySpring = species === "cherry" && seasonKey === "spring";
+    const count = isCherrySpring ? 14 : (seasonKey === "spring" || species === "cherry" ? 8 : seasonKey === "autumn" ? 5 : 2);
+    const out = [];
+    for (let i = 0; i < count; i += 1) {
+        const px = r1(cx - rad * (isCherrySpring ? 1.45 : 1.1) + rand() * rad * (isCherrySpring ? 2.9 : 2.2));
+        const py = r1(trunkTopY - (isCherrySpring ? 10 : 0) + rand() * (isCherrySpring ? 92 : 68));
+        const cls = seasonKey === "autumn" ? "ltree-drift is-autumn" : "ltree-drift";
+        const rx = r1(isCherrySpring ? 2.0 + rand() * 1.5 : 2.6);
+        const ry = r1(isCherrySpring ? 1.0 + rand() * 0.7 : 1.3);
+        out.push(`<ellipse class="${cls} ltree-drift-${(i % 4) + 1}" cx="${px}" cy="${py}" rx="${rx}" ry="${ry}" transform="rotate(${Math.round(rand() * 180)} ${px} ${py})"/>`);
+    }
+    return `<g aria-hidden="true">${out.join("")}</g>`;
 }
 
 function lanternPairSvg(x, y) {
@@ -167,7 +74,7 @@ function lanternPairSvg(x, y) {
     const ry = r1(y);
     return [
         `<line class="ltree-string" x1="${rx}" y1="${r1(y - 12)}" x2="${rx}" y2="${ry}"/>`,
-        `<circle class="ltree-lantern-glow" cx="${rx}" cy="${r1(y + 4)}" r="10"/>`,
+        `<circle class="ltree-lantern-glow" cx="${rx}" cy="${r1(y + 4)}" r="12"/>`,
         `<rect class="ltree-lantern-body" x="${r1(x - 4)}" y="${ry}" width="8" height="9" rx="3"/>`,
     ].join("");
 }
@@ -185,6 +92,44 @@ function windchimeSvg(cx, trunkTopY, rad) {
     return `<g class="ltree-chime" aria-hidden="true"><line class="ltree-string" x1="${wx}" y1="${r1(wy - 10)}" x2="${wx}" y2="${wy}"/>${pipe(-4, 10)}${pipe(0, 13)}${pipe(4, 8)}</g>`;
 }
 
+const FULL_BODY_PET_GLYPHS = { cat: "🐈", dog: "🐕", snake: "🐍", bird: "🐦" };
+
+function petScarfSvg(px, py) {
+    const nx = r1(px - 6.5);
+    const ny = r1(py - 8);
+    const tx = r1(px + 2);
+    const ty = r1(py - 5.2);
+    return `<g class="ltree-pet-scarf" data-pet-cosmetic="outfit_scarf" aria-hidden="true">`
+        + `<rect class="ltree-pet-scarf-band" x="${nx}" y="${ny}" width="13" height="3.6" rx="1.8"/>`
+        + `<g transform="rotate(-12 ${r1(px + 3.9)} ${ty})">`
+        + `<rect class="ltree-pet-scarf-tail" x="${tx}" y="${ty}" width="3.8" height="6.2" rx="1.4"/>`
+        + `<line class="ltree-pet-scarf-stripe" x1="${r1(px + 2.2)}" y1="${r1(py - 1.5)}" x2="${r1(px + 5.6)}" y2="${r1(py - 1.5)}"/>`
+        + `</g></g>`;
+}
+
+function buildPetSvg({ pet, cx, groundY, equipped = {}, isDemo = false }) {
+    if (!pet || !pet.name) { return ""; }
+    const px = r1(cx - 42);
+    const py = r1(groundY - 2);
+    const emoji = FULL_BODY_PET_GLYPHS[pet.type] || pet.emoji || "🐾";
+    const mood = pet.mood || "resting";
+    const label = escapeAttr(`${pet.name} (${mood})${isDemo ? "" : " — tap to pet"}`);
+    const sleepMark = mood === "sleeping" || mood === "resting"
+        ? `<text class="ltree-pet-zzz" x="${r1(px + 10)}" y="${r1(py - 12)}" aria-hidden="true">z</text>`
+        : "";
+    const scarf = equipped?.pet_outfit === "outfit_scarf" ? petScarfSvg(px, py) : "";
+    const interactive = isDemo
+        ? `aria-label="${label}"`
+        : `role="button" tabindex="0" data-pet-care="pet" aria-label="${label}"`;
+    return `<g class="ltree-pet${mood === "sleeping" ? " is-sleeping" : ""}" ${interactive}>`
+        + `<title>${label}</title>`
+        + `<ellipse class="ltree-pet-shadow" cx="${px}" cy="${r1(groundY + 1)}" rx="11" ry="2.8"/>`
+        + `<text class="ltree-pet-glyph" x="${px}" y="${py}" text-anchor="middle" font-size="19">${escapeAttr(emoji)}</text>`
+        + scarf
+        + sleepMark
+        + `</g>`;
+}
+
 function buildCosmeticsSvg({ equipped, cx, groundY, trunkTopY, rad }) {
     const out = [];
     if (equipped?.lighting === "light_lantern") {
@@ -197,12 +142,26 @@ function buildCosmeticsSvg({ equipped, cx, groundY, trunkTopY, rad }) {
     return out.join("");
 }
 
-function buildRingsSvg({ cx, groundY, trunkH, ringCount }) {
+function buildRingsSvg({ cx, groundY, trunkH, ringCount, trunkRings = [], activeRingId = "" }) {
     if (ringCount <= 0) { return ""; }
     const rings = [];
-    for (let i = 0; i < Math.min(6, ringCount); i += 1) {
-        const y = groundY - 12 - i * Math.max(7, Math.floor((trunkH - 18) / Math.max(1, Math.min(6, ringCount))));
-        rings.push(`<path class="ltree-ring" d="M${cx - 5 - (i % 2)} ${r1(y)} Q${cx} ${r1(y + 2.5)} ${cx + 5 + (i % 2)} ${r1(y)}"/>`);
+    const count = Math.min(6, ringCount);
+    for (let i = 0; i < count; i += 1) {
+        const y = groundY - 12 - i * Math.max(7, Math.floor((trunkH - 18) / Math.max(1, count)));
+        const d = `M${cx - 5 - (i % 2)} ${r1(y)} Q${cx} ${r1(y + 2.6)} ${cx + 5 + (i % 2)} ${r1(y)}`;
+        const ring = trunkRings.length ? trunkRings[i % trunkRings.length] : null;
+        if (!ring) {
+            rings.push(`<path class="ltree-ring" d="${d}"/>`);
+            continue;
+        }
+        const ringId = ring.id || ring.period || `ring-${i}`;
+        const isActive = Boolean(activeRingId && activeRingId === ringId);
+        const label = escapeAttr(`Inspect trunk ring: ${ring.period || "Epoch"} (${ring.dayCount || 0}d)`);
+        rings.push(`<g class="ltree-ring-hit${isActive ? " is-active" : ""}" role="button" tabindex="0" data-ltree-ring-id="${escapeAttr(ringId)}" data-ltree-ring-period="${escapeAttr(ring.period || "")}" aria-label="${label}">`
+            + `<title>${label}</title>`
+            + `<path class="ltree-ring-hit-area" d="${d}"/>`
+            + `<path class="ltree-ring${isActive ? " is-active" : ""}" d="${d}"/>`
+            + `</g>`);
     }
     return rings.join("");
 }
@@ -212,69 +171,113 @@ function buildMotesSvg({ count, cx, trunkTopY, rad, rand }) {
     const out = [];
     for (let i = 0; i < count; i += 1) {
         const mx = r1(cx - rad * 1.15 + rand() * (rad * 2.3));
-        const my = r1(trunkTopY - rad * 0.7 + rand() * (rad * 1.3));
-        out.push(`<circle class="ltree-mote ltree-mote-${(i % 3) + 1}" cx="${mx}" cy="${my}" r="${r1(1.6 + rand() * 1.5)}"/>`);
+        const my = r1(trunkTopY - rad * 0.62 + rand() * (rad * 1.25));
+        out.push(`<circle class="ltree-mote ltree-mote-${(i % 3) + 1}" cx="${mx}" cy="${my}" r="${r1(1.8 + rand() * 1.6)}"/>`);
     }
     return out.join("");
 }
 
-function trunkBodySvg({ stage, cx, groundY, trunkH, trunkW, trunkTopY }) {
-    if (stage === 0) {
-        const sprout = `M${cx} ${groundY} C${cx - 2} ${groundY - 12} ${cx + 5} ${groundY - 16} ${cx + 9} ${groundY - 19}`;
-        const leaf = `<ellipse class="ltree-foliage ltree-foliage-light" cx="${cx + 9}" cy="${groundY - 21}" rx="6" ry="3.4" transform="rotate(-24 ${cx + 9} ${groundY - 21})"/>`;
-        return `<path class="ltree-trunk" d="${sprout}" stroke-width="2.6"/>${leaf}<ellipse class="ltree-seed" cx="${cx}" cy="${groundY + 7}" rx="7" ry="4.5"/>`;
-    }
-    const d = `M${r1(cx - trunkW * 0.72)} ${groundY + 3} Q${r1(cx - trunkW * 0.34)} ${r1(groundY - trunkH * 0.48)} ${r1(cx - trunkW * 0.24)} ${r1(trunkTopY)} L${r1(cx + trunkW * 0.24)} ${r1(trunkTopY)} Q${r1(cx + trunkW * 0.34)} ${r1(groundY - trunkH * 0.48)} ${r1(cx + trunkW * 0.72)} ${groundY + 3} Z`;
-    return `<path class="ltree-trunk" d="${d}"/>`;
+function sproutBodySvg(cx, groundY) {
+    const sprout = `M${cx} ${groundY} C${cx - 2} ${groundY - 12} ${cx + 5} ${groundY - 16} ${cx + 9} ${groundY - 19}`;
+    const leaf1 = `<ellipse class="ltree-foliage ltree-foliage-light" cx="${cx + 9}" cy="${groundY - 21}" rx="6.5" ry="3.6" transform="rotate(-24 ${cx + 9} ${groundY - 21})"/>`;
+    const leaf2 = `<ellipse class="ltree-foliage ltree-foliage-mid" cx="${cx - 4}" cy="${groundY - 14}" rx="4.5" ry="2.4" transform="rotate(28 ${cx - 4} ${groundY - 14})"/>`;
+    return `<path class="ltree-trunk-stem" d="${sprout}" stroke-width="2.6"/>${leaf2}${leaf1}<ellipse class="ltree-seed" cx="${cx}" cy="${groundY + 7}" rx="7.5" ry="4.8"/>`;
 }
 
-function treeZoneSvg({ id, activeZone, extraClass = "", label, inner }) {
+function trunkBarkSvg(cx, groundY, trunkH, trunkW, topY, isBanana) {
+    return isBanana
+        ? `<path class="ltree-banana-rib" d="M${r1(cx - trunkW * 0.14)} ${r1(groundY - 4)} L${r1(cx - trunkW * 0.1)} ${topY + 6}"/>`
+        : `<path class="ltree-bark" d="M${r1(cx - trunkW * 0.2)} ${r1(groundY - 8)} Q${r1(cx - trunkW * 0.1)} ${r1(groundY - trunkH * 0.5)} ${r1(cx - trunkW * 0.08)} ${topY + 10}"/>`;
+}
+
+function trunkBodySvg({ species, stage, cx, groundY, trunkH, trunkW, trunkTopY }) {
+    if (stage === 0) { return sproutBodySvg(cx, groundY); }
+    const isBanana = species === "banana";
+    const baseL = r1(cx - trunkW * (isBanana ? 0.56 : 0.88));
+    const baseR = r1(cx + trunkW * (isBanana ? 0.56 : 0.88));
+    const topW = isBanana ? trunkW * 0.3 : trunkW * 0.24;
+    const midY = r1(groundY - trunkH * 0.45);
+    const topY = r1(trunkTopY);
+    const d = `M${baseL} ${groundY + 3} Q${r1(cx - trunkW * 0.36)} ${midY} ${r1(cx - topW)} ${topY} L${r1(cx + topW)} ${topY} Q${r1(cx + trunkW * 0.36)} ${midY} ${baseR} ${groundY + 3} Z`;
+    const hi = `M${r1(cx + trunkW * 0.06)} ${groundY + 2} Q${r1(cx + trunkW * 0.22)} ${midY} ${r1(cx + trunkW * 0.14)} ${topY + 1} L${r1(cx + topW)} ${topY + 1} Q${r1(cx + trunkW * 0.35)} ${midY} ${r1(cx + trunkW * (isBanana ? 0.48 : 0.72))} ${groundY + 2} Z`;
+    const mod = isBanana ? " is-banana" : "";
+    return `<path class="ltree-trunk${mod}" d="${d}"/><path class="ltree-trunk-hi${mod}" d="${hi}"/>${trunkBarkSvg(cx, groundY, trunkH, trunkW, topY, isBanana)}`;
+}
+
+function treeZoneSvg({ id, activeZone, pulseZone = "", extraClass = "", label, inner }) {
     const sel = activeZone === id ? " is-selected" : "";
-    return `<g class="ltree-zone${extraClass}${sel}" role="button" tabindex="0" data-ltree-zone="${id}" aria-label="${label}">${inner}</g>`;
+    const pulse = pulseZone === id ? " is-pulsing" : "";
+    return `<g class="ltree-zone${extraClass}${sel}${pulse}" role="button" tabindex="0" data-ltree-zone="${id}" aria-label="${label}">${inner}</g>`;
 }
 
 /**
  * Render the interactive pure-SVG Living Memory Tree.
  * @param {any} eco - EcologySnapshot from computeEcologySnapshot()
- * @param {{ activeZone?: string, equipped?: Record<string, string>, showRestPreview?: boolean }} [opts]
+ * @param {{ activeZone?: string, pulseZone?: string, equipped?: Record<string, string>, showRestPreview?: boolean, dayPhase?: string, now?: Date, pet?: any, isDemo?: boolean, weatherMode?: string, country?: string, rootReceipts?: any[], trunkRings?: any[], activeReceiptId?: string, activeRingId?: string }} [opts]
  */
-export function livingMemoryTreeSvg(eco, { activeZone = "canopy", equipped = {}, showRestPreview = false } = {}) {
+export function livingMemoryTreeSvg(eco, {
+    activeZone = "canopy",
+    pulseZone = "",
+    equipped = {},
+    showRestPreview = false,
+    dayPhase = "",
+    now = new Date(),
+    pet = null,
+    isDemo = false,
+    weatherMode = "auto",
+    country = "BD",
+    rootReceipts = [],
+    trunkRings = [],
+    activeReceiptId = "",
+    activeRingId = "",
+} = {}) {
     const morph = eco.morphology;
     const species = eco.species || "oak";
     const stage = eco.stage || 0;
     const seasonKey = showRestPreview ? "solstice_rest" : (eco.season?.key || "summer");
+    const dayInfo = resolveDayPhase(now, dayPhase);
+    const weatherInfo = resolveWeatherState({ country, now, seasonKey, override: weatherMode });
     const rand = mulberry32(hashStr(`${species}:${stage}:lifeos`));
+    const uid = `ltree-${species}-${stage}-${seasonKey}-${dayInfo.phase}`;
     const cx = 160;
-    const groundY = 158;
-    const trunkH = stage === 0 ? 12 : morph.trunkHeight;
+    const groundY = 198;
+    const trunkH = stage === 0 ? 12 : Math.min(96, Math.round(morph.trunkHeight * 0.78));
     const trunkW = stage === 0 ? 4 : morph.trunkWidth;
+    const rad = Math.min(68, Math.round(morph.canopyRadius * 0.86));
     const trunkTopY = groundY - trunkH;
     const rootPct = Math.round(eco.rootDepth * 100);
 
-    const backdrop = `<rect class="ltree-sky" x="0" y="0" width="320" height="${groundY}" rx="14"/>`
-        + `<ellipse class="ltree-halo" cx="${cx}" cy="${r1(Math.max(46, trunkTopY - 6))}" rx="${r1(morph.canopyRadius * 1.12)}" ry="${r1(morph.canopyRadius * 0.72)}"/>`
-        + `<rect class="ltree-soil" x="0" y="${groundY}" width="320" height="66" rx="14"/>`
-        + `<rect class="ltree-soil-seam" x="0" y="${groundY}" width="320" height="12"/>`
-        + `<line class="ltree-horizon" x1="12" y1="${groundY}" x2="308" y2="${groundY}"/>`;
+    const defs = buildDefsSvg(uid);
+    const backdrop = buildBackdropSvg({ uid, cx, groundY, trunkTopY, rad, stage, seasonKey, dayInfo, rand });
 
     const zones = [
-        treeZoneSvg({ id: "roots", activeZone, label: `Inspect roots evidence (${rootPct}% depth)`, inner: buildRootsSvg({ stage, rootDepth: eco.rootDepth, groundY, cx, rand }) }),
+        treeZoneSvg({ id: "roots", activeZone, pulseZone, label: `Inspect roots evidence (${rootPct}% depth)`, inner: buildRootsSvg({ species, stage, rootDepth: eco.rootDepth, groundY, trunkTopY, rad, cx, rand, rootReceipts, activeReceiptId }) }),
         treeZoneSvg({
             id: "trunk",
             activeZone,
+            pulseZone,
             label: `Inspect trunk rings and timeline (${eco.epochRingCount} archived months)`,
-            inner: trunkBodySvg({ stage, cx, groundY, trunkH, trunkW, trunkTopY })
+            inner: trunkBodySvg({ species, stage, cx, groundY, trunkH, trunkW, trunkTopY })
                 + buildBranchesSvg({ species, stage, trunkTopY, trunkW, cx, rand })
-                + buildRingsSvg({ cx, groundY, trunkH, ringCount: morph.ringCount }),
+                + buildRingsSvg({ cx, groundY, trunkH, ringCount: morph.ringCount, trunkRings, activeRingId }),
         }),
-        treeZoneSvg({ id: "canopy", activeZone, extraClass: " ltree-canopy-wrap", label: "Inspect canopy evidence (habits and tasks)", inner: buildCanopySvg({ species, stage, cx, trunkTopY, morph, seasonKey, rand }) }),
-        treeZoneSvg({ id: "blossoms", activeZone, label: "Inspect blossom evidence (learning and active recall)", inner: buildBlossomsSvg({ stage, cx, trunkTopY, morph, rand }) }),
+        treeZoneSvg({ id: "canopy", activeZone, pulseZone, extraClass: " ltree-canopy-wrap", label: "Inspect canopy evidence (habits and tasks)", inner: buildCanopySvg({ species, stage, cx, trunkTopY, morph, rad, seasonKey, rand }) }),
+        treeZoneSvg({ id: "blossoms", activeZone, pulseZone, label: "Inspect blossom evidence (learning and active recall)", inner: buildBlossomsSvg({ stage, cx, trunkTopY, morph, rad, rand }) }),
     ].join("");
 
-    const extras = buildCosmeticsSvg({ equipped, cx, groundY, trunkTopY, rad: morph.canopyRadius })
-        + `<g class="ltree-motes" aria-hidden="true">${buildMotesSvg({ count: showRestPreview ? 0 : morph.ambientMotes, cx, trunkTopY, rad: morph.canopyRadius, rand })}</g>`;
+    const moteCount = dayInfo.phase === "night" || dayInfo.phase === "dusk"
+        ? Math.max(4, morph.ambientMotes)
+        : (showRestPreview ? 0 : morph.ambientMotes);
 
-    return markup(`<svg class="ltree-svg season-${seasonKey}" viewBox="0 0 320 224" role="img" aria-label="Living ${species} memory tree at ${eco.stageLabel} stage, ${rootPct}% root depth">${backdrop}${zones}${extras}</svg>`);
+    const extras = buildDriftingPetalsSvg({ stage, species, seasonKey, cx, trunkTopY, rad, rand })
+        + buildCosmeticsSvg({ equipped, cx, groundY, trunkTopY, rad })
+        + buildPetSvg({ pet, cx, groundY, equipped, isDemo })
+        + `<g class="ltree-motes" aria-hidden="true">${buildMotesSvg({ count: moteCount, cx, trunkTopY, rad, rand })}</g>`
+        + (weatherInfo.isRain ? buildRainSvg({ groundY, rand }) : "")
+        + (weatherInfo.isSnow ? buildSnowSvg({ cx, groundY, rand }) : "");
+
+    const weatherCls = weatherInfo.isRain ? " weather-rain" : (weatherInfo.isSnow ? " weather-snow" : "");
+    return markup(`<svg class="ltree-svg season-${seasonKey} time-${dayInfo.phase}${weatherCls}" viewBox="0 0 320 264" role="img" aria-label="Living ${species} memory tree at ${eco.stageLabel} stage, ${eco.season?.label || seasonKey}, ${dayInfo.label}, ${weatherInfo.label}, ${rootPct}% root depth">${defs}<g clip-path="url(#${uid}-clip)">${backdrop}${zones}${extras}</g></svg>`);
 }
 
 /** Compact 4-pillar harmonic donut SVG visualizing Water, Sunlight, Nutrients, Roots balance. */

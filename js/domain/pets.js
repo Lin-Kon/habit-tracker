@@ -90,6 +90,63 @@ export function getPetState(garden = {}, type) {
     };
 }
 
+export const PET_UNLOCK_REQUIREMENTS = {
+    cat: 0,
+    dog: 3,
+    bird: 6,
+    snake: 10,
+};
+
+export function getUnlockedPetTypes(garden = {}) {
+    const unlocked = new Set(["cat"]);
+    if (Array.isArray(garden?.unlockedPets)) {
+        for (const t of garden.unlockedPets) {
+            if (PET_PROFILES[t]) { unlocked.add(t); }
+        }
+    }
+    if (garden?.petMemories && typeof garden.petMemories === "object") {
+        for (const t of Object.keys(garden.petMemories)) {
+            if (PET_PROFILES[t]) { unlocked.add(t); }
+        }
+    }
+    if (PET_PROFILES[garden?.pet?.type]) {
+        unlocked.add(garden.pet.type);
+    }
+    return [...unlocked];
+}
+
+export function isPetUnlocked(garden = {}, type) {
+    if (!PET_PROFILES[type]) { return false; }
+    return getUnlockedPetTypes(garden).includes(type);
+}
+
+export function unlockPet(garden = {}, type) {
+    if (!PET_PROFILES[type]) { return { ok: false, error: "Unknown pet type." }; }
+    const currentBond = Math.max(0, Number(garden?.petBondPoints || 0));
+    const needed = PET_UNLOCK_REQUIREMENTS[type] ?? 0;
+    const unlocked = getUnlockedPetTypes(garden);
+    if (unlocked.includes(type)) {
+        return { ok: true, alreadyUnlocked: true, pet: getPetState(garden, type), garden };
+    }
+    if (currentBond < needed) {
+        return {
+            ok: false,
+            error: `Care for your pets ${needed - currentBond} more time${needed - currentBond === 1 ? "" : "s"} to welcome ${PET_PROFILES[type].name}.`,
+            needed,
+            current: currentBond,
+        };
+    }
+    const nextUnlocked = [...new Set([...unlocked, type])];
+    const base = { ...garden, unlockedPets: nextUnlocked };
+    const nextPet = getPetState(base, type);
+    return {
+        ok: true,
+        alreadyUnlocked: false,
+        pet: nextPet,
+        garden: savePetToGarden(base, nextPet, { unlockedPets: nextUnlocked, petBondPoints: currentBond }),
+    };
+}
+
 export function selectPet(garden = {}, type) {
     if (!PET_PROFILES[type]) { return { ok: false, error: "Unknown pet type." }; }
     const memories = garden?.petMemories && typeof garden.petMemories === "object" ? { ...garden.petMemories } : {};

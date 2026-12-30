@@ -13,6 +13,7 @@ export const CSS_BUILD_ORDER = [
     "components-toolbar.css",
     "components-plan.css",
     "components-garden.css",
+    "components-garden-scene.css",
     "habits.css",
     "management.css",
     "overlays.css",

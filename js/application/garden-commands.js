@@ -3,7 +3,7 @@ import { applyGardenEvidence } from "./evidence-seam.js";
 import { computeEcologySnapshot } from "#domain/garden-ecology.js";
 import { estimatePersonalState } from "#domain/intelligence/state-estimator.js";
 import { TODAY } from "#domain/time-math.js";
-import { careForPet, selectPet, proactivePetMessage } from "#domain/pets.js";
+import { careForPet, selectPet, proactivePetMessage, unlockPet } from "#domain/pets.js";
 import { greetAsFriend, recommendAsFriend, replyAsFriend } from "#domain/friends.js";
 import { COSMETIC_CATALOG, equipCosmetic, grantCosmetic, normalizeInventory } from "#domain/cosmetics.js";
 import { registerCommand } from "./dispatcher.js";
@@ -11,6 +11,11 @@ import { getVault } from "./ports.js";
 
 /* garden-commands.js: application-layer commands for the garden, pets, friends, and cosmetics.
    Pure Node-importable; no DOM, no storage, no infrastructure imports. */
+
+function appendFriendHistory(friend, entry) {
+    const prev = Array.isArray(friend?.history) ? friend.history : [];
+    return [entry, ...prev].slice(0, 5);
+}
 
 export function registerGardenCommands() {
     registerCommand("garden/recordCare", (payload, ctx) => {
@@ -26,7 +31,7 @@ export function registerGardenCommands() {
         return { ok: true, garden: state.garden, applied: res.applied, duplicate: res.duplicate };
     });
     registerCommand("garden/setSpecies", (payload, ctx) => {
-        const allowed = ["oak", "cherry", "willow", "pine"];
+        const allowed = ["oak", "cherry", "willow", "pine", "mango", "banana", "banyan"];
         if (!allowed.includes(payload?.species)) { return { ok: false, error: "Unknown tree species." }; }
         state.garden = { ...state.garden, species: payload.species };
         ctx.emit("garden/speciesChanged", state.garden);
@@ -53,12 +58,21 @@ export function registerGardenCommands() {
         ctx.emit("garden/petChanged", res.pet);
         return { ok: true, pet: res.pet, petBondPoints: res.garden.petBondPoints };
     });
+    registerCommand("garden/unlockPet", (payload, ctx) => {
+        const res = unlockPet(state.garden, payload?.type);
+        if (!res.ok) { return res; }
+        state.garden = res.garden;
+        ctx.emit("garden/petUnlocked", res.pet);
+        return { ok: true, pet: res.pet, alreadyUnlocked: res.alreadyUnlocked, petBondPoints: res.garden.petBondPoints };
+    });
     registerCommand("friends/greet", (payload, ctx) => {
         const friend = state.friends.find(entry => entry && entry.id === payload?.id) || state.friends[0];
         if (!friend) { return { ok: false, error: "Friend not found." }; }
         const visits = Number(friend.visits || 0) + 1;
         const line = greetAsFriend(friend, visits);
-        const next = { ...friend, line, lastSeenAt: new Date().toISOString(), visits };
+        const at = new Date().toISOString();
+        const history = appendFriendHistory(friend, { action: "greet", line, at });
+        const next = { ...friend, line, lastSeenAt: at, visits, history };
         state.friends = state.friends.map(entry => entry.id === next.id ? next : entry);
         ctx.emit("friend/greeted", next);
         return { ok: true, friend: next };
@@ -106,8 +120,11 @@ export function registerGardenCommands() {
         if (vault.vaultOn()) {
             vault.fieldSet(message, "text", vault.friendMsgKey(message), text);
             vault.fieldSet(reply, "text", vault.friendMsgKey(reply), replyText);
+            const history = appendFriendHistory(friend, { action: "chat", line: "Private message exchanged", at: replyAt });
+            state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, history } : entry);
         } else {
-            state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: replyText } : entry);
+            const history = appendFriendHistory(friend, { action: "chat", line: replyText, at: replyAt });
+            state.friends = state.friends.map(entry => entry.id === friend.id ? { ...entry, line: replyText, history } : entry);
         }
         ctx.emit("friend/messageSent", message);
         ctx.emit("friend/messageReceived", reply);
@@ -117,7 +134,11 @@ export function registerGardenCommands() {
         const friend = state.friends.find(entry => entry && entry.id === payload?.id);
         if (!friend) { return { ok: false, error: "Friend not found." }; }
         const { style, ideas, note } = recommendAsFriend(friend);
-        return { ok: true, friend, style, ideas, note };
+        const at = new Date().toISOString();
+        const history = appendFriendHistory(friend, { action: "suggest", line: ideas[0] || note || "Shared an idea", at });
+        const next = { ...friend, history };
+        state.friends = state.friends.map(entry => entry.id === next.id ? next : entry);
+        return { ok: true, friend: next, style, ideas, note };
     });
     registerCommand("cosmetics/list", () => {
         const inventory = normalizeInventory(state.cosmetics);

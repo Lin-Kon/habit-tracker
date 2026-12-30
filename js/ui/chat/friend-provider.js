@@ -20,6 +20,17 @@ const FRIEND_STARTERS = [
 ];
 
 const friendIdeasById = new Map();
+const pendingFriendTurns = new Map();
+const pendingFriendTimers = new Map();
+
+function clearPendingFriendTurn(friendId) {
+    const timer = pendingFriendTimers.get(friendId);
+    if (timer) {
+        clearTimeout(timer);
+        pendingFriendTimers.delete(friendId);
+    }
+    pendingFriendTurns.delete(friendId);
+}
 
 registerChatProvider({
     kind: "friend",
@@ -67,8 +78,16 @@ registerChatProvider({
                 createdAt: msg.at || null,
             }));
         const ideas = friendIdeasById.get(target.id) || [];
-        if (!ideas.length) { return base; }
-        return [...base, ...ideas].sort((a, b) => (Date.parse(a.createdAt || "") || 0) - (Date.parse(b.createdAt || "") || 0));
+        const sorted = !ideas.length
+            ? base
+            : [...base, ...ideas].sort((a, b) => (Date.parse(a.createdAt || "") || 0) - (Date.parse(b.createdAt || "") || 0));
+        const pending = pendingFriendTurns.get(target.id);
+        if (!pending) { return sorted; }
+        return [
+            ...sorted,
+            pending,
+            { role: "assistant", content: "", createdAt: null },
+        ];
     },
     getPlaceholder: target => `Message ${target.name}...`,
     getSendLabel: () => "Send",
@@ -92,12 +111,30 @@ registerChatProvider({
     onSelect(target) {
         dispatch("friends/select", { id: target.id });
     },
-    send(target, prompt, ctx) {
-        if (!prompt) { return; }
-        const res = dispatch("friends/chat", { id: target.id, text: prompt });
-        if (res?.ok) {
-            ctx.renderDialog();
-            ctx.redrawApp();
+    onClose() {
+        for (const friendId of pendingFriendTimers.keys()) {
+            clearPendingFriendTurn(friendId);
         }
+    },
+    send(target, prompt, ctx) {
+        if (!prompt || pendingFriendTimers.has(target.id)) { return; }
+        pendingFriendTurns.set(target.id, {
+            role: "user",
+            content: prompt,
+            createdAt: new Date().toISOString(),
+        });
+        ctx.renderDialog();
+        const timer = setTimeout(() => {
+            pendingFriendTimers.delete(target.id);
+            pendingFriendTurns.delete(target.id);
+            const res = dispatch("friends/chat", { id: target.id, text: prompt });
+            if (res?.ok) {
+                ctx.renderDialog();
+                ctx.redrawApp();
+            } else {
+                ctx.renderDialog();
+            }
+        }, 420);
+        pendingFriendTimers.set(target.id, timer);
     }
 });

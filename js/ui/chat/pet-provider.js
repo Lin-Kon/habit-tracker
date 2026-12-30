@@ -14,6 +14,10 @@ const PET_ACTIONS = [
 const ACTION_MOOD = { feed: "content", play: "playful", pet: "petting", rest: "sleeping" };
 const petVoiceNotes = [];
 let petIdleTimer = null;
+let pendingPetTurn = null;
+let pendingPetReplyTimer = null;
+
+const ACTION_LABELS = Object.fromEntries(PET_ACTIONS);
 
 function clearPetIdleTimer() {
     if (petIdleTimer) {
@@ -22,7 +26,15 @@ function clearPetIdleTimer() {
     }
 }
 
-function petSvgImg(petType, mood, petEmoji, size = 64) {
+function clearPendingPetReply() {
+    if (pendingPetReplyTimer) {
+        clearTimeout(pendingPetReplyTimer);
+        pendingPetReplyTimer = null;
+    }
+    pendingPetTurn = null;
+}
+
+export function petSvgImg(petType, mood, petEmoji, size = 64) {
     const safeType = esc(petType || "cat");
     const safeMood = esc(mood || "resting");
     const safeSize = Number(size) || 64;
@@ -37,23 +49,24 @@ function buildPetHistory(pet) {
     const raw = Array.isArray(pet.history) ? pet.history.slice().reverse() : [];
     const introText = PET_PROFILES[petType]?.intro || pet.line || `${pet.name} is ${petMood}.`;
 
-    const messages = [{
+    const intro = {
         role: "assistant",
         content: introText,
         mediaHtml: petSvgImg(petType, "resting", petEmoji, 64),
         createdAt: null,
-    }];
+    };
 
+    const timeline = [];
     for (const entry of raw) {
         const entryMood = entry.mood || ACTION_MOOD[entry.action] || petMood;
         if (entry.userLine) {
-            messages.push({
+            timeline.push({
                 role: "user",
                 content: entry.userLine,
                 createdAt: entry.at || null,
             });
         }
-        messages.push({
+        timeline.push({
             role: "assistant",
             content: entry.line,
             mediaHtml: petSvgImg(petType, entryMood, petEmoji, 64),
@@ -62,10 +75,54 @@ function buildPetHistory(pet) {
     }
 
     for (const note of petVoiceNotes) {
-        messages.push(note);
+        timeline.push(note);
+    }
+
+    timeline.sort((a, b) => {
+        const ta = Date.parse(a.createdAt || "") || 0;
+        const tb = Date.parse(b.createdAt || "") || 0;
+        if (ta !== tb) { return ta - tb; }
+        return (a.role === "user" ? 0 : 1) - (b.role === "user" ? 0 : 1);
+    });
+
+    const messages = [intro, ...timeline];
+    if (pendingPetTurn) {
+        messages.push({
+            role: "user",
+            content: pendingPetTurn.user,
+            createdAt: pendingPetTurn.createdAt,
+        });
+        messages.push({
+            role: "assistant",
+            content: "",
+            createdAt: null,
+        });
     }
 
     return messages;
+}
+
+function sendPetActionWithDelay(ctx, action, userLine = "", actionLabel = "") {
+    if (pendingPetReplyTimer) { return; }
+    clearPetIdleTimer();
+    const displayLine = userLine || actionLabel || ACTION_LABELS[action] || "";
+    pendingPetTurn = {
+        user: displayLine,
+        createdAt: new Date().toISOString(),
+    };
+    ctx.renderDialog();
+    pendingPetReplyTimer = setTimeout(() => {
+        pendingPetReplyTimer = null;
+        pendingPetTurn = null;
+        const res = dispatch("garden/petCare", { action, userLine: userLine || undefined });
+        if (res?.ok) {
+            ctx.renderDialog();
+            ctx.redrawApp();
+            schedulePetIdlePing(ctx);
+        } else {
+            ctx.renderDialog();
+        }
+    }, 420);
 }
 
 function triggerProactivePetPing(ctx, minCooldownMs = 60_000) {
@@ -136,12 +193,8 @@ registerChatProvider({
     },
     bindEvents(dlg, target, ctx) {
         dlg.querySelectorAll("[data-cc-pet-care]").forEach(b => b.addEventListener("click", () => {
-            const res = dispatch("garden/petCare", { action: b.dataset.ccPetCare });
-            if (res?.ok) {
-                ctx.renderDialog();
-                ctx.redrawApp();
-                schedulePetIdlePing(ctx);
-            }
+            const action = b.dataset.ccPetCare;
+            sendPetActionWithDelay(ctx, action, "", ACTION_LABELS[action] || "");
         }));
         dlg.querySelectorAll("[data-cc-pet-voice]").forEach(b => b.addEventListener("click", () => {
             const pet = target?.meta || getPetState(state.garden);
@@ -170,17 +223,15 @@ registerChatProvider({
         triggerProactivePetPing(ctx, 60_000);
         schedulePetIdlePing(ctx);
     },
-    onClose: clearPetIdleTimer,
+    onClose() {
+        clearPetIdleTimer();
+        clearPendingPetReply();
+    },
     send(_target, prompt, ctx) {
         const lower = prompt.toLowerCase();
         const action = /(feed|snack|treat|food|eat)/.test(lower) ? "feed"
             : /(play|ball|toy|run|fun)/.test(lower) ? "play"
                 : /(sleep|nap|rest|quiet|tired)/.test(lower) ? "rest" : "pet";
-        const res = dispatch("garden/petCare", { action, userLine: prompt });
-        if (res?.ok) {
-            ctx.renderDialog();
-            ctx.redrawApp();
-            schedulePetIdlePing(ctx);
-        }
+        sendPetActionWithDelay(ctx, action, prompt);
     }
 });

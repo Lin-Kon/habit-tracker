@@ -266,7 +266,7 @@ export function cleanMemoryPalaces(v) {
     return out;
 }
 
-const GARDEN_SPECIES = new Set(["oak", "cherry", "willow", "pine"]);
+const GARDEN_SPECIES = new Set(["oak", "cherry", "willow", "pine", "mango", "banana", "banyan"]);
 const GARDEN_KINDS = new Set(["water", "sunlight", "nutrients", "roots"]);
 const PET_TYPES = new Set(["cat", "dog", "snake", "bird"]);
 const PROTO_KEY = /__proto__|constructor|prototype/;

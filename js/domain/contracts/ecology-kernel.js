@@ -58,7 +58,7 @@ export function normalizeGarden(raw = {}) {
     /** @type {any} */
     const g = raw && typeof raw === "object" ? raw : {};
     return {
-        species: ["oak", "cherry", "willow", "pine"].includes(g.species) ? g.species : "oak",
+        species: ["oak", "cherry", "willow", "pine", "mango", "banana", "banyan"].includes(g.species) ? g.species : "oak",
         stage: Math.max(0, Math.floor(Number(g.stage) || 0)),
         water: Math.max(0, Number(g.water) || 0),
         sunlight: Math.max(0, Number(g.sunlight) || 0),

@@ -12,7 +12,7 @@ source_of_truth: false
 
 # Project status mirror
 
-This is a **living, quick-glance mirror** of the current condition of Life OS (last audited **2026-12-28**). It owns no policy and never overrides source code, tests, or owner docs. For immutable historical benchmarks see [`docs/history/snapshots/`](history/snapshots/); for completed refactoring milestones see [`docs/history/timeline.md`](history/timeline.md).
+This is a **living, quick-glance mirror** of the current condition of Life OS (last audited **2026-12-30**). It owns no policy and never overrides source code, tests, or owner docs. For immutable historical benchmarks see [`docs/history/snapshots/`](history/snapshots/); for completed refactoring milestones see [`docs/history/timeline.md`](history/timeline.md).
 
 ## 1. Snapshot at a glance
 
@@ -20,10 +20,10 @@ This is a **living, quick-glance mirror** of the current condition of Life OS (l
 |---|---|---|
 | Hosting & runtime | Static browser app on **GitHub Pages** (zero paid server) | [Architecture](architecture.md) |
 | State schema | `STATE_VERSION = 8` (IndexedDB + fallback storage) | `js/domain/state.js` |
-| Roadmap progress | **142/144** scoped deliverables implemented (**99%**) across 35 capabilities | [Roadmap](roadmap/README.md) |
-| CSS health | 14 source files, 253,113 / 260,000 bytes (largest: `components.css` 59,634 / 60,000 bytes) | [CSS standard](standards/css.md) |
+| Roadmap progress | **142/144** scoped deliverables implemented (**99%**) across 35 capabilities (1 exploratory: `DISC-003`) | [Roadmap](roadmap/README.md) |
+| CSS health | 18 source files, 280,639 bytes (largest: `brain.css` 44,375 bytes; 0 exact dupes, 105 repeated blocks, 23 specificity risks, 21 dynamic orphan candidates) | [CSS standard](standards/css.md) |
 | Managed docs | Validated via `node tools/check-docs.mjs` (metadata, links, table columns, roadmap paths) | [Documentation standards](standards/documentation.md) |
-| Codebase shape | 81 `js/domain/*.js`, 26 `js/application/*.js`, 56 `js/ui/views/*.js`, 19 `js/ui/kit/*.js` | [API & data](api.md) |
+| Codebase shape | 113 `js/domain/**/*.js`, 30 `js/application/*.js`, 24 `js/infrastructure/*.js`, 133 `js/ui/**/*.js` (0 JS ≥ 1,000 lines; 0 cross-feature edges; 0 runtime TS errors) | [API & data](api.md) |
 
 ## 2. State slices & domain separation
 
@@ -35,7 +35,7 @@ This is a **living, quick-glance mirror** of the current condition of Life OS (l
 | `FEATURE_ARRAY_SLICES` | 14 (`moodLogs`, `likings`, `promises`, `cooldowns`, `memoryPalaces`, `reviews`, `notifications`, `tasks`, `knowledgeBank`, `friends`, `friendMessages`, `periodReflections`, `periodPlans`, `experiments`) | Primary future API collection candidates |
 | `FEATURE_OBJECT_SLICES` | 8 (`focusMode`, `mentorState`, `baseProgression`, `account`, `circles`, `garden`, `routine`, `cosmetics`) | Singleton/feature-state slices |
 
-**Layer enforcement:** `domain` → `application` → `infrastructure` → `ui` (checked by `tools/check-layers.mjs`). **Direct UI mutations:** **0** remaining across `js/ui/views/` (last 2 `customSvgTemplates` writes routed through `dispatch()`).
+**Layer enforcement:** `domain` → `application` → `infrastructure` → `ui` (checked by `tools/check-layers.mjs`), plus horizontal feature isolation (`0` cross-feature edges, `0` `chat/core` leaks via `tools/check-boundaries.mjs`). **Guardrails:** `tools/check-js.mjs` enforces `selectors.js` for canonical goal/due reads (zero remaining schema-drift callers), `intelligence-commands.js` routes UI intelligence & `bottom-pager.js` writes through `dispatch()`, `tools/check-typecheck-ratchet.mjs` holds runtime TS at `0/0` errors, and peer sync covers **19 / 22** feature slices (excluding transient `notifications` and cloud-only `account`/`circles`) plus 4 settings slices. Next prioritized work lives in [`docs/plans/next-priorities-plan.md`](plans/next-priorities-plan.md).
 
 ## 3. Navigation & UX health (all High/Medium hotspots resolved)
 
@@ -57,8 +57,9 @@ Rules: max 1 level of in-page tabs, primary daily actions in 1–2 taps — see 
 - **API-readiness:** **14/14 `FEATURE_ARRAY_SLICES`** hardened with collision-safe/opaque IDs, timestamps, and cross-entity ID refs (mapped in [API & data](api.md)).
 - **Legacy cleanup debt:** ~33 flat `ui.*` flags remain alongside scoped `getViewState()` / `getModalState()`.
 
-## 5. Deferred / not built yet
+## 5. Deferred / next handoff
 
+- **Next priorities queue:** Prioritized post-burn-down queue categorized into Extra High Effort, High, Medium, and Low tiers lives in [`docs/plans/next-priorities-plan.md`](plans/next-priorities-plan.md).
 - **Hosted backend API & database:** Deferred until financially viable; zero-server GitHub Pages stays default.
 - **Admin panel & dynamic remote updates:** Local dev-mode **Admin Console** (`js/ui/views/view-admin.js`, gated by `js/infrastructure/admin-access.js`) now manages `maxPalaces` (`3`/`5`/`10`), plan caps (`maxActiveHabits`, `maxActiveGoals`, `maxOpenTasks`, `maxActivePromises`), display thresholds (`statusDropdownThreshold`, `agendaPreviewLimit`), retention policies and pruning (`retentionNoiseDays`, `retentionClosedDays`, `pruneExpiredRecords`), and system diagnostics; real auth, server-side enforcement, and remote pack publishing remain deferred.
 - **Premium / optional packages:** Deferred; keep future checks at one adapter/command seam and aligned with [Accepted decisions](history/decisions.md) §7 (cosmetics only).

@@ -69,8 +69,8 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 | Plan | Lifecycle | Focus |
 |---|---|---|
 | [Evidence-first & living UX](plans/evidence-living-ux-plan.md) | Working (one-time) | Remaining online cohort percentile adapter, broader companion reactions, and Day Log swipe polish |
-| [Discover hub & cross-tab synergy](plans/discover-hub-plan.md) | Working (one-time) | Coach cleanup, 1-tap `Plan`/`Palace` promotion, Admin sample catalogs, external API adapters, taste self-analysis & Palace SVG bookshelves |
-| [Post-ecology follow-ups & handoff](plans/post-ecology-handoff-plan.md) | Working (one-time) | Coach `navigateTo()` alignment, visual tuning, Weekly Wrapped intelligence summary, taste self-analysis, and external API adapter handoff |
+| [Discover hub & cross-tab synergy](plans/discover-hub-plan.md) | Working (one-time) | Coach cleanup, 1-tap `Plan`/`Palace` promotion, Admin sample catalogs, resilient external API adapters, FDR taste self-analysis & Palace SVG bookshelves |
+| [Next priorities (by effort)](plans/next-priorities-plan.md) | Working (one-time) | Post-burn-down queue categorized into Extra High Effort, High, Medium, and Low tiers (real-user study, HLC sync, SW budget, remaining splits) |
 | [Companion visual direction & Coach hub](plans/companion-visual-direction.md) | Deferred (`draft`) | Planned personality-to-visual map, Cooperative Companion prototype storyboard, and integrated Today Coach hub |
 | [First real-user validation study](plans/user-validation-study.md) | Deferred (`draft`) | 25-minute usability and Day-7 return study protocol (run once 5+ external testers are available) |
 
@@ -80,7 +80,7 @@ This is the single entry point for maintained Life OS documentation. Each topic 
 |---|---|
 | [Accepted decisions](history/decisions.md) | Consolidated record of accepted product & architecture decisions (formerly ADRs 0001–0009) |
 | [Timeline](history/timeline.md) | Chronological digest of completed plans, refactors, and snapshots (formerly `docs/archive/`) |
-| [Project snapshots](history/snapshots/2026-12-26-project-snapshot.md) | Full point-in-time engineering scorecards preserved for solo-dev progress tracking |
+| [Project snapshots](history/snapshots/2026-12-30-project-snapshot.md) | Full point-in-time engineering scorecards preserved for solo-dev progress tracking ([2026-12-26](history/snapshots/2026-12-26-project-snapshot.md), [2026-12-30](history/snapshots/2026-12-30-project-snapshot.md)) |
 | [Running benchmark & goal posts](history/benchmarks.md) | Fixed parameters, milestone log table, and reusable scorecard template |
 
 ## Authority and maintenance

@@ -30,13 +30,16 @@ Settings and nested data are normalized and upgraded from legacy v6/v7 payloads 
 | Initial shared state & scoped UI helpers | `js/domain/state.js` |
 | Domain rules, v6/v7→v8 migration, snapshots | `js/domain/core.js`, `js/domain/dates.js`, `js/domain/holidays.js` |
 | Screen-ready view-models | `js/domain/*-logic.js`, `js/domain/hub-logic.js` |
-| Life OS domain engines | `js/domain/scheduler.js`, `js/domain/promises.js`, `js/domain/mood.js`, `js/domain/memory-palace.js`, `js/domain/reviews.js`, `js/domain/techniques.js`, `js/domain/focus.js`, `js/domain/mentor-engine.js`, `js/domain/base.js` |
+| Life OS domain engines | `js/domain/scheduler.js`, `js/domain/promises.js`, `js/domain/mood.js`, `js/domain/memory-palace.js` (`palace-srs.js`, `palace-bulk.js`, `palace-props.js`), `js/domain/contracts/` (`catalog-schema.js`, `habit-vitality.js`, `ecology-kernel.js`), `js/domain/reviews.js`, `js/domain/techniques.js`, `js/domain/focus.js`, `js/domain/mentor-engine.js`, `js/domain/base.js` |
 | Unified command dispatcher & registration | `js/application/dispatcher.js`, `js/application/register-commands.js` |
-| Domain command modules | `js/application/habit-commands.js`, `js/application/settings-commands.js`, `js/application/log-commands.js`, `js/application/guide-commands.js`, `js/application/goals-commands.js`, `js/application/home-commands.js`, `js/application/data-commands.js`, `js/application/garden-commands.js`, `js/application/promises-commands.js`, `js/application/review-commands.js`, `js/application/knowledge-commands.js`, `js/application/focus-commands.js` |
+| Domain command modules | `js/application/habit-commands.js`, `js/application/settings-commands.js`, `js/application/log-commands.js`, `js/application/guide-commands.js`, `js/application/goals-commands.js`, `js/application/home-commands.js`, `js/application/data-commands.js`, `js/application/garden-commands.js`, `js/application/promises-commands.js`, `js/application/review-commands.js`, `js/application/knowledge-commands.js`, `js/application/focus-commands.js`, `js/application/intelligence-commands.js` |
 | Timers and timer calculations | `js/domain/timer-logic.js`, `js/application/timer-commands.js`, `js/ui/timers.js` |
 | Persistence | `js/infrastructure/store.js`, `js/application/commit.js`, `js/application/start.js` |
+| Canonical selectors & ecology | `js/domain/selectors.js`, `js/domain/garden-ecology.js`, `js/application/evidence-seam.js` |
+| Local intelligence core | `js/domain/intelligence/` (`state-estimator.js`, `stat-bounds.js`, `lever-bandit.js`, `moment-planner.js`, `evidence-graph.js`, `counterfactual.js`, `context-contract-v2.js`, `taste-analysis.js`, `sleep-routine-analysis.js`) |
+| Discover catalog, benchmarks & resilient API adapters | `js/domain/discover-catalog.js`, `js/infrastructure/discover-api.js`, `js/infrastructure/cohort-benchmarks-adapter.js`, `js/application/ports.js` |
 | AI client & peer adapters | `js/infrastructure/local-ai.js`, `js/infrastructure/peer-discovery.js`, `vendor/@lin-kon/ai-provider/` |
-| Sync validation and data records | `js/infrastructure/sync-core.js`, `vendor/@lin-kon/qr-data-share/` |
+| Sync validation and data records | `js/infrastructure/sync-core.js`, `js/infrastructure/sync-feature-validate.js`, `js/infrastructure/sync-slice-validate.js`, `vendor/@lin-kon/qr-data-share/` |
 | Hub cards & celebrations | `js/ui/views/home-cards.js`, `js/ui/views/plan-cards.js`, `js/ui/views/mentor-cards.js`, `js/ui/views/social-cards.js`, `js/ui/kit/celebrate.js` |
 
 ## Change and observe state

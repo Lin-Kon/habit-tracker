@@ -110,6 +110,13 @@ Permanent owners like `architecture.md` remain authoritative over all working or
 ### Project snapshot rule
 
 - **Create only when explicitly requested:** After a major milestone (new core subsystem, major refactor, or release) or a meaningful stretch of progress (~monthly or ~20–30 commits) so diffs show real movement.
+- **Required mentorship lens (never metrics-only):** Every snapshot is written as a **20+ year principal-engineer review for a solo developer** — not just a JSON table. Pair the objective scorecard from `docs/history/benchmarks.md` with:
+  1. **Effort & Replacement Estimate (Human vs. AI)** — calendar/cost reality check and where AI multiplied vs. distorted leverage.
+  2. **Blank-Canvas Reading: Product Vision, Philosophy & Psychology** — honest reading of what the app communicates and where tensions live.
+  3. **Engineering Findings & Real Defects Found** — code-verified architectural, security, durability, and scaling defects.
+  4. **Core CS / DSA & Big-Tech Scaling Playbook** — mapping the algorithms actually inside the repo to real-world scaling limits and what to learn next.
+  5. **UI/UX & Future-Readiness Assessment** — current craft strengths vs. real-device, platform, and accessibility gaps.
+  6. **What a 20-Year Principal Engineer Would Do Next (Ordered)** — blunt, sequential priorities including non-code risks (user validation, scope pruning, solo-maintainer longevity).
 - **Skip creating:** Small bug fixes, copy/CSS tweaks, doc-only cleanups, or back-to-back sessions with little structural change.
 - **Never auto-delete:** Agents must never silently prune or delete snapshots. If `docs/history/snapshots/` becomes noisy (e.g., multiple same-week files or >10–12 entries), agents may *propose* pruning redundant entries and act only after explicit owner approval.
 

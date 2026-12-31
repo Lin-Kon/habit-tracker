@@ -66,13 +66,13 @@ function detailHeader(date, entry, sortedEntries, vm) {
     entry.logged ? `Energy ${energyVal}/5` : "",
     delta != null && delta !== 0 ? `${delta > 0 ? "+" : ""}${delta} vs 7d avg` : "",
     checkInCount ? `${checkInCount} check-in${checkInCount === 1 ? "" : "s"}` : "",
-    isToday && vm.schedule.mode !== "normal" ? `${vm.schedule.mode} Â· ${vm.schedule.factor}x` : "",
+    isToday && vm.schedule.mode !== "normal" ? `${vm.schedule.mode} · ${vm.schedule.factor}x` : "",
   ].filter(Boolean);
   const stepper = step ? html`
       <div class="mp-stepper" role="group" aria-label="Navigate feeling days">
-        <button type="button" class="btn-ghost" data-feeling-detail="${step.prevDate}"${step.prevDate ? "" : " disabled"} aria-label="Newer day" title="Newer day">â€¹</button>
+        <button type="button" class="btn-ghost" data-feeling-detail="${step.prevDate}"${step.prevDate ? "" : " disabled"} aria-label="Newer day" title="Newer day">‹</button>
         <span class="meta mp-tabular" style="padding:0 2px;white-space:nowrap">${step.index + 1}/${step.total}</span>
-        <button type="button" class="btn-ghost" data-feeling-detail="${step.nextDate}"${step.nextDate ? "" : " disabled"} aria-label="Older day" title="Older day">â€º</button>
+        <button type="button" class="btn-ghost" data-feeling-detail="${step.nextDate}"${step.nextDate ? "" : " disabled"} aria-label="Older day" title="Older day">›</button>
       </div>` : "";
   const overflowItems = [
     !isToday ? { label: "Jump to Today", attr: "data-feeling-detail", value: TODAY() } : null,
@@ -84,7 +84,7 @@ function detailHeader(date, entry, sortedEntries, vm) {
   return html`
       <div class="los-card los-section-header" style="min-width:0;max-width:100%">
         <div class="los-sh-top" style="flex-wrap:wrap;gap:6px">
-          <button type="button" class="btn-ghost" data-feeling-back="1" aria-label="Back">â† Back</button>
+          <button type="button" class="btn-ghost" data-feeling-back="1" aria-label="Back">← Back</button>
           <div class="row wrap" style="gap:6px;align-items:center">
             ${stepper}
             <span class="los-badge los-badge-active">${MOOD_EMOJIS[moodVal]} ${MOOD_LABELS[moodVal]}</span>
@@ -98,7 +98,7 @@ function detailHeader(date, entry, sortedEntries, vm) {
           <span class="los-icon-badge" aria-hidden="true">${MOOD_EMOJIS[moodVal]}</span>
           <span>${formatDate(date)}</span>
         </h2>
-        <p class="meta" style="margin:0">${metaParts.join(" Â· ")}</p>
+        <p class="meta" style="margin:0">${metaParts.join(" · ")}</p>
       </div>`;
 }
 
@@ -143,12 +143,12 @@ function noteCard(date, entry) {
         <div class="los-plan-card-head" style="margin-bottom:8px">
           <span class="meta"><b>Note &amp; reflection</b></span>
           <div class="row wrap" style="gap:6px">
-            ${!locked && text ? html`<button type="button" class="btn-ghost" data-fd-to-reflection="${date}" title="Save this note into Reflect &amp; Plan">â†’ Reflection</button>` : ""}
+            ${!locked && text ? html`<button type="button" class="btn-ghost" data-fd-to-reflection="${date}" title="Save this note into Reflect &amp; Plan">→ Reflection</button>` : ""}
             ${!locked ? html`<button type="button" class="btn-ghost" data-fd-note-toggle="${date}">${editing ? "Cancel" : (text ? "Edit" : "+ Add note")}</button>` : ""}
           </div>
         </div>
         ${locked
-      ? html`<p class="meta" style="margin:0">ðŸ”’ Locked â€” unlock the Vault to read or edit private mood notes.</p>`
+      ? html`<p class="meta" style="margin:0">🔒 Locked — unlock the Vault to read or edit private mood notes.</p>`
       : editing
         ? html`
                   <form id="fd-note-form" class="reflection-form" data-fd-date="${date}">
@@ -266,7 +266,7 @@ function sidebarCards(date, entry, sortedEntries, vm) {
       const active = d.date === date;
       const isTodayDay = d.date === TODAY();
       const subParts = [
-        `${MOOD_LABELS[m]} Â· Energy ${e}/5`,
+        `${MOOD_LABELS[m]} · Energy ${e}/5`,
         ciCount > 1 ? `${ciCount} check-ins` : "",
       ].filter(Boolean);
       return html`
@@ -277,12 +277,12 @@ function sidebarCards(date, entry, sortedEntries, vm) {
                             <b>${isTodayDay ? "Today" : formatDate(d.date)}</b>
                           </button>
                           <div class="row" style="gap:4px;align-items:center;flex-shrink:0">
-                            ${hasNote ? html`<span class="meta" aria-label="${noteState.locked ? "Locked note" : "Has note"}" title="${noteState.locked ? "Locked note" : "Has note"}">${noteState.locked ? "ðŸ”’" : "ðŸ“"}</span>` : ""}
+                            ${hasNote ? html`<span class="meta" aria-label="${noteState.locked ? "Locked note" : "Has note"}" title="${noteState.locked ? "Locked note" : "Has note"}">${noteState.locked ? "🔒" : "📝"}</span>` : ""}
                             <span class="los-badge${active ? " los-badge-active" : ""}">${m}/5</span>
                           </div>
                         </div>
                         <div class="row wrap" style="gap:6px;align-items:center;padding-left:2px">
-                          <span class="meta" style="font-size:11px;margin:0">${subParts.join(" Â· ")}</span>
+                          <span class="meta" style="font-size:11px;margin:0">${subParts.join(" · ")}</span>
                           ${dShock !== "none" ? html`<span class="los-badge">${dShockLabel}</span>` : ""}
                         </div>
                       </li>`;
@@ -307,8 +307,8 @@ export function feelingDetailView(rawDate) {
   const vm = buildLifeOsViewModel(date);
   const step = siblingStep(sortedEntries, date);
   const pager = step ? bottomPager({
-    prevLabel: step.prevDate ? `â€¹ ${formatDate(step.prevDate)}` : "",
-    nextLabel: step.nextDate ? `${formatDate(step.nextDate)} â€º` : "",
+    prevLabel: step.prevDate ? `‹ ${formatDate(step.prevDate)}` : "",
+    nextLabel: step.nextDate ? `${formatDate(step.nextDate)} ›` : "",
     prevAttr: "data-feeling-detail",
     nextAttr: "data-feeling-detail",
     prevVal: step.prevDate,

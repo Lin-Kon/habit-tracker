@@ -41,14 +41,19 @@ test("Going to sleep auto-pauses active timer, logs sleep on wake, and shows Sle
     await page.locator('.qchip', { hasText: "Deep Work" }).first().click();
     await expect(page.locator("[data-xend]")).toBeVisible();
 
-    // Click Going to sleep -> should auto-pause the running timer
-    await page.locator("[data-sleeptog]").click();
-    await expect(page.locator("[data-xend]")).toHaveCount(0);
-    await expect(page.locator("[data-sleeptog]")).toContainText("Awake");
+    const sleepToggle = page.locator('[aria-label="Quick toggles"] [data-sleeptog]');
 
-    // Click Awake -> should log the sleep session
-    await page.locator("[data-sleeptog]").click();
-    await expect(page.locator("[data-sleeptog]")).toContainText("Sleep");
+    // Click Going to sleep -> open modal, pick End of day (night), and start sleep to auto-pause the running timer
+    await sleepToggle.click();
+    await page.locator('[data-sleep-kind="night"]').click();
+    await page.locator('[data-sleep-start="night"]').click();
+    await expect(page.locator("[data-xend]")).toHaveCount(0);
+    await expect(sleepToggle).toContainText("Awake");
+
+    // Click Awake -> open wake dialog and confirm to log the sleep session
+    await sleepToggle.click();
+    await page.locator('[data-sleep-wake]').click();
+    await expect(sleepToggle).toContainText("Sleep");
 
     // Verify Sleep consistency appears in Insights
     await page.locator("#menu-btn").click();

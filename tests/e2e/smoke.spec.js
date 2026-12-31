@@ -57,7 +57,7 @@ test("sort and category chips reorder the list", async ({ page }) => {
 
 test("every bottom-bar screen opens", async ({ page }) => {
     await page.goto("/");
-    await page.locator(".date-strip .date-pill").nth(5).click();
+    await page.locator(".date-strip .date-pill").first().click();
     await expect(page.locator("#view")).toContainText("Hide done");
     await tab(page, "plan").click();
     await expect(page.locator("h2.los-sh-title")).toHaveText("Plan");
@@ -121,7 +121,7 @@ test("a timer starts from Today and stops from the Log, saving the time", async 
     await page.locator('[data-ttoggle="e"]').first().scrollIntoViewIfNeeded();
     await page.locator('[data-ttoggle="e"]').first().click();
     await expect(page.locator('[data-ttoggle="e"]').first()).toHaveAttribute("aria-label", /Pause/);
-    await page.locator(".date-strip .date-pill").nth(5).click();
+    await page.locator(".date-strip .date-pill").first().click();
     await expect(page.locator(".runbar")).toBeVisible();
     await page.locator("[data-xend]").first().click();
     await expect(page.locator(".runbar")).toHaveCount(0);

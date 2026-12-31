@@ -26,13 +26,17 @@ test.afterEach(async ({ page }, testInfo) => {
 test("Life OS features work across Home, Profile, and Settings", async ({ page }) => {
     await page.goto("/");
 
-    // Home: Adaptive Day & Mood (progressive disclosure pill) + Focus Mode
+    // Home: Adaptive Day & Mood (dialog modal) + Focus Mode
     await page.locator("[data-mood-toggle]").click();
-    await page.locator('[data-los-mood="2"]').click();
-    await expect(page.locator('[data-los-mood="2"]')).toHaveAttribute("aria-pressed", "true");
+    const moodDialog = page.locator("dialog.los-form-dialog");
+    await expect(moodDialog).toBeVisible();
+    await moodDialog.locator('[data-fd-mood="2"]').click();
+    await expect(moodDialog.locator('[data-fd-mood="2"]')).toHaveAttribute("aria-pressed", "true");
 
-    await page.locator("#los-shock").selectOption("grief");
-    await expect(page.locator("#los-adaptive-day")).toContainText("care");
+    await moodDialog.locator("#fd-shock").selectOption("grief");
+    await moodDialog.locator("[data-fd-draft-save]").click();
+    await expect(moodDialog).toBeHidden();
+    await expect(page.locator("[data-mood-toggle]")).toContainText("care");
 
     await page.locator('[data-los-focus="1"]').click();
     await expect(page.locator('section[aria-label="Focus Mode and Alerts"] [data-los-focus="0"]')).toBeVisible();

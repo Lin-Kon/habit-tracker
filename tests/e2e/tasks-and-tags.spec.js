@@ -101,7 +101,9 @@ test("Mood card toggles offline environment and emotion tags", async ({ page }) 
 
     await page.goto("/");
     await page.locator("[data-mood-toggle]").click();
-    const hotBtn = page.locator('button[data-los-envtag="hot"]');
+    const moodDialog = page.locator("dialog.los-form-dialog");
+    await expect(moodDialog).toBeVisible();
+    const hotBtn = moodDialog.locator('button[data-fd-envtag="hot"]');
     await expect(hotBtn).toHaveAttribute("aria-pressed", "false");
     await hotBtn.click();
     await expect(hotBtn).toHaveAttribute("aria-pressed", "true");

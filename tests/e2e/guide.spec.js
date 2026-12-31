@@ -31,7 +31,7 @@ test("the questionnaire steps forward and back, and a rest day can be set and un
 
     // the rough-day controls are on the Log, for a past day via the date strip
     await page.locator('.bnav button[data-view="home"]').click();
-    await page.locator('.date-strip .date-pill').nth(5).click();
+    await page.locator('.date-strip .date-pill').first().click();
     await page.locator('[data-nav="1"]').click();
     await page.locator("[data-rough]").first().click();
     await page.locator("[data-rest]").first().click();

@@ -143,12 +143,20 @@ export function routineHomeCard(los) {
         </div>
         ${miniBar}
         ${items.length
-            ? html`<ul class="nl">${items.map(item => {
+            ? html`<div class="rt-block-list">${items.map(item => {
                 const slotText = item.slot ? fmtRange(item.slot.start, item.slot.end) : "No open slot";
                 const reason = item.slot && item.reason === `Fits open ${slotText} block.` ? "Fits an open block." : item.reason;
-                const kindTag = item.kind === "task" ? html` <span class="los-badge">Task</span>` : "";
-                return html`<li><b>${item.name}</b>${kindTag} · ${slotText} <span class="meta">— ${reason}</span></li>`;
-            })}</ul>`
+                const isTask = item.kind === "task";
+                const kindTag = isTask ? html` <span class="los-badge">Task</span>` : "";
+                return html`
+                <div class="rt-block-row ${isTask ? "rt-event-flex" : "rt-event-fixed"}">
+                    <div class="rt-block-top">
+                        <span><b>${item.name}</b>${kindTag}</span>
+                        <span class="rt-cat-val">${slotText}</span>
+                    </div>
+                    <div class="rt-block-meta">${reason}</div>
+                </div>`;
+            })}</div>`
             : r.blocks.map(b => html`<form class="routine-edit-form" data-routine-edit="${b.id}" style="margin-bottom:6px">
                 <div class="row wrap" style="align-items:center;gap:6px">
                     <span style="min-width:96px"><b>${b.label}</b></span>

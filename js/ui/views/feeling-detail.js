@@ -219,14 +219,24 @@ function sidebarCards(date, entry, sortedEntries, vm) {
         <section class="los-card pd-card" aria-label="Trend and summary">
           <span class="meta" style="display:block;margin-bottom:4px"><b>Trend &amp; glance</b></span>
           ${moodTrendSvg(sortedEntries, date)}
-          <ul class="los-list" style="margin:6px 0 0">
-            <li class="los-list-item mh"><span class="meta">Mood</span><b class="mp-tabular">${MOOD_EMOJIS[moodVal]} ${moodVal}/5</b></li>
-            <li class="los-list-item mh"><span class="meta">Energy</span><b class="mp-tabular">${energyVal}/5</b></li>
-            ${avgMood != null ? html`<li class="los-list-item mh"><span class="meta">7d avg mood</span><b class="mp-tabular">${avgMood}/5</b></li>` : ""}
-            ${avgEnergy != null ? html`<li class="los-list-item mh"><span class="meta">7d avg energy</span><b class="mp-tabular">${avgEnergy}/5</b></li>` : ""}
-            ${vm.moodSummary?.lowDays ? html`<li class="los-list-item mh"><span class="meta">Low days (7d)</span><b class="mp-tabular">${vm.moodSummary.lowDays}</b></li>` : ""}
-            ${isToday ? html`<li class="los-list-item mh"><span class="meta">Schedule</span><b>${vm.schedule.mode} Â· ${vm.schedule.factor}x</b></li>` : ""}
-          </ul>
+          <div style="margin:6px 0 8px;display:flex;flex-direction:column;gap:6px">
+            <div class="rt-mini-bar" role="img" aria-label="Mood ${moodVal} of 5">
+              <span class="rt-seg rt-seg-fixed" style="width:${Math.round((moodVal / 5) * 100)}%"></span>
+              <span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - Math.round((moodVal / 5) * 100))}%"></span>
+            </div>
+            <div class="rt-mini-bar" role="img" aria-label="Energy ${energyVal} of 5">
+              <span class="rt-seg rt-seg-flex" style="width:${Math.round((energyVal / 5) * 100)}%"></span>
+              <span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - Math.round((energyVal / 5) * 100))}%"></span>
+            </div>
+          </div>
+          <div class="rt-cat-grid">
+            <div class="rt-cat-chip"><span class="rt-cat-left">Mood</span><span class="rt-cat-val">${MOOD_EMOJIS[moodVal]} ${moodVal}/5</span></div>
+            <div class="rt-cat-chip"><span class="rt-cat-left">Energy</span><span class="rt-cat-val">${energyVal}/5</span></div>
+            ${avgMood != null ? html`<div class="rt-cat-chip"><span class="rt-cat-left">7d mood</span><span class="rt-cat-val">${avgMood}/5</span></div>` : ""}
+            ${avgEnergy != null ? html`<div class="rt-cat-chip"><span class="rt-cat-left">7d energy</span><span class="rt-cat-val">${avgEnergy}/5</span></div>` : ""}
+            ${vm.moodSummary?.lowDays ? html`<div class="rt-cat-chip"><span class="rt-cat-left">Low (7d)</span><span class="rt-cat-val">${vm.moodSummary.lowDays}</span></div>` : ""}
+            ${isToday ? html`<div class="rt-cat-chip"><span class="rt-cat-left">Schedule</span><span class="rt-cat-val">${vm.schedule.mode} · ${vm.schedule.factor}x</span></div>` : ""}
+          </div>
         </section>
         ${tags.length ? html`
           <section class="los-card pd-card" aria-label="Tags for this day">

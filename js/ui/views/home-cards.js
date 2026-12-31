@@ -74,20 +74,22 @@ export function periodReflectionCard() {
         <button type="button" class="btn" data-reflection-suggest="${latest.id}">Suggest next directions</button>
       </div>
       ${reflectionSuggestions.length ? html`
-      <ul class="nl">
+      <div class="rt-block-list">
         ${reflectionSuggestions.map((item) => html`
-        <li>${item.text}</li>`,)}
-      </ul>`: ''}
+        <div class="rt-block-row rt-event-rest">
+          <div class="rt-block-top"><span>${item.text}</span></div>
+        </div>`,)}
+      </div>`: ''}
       ${history.length ? html`
       <details class="los-disclosure">
         <summary class="meta">Earlier reflections (${history.length})</summary>
-        <ul class="los-list">
+        <div class="rt-block-list">
           ${reflSlice.map((r) => html`
-          <li class="los-list-item">
-            <span class="meta">${r.period}:</span>
-            ${reflPreview(r)}
-          </li>`,)}
-        </ul>
+          <div class="rt-block-row rt-event-flex">
+            <div class="rt-block-meta">${r.period}</div>
+            <div>${reflPreview(r)}</div>
+          </div>`,)}
+        </div>
         ${paginationBar({ page: reflPage, totalPages: reflTotalPages, total: history.length, attr: 'data-refl-page', label: 'Reflection history pages' })}
       </details>`: ''}` : !showReflForm ? html`
       <p class="hint">No reflections yet.</p>`: ''}

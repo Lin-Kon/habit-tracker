@@ -66,6 +66,7 @@ Apply the contracts in [ui-ux.md](ui-ux.md) §10 using these exact repo primitiv
 - **Heavy template/reference browser** → closed `<details class="los-card ...">` by default with title + 1-line summary.
 - **Destructive or consequential confirmation** → `confirmDialog()` (`js/ui/kit/confirm.js`), never native `confirm()`.
 - **Async action guard & feedback** → `runBusy(el, fn)` (`js/ui/kit/ui-kit.js`) and `toast()` (`js/ui/kit/toast.js`).
+- **Visual time/schedule canvases (balance ring, left-stripe blocks, mini-timeline thumbnails, interactive empty slots)** → follow the contracts in [ui-ux.md](ui-ux.md) §4 & §6 (first implemented in `js/ui/views/view-routine.js` and `styles/routine.css`); use only positioning/geometry inline styles in JS (`top`, `height`, `width`, `stroke-dasharray`, `stroke-dashoffset`) and keep solid `background`/`border` fallbacks beside any `color-mix()` tint per [css.md](css.md).
 
 ## 3. Concrete examples
 

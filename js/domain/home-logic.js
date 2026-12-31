@@ -3,7 +3,7 @@ import { runH } from "./stats.js";
 import { byName } from "./today-logic.js";
 import { bgH, canTime, runLong } from "./timer-logic.js";
 import { hm2m, nowMin } from "./time-math.js";
-import { selectActiveGoals, selectActivePromises, selectOpenTasks } from "./selectors.js";
+import { selectActiveGoals, selectActivePromises, selectDueRecallLoci, selectOpenTasks, selectOverdueTasks, taskDueDate } from "./selectors.js";
 
 /* home-logic.js: what the Today timer area shows. Decisions only: which card is up, which habits are offered,
    and the times. No HTML here, so the rules can be tested by setting a state. view-home.js draws the result. */
@@ -43,7 +43,7 @@ export function homeTimers() {
 }
 
 /* Compact cross-domain snapshot for the life-centered Home dashboard (TODAY-003). */
-export function homeDomainSnapshot(srcState = state, { habitsDone = 0, habitsTotal = 0 } = {}) {
+export function homeDomainSnapshot(srcState = state, { habitsDone = 0, habitsTotal = 0, today = "" } = {}) {
     const tasks = Array.isArray(srcState?.tasks) ? srcState.tasks.filter(Boolean) : [];
     const openTasks = selectOpenTasks(tasks).length;
 
@@ -55,19 +55,52 @@ export function homeDomainSnapshot(srcState = state, { habitsDone = 0, habitsTot
 
     const learning = Array.isArray(srcState?.knowledgeBank) ? srcState.knowledgeBank.filter(Boolean).length : 0;
 
+    const palaceDue = today ? selectDueRecallLoci(srcState?.memoryPalaces, today).length : 0;
+    const reflections = Array.isArray(srcState?.periodReflections) ? srcState.periodReflections.filter(Boolean).length : 0;
+    const reviews = Array.isArray(srcState?.reviews) ? srcState.reviews.filter(Boolean) : [];
+    const latestReview = reviews.length ? reviews[reviews.length - 1] : null;
+
     return {
         habits: { done: habitsDone, total: habitsTotal },
         tasks: { open: openTasks, total: tasks.length },
         promises: { active: activePromises, total: promises.length },
         goals: { active: activeGoals, total: goals.length },
         learning: { count: learning },
+        palaceDue: { count: palaceDue },
+        reflections: { count: reflections },
+        latestReview,
     };
+}
+
+const TASK_PRIORITY_RANK = { urgent: 0, high: 1, medium: 2, normal: 3, low: 4 };
+
+function pickTopPriorityTask(openTasks = [], today = "") {
+    const open = selectOpenTasks(openTasks);
+    if (!open.length) { return null; }
+    const priorityOf = t => TASK_PRIORITY_RANK[String(t?.priority || "").toLowerCase()] ?? 3;
+    const overdue = today ? selectOverdueTasks(open, today) : [];
+    if (overdue.length) {
+        return overdue.slice().sort((a, b) =>
+            taskDueDate(a).localeCompare(taskDueDate(b)) || (priorityOf(a) - priorityOf(b))
+        )[0];
+    }
+    const dueToday = today ? open.filter(t => taskDueDate(t) === today) : [];
+    if (dueToday.length) {
+        return dueToday.slice().sort((a, b) => priorityOf(a) - priorityOf(b))[0];
+    }
+    const highPriority = open.filter(t => priorityOf(t) <= 1);
+    if (highPriority.length) {
+        return highPriority.slice().sort((a, b) => priorityOf(a) - priorityOf(b))[0];
+    }
+    return null;
 }
 
 /**
  * Pure selector returning the single calm next decision for Today's Zone 1 hero.
+ * Priority: timer/break → overdue/due/high-priority task → due Memory Palace recall
+ * → active promise check-in → scheduled habit → daily reflection/review → done/idle.
  * @param {{ all?: Array<any>, pending?: Array<any>, due?: Array<any> }} [plan]
- * @param {{ openTasks?: Array<any>, activeShock?: string }} [los]
+ * @param {{ openTasks?: Array<any>, dueLoci?: Array<any>, activePromises?: Array<any>, today?: string, activeShock?: string, needsReflection?: boolean, pendingReview?: boolean, latestReview?: any }} [los]
  * @param {{ mode?: string, run?: { habit?: any }, brk?: { kind?: string, over?: boolean } }} [timers]
  */
 export function pickNextAction(plan = {}, los = {}, timers = {}) {
@@ -90,6 +123,43 @@ export function pickNextAction(plan = {}, los = {}, timers = {}) {
             actionLabel: "End session",
         };
     }
+    const today = los?.today || "";
+    const topTask = pickTopPriorityTask(los?.openTasks, today);
+    if (topTask) {
+        const due = taskDueDate(topTask);
+        const isOverdue = Boolean(today && due && due < today);
+        return {
+            kind: "task",
+            id: topTask.id || "",
+            title: topTask.title || topTask.name || "Open task",
+            subtitle: isOverdue ? "Overdue task" : (due === today ? "Due today" : "High priority task"),
+            actionLabel: "Done",
+            task: topTask,
+        };
+    }
+    const dueLoci = Array.isArray(los?.dueLoci) ? los.dueLoci.filter(Boolean) : [];
+    if (dueLoci.length > 0) {
+        const first = dueLoci[0];
+        return {
+            kind: "palace",
+            id: first.palaceId || first.locus?.id || "",
+            palaceId: first.palaceId || "",
+            title: first.locus?.label || first.locus?.title || first.locus?.name || first.palaceName || "Memory recall",
+            subtitle: `${dueLoci.length} due recall${dueLoci.length === 1 ? "" : "s"}${first.palaceName ? ` · ${first.palaceName}` : ""}`,
+            actionLabel: "Review",
+        };
+    }
+    const activePromises = Array.isArray(los?.activePromises) ? los.activePromises.filter(Boolean) : [];
+    if (activePromises.length > 0) {
+        const first = activePromises[0];
+        return {
+            kind: "promise",
+            id: first.id || "",
+            title: first.title || first.name || "Promise check-in",
+            subtitle: "Active promise",
+            actionLabel: "Check in",
+        };
+    }
     const nextHabit = (Array.isArray(plan?.due) && plan.due[0])
         || (Array.isArray(plan?.pending) && plan.pending[0])
         || null;
@@ -101,6 +171,15 @@ export function pickNextAction(plan = {}, los = {}, timers = {}) {
             subtitle: canTime(nextHabit) ? "Timed habit" : "Ready to log",
             actionLabel: canTime(nextHabit) ? "Start" : (nextHabit.type === "yes" ? "Done" : "Log"),
             habit: nextHabit,
+        };
+    }
+    if (los?.pendingReview || los?.needsReflection) {
+        return {
+            kind: "reflection",
+            id: los?.latestReview?.id || "",
+            title: los?.pendingReview ? "Review your recent period" : "Daily reflection",
+            subtitle: los?.pendingReview ? "Review ready" : "Take a quiet minute to check in",
+            actionLabel: "Reflect",
         };
     }
     const allCount = Array.isArray(plan?.all) ? plan.all.length : 0;

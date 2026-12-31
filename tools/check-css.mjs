@@ -31,6 +31,8 @@ const LAYERS = {
     "chat-composer.css": "components",
     "coach.css": "components",
     "brain.css": "components",
+    "timer.css": "components",
+    "routine.css": "screens",
     "screens.css": "screens",
     "accessibility.css": "accessibility"
 };

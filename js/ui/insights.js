@@ -17,10 +17,39 @@ const rsec = (id, title, body, def, count) => {
 /* insights.js: extras layered on existing views by wrapping them (view-day, view-reports, view-habits, view-settings are unchanged):
    overlap report, timers timeline on the Log tab, habit views and sorting, "Supports objective" and "Can run in background" in the edit panel, pomodoro settings. */
 /* ---- Reports: combinations of main and background */
-export const overlapBlock = () => act().length ? overlapSection() : "";
+export const overlapBlock = () => (act().length || (state.timeLogs || []).length || (state.settings?.ivs || []).length) ? overlapSection() : "";
 const pairRow = (label, value) => html`<div class="dl tl"><span>${label}</span><b>${value}</b></div>`;
+function resolveOverlapLabel(key) {
+    const raw = String(key || "");
+    const id = raw.includes(":") ? raw.slice(raw.indexOf(":") + 1) : raw;
+    if (raw.startsWith("habit:") || !raw.includes(":")) {
+        const h = state.habits.find(x => x.id === id);
+        return h ? html`${ic(h)}${h.name}` : "(deleted)";
+    }
+    if (raw.startsWith("task:")) {
+        const t = (state.tasks || []).find(x => x.id === id);
+        return t ? t.title : id;
+    }
+    if (raw.startsWith("goal:")) {
+        const g = (state.settings?.goals || []).find(x => x.id === id);
+        return g ? (g.name || g.title || id) : id;
+    }
+    if (raw.startsWith("promise:")) {
+        const p = (state.promises || []).find(x => x.id === id);
+        return p ? p.title : id;
+    }
+    if (raw.startsWith("palace:")) {
+        const mp = (state.memoryPalaces || []).find(x => x.id === id);
+        return mp ? mp.name : id;
+    }
+    if (raw.startsWith("note:")) {
+        const kb = (state.knowledgeBank || []).find(x => x.id === id);
+        return kb ? kb.title : id;
+    }
+    return id || "Custom timer";
+}
 export function overlapSection() {
-    const D = overlapData(ui.rng), nm = id => { const h = state.habits.find(x => x.id === id); return h ? html`${ic(h)}${h.name}` : "(deleted)"; };
+    const D = overlapData(ui.rng), nm = resolveOverlapLabel;
     const pairs = Object.entries(D.pair).sort((a, b) => b[1] - a[1]);
     if (!pairs.length) {
         return rsec("ov", "Combinations: main and background",
@@ -55,6 +84,12 @@ export function timelineHtml(d) {
         if (h.type === "group") { return; } ((h.ent && h.ent[d]) || []).forEach(e => {
             if (e.t && !e.c) { E.push({ h, e }); }
         });
+    });
+    (state.timeLogs || []).forEach(row => {
+        if (!row || row.date !== d || !row.start || row.c) { return; }
+        const label = row.target?.label || "Custom timer";
+        const color = row.target?.color || (row.side === "b" ? "var(--indigo)" : "var(--moss)");
+        E.push({ h: { name: label, color }, e: { t: row.start, d: Number(row.secs) || 0, s: row.side } });
     });
     if (!E.length) { return ""; }
     const r = state.settings.rollover * 60, pos = t => (hm2m(t) - r + 1440) % 1440, bg = x => x.e.s === "b";

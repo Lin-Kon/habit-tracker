@@ -9,6 +9,7 @@ import {
     cleanMoodLogs,
     cleanPromises,
     cleanReviews,
+    cleanTimeLogs,
 } from "#infrastructure/sync-feature-validate.js";
 
 test("cleanMoodLogs clamps values, deduplicates tags, preserves checkIns, and strips notes when vault is active", () => {
@@ -158,4 +159,19 @@ test("cleanMemoryPalaces sanitizes rooms, props, loci, visibility, and attributi
     assert.equal(res[0].rooms[0].loci[0].factCustomized, true);
     assert.equal(res[0].rooms[0].loci[0].knowledgeId, "kb1");
     assert.equal(res[0].rooms[0].loci[0].x, 100);
+});
+
+test("cleanTimeLogs validates ids, dates, targets, times, and clamps laps/notes", () => {
+    assert.equal(cleanTimeLogs("nope"), undefined);
+    const res = cleanTimeLogs([
+        { id: "bad!", date: "2026-12-31", start: "09:00", secs: 60, side: "p", target: { kind: "custom", label: "Bad" } },
+        { id: "tl1", date: "2026-12-31", start: "09:30", secs: 1200, side: "b", target: { kind: "custom", id: "ignored", label: " Laundry ", color: "moss" }, laps: [{ at: 1000, elapsedSecs: 300, label: "Load" }], notes: [{ at: 2000, text: " Warm " }, { at: 3000, text: "  " }] },
+    ]);
+    assert.equal(res.length, 1);
+    assert.equal(res[0].id, "tl1");
+    assert.equal(res[0].side, "b");
+    assert.deepEqual(res[0].target, { kind: "custom", id: null, label: "Laundry", color: "moss" });
+    assert.equal(res[0].laps.length, 1);
+    assert.equal(res[0].notes.length, 1);
+    assert.equal(res[0].notes[0].text, "Warm");
 });

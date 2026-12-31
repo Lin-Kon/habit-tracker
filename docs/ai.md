@@ -67,7 +67,7 @@ When a cloud provider is selected, coach messages and the context supplied by th
 - Provider client and settings persistence: `vendor/@lin-kon/ai-provider/client.js`
 - Provider implementations: `vendor/@lin-kon/ai-provider/providers.js`
 - Coach context assembly and chat UI: `js/domain/coach.js`, `js/ui/chat.js`
-- Optional Cloudflare Worker proxy: `worker/proxy.js` (allowlists `gemma-4-31b-it` and `gemma-4-27b-it`; supports `PROXY_AUTH_TOKEN` Bearer auth with `REQUIRE_AUTH="true"` fail-closed mode, per-isolate IP rate limiting via `RATE_LIMIT_MAX`, and optional Cloudflare Turnstile via `TURNSTILE_SECRET`)
+- Optional Cloudflare Worker proxy: `worker/proxy.js` (allowlists `gemma-4-31b-it`, `gemma-4-27b-it`, and `gemini-2.5-flash`; supports `PROXY_AUTH_TOKEN` Bearer auth with `REQUIRE_AUTH="true"` fail-closed mode, distributed rate limiting via `RATE_LIMITER` binding or `RATE_LIMIT_KV` with `REQUIRE_DISTRIBUTED_LIMIT="true"` fail-closed mode and `RATE_LIMIT_MAX`, plus optional Cloudflare Turnstile via `TURNSTILE_SECRET`)
 
 Provider behavior is defined by those files and tests. Recheck them when updating this document.
 

@@ -15,7 +15,7 @@ const SYNC_SETTING_KEYS = [
     "discoverCatalog", "discoverShelves", "observationPrefs", "intelligence",
     "moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState",
     "baseProgression", "garden", "tasks", "knowledgeBank", "experiments", "friends",
-    "friendMessages", "periodReflections", "periodPlans", "focusMode", "routine", "cosmetics",
+    "friendMessages", "periodReflections", "periodPlans", "focusMode", "routine", "cosmetics", "timeLogs",
 ];
 export const KEYRE = new RegExp(
     `^(?:[hc]\\|[\\w.:-]{1,40}|[dken]\\|[\\w.:-]{1,40}\\|\\d{4}-\\d\\d-\\d\\d|s\\|(?:${SYNC_SETTING_KEYS.join("|")})|m\\|(?:plan|reflections|rough|rest|badges)\\|[\\w.:-]{1,40}|o\\|[hc]|a\\|me)$`

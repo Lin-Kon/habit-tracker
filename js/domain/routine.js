@@ -1,9 +1,91 @@
-/* routine.js: Daily routine baseline, time blocks, and proactive window suggestions (pure domain module).
+/* routine.js: Daily routine baseline, time blocks, presets, and proactive window suggestions (pure domain module).
    Reuses state.settings.sleep for wake/sleep anchors so sleep is never duplicated. */
 import { formatTimeRange } from "./time-math.js";
+export { suggestHabitPlacements } from "./routine-placements.js";
 
 export const BLOCK_KINDS = ["fixed", "flex", "social", "rest", "commute"];
 export const DEFAULT_DAYS = [0, 1, 2, 3, 4, 5, 6]; // 0 = Sun .. 6 = Sat
+export const DAY_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+export const DAY_GROUPS = [
+    { id: "everyday", label: "Every day", days: [0, 1, 2, 3, 4, 5, 6] },
+    { id: "weekdays", label: "Mon–Fri", days: [1, 2, 3, 4, 5] },
+    { id: "sunThu", label: "Sun–Thu", days: [0, 1, 2, 3, 4] },
+    { id: "weekends", label: "Sat–Sun", days: [0, 6] },
+    { id: "friSat", label: "Fri–Sat", days: [5, 6] },
+];
+
+export const STARTER_PRESETS = [
+    {
+        id: "school",
+        name: "School Day",
+        description: "Classes, commute, and afternoon hangout",
+        days: [0, 1, 2, 3, 4],
+        bufferPct: 15,
+        blocks: [
+            { id: "preset-school", label: "School", kind: "fixed", start: "08:00", end: "14:00", days: [0, 1, 2, 3, 4] },
+            { id: "preset-commute", label: "Commute", kind: "commute", start: "14:00", end: "14:30", days: [0, 1, 2, 3, 4] },
+            { id: "preset-social", label: "Friends / Hangout", kind: "social", start: "17:00", end: "18:30", days: [0, 1, 2, 3, 4, 5, 6] },
+        ],
+    },
+    {
+        id: "uni",
+        name: "College / Uni",
+        description: "Lectures, lab hours, and campus breaks",
+        days: [0, 1, 2, 3, 4],
+        bufferPct: 15,
+        blocks: [
+            { id: "preset-classes", label: "Classes / Lab", kind: "fixed", start: "09:00", end: "15:00", days: [0, 1, 2, 3, 4] },
+            { id: "preset-social", label: "Hangout / Campus chat", kind: "social", start: "16:30", end: "18:00", days: [0, 1, 2, 3, 4, 5, 6] },
+        ],
+    },
+    {
+        id: "work",
+        name: "Workday",
+        description: "Core work hours and evening wind-down",
+        days: [1, 2, 3, 4, 5],
+        bufferPct: 15,
+        blocks: [
+            { id: "preset-work", label: "Work / Deep focus", kind: "fixed", start: "09:00", end: "17:00", days: [1, 2, 3, 4, 5] },
+            { id: "preset-rest", label: "Decompress / Social", kind: "rest", start: "18:00", end: "19:30", days: [1, 2, 3, 4, 5] },
+        ],
+    },
+    {
+        id: "wfh",
+        name: "Work from Home",
+        description: "Focused sprints with midday recharge",
+        days: [1, 2, 3, 4, 5],
+        bufferPct: 20,
+        blocks: [
+            { id: "preset-wfh-am", label: "Deep work block", kind: "fixed", start: "09:30", end: "12:30", days: [1, 2, 3, 4, 5] },
+            { id: "preset-wfh-lunch", label: "Lunch & reset", kind: "rest", start: "12:30", end: "13:30", days: [1, 2, 3, 4, 5] },
+            { id: "preset-wfh-pm", label: "Meetings & wrap-up", kind: "flex", start: "13:30", end: "17:00", days: [1, 2, 3, 4, 5] },
+        ],
+    },
+    {
+        id: "weekend",
+        name: "Weekend Reset",
+        description: "Lighter day with errands, rest, and social time",
+        days: [0, 6],
+        bufferPct: 25,
+        blocks: [
+            { id: "preset-wk-slow", label: "Slow morning", kind: "rest", start: "09:00", end: "10:30", days: [0, 6] },
+            { id: "preset-wk-errands", label: "Errands & chores", kind: "flex", start: "11:00", end: "13:00", days: [0, 6] },
+            { id: "preset-wk-social", label: "Family / Friends", kind: "social", start: "16:30", end: "19:00", days: [0, 6] },
+        ],
+    },
+    {
+        id: "recovery",
+        name: "Recovery Day",
+        description: "Extra breathing room for low-energy days",
+        days: [0, 1, 2, 3, 4, 5, 6],
+        bufferPct: 35,
+        blocks: [
+            { id: "preset-rec-rest", label: "Quiet rest", kind: "rest", start: "10:00", end: "12:00", days: [0, 1, 2, 3, 4, 5, 6] },
+            { id: "preset-rec-light", label: "Light admin", kind: "flex", start: "15:00", end: "16:00", days: [0, 1, 2, 3, 4, 5, 6] },
+        ],
+    },
+];
 
 const isValidHHMM = v => typeof v === "string" && /^([01]?\d|2[0-3]):[0-5]\d$/.test(v.trim());
 const padHHMM = v => {
@@ -11,19 +93,41 @@ const padHHMM = v => {
     return `${String(Number(h)).padStart(2, "0")}:${m}`;
 };
 
-const toMinutes = hhmm => {
+export const toMinutes = hhmm => {
     if (!isValidHHMM(hhmm)) { return null; }
     const [h, m] = hhmm.trim().split(":").map(Number);
     return h * 60 + m;
 };
 
+const toHHMM = min => {
+    const norm = ((Math.round(min) % 1440) + 1440) % 1440;
+    const h = Math.floor(norm / 60);
+    const m = norm % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+};
+
 const makeBlockId = () => `blk-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+const makePresetId = () => `rp-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+const normalizeDays = days => {
+    if (!Array.isArray(days)) { return [...DEFAULT_DAYS]; }
+    const clean = [...new Set(days.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+    return clean.length ? clean : [...DEFAULT_DAYS];
+};
+
+const clampBuffer = value => {
+    const num = Number(value);
+    return Number.isFinite(num) ? Math.min(40, Math.max(0, Math.round(num))) : 15;
+};
 
 export function defaultRoutineState() {
     return {
         blocks: [],
         bufferPct: 15,
         setupDismissed: false,
+        presets: [],
+        dayPresets: {},
+        activePresetId: null,
     };
 }
 
@@ -33,17 +137,48 @@ export function normalizeRoutineBlock(block = {}) {
     const label = String(block.label || "").trim();
     if (!label || !isValidHHMM(block.start) || !isValidHHMM(block.end)) { return null; }
     const kind = BLOCK_KINDS.includes(block.kind) ? block.kind : "fixed";
-    const days = Array.isArray(block.days)
-        ? [...new Set(block.days.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
-        : [...DEFAULT_DAYS];
+    const days = normalizeDays(block.days);
     return {
         id: typeof block.id === "string" && block.id.trim() ? block.id.trim() : makeBlockId(),
         label,
         kind,
         start: padHHMM(block.start),
         end: padHHMM(block.end),
-        days: days.length ? days : [...DEFAULT_DAYS],
+        days,
     };
+}
+
+/** @param {any} [preset] */
+export function normalizeRoutinePreset(preset = {}) {
+    if (!preset || typeof preset !== "object") { return null; }
+    const name = String(preset.name || "").trim();
+    if (!name) { return null; }
+    const blocks = Array.isArray(preset.blocks)
+        ? preset.blocks.map(normalizeRoutineBlock).filter(Boolean)
+        : [];
+    return {
+        id: typeof preset.id === "string" && preset.id.trim() ? preset.id.trim() : makePresetId(),
+        name,
+        description: String(preset.description || "").trim(),
+        days: normalizeDays(preset.days),
+        bufferPct: clampBuffer(preset.bufferPct),
+        blocks,
+    };
+}
+
+export function normalizeDayPresets(raw, validPresetIds = null) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) { return {}; }
+    const out = {};
+    for (let d = 0; d <= 6; d++) {
+        const val = raw[d] ?? raw[String(d)];
+        if (typeof val === "string" && val.trim()) {
+            const id = val.trim();
+            if (!validPresetIds || validPresetIds.has(id)) {
+                out[d] = id;
+            }
+        }
+    }
+    return out;
 }
 
 export function normalizeRoutineState(raw) {
@@ -52,14 +187,40 @@ export function normalizeRoutineState(raw) {
     const blocks = Array.isArray(raw.blocks)
         ? raw.blocks.map(normalizeRoutineBlock).filter(Boolean)
         : [];
-    const bufferPct = Number.isFinite(Number(raw.bufferPct))
-        ? Math.min(40, Math.max(0, Math.round(Number(raw.bufferPct))))
-        : base.bufferPct;
+    const bufferPct = clampBuffer(raw.bufferPct);
+    const presets = Array.isArray(raw.presets)
+        ? raw.presets.map(normalizeRoutinePreset).filter(Boolean)
+        : [];
+    const presetIds = new Set(presets.map(p => p.id));
+    const dayPresets = normalizeDayPresets(raw.dayPresets, presetIds);
+    const activePresetId = typeof raw.activePresetId === "string" && presetIds.has(raw.activePresetId)
+        ? raw.activePresetId
+        : null;
     return {
         blocks,
         bufferPct,
         setupDismissed: Boolean(raw.setupDismissed),
+        presets,
+        dayPresets,
+        activePresetId,
     };
+}
+
+export function formatDayMask(days = DEFAULT_DAYS) {
+    const clean = normalizeDays(days);
+    const key = clean.join(",");
+    if (key === "0,1,2,3,4,5,6") { return "Every day"; }
+    if (key === "1,2,3,4,5") { return "Mon–Fri"; }
+    if (key === "0,1,2,3,4") { return "Sun–Thu"; }
+    if (key === "0,6") { return "Sat–Sun"; }
+    if (key === "5,6") { return "Fri–Sat"; }
+    return clean.map(d => DAY_LABELS[d]).join(", ");
+}
+
+export function sortRoutineBlocks(blocks = []) {
+    return (Array.isArray(blocks) ? blocks : [])
+        .slice()
+        .sort((a, b) => (toMinutes(a.start) ?? 0) - (toMinutes(b.start) ?? 0) || a.label.localeCompare(b.label));
 }
 
 const normKey = value => String(value || "").trim().toLowerCase();
@@ -102,42 +263,179 @@ export function formatOverlapWarning(overlaps = []) {
 }
 
 /**
- * Starter routine presets keyed by profile role (matches coach-catalog ROLES).
+ * Starter routine presets keyed by profile role (matches coach-catalog ROLES plus extended templates).
  * Returns draft blocks the user can review and accept — never written silently.
  */
 export function getRoutinePreset(role = "school") {
-    if (role === "school") {
-        return [
-            { id: "preset-school", label: "School", kind: "fixed", start: "08:00", end: "14:00", days: [0, 1, 2, 3, 4] },
-            { id: "preset-commute", label: "Commute", kind: "commute", start: "14:00", end: "14:30", days: [0, 1, 2, 3, 4] },
-            { id: "preset-social", label: "Friends / Hangout", kind: "social", start: "17:00", end: "18:30", days: [0, 1, 2, 3, 4, 5, 6] },
-        ];
+    const found = STARTER_PRESETS.find(p => p.id === role) || STARTER_PRESETS[0];
+    return found.blocks.map(b => ({ ...b, days: [...b.days] }));
+}
+
+export function getStarterPresetMeta(role = "school") {
+    const found = STARTER_PRESETS.find(p => p.id === role) || STARTER_PRESETS[0];
+    return {
+        ...found,
+        days: [...found.days],
+        blocks: found.blocks.map(b => ({ ...b, days: [...b.days] })),
+    };
+}
+
+/**
+ * Return the saved preset assigned to `dayOfWeek` (0 = Sun .. 6 = Sat), or null if using default blocks.
+ */
+export function resolvePresetForDay(routine, dayOfWeek = new Date().getDay()) {
+    const norm = normalizeRoutineState(routine);
+    const assignedId = norm.dayPresets?.[dayOfWeek];
+    if (!assignedId) { return null; }
+    return norm.presets.find(p => p.id === assignedId) || null;
+}
+
+/**
+ * Resolve the effective blocks and bufferPct for a given weekday.
+ */
+export function resolveBlocksForDay(routine, dayOfWeek = new Date().getDay()) {
+    const norm = normalizeRoutineState(routine);
+    const preset = resolvePresetForDay(norm, dayOfWeek);
+    if (preset) {
+        return {
+            preset,
+            bufferPct: preset.bufferPct,
+            blocks: sortRoutineBlocks(preset.blocks),
+        };
     }
-    if (role === "uni") {
-        return [
-            { id: "preset-classes", label: "Classes / Lab", kind: "fixed", start: "09:00", end: "15:00", days: [0, 1, 2, 3, 4] },
-            { id: "preset-social", label: "Hangout / Campus chat", kind: "social", start: "16:30", end: "18:00", days: [0, 1, 2, 3, 4, 5, 6] },
-        ];
+    return {
+        preset: null,
+        bufferPct: norm.bufferPct,
+        blocks: sortRoutineBlocks(norm.blocks.filter(b => !Array.isArray(b.days) || b.days.includes(dayOfWeek))),
+    };
+}
+
+/**
+ * Compute busy/free/usable minutes and normalized timeline segments between wake and sleep.
+ */
+export function computeRoutineDayStats(blocks = [], sleepSettings = {}, bufferPct = 15) {
+    const wake = isValidHHMM(sleepSettings?.end) ? padHHMM(sleepSettings.end) : "08:00";
+    const sleep = isValidHHMM(sleepSettings?.start) ? padHHMM(sleepSettings.start) : "23:00";
+    const wakeMin = toMinutes(wake) ?? 480;
+    let sleepMin = toMinutes(sleep) ?? 1380;
+    if (sleepMin <= wakeMin) { sleepMin += 1440; }
+    const totalMinutes = Math.max(60, sleepMin - wakeMin);
+
+    const byKind = { fixed: 0, flex: 0, commute: 0, social: 0, rest: 0 };
+    const clipped = [];
+
+    for (const b of sortRoutineBlocks(blocks)) {
+        let s = toMinutes(b.start);
+        let e = toMinutes(b.end);
+        if (s === null || e === null) { continue; }
+        if (e <= s) { e += 1440; }
+        // Shift into wake-relative window if needed (e.g. post-midnight blocks)
+        if (e <= wakeMin) {
+            s += 1440;
+            e += 1440;
+        }
+        const cs = Math.max(wakeMin, s);
+        const ce = Math.min(sleepMin, e);
+        if (ce > cs) {
+            const mins = ce - cs;
+            byKind[b.kind] = (byKind[b.kind] || 0) + mins;
+            clipped.push({
+                id: b.id,
+                label: b.label,
+                kind: b.kind,
+                start: b.start,
+                end: b.end,
+                startOffset: cs,
+                endOffset: ce,
+                minutes: mins,
+            });
+        }
     }
-    return [
-        { id: "preset-work", label: "Work / Deep focus", kind: "fixed", start: "09:00", end: "17:00", days: [1, 2, 3, 4, 5] },
-        { id: "preset-rest", label: "Decompress / Social", kind: "rest", start: "18:00", end: "19:30", days: [1, 2, 3, 4, 5] },
-    ];
+
+    // Merge overlapping intervals for accurate busyMinutes
+    const intervals = clipped.map(c => [c.startOffset, c.endOffset]).sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    for (const [s, e] of intervals) {
+        if (!merged.length || s > merged[merged.length - 1][1]) {
+            merged.push([s, e]);
+        } else {
+            merged[merged.length - 1][1] = Math.max(merged[merged.length - 1][1], e);
+        }
+    }
+    const busyMinutes = merged.reduce((sum, [s, e]) => sum + (e - s), 0);
+    const freeMinutes = Math.max(0, totalMinutes - busyMinutes);
+    const buf = clampBuffer(bufferPct);
+    const usableMinutes = Math.round(freeMinutes * (1 - buf / 100));
+
+    // Build contiguous timeline segments (free + busy) for UI rendering
+    const timeline = [];
+    let cursor = wakeMin;
+    for (const seg of clipped) {
+        if (seg.startOffset > cursor) {
+            const freeMins = seg.startOffset - cursor;
+            timeline.push({
+                type: "free",
+                kind: "free",
+                label: "Open",
+                start: toHHMM(cursor),
+                end: toHHMM(seg.startOffset),
+                minutes: freeMins,
+                pct: (freeMins / totalMinutes) * 100,
+            });
+        }
+        const start = Math.max(cursor, seg.startOffset);
+        if (seg.endOffset > start) {
+            const mins = seg.endOffset - start;
+            timeline.push({
+                type: "block",
+                id: seg.id,
+                kind: seg.kind,
+                label: seg.label,
+                start: toHHMM(start),
+                end: toHHMM(seg.endOffset),
+                minutes: mins,
+                pct: (mins / totalMinutes) * 100,
+            });
+            cursor = seg.endOffset;
+        }
+    }
+    if (cursor < sleepMin) {
+        const freeMins = sleepMin - cursor;
+        timeline.push({
+            type: "free",
+            kind: "free",
+            label: "Open",
+            start: toHHMM(cursor),
+            end: toHHMM(sleepMin),
+            minutes: freeMins,
+            pct: (freeMins / totalMinutes) * 100,
+        });
+    }
+
+    return {
+        wake,
+        sleep,
+        totalMinutes,
+        busyMinutes,
+        freeMinutes,
+        usableMinutes,
+        bufferPct: buf,
+        byKind,
+        timeline,
+    };
 }
 
 /**
  * Convert `state.routine` + `state.settings.sleep` into the baseline object
  * expected by `scheduler.computeFreeWindows` and `buildAdaptiveSchedule`.
- * Filters blocks to those active on `dayOfWeek` (0 = Sun .. 6 = Sat).
+ * Respects per-day assigned presets when configured.
  */
 export function routineToBaseline(routine, sleepSettings = {}, dayOfWeek = new Date().getDay()) {
-    const norm = normalizeRoutineState(routine);
+    const resolved = resolveBlocksForDay(routine, dayOfWeek);
     const wake = isValidHHMM(sleepSettings?.end) ? padHHMM(sleepSettings.end) : "08:00";
     const sleep = isValidHHMM(sleepSettings?.start) ? padHHMM(sleepSettings.start) : "23:00";
-    const blocks = norm.blocks
-        .filter(b => !Array.isArray(b.days) || b.days.includes(dayOfWeek))
-        .map(b => ({ start: b.start, end: b.end, label: b.label, kind: b.kind }));
-    return { wake, sleep, blocks, bufferPct: norm.bufferPct };
+    const blocks = resolved.blocks.map(b => ({ start: b.start, end: b.end, label: b.label, kind: b.kind }));
+    return { wake, sleep, blocks, bufferPct: resolved.bufferPct };
 }
 
 /**
@@ -150,86 +448,4 @@ export function usableWindowMinutes(freeWindows = [], bufferPct = 15) {
     return Math.round(total * factor);
 }
 
-const periodForMinute = min => {
-    const m = ((min % 1440) + 1440) % 1440;
-    if (m < 5 * 60) { return "late"; }
-    if (m < 12 * 60) { return "morning"; }
-    if (m < 17 * 60) { return "afternoon"; }
-    if (m < 21 * 60) { return "evening"; }
-    return "night";
-};
 
-/**
- * Suggest draft habit placements inside open free windows (pure, zero mutations).
- * Considers habit `by` period, `tier` ("anchor" | "growth" | "optional"),
- * and optional environment/emotion tags (e.g. "hot", "rain", "anxious").
- */
-export function suggestHabitPlacements({
-    habits = [],
-    tasks = [],
-    freeWindows = [],
-    bufferPct = 15,
-    envTags = [],
-} = {}) {
-    const tags = new Set((Array.isArray(envTags) ? envTags : []).map(t => String(t).toLowerCase()));
-    const isHot = tags.has("hot") || tags.has("heat");
-    const TIER_ORDER = { anchor: 0, growth: 1, optional: 2 };
-    const PRIORITY_ORDER = { high: 0, normal: 1, low: 2 };
-
-    const active = (Array.isArray(habits) ? habits : [])
-        .filter(h => h && h.type !== "group" && !h.archived && !h.arch)
-        .sort((a, b) => (TIER_ORDER[a.tier] ?? 1) - (TIER_ORDER[b.tier] ?? 1));
-
-    const openTasks = (Array.isArray(tasks) ? tasks : [])
-        .filter(t => t && t.status === "open" && typeof t.estMinutes === "number" && t.estMinutes > 0)
-        .sort((a, b) => (PRIORITY_ORDER[a.priority] ?? 1) - (PRIORITY_ORDER[b.priority] ?? 1));
-
-    const remaining = (Array.isArray(freeWindows) ? freeWindows : [])
-        .filter(w => w && Number(w.minutes) > 0)
-        .map(w => ({
-            ...w,
-            startMin: toMinutes(w.start) ?? 0,
-            usable: Math.max(5, Math.round(w.minutes * (1 - Math.min(40, Math.max(0, Number(bufferPct) || 0)) / 100))),
-        }));
-
-    const place = ({ id, name, kind, tier, est, preferred }) => {
-        let pick = preferred
-            ? remaining.find(w => w.usable >= est && periodForMinute(w.startMin) === preferred)
-            : null;
-        if (!pick && isHot) {
-            // In hot weather, prefer morning or evening slots before midday heat.
-            pick = remaining.find(w => w.usable >= est && ["morning", "evening"].includes(periodForMinute(w.startMin)));
-        }
-        if (!pick) {
-            pick = remaining.find(w => w.usable >= est);
-        }
-        if (!pick) {
-            return { id, name, kind, slot: null, estMinutes: est, reason: "No open slot fits today." };
-        }
-        pick.usable -= est;
-        return {
-            id,
-            name,
-            kind,
-            tier,
-            slot: { start: pick.start, end: pick.end },
-            estMinutes: est,
-            reason: preferred && periodForMinute(pick.startMin) === preferred
-                ? `Matches your ${preferred} preference.`
-                : isHot && ["morning", "evening"].includes(periodForMinute(pick.startMin))
-                    ? "Placed in a cooler part of the day."
-                    : `Fits open ${formatTimeRange(pick.start, pick.end)} block.`,
-        };
-    };
-
-    const suggestions = [];
-    for (const h of active) {
-        const est = typeof h.estMinutes === "number" && h.estMinutes > 0 ? h.estMinutes : 10;
-        const preferred = typeof h.by === "string" && h.by ? h.by.toLowerCase() : null;
-        suggestions.push(place({ id: h.id, name: h.name, kind: "habit", tier: h.tier || "growth", est, preferred }));
-    }
-    for (const t of openTasks) {
-        suggestions.push(place({ id: t.id, name: t.title, kind: "task", tier: t.priority || "normal", est: t.estMinutes, preferred: null }));
-    }
-    return suggestions;
-}

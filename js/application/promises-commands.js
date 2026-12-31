@@ -1,8 +1,8 @@
 import { state } from "#domain/state.js";
 import { buildAdaptiveSchedule } from "#domain/scheduler.js";
-import { findDuplicateRoutineBlock, findOverlappingRoutineBlocks, formatOverlapWarning, getRoutinePreset, normalizeRoutineBlock, normalizeRoutineState, routineToBaseline } from "#domain/routine.js";
+import { findDuplicateRoutineBlock, findOverlappingRoutineBlocks, formatOverlapWarning, getRoutinePreset, getStarterPresetMeta, normalizeDayPresets, normalizeRoutineBlock, normalizeRoutinePreset, normalizeRoutineState, routineToBaseline } from "#domain/routine.js";
 import { archivePromise, cancelPromise, createPromise, evaluatePromise, isCooldownActive } from "#domain/promises.js";
-import { addLiking, logMoodEntry, removeLiking } from "#domain/mood.js";
+import { addLiking, logMoodEntry, markLikingHelped, removeLiking } from "#domain/mood.js";
 import { enqueueNotification } from "#domain/focus.js";
 import { addSubtask, createTask, removeSubtask, toggleSubtask, updateTask } from "#domain/tasks.js";
 import { applyGardenEvidence } from "./evidence-seam.js";
@@ -22,6 +22,7 @@ export function registerPromisesCommands() {
             return { ok: false, error: `An open task named "${res.task.title}" already exists.` };
         }
         state.tasks.push(res.task);
+        ctx.dirty("tasks");
         ctx.emit("task/created", res.task);
         return { ok: true, task: res.task };
     });
@@ -34,6 +35,7 @@ export function registerPromisesCommands() {
             return { ok: false, error: `An open task named "${res.task.title}" already exists.` };
         }
         state.tasks[idx] = res.task;
+        ctx.dirty("tasks");
         ctx.emit("task/updated", res.task);
         return { ok: true, task: res.task };
     });
@@ -42,6 +44,7 @@ export function registerPromisesCommands() {
         if (idx < 0) { return { ok: false, error: "Task not found." }; }
         const res = updateTask(state.tasks[idx], { status: "completed" });
         state.tasks[idx] = res.task;
+        ctx.dirty("tasks");
         applyGardenEvidence(ctx, { kind: "sunlight", amount: 1, reason: `Completed task: ${res.task.title}`, sourceKind: "task", sourceId: res.task.id, actionKind: "complete" });
         ctx.emit("task/completed", res.task);
         return { ok: true, task: res.task };
@@ -50,6 +53,7 @@ export function registerPromisesCommands() {
         const idx = state.tasks.findIndex(t => t && t.id === payload?.id);
         if (idx < 0) { return { ok: false, error: "Task not found." }; }
         const [removed] = state.tasks.splice(idx, 1);
+        ctx.dirty("tasks");
         ctx.emit("task/deleted", removed);
         return { ok: true, task: removed };
     });
@@ -63,6 +67,7 @@ export function registerPromisesCommands() {
         const res = addSubtask(state.tasks[idx], payload?.title);
         if (!res.ok) { return res; }
         state.tasks[idx] = res.task;
+        ctx.dirty("tasks");
         ctx.emit("task/updated", res.task);
         return { ok: true, task: res.task };
     });
@@ -72,6 +77,7 @@ export function registerPromisesCommands() {
         const res = toggleSubtask(state.tasks[idx], payload?.subtaskId);
         if (!res.ok) { return res; }
         state.tasks[idx] = res.task;
+        ctx.dirty("tasks");
         ctx.emit("task/updated", res.task);
         return { ok: true, task: res.task };
     });
@@ -81,6 +87,7 @@ export function registerPromisesCommands() {
         const res = removeSubtask(state.tasks[idx], payload?.subtaskId);
         if (!res.ok) { return res; }
         state.tasks[idx] = res.task;
+        ctx.dirty("tasks");
         ctx.emit("task/updated", res.task);
         return { ok: true, task: res.task };
     });
@@ -126,10 +133,128 @@ export function registerPromisesCommands() {
     });
     registerCommand("routine/applyPreset", (payload, ctx) => {
         const norm = normalizeRoutineState(state.routine);
-        const preset = getRoutinePreset(payload?.role || "school").map(normalizeRoutineBlock).filter(Boolean);
-        state.routine = { ...norm, blocks: preset, setupDismissed: true };
+        const role = payload?.role || "school";
+        const meta = getStarterPresetMeta(role);
+        const preset = getRoutinePreset(role).map(normalizeRoutineBlock).filter(Boolean);
+        state.routine = { ...norm, blocks: preset, bufferPct: meta.bufferPct ?? norm.bufferPct, setupDismissed: true, activePresetId: null };
         ctx.emit("routine/updated", state.routine);
         return { ok: true, routine: state.routine };
+    });
+    registerCommand("routine/duplicateBlock", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const src = norm.blocks.find(b => b.id === payload?.id);
+        if (!src) { return { ok: false, error: "Routine block not found." }; }
+        let label = `${src.label} (copy)`;
+        let n = 2;
+        while (findDuplicateRoutineBlock(norm.blocks, label)) {
+            label = `${src.label} (copy ${n++})`;
+        }
+        const block = normalizeRoutineBlock({ ...src, id: undefined, label });
+        if (!block) { return { ok: false, error: "Could not duplicate routine block." }; }
+        state.routine = { ...norm, blocks: [...norm.blocks, block] };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine, block };
+    });
+    registerCommand("routine/clearBlocks", (_payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        state.routine = { ...norm, blocks: [], activePresetId: null };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine };
+    });
+    registerCommand("routine/savePreset", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const name = String(payload?.name || "").trim();
+        if (!name) { return { ok: false, error: "Preset name is required." }; }
+        const sourceBlocks = Array.isArray(payload?.blocks) ? payload.blocks : norm.blocks;
+        const candidate = normalizeRoutinePreset({
+            id: payload?.id || undefined,
+            name,
+            description: payload?.description || "",
+            days: payload?.days,
+            bufferPct: payload?.bufferPct ?? norm.bufferPct,
+            blocks: sourceBlocks.map(b => ({ ...b, id: undefined })),
+        });
+        if (!candidate) { return { ok: false, error: "Invalid preset values." }; }
+        const existingIdx = norm.presets.findIndex(p => p.id === candidate.id || p.name.toLowerCase() === candidate.name.toLowerCase());
+        const presets = norm.presets.slice();
+        let saved = candidate;
+        if (existingIdx >= 0 && !payload?.createNew) {
+            saved = { ...candidate, id: presets[existingIdx].id };
+            presets[existingIdx] = saved;
+        } else if (existingIdx >= 0 && payload?.createNew) {
+            return { ok: false, error: `A preset named "${candidate.name}" already exists.` };
+        } else {
+            presets.push(saved);
+        }
+        const dayPresets = { ...norm.dayPresets };
+        if (Array.isArray(payload?.assignDays)) {
+            for (const d of payload.assignDays) {
+                if (Number.isInteger(d) && d >= 0 && d <= 6) { dayPresets[d] = saved.id; }
+            }
+        }
+        state.routine = { ...norm, presets, dayPresets, activePresetId: saved.id, setupDismissed: true };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine, preset: saved };
+    });
+    registerCommand("routine/renamePreset", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const idx = norm.presets.findIndex(p => p.id === payload?.id);
+        if (idx < 0) { return { ok: false, error: "Preset not found." }; }
+        const name = String(payload?.name ?? norm.presets[idx].name).trim();
+        if (!name) { return { ok: false, error: "Preset name is required." }; }
+        const dup = norm.presets.find(p => p.id !== payload.id && p.name.toLowerCase() === name.toLowerCase());
+        if (dup) { return { ok: false, error: `A preset named "${name}" already exists.` }; }
+        const updated = normalizeRoutinePreset({
+            ...norm.presets[idx],
+            ...(payload?.patch || {}),
+            id: norm.presets[idx].id,
+            name,
+        });
+        if (!updated) { return { ok: false, error: "Invalid preset values." }; }
+        const presets = norm.presets.slice();
+        presets[idx] = updated;
+        state.routine = { ...norm, presets };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine, preset: updated };
+    });
+    registerCommand("routine/deletePreset", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const id = payload?.id;
+        const presets = norm.presets.filter(p => p.id !== id);
+        const validIds = new Set(presets.map(p => p.id));
+        const dayPresets = normalizeDayPresets(norm.dayPresets, validIds);
+        const activePresetId = norm.activePresetId === id ? null : norm.activePresetId;
+        state.routine = { ...norm, presets, dayPresets, activePresetId };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine };
+    });
+    registerCommand("routine/applySavedPreset", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const preset = norm.presets.find(p => p.id === payload?.id);
+        if (!preset) { return { ok: false, error: "Preset not found." }; }
+        const blocks = preset.blocks.map(b => normalizeRoutineBlock({ ...b, id: undefined })).filter(Boolean);
+        state.routine = { ...norm, blocks, bufferPct: preset.bufferPct, activePresetId: preset.id, setupDismissed: true };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine, preset };
+    });
+    registerCommand("routine/setDayPreset", (payload, ctx) => {
+        const norm = normalizeRoutineState(state.routine);
+        const presetId = typeof payload?.presetId === "string" && payload.presetId.trim() ? payload.presetId.trim() : null;
+        if (presetId && !norm.presets.some(p => p.id === presetId)) {
+            return { ok: false, error: "Preset not found." };
+        }
+        const rawDays = Array.isArray(payload?.days) ? payload.days : (Number.isInteger(payload?.day) ? [payload.day] : []);
+        if (!rawDays.length) { return { ok: false, error: "Choose at least one day." }; }
+        const dayPresets = { ...norm.dayPresets };
+        for (const d of rawDays) {
+            const day = Number(d);
+            if (!Number.isInteger(day) || day < 0 || day > 6) { continue; }
+            if (presetId) { dayPresets[day] = presetId; }
+            else { delete dayPresets[day]; }
+        }
+        state.routine = { ...norm, dayPresets };
+        ctx.emit("routine/updated", state.routine);
+        return { ok: true, routine: state.routine, dayPresets };
     });
     registerCommand("routine/setBuffer", (payload, ctx) => {
         const next = normalizeRoutineState({ ...state.routine, bufferPct: payload?.bufferPct });
@@ -146,7 +271,7 @@ export function registerPromisesCommands() {
     registerCommand("scheduler/build", payload => {
         const baseline = payload?.routineBaseline !== undefined
             ? payload.routineBaseline
-            : (state.routine?.blocks?.length ? routineToBaseline(state.routine, state.settings?.sleep) : null);
+            : ((state.routine?.blocks?.length || Object.keys(state.routine?.dayPresets || {}).length) ? routineToBaseline(state.routine, state.settings?.sleep) : null);
         return {
             ok: true,
             skipCommit: true,
@@ -182,6 +307,13 @@ export function registerPromisesCommands() {
         if (!res.ok) { return res; }
         state.likings = res.likings;
         ctx.emit("liking/added", res.liking);
+        return { ok: true, liking: res.liking };
+    });
+    registerCommand("likings/helped", (payload, ctx) => {
+        const res = markLikingHelped(state.likings, payload?.id);
+        if (!res.ok) { return res; }
+        state.likings = res.likings;
+        ctx.emit("liking/helped", res.liking);
         return { ok: true, liking: res.liking };
     });
     registerCommand("likings/remove", (payload, ctx) => {

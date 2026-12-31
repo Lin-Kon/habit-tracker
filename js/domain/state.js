@@ -8,7 +8,7 @@ import { createDefaultFriends } from "#domain/friends.js";
 export const STATE_VERSION = 8;
 export const DOMAIN_MAP_SLICES = ["badges", "plan", "reflections", "rough", "rest"];
 export const DOMAIN_SLICES = [...DOMAIN_MAP_SLICES, "adjLog", "periods", "profile"];
-export const FEATURE_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications", "tasks", "knowledgeBank", "friends", "friendMessages", "periodReflections", "periodPlans", "experiments"];
+export const FEATURE_ARRAY_SLICES = ["moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "notifications", "tasks", "knowledgeBank", "friends", "friendMessages", "periodReflections", "periodPlans", "experiments", "timeLogs"];
 export const FEATURE_OBJECT_SLICES = ["focusMode", "mentorState", "baseProgression", "account", "circles", "garden", "routine", "cosmetics"];
 export const FEATURE_SLICES = [...FEATURE_ARRAY_SLICES, ...FEATURE_OBJECT_SLICES];
 
@@ -40,6 +40,7 @@ export const state = {
   periodReflections: [],
   periodPlans: [],
   experiments: [],
+  timeLogs: [],
   garden: { species: "oak", stage: 0, water: 0, sunlight: 0, nutrients: 0, roots: 0, lastReason: "A seed waiting for care", history: [], pet: { type: "cat", name: "Tom", mood: "resting", careCount: 0 } },
   focusMode: { active: false, until: null, label: "", allowUrgent: true },
   mentorState: {

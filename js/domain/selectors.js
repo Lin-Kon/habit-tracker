@@ -231,15 +231,46 @@ export function selectLatestMood(srcStateOrLogs = {}, legacyMoods = null) {
  * @param {any} [settings]
  */
 export function selectActiveTimer(settings = {}) {
-    if (!settings || typeof settings !== "object") { return { running: false, habitId: null, startedAt: null, backgroundHabitId: null }; }
+    if (!settings || typeof settings !== "object") {
+        return { running: false, habitId: null, startedAt: null, backgroundHabitId: null, main: null, backgrounds: [] };
+    }
     const run = settings.run;
-    const bg = settings.bg;
-    if (run && typeof run === "object" && (run.hid || run.habitId || run.at)) {
+    const rawBgs = Array.isArray(settings.bgs)
+        ? settings.bgs.filter(Boolean)
+        : (settings.bg && typeof settings.bg === "object" ? [settings.bg] : []);
+    const backgrounds = rawBgs.map(b => {
+        const target = b.target && typeof b.target === "object"
+            ? b.target
+            : (b.id || b.hid || b.habitId ? { kind: "habit", id: b.id || b.hid || b.habitId, label: "" } : null);
+        return {
+            key: b.key || (target ? `${target.kind}:${target.id ?? target.label}` : ""),
+            target,
+            at: Number.isFinite(Number(b.at)) ? Number(b.at) : null,
+            mode: b.mode || "stopwatch",
+        };
+    });
+    const firstHabitBg = backgrounds.find(b => b.target?.kind === "habit" && b.target?.id);
+    const bgHabitId = firstHabitBg?.target?.id || settings.bg?.id || settings.bg?.hid || settings.bg?.habitId || null;
+
+    if (run && typeof run === "object" && (run.target || run.id || run.hid || run.habitId || run.at)) {
+        const mainTarget = run.target && typeof run.target === "object"
+            ? run.target
+            : (run.id || run.hid || run.habitId ? { kind: "habit", id: run.id || run.hid || run.habitId, label: "" } : null);
+        const habitId = mainTarget
+            ? (mainTarget.kind === "habit" ? mainTarget.id : null)
+            : (run.id || run.hid || run.habitId || null);
         return {
             running: true,
-            habitId: run.hid || run.habitId || null,
+            habitId,
             startedAt: Number.isFinite(Number(run.at)) ? Number(run.at) : null,
-            backgroundHabitId: bg?.hid || bg?.habitId || null,
+            backgroundHabitId: bgHabitId,
+            main: {
+                key: run.key || (mainTarget ? `${mainTarget.kind}:${mainTarget.id ?? mainTarget.label}` : ""),
+                target: mainTarget,
+                at: Number.isFinite(Number(run.at)) ? Number(run.at) : null,
+                mode: run.mode || "stopwatch",
+            },
+            backgrounds,
         };
     }
     if (settings.activeTimer?.running) {
@@ -247,10 +278,12 @@ export function selectActiveTimer(settings = {}) {
             running: true,
             habitId: settings.activeTimer.habitId || null,
             startedAt: Number.isFinite(Number(settings.activeTimer.startedAt)) ? Number(settings.activeTimer.startedAt) : null,
-            backgroundHabitId: null,
+            backgroundHabitId: bgHabitId,
+            main: null,
+            backgrounds,
         };
     }
-    return { running: false, habitId: null, startedAt: null, backgroundHabitId: null };
+    return { running: false, habitId: null, startedAt: null, backgroundHabitId: bgHabitId, main: null, backgrounds };
 }
 
 /** Return the exact numeric garden stage, preserving Stage 0 (Seed). */

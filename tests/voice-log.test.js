@@ -84,3 +84,26 @@ test("pickNextAction returns due habit when idle, and done when finished", () =>
     );
     assert.equal(done.kind, "done");
 });
+
+test("pickNextAction follows cross-app priority: task > palace > promise > habit > reflection", () => {
+    const plan = { all: [SAMPLE_HABITS[2]], pending: [SAMPLE_HABITS[2]], due: [SAMPLE_HABITS[2]] };
+    const dueLoci = [{ palaceId: "p1", palaceName: "Home", locus: { label: "Desk" } }];
+    const activePromises = [{ id: "pr1", title: "Walk daily", status: "active" }];
+    const overdueTask = { id: "t1", title: "Pay bill", status: "open", dueAt: "2026-12-30" };
+
+    const taskFirst = pickNextAction(plan, { today: "2026-12-31", openTasks: [overdueTask], dueLoci, activePromises }, { mode: "ready" });
+    assert.equal(taskFirst.kind, "task");
+    assert.equal(taskFirst.id, "t1");
+    assert.equal(taskFirst.subtitle, "Overdue task");
+
+    const palaceSecond = pickNextAction(plan, { today: "2026-12-31", openTasks: [], dueLoci, activePromises }, { mode: "ready" });
+    assert.equal(palaceSecond.kind, "palace");
+    assert.equal(palaceSecond.palaceId, "p1");
+
+    const promiseThird = pickNextAction(plan, { today: "2026-12-31", openTasks: [], dueLoci: [], activePromises }, { mode: "ready" });
+    assert.equal(promiseThird.kind, "promise");
+    assert.equal(promiseThird.id, "pr1");
+
+    const reflectLast = pickNextAction({ all: [SAMPLE_HABITS[2]], pending: [], due: [] }, { needsReflection: true }, { mode: "ready" });
+    assert.equal(reflectLast.kind, "reflection");
+});

@@ -1,5 +1,5 @@
 const DEFAULT_MODEL = "gemma-4-31b-it";
-const ALLOWED_MODELS = new Set([DEFAULT_MODEL, "gemma-4-27b-it"]);
+const ALLOWED_MODELS = new Set([DEFAULT_MODEL, "gemma-4-27b-it", "gemini-2.5-flash"]);
 const MAX_OUTPUT_TOKENS = 2048;
 const MAX_BODY_BYTES = 64_000;
 const MAX_MESSAGES = 64;
@@ -9,9 +9,8 @@ const DEFAULT_RATE_LIMIT_MAX = 20;
 const TEXT_ENCODER = new TextEncoder();
 const ipHits = new Map();
 
-function checkRateLimit(ip, limit) {
+function checkInMemoryRateLimit(key, limit) {
     const now = Date.now();
-    const key = ip || "unknown";
     const entry = ipHits.get(key);
     if (!entry || now >= entry.resetAt) {
         ipHits.set(key, { count: 1, resetAt: now + RATE_WINDOW_MS });
@@ -20,13 +19,57 @@ function checkRateLimit(ip, limit) {
                 if (now >= v.resetAt) { ipHits.delete(k); }
             }
         }
-        return { allowed: true, retryAfter: 0 };
+        return { allowed: true, retryAfter: 0, mode: "memory" };
     }
     if (entry.count >= limit) {
-        return { allowed: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+        return { allowed: false, retryAfter: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)), mode: "memory" };
     }
     entry.count += 1;
-    return { allowed: true, retryAfter: 0 };
+    return { allowed: true, retryAfter: 0, mode: "memory" };
+}
+
+/**
+ * Distributed rate limiter: prefers Cloudflare's native RATE_LIMITER binding,
+ * then KV-backed fixed-window counters (RATE_LIMIT_KV).
+ * Fails closed when REQUIRE_DISTRIBUTED_LIMIT="true" and no binding is configured.
+ * Falls back to per-isolate memory only for local dev when unconfigured.
+ */
+async function checkRateLimit(env, ip, limit) {
+    const key = `rl:${ip || "unknown"}`;
+
+    if (env.RATE_LIMITER && typeof env.RATE_LIMITER.limit === "function") {
+        const res = await env.RATE_LIMITER.limit({ key });
+        return {
+            allowed: Boolean(res && res.success),
+            retryAfter: res && res.success ? 0 : Math.ceil(RATE_WINDOW_MS / 1000),
+            mode: "binding",
+        };
+    }
+
+    if (env.RATE_LIMIT_KV && typeof env.RATE_LIMIT_KV.get === "function" && typeof env.RATE_LIMIT_KV.put === "function") {
+        const windowBucket = Math.floor(Date.now() / RATE_WINDOW_MS);
+        const kvKey = `${key}:${windowBucket}`;
+        const raw = await env.RATE_LIMIT_KV.get(kvKey);
+        const count = Number.parseInt(raw || "0", 10) || 0;
+        if (count >= limit) {
+            const elapsed = Date.now() % RATE_WINDOW_MS;
+            return {
+                allowed: false,
+                retryAfter: Math.max(1, Math.ceil((RATE_WINDOW_MS - elapsed) / 1000)),
+                mode: "kv",
+            };
+        }
+        await env.RATE_LIMIT_KV.put(kvKey, String(count + 1), {
+            expirationTtl: Math.ceil(RATE_WINDOW_MS / 1000) * 2,
+        });
+        return { allowed: true, retryAfter: 0, mode: "kv" };
+    }
+
+    if (String(env.REQUIRE_DISTRIBUTED_LIMIT || "").toLowerCase() === "true") {
+        return { allowed: false, retryAfter: 0, misconfigured: true, mode: "none" };
+    }
+
+    return checkInMemoryRateLimit(key, limit);
 }
 
 async function verifyTurnstile(secret, token, ip) {
@@ -244,10 +287,13 @@ export default {
             }
         }
 
-        // Best-effort per-isolate IP rate limiting.
+        // Distributed rate limiting (RATE_LIMITER binding -> RATE_LIMIT_KV -> local-dev memory fallback).
         const clientIp = request.headers.get("CF-Connecting-IP") || "";
         const rateLimitMax = Math.max(1, Number(env.RATE_LIMIT_MAX) || DEFAULT_RATE_LIMIT_MAX);
-        const rate = checkRateLimit(clientIp, rateLimitMax);
+        const rate = await checkRateLimit(env, clientIp, rateLimitMax);
+        if (rate.misconfigured) {
+            return jsonResponse({ error: "Distributed rate limiter is required" }, 500, headers);
+        }
         if (!rate.allowed) {
             return jsonResponse(
                 { error: "Too many requests" },

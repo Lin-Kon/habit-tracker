@@ -161,7 +161,7 @@ function moodsSection(detail) {
           ${paged.slice.map(m => html`
             <li class="los-list-item" style="align-items:flex-start;flex-direction:column;gap:2px">
               <div class="row wrap" style="gap:6px;align-items:center">
-                <b class="meta mp-tabular">${m.date ? formatDate(m.date) : "Check-in"}</b>
+                ${m.date ? html`<button type="button" class="btn-ghost pd-link-btn" data-feeling-detail="${m.date}"><b class="meta mp-tabular">${formatDate(m.date)}</b> →</button>` : html`<b class="meta mp-tabular">Check-in</b>`}
                 <span class="los-badge">Mood ${m.mood}/5</span>
                 <span class="los-badge">Energy ${m.energy}/5</span>
               </div>

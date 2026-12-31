@@ -118,7 +118,7 @@ export function routineHomeCard(los) {
                 <button type="button" class="btn" data-routine-preset="school">School preset</button>
                 <button type="button" class="btn" data-routine-preset="uni">College preset</button>
                 <button type="button" class="btn" data-routine-preset="work">Work preset</button>
-                <button type="button" class="nb" data-view="set" data-routine-open-set>Customize in Settings</button>
+                <button type="button" class="nb" data-view="routine">Open Daily Routine</button>
             </div>
         </section>`;
     }
@@ -134,9 +134,9 @@ export function routineHomeCard(los) {
         <div class="los-card-head">
             <div>
                 <h3>${items.length ? "Suggested for today" : "Your routine"}</h3>
-                <p class="muted">${items.length ? "Draft slots based on your routine blocks." : "Default times loaded — adjust any block below or in Settings."}</p>
+                <p class="muted">${items.length ? "Draft slots based on your routine blocks." : "Default times loaded — adjust any block below or on the Daily Routine page."}</p>
             </div>
-            <button type="button" class="nb" data-view="set" data-routine-open-set>Edit routine</button>
+            <button type="button" class="nb" data-view="routine">Edit routine</button>
         </div>
         ${items.length
             ? html`<ul class="nl">${items.map(item => {

@@ -27,6 +27,23 @@ import { avatarHtml, avatarSize, profileView } from "#ui/views/view-profile.js";
 import { settingsView } from "#ui/views/view-settings.js";
 
 /* Lazy-loaded secondary views keep initial startup lean. */
+let timerMod = null;
+let timerLoading = false;
+function loadTimerView() {
+    if (timerMod) {
+        return timerMod.timerView();
+    }
+    if (!timerLoading) {
+        timerLoading = true;
+        import("#ui/views/view-timer.js").then(m => {
+            timerMod = m;
+            if (ui.view === "timer") { renderScreen(); }
+        }).catch(() => {
+            timerLoading = false;
+        });
+    }
+    return `<section class="gcard"><p class="meta">Loading Timer…</p></section>`;
+}
 let palaceMod = null;
 let palaceLoading = false;
 function loadPalaceView() {
@@ -147,7 +164,7 @@ export function renderScreen() {
     const A = act(), n = A.filter(h => isDone(h, ui.sel)).length;
     navList[navIdx] = navSnap();
     // html-safe: runHtml() uses the escaping html`...` tagged template
-    document.getElementById("runbar").innerHTML = ui.view === "home" ? "" : runHtml();
+    document.getElementById("runbar").innerHTML = (ui.view === "home" || ui.view === "timer") ? "" : runHtml();
     const subs = {
         prof: "Your profile and device sync", home: "Focus now, track the rest",
         day: A.length ? n + " of " + A.length + " done" : "No habits yet",
@@ -156,6 +173,7 @@ export function renderScreen() {
         guide: "Guidance, small steps and achievements",
         hab: "Add, edit and archive", set: "Preferences, display, lock and backup",
         goals: "Goals, objectives and progress", more: "More from Life OS",
+        timer: "Focus, background tracks and session log",
         admin: "Limits, diagnostics and admin controls"
     };
     const subEl = document.getElementById("sub");
@@ -181,13 +199,17 @@ export function renderScreen() {
         prof: profileView, home: homeView, plan: planView, discover: discoverView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),
         cal: calView, rep: () => loadReportsView() + overlapBlock(), guide: guideView, hab: habitsScreen,
-        set: settingsView, goals: goalsView,
+        set: settingsView, goals: goalsView, timer: loadTimerView,
     };
     const viewEl = document.getElementById("view");
     const fk = focusKey(viewEl);
     const brandH1 = document.querySelector(".hdr-brand h1");
-    if (brandH1 && ui.view !== "discover" && ui.view !== "plan" && ui.view !== "guide" && brandH1.textContent !== "Life OS") {
-        brandH1.textContent = "Life OS";
+    if (brandH1) {
+        if (ui.view === "timer") {
+            if (brandH1.textContent !== "Timer") { brandH1.textContent = "Timer"; }
+        } else if (ui.view !== "discover" && ui.view !== "plan" && ui.view !== "guide" && ui.view !== "home" && brandH1.textContent !== "Life OS") {
+            brandH1.textContent = "Life OS";
+        }
     }
     const screenFn = typeof screens[ui.view] === "function" ? screens[ui.view] : screens.home;
     const nextHtml = screenFn();

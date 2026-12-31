@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { homeDomainSnapshot } from "#domain/home-logic.js";
 
-test("homeDomainSnapshot summarizes open tasks, active promises, goals, habits, and learning", () => {
+test("homeDomainSnapshot summarizes open tasks, active promises, goals, habits, learning, palace due recalls, and reflections", () => {
     const snap = homeDomainSnapshot({
         tasks: [
             { id: "t1", done: false },
@@ -21,7 +21,23 @@ test("homeDomainSnapshot summarizes open tasks, active promises, goals, habits, 
             ],
         },
         knowledgeBank: [{ id: "k1" }, { id: "k2" }],
-    }, { habitsDone: 2, habitsTotal: 5 });
+        memoryPalaces: [
+            {
+                id: "pal1",
+                rooms: [
+                    {
+                        id: "r1",
+                        loci: [
+                            { id: "l1", nextReview: "2026-12-30" },
+                            { id: "l2", nextReview: "2027-01-05" },
+                        ],
+                    },
+                ],
+            },
+        ],
+        periodReflections: [{ id: "ref1", period: "daily" }],
+        reviews: [{ id: "rev1", period: "weekly", date: "2026-12-28" }],
+    }, { habitsDone: 2, habitsTotal: 5, today: "2026-12-31" });
 
     assert.deepEqual(snap, {
         habits: { done: 2, total: 5 },
@@ -29,6 +45,9 @@ test("homeDomainSnapshot summarizes open tasks, active promises, goals, habits, 
         promises: { active: 1, total: 2 },
         goals: { active: 1, total: 3 },
         learning: { count: 2 },
+        palaceDue: { count: 1 },
+        reflections: { count: 1 },
+        latestReview: { id: "rev1", period: "weekly", date: "2026-12-28" },
     });
 });
 
@@ -40,5 +59,8 @@ test("homeDomainSnapshot handles empty state safely", () => {
         promises: { active: 0, total: 0 },
         goals: { active: 0, total: 0 },
         learning: { count: 0 },
+        palaceDue: { count: 0 },
+        reflections: { count: 0 },
+        latestReview: null,
     });
 });

@@ -103,12 +103,26 @@ export function dispatch(command, payloadArg) {
     }
 
     const pendingEvents = [];
+    const pendingDirty = new Set();
+    const recordDirty = keys => {
+        if (!keys) { return; }
+        if (typeof keys === "string") {
+            if (keys && keys !== "v") { pendingDirty.add(keys); }
+            return;
+        }
+        if (typeof keys[Symbol.iterator] === "function") {
+            for (const k of keys) {
+                if (typeof k === "string" && k && k !== "v") { pendingDirty.add(k); }
+            }
+        }
+    };
     const ctx = {
         type: cmd.type,
         meta: cmd.meta || {},
         emit: (type, data) => {
             pendingEvents.push({ type, data, command: cmd.type });
         },
+        dirty: recordDirty,
     };
 
     const result = handler(cmd.payload, ctx);
@@ -125,6 +139,11 @@ export function dispatch(command, payloadArg) {
         };
     }
 
+    if (result && typeof result === "object") {
+        recordDirty(result.dirtySlices);
+        recordDirty(result.dirtyKeys);
+    }
+
     if (result && Array.isArray(result.events)) {
         for (const ev of result.events) {
             pendingEvents.push(ev);
@@ -133,7 +152,7 @@ export function dispatch(command, payloadArg) {
 
     const shouldCommit = !(result && typeof result === "object" && result.skipCommit === true);
     if (shouldCommit) {
-        commit();
+        commit(pendingDirty.size ? [...pendingDirty] : null);
     }
 
     for (const ev of pendingEvents) {

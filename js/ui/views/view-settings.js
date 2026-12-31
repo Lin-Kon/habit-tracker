@@ -1,6 +1,5 @@
 import { mentorToneCard } from "./mentor-cards.js";
 import { intelligenceSummaryBlock } from "./intelligence-inspector.js";
-import { routineSettingsCard } from "./routine-card.js";
 import { cloudAccountSection } from "./settings-account.js";
 import { aiSection, aiStatus } from "./settings-ai.js";
 import { storageBadge, storageSection } from "./settings-storage.js";
@@ -303,8 +302,6 @@ function settingsBadges() {
         state.settings.notify ? "On" : "Off",
         qh?.enabled && `Quiet ${formatTime(qh.start || "22:00")}–${formatTime(qh.end || "07:00")}`,
     ].filter(Boolean).join(" · ");
-    const routineCount = Array.isArray(state.routine?.blocks) ? state.routine.blocks.length : 0;
-    const routineBadge = routineCount ? `${routineCount} block${routineCount === 1 ? "" : "s"}` : "Not set";
     const ms = state.mentorState || {};
     const mentorBadge = [
         TONE_NAMES[ms.tone] || "Compassionate",
@@ -315,7 +312,7 @@ function settingsBadges() {
     const acctBadge = state.account?.enabled
         ? (state.account?.token || state.account?.sessionActive ? "Signed In" : "Opted In (offline)")
         : "Offline Root";
-    return { a11yBadge, lockBadge, prefBadge, remBadge, routineBadge, mentorBadge, giBadge, acctBadge };
+    return { a11yBadge, lockBadge, prefBadge, remBadge, mentorBadge, giBadge, acctBadge };
 }
 
 function discoverLiveSection() {
@@ -349,7 +346,6 @@ export function settingsView() {
         </div>
         <h2 class="set-group">Schedule &amp; Display</h2>
         ${sec("pref", "Schedule, sleep & formats", b.prefBadge, prefsSection())}
-        ${sec("routine", "Daily routine", b.routineBadge, routineSettingsCard())}
         ${pomodoroSection()}
         ${sec("a11y", "Appearance & accessibility", b.a11yBadge, a11ySection())}
         ${sec("rem", "Notifications & quiet hours", b.remBadge, remindersSection())}

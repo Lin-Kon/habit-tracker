@@ -6,10 +6,13 @@ import { keepDays } from "#domain/stats.js";
 import { categoryRollup, conditionWeightedStats, groupRollup, groupsInScope, habitStatLine, rangeStart, rangeStats, recentNoteDates, reportCards, resolveScope, timeSpent, timedByPeriod, weekdayCompletion, weeklyCompletion } from "#domain/reports-logic.js";
 import { TODAY, WD, fmt, formatTime, formatTimeRange, hmFmt, parse, pct, r1, tstr } from "#domain/time-math.js";
 
+import { deleteSleepLog } from "#application/home-commands.js";
 import { getVault } from "#application/ports.js";
 
+import { confirmDialog } from "#ui/kit/confirm.js";
 import { navPush } from "#ui/kit/nav.js";
 import { html, markup } from "#ui/kit/template.js";
+import { toast } from "#ui/kit/toast.js";
 import { onAction, onInput, render } from "#ui/kit/ui-kit.js";
 import { ci, ic } from "./view-day.js";
 
@@ -142,11 +145,20 @@ function detailsSection(S, L, one, per, groups, from, t) {
     }
     const GL = groupsInScope(S, groups);
     if (GL.length) { det.push(rsec("rg", "By group", GL.map(g => { const r = groupRollup(g, from, t); return mrow(html`${ic(g)}${g.name}`, g.color, r, " · " + r.count + (r.count === 1 ? " sub-habit" : " sub-habits") + " · streak " + r.streak + " · best " + r.best, g.id); }), false, GL.length)); }
-    const slp = Object.entries((state.settings.sleep && state.settings.sleep.log) || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
+    const sleepCfg = state.settings.sleep || {};
+    const slp = Object.entries(sleepCfg.log || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
+    const napEntries = Object.entries(sleepCfg.naps || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
     if (slp.length) {
         const avg = Math.round(slp.reduce((s, [, v]) => s + (v.mins || 0), 0) / slp.length);
-        const rows = slp.map(([d, v]) => html`<div class="dl tl"><span><b>${fmt(d, { day: "numeric", month: "short" })}</b> <span class="meta">${formatTimeRange(v.start, v.end)}</span></span><b>${hmFmt(v.mins)}</b></div>`);
-        det.push(rsec("rslp", "Sleep consistency", html`<p class="note">Default schedule: ${formatTimeRange((state.settings.sleep && state.settings.sleep.start) || "01:00", (state.settings.sleep && state.settings.sleep.end) || "09:00")} · Avg: ${hmFmt(avg)}</p>${rows}`, false, slp.length));
+        const rows = slp.map(([d, v]) => {
+            const stretchNote = Array.isArray(v.segments) && v.segments.length > 1 ? ` · ${v.segments.length} stretches` : "";
+            const qualNote = v.quality ? ` · ${v.quality}/5` : "";
+            const latNote = Number(v.latencyMins) >= 10 ? ` · ${v.latencyMins} min to fall asleep` : "";
+            return html`<div class="dl tl"><span><b>${fmt(d, { day: "numeric", month: "short" })}</b> <span class="meta">${formatTimeRange(v.start, v.end)}${stretchNote}${qualNote}${latNote}</span></span><span class="row"><b>${hmFmt(v.mins)}</b><button type="button" class="btn-ghost" data-slp-del="${d}" aria-label="Delete sleep log for ${fmt(d, { day: "numeric", month: "short" })}" title="Delete">×</button></span></div>`;
+        });
+        const napTotal = napEntries.reduce((sum, [, list]) => sum + (Array.isArray(list) ? list.reduce((a, x) => a + (Number(x.mins) || 0), 0) : 0), 0);
+        const napLine = napTotal ? html`<p class="note">Naps (recent): ${hmFmt(napTotal)}</p>` : "";
+        det.push(rsec("rslp", "Sleep consistency", html`<p class="note">Default schedule: ${formatTimeRange(sleepCfg.start || "01:00", sleepCfg.end || "09:00")} · Avg: ${hmFmt(avg)}</p>${rows}${napLine}`, false, slp.length));
     }
     det.push(rsec("rh", "By habit", per.map(p => mrow(html`${ic(p.h)}${p.h.name}${grpTag(p.h)}`, p.h.color, p, habitExtra(p.h, p), p.h.id)), false, per.length));
     return det;
@@ -172,3 +184,18 @@ export function whenSection(per) {
 onAction("data-rng", el => setReportRange(el.dataset.rng));
 onAction("data-scope", el => setReportScope(el.dataset.scope, { push: true, scrollTop: true }));
 onInput("scope", el => setReportScope(el.value));
+onAction("data-slp-del", async el => {
+    const d = el.dataset.slpDel;
+    if (!d) { return; }
+    const ok = await confirmDialog(`Delete the sleep log for ${fmt(d, { day: "numeric", month: "short" })}?`, {
+        title: "Delete sleep log",
+        confirmLabel: "Delete",
+        cancelLabel: "Cancel",
+        tone: "danger",
+    });
+    if (!ok) { return; }
+    if (deleteSleepLog(d)) {
+        toast("Sleep log deleted.", false, { tone: "info", duration: 1800 });
+        render();
+    }
+});

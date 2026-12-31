@@ -55,12 +55,27 @@ export function cleanLikings(v) {
     const out = [];
     for (const l of v) {
         if (!isObj(l) || !SAFE_ID.test(l.id || "") || typeof l.label !== "string" || !l.label.trim()) { return; }
-        out.push({
+        const item = {
             id: l.id,
             category: str(l.category, 32).trim().toLowerCase() || "general",
             label: l.label.trim().slice(0, 120),
             weight: clampInt(l.weight, 1, 5, 1),
-        });
+        };
+        const moods = Array.isArray(l.moods)
+            ? [...new Set(l.moods.map(m => Math.round(Number(m))).filter(m => Number.isFinite(m) && m >= 1 && m <= 5))].sort((a, b) => a - b)
+            : [];
+        if (moods.length) { item.moods = moods; }
+        const tags = Array.isArray(l.tags)
+            ? [...new Set(l.tags.filter(t => typeof t === "string").map(t => t.trim().toLowerCase().replace(/^#+/, "").slice(0, 32)).filter(Boolean))].slice(0, 16)
+            : [];
+        if (tags.length) { item.tags = tags; }
+        const prompt = typeof l.prompt === "string" ? l.prompt.trim().slice(0, 180) : "";
+        if (prompt) { item.prompt = prompt; }
+        const helpedCount = clampInt(l.helpedCount, 0, 1e6, 0);
+        if (helpedCount > 0) { item.helpedCount = helpedCount; }
+        const lastUsedAt = str(l.lastUsedAt, 40);
+        if (lastUsedAt) { item.lastUsedAt = lastUsedAt; }
+        out.push(item);
     }
     return out;
 }
@@ -382,6 +397,59 @@ export function cleanGarden(v) {
     };
 }
 
+const TIME_LOG_KINDS = new Set(["habit", "task", "goal", "promise", "palace", "note", "experiment", "custom"]);
+const TIME_RE_OPT = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function cleanTimeLogTarget(raw) {
+    if (!isObj(raw)) { return null; }
+    const kind = TIME_LOG_KINDS.has(raw.kind) ? raw.kind : "custom";
+    const isCustom = kind === "custom";
+    const id = !isCustom && typeof raw.id === "string" && SAFE_ID.test(raw.id) ? raw.id : null;
+    const label = str(raw.label, 120).trim();
+    if (!label && !id) { return null; }
+    const out = { kind, id, label: label || id || "Custom timer" };
+    if (typeof raw.color === "string" && raw.color.trim()) { out.color = str(raw.color.trim(), 32); }
+    if (typeof raw.icon === "string" && raw.icon.trim()) { out.icon = str(raw.icon.trim(), 16); }
+    return out;
+}
+
+export function cleanTimeLogs(v) {
+    if (!Array.isArray(v) || v.length > 5000) { return; }
+    const out = [];
+    for (const e of v) {
+        if (!isObj(e) || !SAFE_ID.test(e.id || "") || !DATE_RE.test(e.date || "")) { continue; }
+        const target = cleanTimeLogTarget(e.target);
+        if (!target) { continue; }
+        const secs = clampInt(e.secs, 1, 86400 * 7, 1);
+        const start = typeof e.start === "string" && TIME_RE_OPT.test(e.start.trim()) ? e.start.trim() : "";
+        const item = {
+            id: e.id,
+            date: e.date,
+            start,
+            secs,
+            side: e.side === "b" ? "b" : "p",
+            target,
+        };
+        if (e.man) { item.man = 1; }
+        if (e.c) { item.c = 1; }
+        if (Array.isArray(e.laps) && e.laps.length) {
+            item.laps = e.laps.filter(isObj).slice(0, 100).map(l => ({
+                at: num(l.at, 0, 1e15) ? Math.round(l.at) : 0,
+                elapsedSecs: clampInt(l.elapsedSecs, 0, 86400 * 7, 0),
+                label: str(l.label, 120).trim(),
+            }));
+        }
+        if (Array.isArray(e.notes) && e.notes.length) {
+            item.notes = e.notes.filter(isObj).slice(0, 100).map(n => ({
+                at: num(n.at, 0, 1e15) ? Math.round(n.at) : 0,
+                text: str(n.text, 300).trim(),
+            })).filter(n => n.text);
+        }
+        out.push(item);
+    }
+    return out;
+}
+
 export const SYNC_FEATURE_SANITIZERS = Object.freeze({
     moodLogs: cleanMoodLogs,
     likings: cleanLikings,
@@ -392,5 +460,6 @@ export const SYNC_FEATURE_SANITIZERS = Object.freeze({
     mentorState: cleanMentorState,
     baseProgression: cleanBaseProgression,
     garden: cleanGarden,
+    timeLogs: cleanTimeLogs,
     ...SYNC_SLICE_SANITIZERS,
 });

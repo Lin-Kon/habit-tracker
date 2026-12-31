@@ -22,6 +22,7 @@ export const CSS_BUILD_ORDER = [
     "chat-composer.css",
     "coach.css",
     "brain.css",
+    "timer.css",
     "screens.css",
     "accessibility.css",
 ];

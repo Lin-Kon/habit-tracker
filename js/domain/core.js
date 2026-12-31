@@ -140,13 +140,20 @@ export function norm() {
         });
     }
     if (typeof state.settings.keepDays !== "number" || !Number.isFinite(state.settings.keepDays)) { state.settings.keepDays = 30; }
-    if (state.settings.run && !state.habits.some(h => h.id === state.settings.run.id)) { state.settings.run = null; }
+    if (state.settings.run) {
+        const t = state.settings.run.target;
+        const isHabit = !t || t.kind === "habit";
+        const hid = isHabit ? (t?.id ?? state.settings.run.id) : null;
+        if (isHabit && (!hid || !state.habits.some(h => h.id === hid))) {
+            state.settings.run = null;
+        }
+    }
     compactEntries();
     normHooks.forEach(fn => fn());
 }
 
 /* How the data reaches the disk is not the rules' business: whoever starts the app plugs a function in (app.js does). Until then, saving writes nothing. */
-/** @type {(snap: any) => void} */
+/** @type {(snap: any, dirtyKeys?: Iterable<string> | null) => void} */
 let persistence = () => { };
 export const setPersistence = fn => { persistence = fn; };
 export const snapshotState = () => {
@@ -162,12 +169,14 @@ export const snapshotState = () => {
     return out;
 };
 
-export const persist = () => persistence(snapshotState());
+/** @param {Iterable<string> | null} [dirtyKeys] */
+export const persist = (dirtyKeys = null) => persistence(snapshotState(), dirtyKeys);
 
 /* Modules that react to a save (badges) register here, so core never imports them. */
 export const saveHooks = [];
 export const onSave = fn => saveHooks.push(fn);
-export const save = () => { persist(); saveHooks.forEach(fn => fn(ui.badgeQuiet)); };
+/** @param {Iterable<string> | null} [dirtyKeys] */
+export const save = (dirtyKeys = null) => { persist(dirtyKeys); saveHooks.forEach(fn => fn(ui.badgeQuiet)); };
 
 /* start-up values that depend on functions defined above */
 ui.sel = TODAY();

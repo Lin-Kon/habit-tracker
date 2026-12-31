@@ -12,7 +12,7 @@ import { walkJsFiles } from "./js-utils.mjs";
 
 export const JS_DEFAULT_MAX_LINES = 500;
 export const CSS_DEFAULT_MAX_LINES = 1000;
-export const SW_PRECACHE_BYTE_BUDGET = 3_600_000; // ~3.43 MiB uncompressed (current ~3.33 MiB)
+export const SW_PRECACHE_BYTE_BUDGET = 3_800_000; // ~3.62 MiB uncompressed (current ~3.56 MiB after timer/feeling/sleep)
 
 // Shrinking allowlist: do NOT add new files here; split oversized modules instead.
 export const LEGACY_JS_MAX_LINES = {

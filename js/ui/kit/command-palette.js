@@ -6,7 +6,6 @@ import {
     buildGlobalSearchIndex,
     searchGlobalIndex,
 } from "#domain/global-search.js";
-import { toggleSleep } from "#application/home-commands.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "./template.js";
 import { openFormDialog } from "./dialog.js";
@@ -52,7 +51,13 @@ function recordUsage(entryId) {
 
 function buildLiveContext() {
     return buildAppContext(state, {
-        hasActiveTimer: Boolean(ui.ovTimer || ui.ovStop || state.settings?.activeTimer?.running),
+        hasActiveTimer: Boolean(
+            state.settings?.run
+            || (Array.isArray(state.settings?.bgs) && state.settings.bgs.length > 0)
+            || ui.ovTimer
+            || ui.ovStop
+            || state.settings?.activeTimer?.running
+        ),
     });
 }
 
@@ -205,8 +210,8 @@ async function executeTarget(target) {
             revealSection('[data-sec="qtimer"]', '[data-sec="qtimer"] button, [data-sec="qtimer"] input');
             return;
         case "toggle-mood":
-            ui.moodOpen = !ui.moodOpen;
             goView("home");
+            document.querySelector("[data-mood-toggle], [data-sh-mood]")?.click();
             return;
         case "explore-home":
             navPush();
@@ -214,13 +219,10 @@ async function executeTarget(target) {
             ui.exploreHome = true;
             render();
             return;
-        case "toggle-sleep": {
-            const r = toggleSleep();
-            toast(r.woke
-                ? `Good morning! Logged ${Math.round(r.mins)} min of sleep.`
-                : (r.paused ? "Good night! Sleep started (active timer saved)." : "Good night! Sleep started."));
+        case "toggle-sleep":
+            goView("home");
+            document.querySelector("[data-sleeptog]")?.click();
             return;
-        }
         case "toggle-focus": {
             const focusOn = Boolean(state.focusMode?.active);
             dispatch("focus/set", { active: !focusOn });

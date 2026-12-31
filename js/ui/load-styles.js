@@ -3,7 +3,7 @@
 (() => {
     const isLocal = ["localhost", "127.0.0.1", "::1"].includes(location.hostname);
     const styles = isLocal
-        ? ["tokens", "base", "layout", "components", "components-widgets", "components-toolbar", "components-plan", "components-garden", "habits", "management", "overlays", "chat", "chat-thread", "chat-composer", "coach", "brain", "screens", "accessibility"]
+        ? ["tokens", "base", "layout", "components", "components-widgets", "components-toolbar", "components-plan", "components-garden", "habits", "management", "overlays", "chat", "chat-thread", "chat-composer", "coach", "brain", "timer", "screens", "accessibility"]
         : ["app"];
     styles.forEach(name => {
         const link = document.createElement("link");

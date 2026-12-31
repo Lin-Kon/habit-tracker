@@ -1,0 +1,288 @@
+/* routine.css: Dedicated Daily Routine page layout, day timeline, presets, and block editor. */
+@layer screens {
+    .rt-page {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding-bottom: 24px;
+    }
+
+    .rt-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    @media (max-width: 600px) {
+        .rt-summary-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    .rt-stat {
+        padding: 10px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--card);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+    }
+
+    .rt-stat-label {
+        font-size: 11px;
+        color: var(--mute);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .rt-stat-val {
+        font-size: 16px;
+        font-weight: 700;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .rt-day-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .rt-day-pill {
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--ink);
+        border-radius: var(--r-md);
+        padding: 6px 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .rt-day-pill.is-today {
+        border-color: var(--moss);
+    }
+
+    .rt-day-pill.is-active {
+        background: var(--moss);
+        border-color: var(--moss);
+        color: var(--on-fill);
+    }
+
+    .rt-timeline-bar {
+        display: flex;
+        width: 100%;
+        height: 18px;
+        border-radius: var(--r-sm);
+        overflow: hidden;
+        background: var(--miss);
+        border: 1px solid var(--line);
+    }
+
+    .rt-seg {
+        height: 100%;
+        min-width: 2px;
+        transition: opacity 0.15s ease;
+    }
+
+    .rt-seg-free { background: var(--miss); }
+    .rt-seg-fixed { background: var(--moss); }
+    .rt-seg-flex { background: var(--indigo); }
+    .rt-seg-commute { background: var(--amber); }
+    .rt-seg-social { background: var(--pink); }
+    .rt-seg-rest { background: var(--emerald); }
+
+    .rt-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: var(--mute);
+    }
+
+    .rt-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .rt-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .rt-timeline-axis {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--mute);
+        margin-top: 4px;
+    }
+
+    .rt-preset-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 10px;
+    }
+
+    .rt-preset-card {
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--card);
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .rt-preset-card.is-active {
+        border-color: var(--moss);
+    }
+
+    .rt-preset-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .rt-preset-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .rt-week-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 8px;
+    }
+
+    .rt-week-cell {
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        padding: 8px 10px;
+        background: var(--card);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .rt-week-cell.is-today {
+        border-color: var(--moss);
+    }
+
+    .rt-week-cell select {
+        width: 100%;
+        font-size: 13px;
+    }
+
+    .rt-block-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .rt-block-row {
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--card);
+        padding: 10px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .rt-block-row.is-editing {
+        border-color: var(--moss);
+    }
+
+    .rt-block-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .rt-block-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        font-size: 12px;
+        color: var(--mute);
+        margin-top: 2px;
+    }
+
+    .rt-day-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+    }
+
+    .rt-day-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-sm);
+        padding: 4px 8px;
+        font-size: 12px;
+        cursor: pointer;
+        background: var(--card);
+    }
+
+    .rt-day-check input {
+        margin: 0;
+    }
+
+    .rt-form-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .rt-form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: 6px;
+    }
+
+    .rt-buffer-row {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .rt-head-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .rt-starter-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+}

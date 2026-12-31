@@ -2,27 +2,28 @@ import { state, ui, getViewState } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { safeColor } from "#domain/habits.js";
 import { homeDomainSnapshot, homeTimers, pickNextAction, rankHomeUtilities } from "#domain/home-logic.js";
-import { selectGardenStage } from "#domain/selectors.js";
-import { ecologyStageLabel } from "#domain/garden.js";
+import { selectOpenTasks } from "#domain/selectors.js";
 import { parseVoiceLogTranscript } from "#domain/voice-log.js";
 import { openFriendChat } from "#ui/chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
-import { adaptiveDayCard } from "./mood-card.js";
+import { toggleFeelingCheckInDialog } from "./mood-card.js";
+import { feelingDetailView } from "./feeling-detail.js";
 import { routineHomeCard } from "./routine-card.js";
 import { isSimpleScreen } from "#domain/ui-mode.js"; import { simpleHomeView } from "./simple-home.js";
 import { exploreHomeView } from "./explore-home.js";
-import { gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard, welcomeReturnCard, hasActiveReflectionUi } from "./home-cards.js";
-import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
+import { welcomeReturnCard } from "./home-cards.js";
+import { homeOverviewStrip, homeSecondarySystems, renderCalmNextAction } from "./home-hub-sections.js";
+import { TODAY, addDays, fmtClock, hmFmt } from "#domain/time-math.js";
 import { planToday } from "#domain/today-logic.js";
 import { mmss, stillTimingDue, orphDue } from "#domain/timer-logic.js";
 import { byName } from "#domain/today-logic.js";
 
-import { clearRoughDay, setRoughDay, takeRestDay, toggleSleep, undoRestDay } from "#application/home-commands.js";
+import { cancelSleep, clearRoughDay, isLikelyBedtime, setRoughDay, takeRestDay, undoRestDay } from "#application/home-commands.js";
 import { setAmount, toggleDone } from "#application/log-commands.js";
 import { dispatch } from "#application/dispatcher.js";
 
 import { adjustChips, orphCard } from "#ui/timers.js";
-import { dateStrip } from "#ui/kit/nav.js";
+import { dateStrip } from "#ui/kit/date-strip.js";
 import { overflowMenu } from "#ui/kit/overflow-menu.js";
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
@@ -30,17 +31,18 @@ import { onAction, render } from "#ui/kit/ui-kit.js";
 import { getSpeechRecognitionCtor, isVoiceInputSupported, triggerVoiceInput } from "#ui/kit/voice-input.js";
 import { confirmVoiceLogDialog } from "#ui/kit/voice-log-dialog.js";
 import { todayPrefs, todayListBody, todayHeader } from "./view-today.js";
+import { openSleepDialog } from "./sleep-dialog.js";
 import { ic } from "./view-day.js";
 
 const MOOD_EMOJIS = ["", "😞", "😕", "😐", "🙂", "😄"];
 
 /* view-home.js: the Today tab.
-   Order: date strip, priority-sorted quick utility bar (top 4 inline + overflow ⋮), optional expanded feeling drawer,
+   Order: compact Yesterday/Tomorrow jump bar, priority-sorted quick utility bar (top 4 inline + overflow ⋮), optional expanded feeling drawer,
    active timers (when running), hero progress + next up, today's habits, and a slim quick-start timer strip. */
 const HOME_UTIL_INLINE_LIMIT = 4;
 
 function renderHomeUtilInline(id, ctx) {
-    const { active, sleepLabel, sleepAria, sleepElapsed, P, moodText, los } = ctx;
+    const { active, sleepLabel, sleepAria, sleepElapsed, moodText, los } = ctx;
     if (id === "mood") {
         return html`<button type="button" class="btn-ghost home-util-btn${ui.moodOpen ? " on" : ""}" data-mood-toggle aria-expanded="${String(!!ui.moodOpen)}" title="Feeling and day context">${moodText}</button>`;
     }
@@ -53,7 +55,7 @@ function renderHomeUtilInline(id, ctx) {
         </section>`;
     }
     if (id === "pomo") {
-        return html`<button type="button" class="btn-ghost home-util-btn" data-xpomo aria-pressed="${String(P.on)}" aria-label="Pomo ${P.on ? P.focus + "/" + P.short + " on" : "off"}">🍅${P.on ? " " + P.focus + "/" + P.short : " Pomo"}</button>`;
+        return html`<button type="button" class="btn-ghost home-util-btn" data-view="timer" aria-label="Open timer">⏱ Timer</button>`;
     }
     if (id === "voice") {
         return html`<button type="button" class="btn-ghost home-util-btn" data-quick-voice aria-label="Voice capture" title="Voice capture: habit, task, promise, goal, idea, mood, or reflection">🎙️ Voice</button>`;
@@ -62,7 +64,7 @@ function renderHomeUtilInline(id, ctx) {
 }
 
 function toHomeUtilMenuItem(id, ctx) {
-    const { active, P, moodText, los } = ctx;
+    const { active, moodText, los } = ctx;
     if (id === "mood") {
         return { label: moodText, attr: "data-mood-toggle", active: Boolean(ui.moodOpen), expanded: Boolean(ui.moodOpen) };
     }
@@ -74,7 +76,7 @@ function toHomeUtilMenuItem(id, ctx) {
         return { label: `${los.focusActive ? "🔕 Focus" : "🔔 Focus"}${count > 0 ? ` (${count})` : ""}`, attr: "data-los-focus", value: los.focusActive ? "0" : "1", active: Boolean(los.focusActive), pressed: Boolean(los.focusActive) };
     }
     if (id === "pomo") {
-        return { label: `🍅${P.on ? ` ${P.focus}/${P.short}` : " Pomo"}`, attr: "data-xpomo", active: Boolean(P.on), pressed: Boolean(P.on) };
+        return { label: "⏱ Timer", attr: "data-view", value: "timer" };
     }
     if (id === "voice") {
         return { label: "🎙️ Voice capture", attr: "data-quick-voice" };
@@ -87,8 +89,8 @@ export function homeUtilities(T, los) {
     const active = sleep.active;
     const ctx = {
         active,
-        sleepLabel: active ? "☀️ Awake" : "🌙 Sleep",
-        sleepAria: active ? "I'm awake" : "Going to sleep",
+        sleepLabel: active ? (sleep.activeKind === "nap" ? "☀️ End nap" : "☀️ Awake") : "🌙 Sleep",
+        sleepAria: active ? (sleep.activeKind === "nap" ? "End nap" : "I'm awake") : "Sleep or nap",
         sleepElapsed: active ? html` <span class="meta">(${hmFmt(Math.max(0, (Date.now() - active) / 60000))})</span>` : "",
         P: T.pomo,
         moodText: los.activeShock !== "none" ? `${MOOD_EMOJIS[los.latestMood.mood] || "🙂"} ${los.schedule.mode}` : `${MOOD_EMOJIS[los.latestMood.mood] || "🙂"} Mood`,
@@ -112,7 +114,76 @@ export function homeUtilities(T, los) {
     return html`<div class="home-utils" role="toolbar" aria-label="Quick toggles"><div class="home-utils-inline">${inlineIds.map(id => renderHomeUtilInline(id, ctx))}</div>${overflowItems.length ? overflowMenu({ label: "More quick actions", title: "More quick actions", className: "home-utils-more", items: overflowItems }) : ""}</div>`;
 }
 
+function syncHomeHeaderTitle() {
+    if (typeof document === "undefined") { return; }
+    const h1 = document.querySelector(".hdr-brand h1");
+    if (!h1) { return; }
+    const title = ui.feelingDetailDate ? "Feeling" : (ui.exploreHome ? "Explore" : "Life OS");
+    if (h1.textContent !== title) { h1.textContent = title; }
+}
+
+function renderFocusBanner() {
+    const approvedPlan = (state.periodPlans || []).find(p => p && p.status === "approved");
+    if (!approvedPlan) { return ""; }
+    const approvedCount = (approvedPlan.goalIds || []).length + (approvedPlan.taskIds || []).length + (approvedPlan.habitIds || []).length + (approvedPlan.knowledgeIds || []).length;
+    return html`<div class="los-card los-focus-plan" aria-label="Active plan focus">
+        <div class="row wrap los-focus-plan-row">
+            <span class="meta"><b>${approvedPlan.period} focus:</b> ${approvedPlan.title}${approvedCount ? ` · ${approvedCount} linked` : ""}</span>
+            <span class="los-badge los-badge-active">Approved</span>
+        </div>
+    </div>`;
+}
+
+function renderSleepBanner({ pendingCount, needsReflection }) {
+    const sleep = state.settings.sleep || {};
+    if (sleep.active) {
+        return html`<div class="los-card sleep-active-bar" role="status" aria-live="polite">
+            <span class="meta"><b>${sleep.activeKind === "nap" ? "Nap" : "Night sleep"} running</b> · ${hmFmt(Math.max(0, (Date.now() - Number(sleep.active)) / 60000))}</span>
+            <div class="row sleep-active-actions">
+                <button type="button" class="btn-ghost" data-sleeptog>${sleep.activeKind === "nap" ? "End nap" : "Wake up"}</button>
+                <button type="button" class="btn-ghost" data-sleep-discard-inline="1">Discard</button>
+            </div>
+        </div>`;
+    }
+    if (isLikelyBedtime(new Date(), sleep.start) && (pendingCount > 0 || needsReflection)) {
+        const parts = [];
+        if (pendingCount > 0) { parts.push(`${pendingCount} left`); }
+        if (needsReflection) { parts.push("reflection open"); }
+        return html`<div class="los-card sleep-active-bar" role="status" aria-live="polite">
+            <span class="meta">Ready to wind down?${parts.length ? ` · ${parts.join(", ")}` : ""}</span>
+            <button type="button" class="btn-ghost" data-sleeptog>End of day</button>
+        </div>`;
+    }
+    return "";
+}
+
+function renderHomeDayJump(t) {
+    const yesterday = addDays(t, -1);
+    const tomorrow = addDays(t, 1);
+    const yesterdayPending = planToday({ t: yesterday }).pending.length;
+    const tomorrowScheduled = planToday({ t: tomorrow }).all.length;
+    return dateStrip(t, {
+        dates: [yesterday, tomorrow],
+        label: "Yesterday and tomorrow",
+        plain: true,
+        formatLabel: (_iso, { isYesterday, isTomorrow, weekday }) => (isYesterday ? "‹ Yesterday" : isTomorrow ? "Tomorrow ›" : weekday),
+        formatSub: () => "",
+        getDayMeta: d => {
+            if (d === yesterday && yesterdayPending > 0) {
+                return { dot: true, ariaLabel: `Yesterday, ${yesterdayPending} unlogged` };
+            }
+            if (d === tomorrow && tomorrowScheduled > 0) {
+                return { dot: true, ariaLabel: `Tomorrow, ${tomorrowScheduled} scheduled` };
+            }
+            return null;
+        },
+        className: "home-day-jump",
+    });
+}
+
 export function homeView() {
+    syncHomeHeaderTitle();
+    if (ui.feelingDetailDate) { return feelingDetailView(ui.feelingDetailDate); }
     if (isSimpleScreen(state.settings, "home")) { return simpleHomeView(); }
     if (ui.exploreHome) { return exploreHomeView() };
     const t = TODAY();
@@ -120,54 +191,29 @@ export function homeView() {
     const plan = planToday({ sort: p.sort, cat: p.cat, t });
     const T = homeTimers();
     const los = buildLifeOsViewModel(t);
-    const moodDrawer = ui.moodOpen ? adaptiveDayCard(los, { compact: true }) : "";
-
-    const hasTools = Boolean(
-        orphDue() ||
-        T.mode === "running" ||
-        T.active ||
-        T.mode === "break" ||
-        (T.mode === "ready" && T.ready.any)
-    );
-
+    const hasTools = Boolean(orphDue() || T.mode === "running" || T.active || T.mode === "break" || (T.mode === "ready" && T.ready.any));
     const sideCards = hasTools
         ? html`${orphCard()}${T.mode === "running" ? runningCard(T) : ""}${T.active ? backgroundCard(T) : ""}${T.mode === "break" ? breakCard(T) : ""}${T.mode === "ready" && T.ready.any ? readyCard(T) : ""}`
         : "";
-
-    const approvedPlan = (state.periodPlans || []).find(p => p && p.status === "approved");
-    const approvedCount = approvedPlan
-        ? ((approvedPlan.goalIds || []).length + (approvedPlan.taskIds || []).length + (approvedPlan.habitIds || []).length + (approvedPlan.knowledgeIds || []).length)
-        : 0;
-    const focusBanner = approvedPlan
-        ? html`<div class="los-card los-focus-plan" aria-label="Active plan focus">
-            <div class="row wrap los-focus-plan-row">
-                <span class="meta"><b>${approvedPlan.period} focus:</b> ${approvedPlan.title}${approvedCount ? ` · ${approvedCount} linked` : ""}</span>
-                <span class="los-badge los-badge-active">Approved</span>
-            </div>
-        </div>`
-        : "";
-
-    const snap = homeDomainSnapshot(state, {
-        habitsDone: plan.all.filter(x => x.done).length,
-        habitsTotal: plan.all.length,
-    });
-    const overviewStrip = homeOverviewStrip(snap);
-    const nextAction = pickNextAction(plan, los, T);
-    const calmActionCard = renderCalmNextAction(nextAction, t);
+    const snap = homeDomainSnapshot(state, { habitsDone: plan.all.filter(x => x.done).length, habitsTotal: plan.all.length, today: t });
+    const hasReflectionToday = (state.periodReflections || []).some(r =>
+        r && r.period === "daily" && String(r.date || r.createdAt || "").slice(0, 10) === t
+    );
+    const nextAction = pickNextAction(plan, { ...los, openTasks: selectOpenTasks(state.tasks), needsReflection: !hasReflectionToday }, T);
     const listCount = plan.pending.length;
     const todayListOpen = openSec["today-list"] === true;
     return html`
     <div class="today-page">
-        ${dateStrip(t)}
         ${homeUtilities(T, los)}
+        ${renderSleepBanner({ pendingCount: listCount, needsReflection: !hasReflectionToday })}
         ${welcomeReturnCard()}
-        ${moodDrawer}
         <div class="today-bento${hasTools ? " has-tools" : ""}">
-            <div class="today-bento-hero">${todayHeader(plan.all)}${calmActionCard}${overviewStrip}${focusBanner}</div>
+            <div class="today-bento-hero">${todayHeader(plan.all)}${renderCalmNextAction(nextAction, t)}${homeOverviewStrip(snap)}${renderFocusBanner()}</div>
             ${hasTools ? html`<aside class="today-bento-timer" aria-label="Timers and tools">${sideCards}</aside>` : ""}
         </div>
         ${routineHomeCard(los)}
         <div class="today-primary">
+            ${renderHomeDayJump(t)}
             ${plan.all.length
                 ? html`<details class="today-disclosure today-list-disclosure" data-sec="today-list"${todayListOpen ? " open" : ""}>
                 <summary><span>Today's habits${listCount ? ` (${listCount} left)` : ""}</span><span class="los-badge">${todayListOpen ? "Hide" : "Show all"}</span></summary>
@@ -176,76 +222,8 @@ export function homeView() {
                 </div>
             </details>`
                 : todayListBody(plan, t)}
-            ${homeSecondarySystems()}
+            ${homeSecondarySystems(los)}
         </div>
-    </div>`;
-}
-
-function renderCalmNextAction(action, t) {
-    if (!action || action.kind === "idle" || action.kind === "done") { return ""; }
-    let btn = "";
-    if (action.kind === "habit" && action.habit) {
-        const h = action.habit;
-        btn = action.actionLabel === "Start"
-            ? html`<button type="button" class="nb home-next-btn" data-xstart="${h.id}" aria-label="Start ${h.name}">▶ Start</button>`
-            : h.type === "yes"
-                ? html`<button type="button" class="nb home-next-btn chk" data-id="${h.id}" data-d="${t}" aria-label="Mark ${h.name} done">✓ Done</button>`
-                : html`<button type="button" class="nb home-next-btn" data-nt="${h.id}" aria-label="Log ${h.name}">Log</button>`;
-    } else if (action.kind === "break") {
-        btn = html`<button type="button" class="nb home-next-btn" data-xend>End session</button>`;
-    }
-    return html`<section class="los-card today-calm-next" aria-label="Next action">
-        <div class="row wrap today-calm-next-row">
-            <span class="meta"><b>Next up:</b> ${action.title}${action.subtitle ? ` · ${action.subtitle}` : ""}</span>
-            ${btn}
-        </div>
-    </section>`;
-}
-
-/* Zone 3 secondary life systems folded by default to keep Today calm (Phase 3A). */
-function homeSecondarySystems() {
-    const gardenStage = selectGardenStage(state.garden);
-    const gardenBadge = gardenStage === 0 ? "Seed" : `${ecologyStageLabel(gardenStage)} · S${gardenStage}`;
-    const reflCount = (state.periodReflections || []).length;
-    const planCount = (state.periodPlans || []).length;
-    const kbCount = (state.knowledgeBank || []).length;
-    const editCardHtml = knowledgeEditCard();
-    const gardenOpen = openSec["home-garden"] === true;
-    const reflectOpen = openSec["home-reflect"] === true || hasActiveReflectionUi();
-    const brainOpen = openSec["home-brain"] === true || Boolean(editCardHtml);
-    return html`<div class="today-secondary" aria-label="More life systems">
-        <details class="today-disclosure" data-sec="home-garden"${gardenOpen ? " open" : ""}>
-            <summary><span>Garden</span><span class="los-badge">${gardenBadge}</span></summary>
-            <div class="today-disclosure-body">
-                ${gardenCard()}
-                ${gardenMetricsCard()}
-            </div>
-        </details>
-        <details class="today-disclosure" data-sec="home-reflect"${reflectOpen ? " open" : ""}>
-            <summary><span>Reflect &amp; Plan</span><span class="los-badge">${reflCount} refl · ${planCount} plan</span></summary>
-            <div class="today-disclosure-body">
-                ${periodReflectionCard()}
-                ${reflectionSuggestionActions()}
-                ${periodPlanCard()}
-            </div>
-        </details>
-        <details class="today-disclosure" data-sec="home-brain"${brainOpen ? " open" : ""}>
-            <summary><span>Brain</span><span class="los-badge">${kbCount} ideas</span></summary>
-            <div class="today-disclosure-body">
-                ${knowledgeBankCard()}
-                ${editCardHtml}
-            </div>
-        </details>
-    </div>`;
-}
-
-/* Compact cross-domain overview strip linking to detail screens (TODAY-003). */
-function homeOverviewStrip(snap) {
-    return html`<div class="los-stats-row" aria-label="Today overview">
-        <button type="button" class="los-badge" data-view="plan">Tasks: ${snap.tasks.open}</button>
-        <button type="button" class="los-badge" data-view="plan">Promises: ${snap.promises.active}</button>
-        <button type="button" class="los-badge" data-view="goals">Goals: ${snap.goals.active}</button>
-        <button type="button" class="los-badge" data-view="insights">Learning: ${snap.learning.count}</button>
     </div>`;
 }
 
@@ -267,10 +245,10 @@ export function runningCard(T) {
                 </span>
             </div>`: r.long ? html`
             <p class="hint">This has been running for over 6 hours. If you forgot to stop it, stop it and fix the time in the Log.</p>` : ""}
-            ${adjustChips("run", r.habit.id, r.at)}
+            ${adjustChips("run", `habit:${r.habit.id}`, r.at)}
             <div class="row wrap">
                 <button class="add" data-xend>Stop and save</button>
-                <button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${r.habit.id}" aria-label="Adjust minutes">± min</button>
+                <button class="nb tadj-tog" data-xadjopen="run" data-xadjid="habit:${r.habit.id}" aria-label="Adjust minutes">± min</button>
             </div>
         </section>`;
 }
@@ -305,6 +283,7 @@ export function readyCard(T) {
               : html`<p class="meta">No habit can be timed yet. Add one in the Plan tab.</p>`}
       </details>
       ${r.any ? html`<select id="xhsel" class="home-ready-sel" aria-label="Choose a habit to time"><option value="">More…</option>${timeOptions(r.all)}</select>` : ""}
+      <button type="button" class="nb" data-view="timer">Timer</button>
     </div>
   </section>`;
 }
@@ -320,13 +299,12 @@ export function backgroundCard(T) {
                     <div class="hname sm">🎧 ${ic(b.habit)}${b.habit.name}</div>
                     <b class="tk" data-tkat="${b.at}">${fmtClock((Date.now() - b.at) / 1000)}</b>
                 </div>
-                ${!T.run && !T.brk ? html`
-                <p class="hint" style="margin:6px 0 0">Main task stopped — switch this to main or stop it.</p>` : ""}
-                ${adjustChips("bg", b.habit.id, b.at)}
+                ${adjustChips("bg", `habit:${b.habit.id}`, b.at)}
                 <div class="row wrap">
                     <button class="btn" data-xswapbg>Make main</button>
                     <button class="btn" data-xbgstop>Stop background</button>
-                    <button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.habit.id}" aria-label="Adjust minutes">± min</button>
+                    <button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="habit:${b.habit.id}" aria-label="Adjust minutes">± min</button>
+                    <button type="button" class="nb" data-view="timer">Timer</button>
                 </div>
             </section>`;
     }
@@ -340,7 +318,7 @@ export function backgroundCard(T) {
 }
 
 /* ---- Today and Home: rest days, rough days, feeling drawer and sleep toggle */
-onAction("data-mood-toggle", () => { ui.moodOpen = !ui.moodOpen; render(); });
+onAction("data-mood-toggle", () => { toggleFeelingCheckInDialog(TODAY()); });
 onAction("data-quick-voice", () => {
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor || (typeof navigator !== "undefined" && navigator.onLine === false)) {
@@ -422,10 +400,12 @@ onAction("data-rest", () => {
 });
 onAction("data-restundo", () => { undoRestDay(); });
 onAction("data-sleeptog", () => {
-    const r = toggleSleep();
-    toast(r.woke
-        ? `Good morning! Slept ${hmFmt(r.mins)}.`
-        : (r.paused ? "Good night! Sleep started (active timer saved)." : "Good night! Sleep started."));
+    openSleepDialog();
+});
+onAction("data-sleep-discard-inline", () => {
+    const r = cancelSleep();
+    toast(r.kind === "nap" ? "Nap discarded." : "Sleep discarded.", false, { tone: "info", duration: 1800 });
+    render();
 });
 onAction("data-return-choice", async el => {
     const choice = el.dataset.returnChoice;
@@ -450,4 +430,32 @@ onAction("data-return-choice", async el => {
     }
     // choice === "continue"
     render();
+});
+onAction("data-home-task-done", el => {
+    const id = el.dataset.homeTaskDone;
+    if (!id) { return; }
+    const res = dispatch("tasks/complete", { id });
+    if (res && res.ok === false) {
+        toast(res.error || "Could not complete task.", false, { tone: "warn", duration: 2200 });
+        return;
+    }
+    toast("Task completed.", false, { tone: "ok", duration: 2000 });
+    render();
+});
+onAction("data-home-open-habits", () => {
+    openSec["today-list"] = true;
+    render();
+    if (typeof document !== "undefined") {
+        const el = document.querySelector(".today-list-disclosure");
+        el?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }
+});
+onAction("data-home-reflect-open", () => {
+    openSec["home-reflect"] = true;
+    getViewState("homeCards", {}).showReflForm = true;
+    render();
+    if (typeof document !== "undefined") {
+        const el = document.querySelector('[data-sec="home-reflect"]');
+        el?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }
 });

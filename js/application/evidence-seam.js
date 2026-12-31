@@ -13,6 +13,9 @@ import { recordEcologyEvidence } from "#domain/garden-ecology.js";
 export function applyGardenEvidence(ctx, event = {}) {
     const res = recordEcologyEvidence(state.garden, event);
     state.garden = res.garden;
+    if (ctx && typeof ctx.dirty === "function") {
+        ctx.dirty("garden");
+    }
     if (res.applied && ctx && typeof ctx.emit === "function") {
         ctx.emit("garden/grown", res.receipt || state.garden.history[0]);
     }

@@ -2,7 +2,7 @@
    Reads and writes the exact same habits, tasks, and mood slices as view-home.js.
    Users can switch to the full Today screen anytime with one tap. */
 
-import { state, ui } from "#domain/state.js";
+import { state } from "#domain/state.js";
 import { isDone } from "#domain/habits.js";
 import { TODAY } from "#domain/time-math.js";
 import { planToday } from "#domain/today-logic.js";
@@ -13,8 +13,7 @@ import { setScreenMode } from "#application/ui-mode-commands.js";
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
-import { adaptiveDayCard } from "./mood-card.js";
-import { buildLifeOsViewModel } from "#domain/hub-logic.js";
+import { toggleFeelingCheckInDialog } from "./mood-card.js";
 
 function simpleHabitRow(h, today) {
     const done = isDone(h, today);
@@ -44,7 +43,6 @@ export function simpleHomeView() {
     const openTasks = (Array.isArray(state.tasks) ? state.tasks : []).filter(t => t && t.status === "open").slice(0, 5);
     const doneCount = dueHabits.filter(h => isDone(h, today)).length;
     const readyForFull = shouldSuggestFullView("home", state);
-    const moodDrawer = ui.moodOpen ? adaptiveDayCard(buildLifeOsViewModel(today), { compact: true }) : "";
 
     return html`
       <div class="los-section-header">
@@ -59,7 +57,6 @@ export function simpleHomeView() {
           <p class="meta" style="margin:0">${dueHabits.length ? `${doneCount} of ${dueHabits.length} done today.` : "Start with one small habit or plan."}</p>
           ${readyForFull ? html`<p class="hint" style="margin:8px 0 0">Ready for timers, routine, and the full dashboard? <button type="button" class="btn-ghost" data-sh-full="1" style="padding:0 4px">Open Full view →</button></p>` : ""}
         </section>
-        ${moodDrawer}
         <section class="los-card" aria-label="Today's checklist">
           ${dueHabits.length || openTasks.length
               ? html`<ul class="los-list" style="margin:0">${dueHabits.map(h => simpleHabitRow(h, today))}${openTasks.map(simpleTaskRow)}</ul>`
@@ -84,8 +81,7 @@ onAction("data-sh-task", el => {
 });
 
 onAction("data-sh-mood", () => {
-    ui.moodOpen = !ui.moodOpen;
-    render();
+    toggleFeelingCheckInDialog(TODAY());
 });
 
 onAction("data-sh-full", () => {

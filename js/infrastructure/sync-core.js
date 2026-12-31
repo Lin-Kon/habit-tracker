@@ -95,7 +95,7 @@ export const SYNC_KEY = KEY + "-sync", DEV_KEY = KEY + "-device", BASE_T = 1, TO
 export const SYNC_FEATURES = [
     "moodLogs", "likings", "promises", "cooldowns", "memoryPalaces", "reviews", "mentorState", "baseProgression", "garden",
     "tasks", "knowledgeBank", "experiments", "friends", "friendMessages", "periodReflections", "periodPlans",
-    "focusMode", "routine", "cosmetics",
+    "focusMode", "routine", "cosmetics", "timeLogs",
 ];
 export const SYNC_SETTINGS_EXT = ["discoverCatalog", "discoverShelves", "observationPrefs", "intelligence"];
 const TOP_LEVEL_SYNC = new Set([...DOMAIN_SLICES, ...FEATURE_SLICES]);

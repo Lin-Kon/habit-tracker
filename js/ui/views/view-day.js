@@ -6,7 +6,7 @@ import { holidaysOn, manualOff } from "#domain/holidays.js";
 import { logPlan } from "#domain/log-logic.js";
 import { periodOf } from "#domain/schedule-rules.js";
 import { behindList, bounds, tmValue } from "#domain/stats.js";
-import { TODAY, addDays, fmt, formatTime, hmFmt, nowMin, r1, tmin, tstr } from "#domain/time-math.js";
+import { TODAY, addDays, fmt, formatDate, formatTime, hmFmt, nowMin, r1, tmin, tstr } from "#domain/time-math.js";
 import { deadlineOf, isPending, minutesLeft } from "#domain/today-logic.js";
 import { habitVitality } from "#domain/vitality.js";
 import { anchorPactStatus, microRepPayload } from "#domain/anchor-pacts.js";
@@ -247,8 +247,34 @@ export function dayView() {
     const label = day === t ? "Today" : fmt(day, { weekday: "long" });
     const plan = logPlan(day);
     const off = manualOff(day);
+    const activeHabits = act();
+    const moodDates = new Set(Array.isArray(state.moodLogs) ? state.moodLogs.map(m => m && m.date).filter(Boolean) : []);
+    const centered = day < addDays(t, -6) || day > t;
+    const stripAnchor = centered ? day : t;
     const head = html`
-        ${dateStrip(day)}
+        ${dateStrip(day, {
+            anchorDate: stripAnchor,
+            before: centered ? 3 : 6,
+            after: centered ? 3 : 0,
+            minDate: bd.min,
+            maxDate: bd.max,
+            relativeLabels: true,
+            label: centered ? "Days around selected date" : "Last 7 days",
+            getDayMeta: d => {
+                const doneCount = activeHabits.filter(h => isDone(h, d)).length;
+                const hasMood = moodDates.has(d);
+                const hasNote = activeHabits.some(h => Boolean(h.notes && h.notes[d]));
+                const parts = [formatDate(d)];
+                if (doneCount) { parts.push(`${doneCount} done`); }
+                if (hasMood) { parts.push("mood logged"); }
+                if (hasNote) { parts.push("has note"); }
+                return {
+                    dot: hasMood || hasNote,
+                    badge: doneCount ? String(doneCount) : "",
+                    ariaLabel: parts.join(", "),
+                };
+            },
+        })}
         <div class="nav" data-day-nav-swipe>
             <button class="nb" data-nav="-1" ${addDays(day, -1) < bd.min ? "disabled" : ""} aria-label="Previous day">‹</button>
             <b>${label}<br><small>${fmt(day, { day: "numeric", month: "long", year: "numeric" })}</small></b>

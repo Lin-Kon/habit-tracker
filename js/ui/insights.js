@@ -2,7 +2,7 @@ import { state, ui } from "#domain/state.js";
 import { openSec } from "#domain/core.js";
 import { act, safeColor } from "#domain/habits.js";
 import { keepDays } from "#domain/stats.js";
-import { formatTime, hm2m, hmFmt, pad2, pct, tstr } from "#domain/time-math.js";
+import { TODAY, formatTime, hm2m, hmFmt, nowMin, pad2, pct, tstr } from "#domain/time-math.js";
 import { overlapData } from "#domain/timer-logic.js";
 
 import { html, markup } from "#ui/kit/template.js";
@@ -93,6 +93,7 @@ export function timelineHtml(d) {
     });
     if (!E.length) { return ""; }
     const r = state.settings.rollover * 60, pos = t => (hm2m(t) - r + 1440) % 1440, bg = x => x.e.s === "b";
+    const isToday = d === TODAY(), nowPct = isToday ? ((nowMin() - r + 1440) % 1440) / 14.4 : -1;
     const S = state.settings.sleep || { start: "01:00", end: "09:00", on: true };
     const sleepBands = () => {
         if (S.on === false || !S.start || !S.end) { return ""; }
@@ -100,6 +101,7 @@ export function timelineHtml(d) {
         const segs = s0 < s1 ? [[s0, s1 - s0]] : [[s0, 1440 - s0], [0, s1]];
         return segs.filter(([, w]) => w > 0).map(([l, w]) => html`<span class="sleep-band" title="${lbl}" style="left:${l / 14.4}%;width:${w / 14.4}%"></span>`);
     };
+    const nowMarker = () => isToday ? html`<span class="rt-now-dot" title="Now" style="left:${nowPct}%;top:0;bottom:0;width:2px;height:auto;border-radius:0;z-index:4;pointer-events:none"></span>` : "";
     const track = f => html`
         <div class="trk">
             ${sleepBands()}
@@ -107,6 +109,7 @@ export function timelineHtml(d) {
         const p = pos(x.e.t); return html`
             <i title="${x.h.name} · ${hmFmt(x.e.d / 60)}" style="left:${p / 14.4}%;width:${Math.max(.6, Math.min(1440 - p, x.e.d / 60) / 14.4)}%;background:${safeColor(x.h.color)}"></i>`;
     })}
+            ${nowMarker()}
             </div>`;
     const ax = [0, 6, 12, 18].map(k => html`<span>${fmtHourAmPm(state.settings.rollover + k)}</span>`);
     E.sort((a, b) => pos(a.e.t) - pos(b.e.t));
@@ -119,15 +122,20 @@ export function timelineHtml(d) {
             ${track(true)}
             <div class="axis">${ax}</div>
         </div>
-        ${E.map(x => html`
-        <div class="dl tl">
-            <span>
-                <i class="dot" style="background:${safeColor(x.h.color)}"></i>
-                ${x.h.name} 
-                <span class="meta">${fmtMinAmPm(hm2m(x.e.t))}${bg(x) ? " · background" : ""}</span>
-            </span>
-            <b>${hmFmt(x.e.d / 60)}</b>
-        </div>`)}`;
+        <div class="rt-block-list">
+            ${E.map(x => html`
+            <div class="rt-block-row ${bg(x) ? "rt-event-flex" : "rt-event-fixed"}">
+                <div class="rt-block-top">
+                    <span class="row" style="gap:6px;align-items:center">
+                        <i class="dot" style="background:${safeColor(x.h.color)}"></i>
+                        <b>${x.h.name}</b>
+                        <span class="los-badge">${bg(x) ? "Background" : "Focus"}</span>
+                    </span>
+                    <span class="rt-cat-val">${hmFmt(x.e.d / 60)}</span>
+                </div>
+                <div class="rt-block-meta">${fmtMinAmPm(hm2m(x.e.t))}</div>
+            </div>`)}
+        </div>`;
 }
 /* ---- Today: timers and pomodoro settings */
 export function pomodoroSection() {

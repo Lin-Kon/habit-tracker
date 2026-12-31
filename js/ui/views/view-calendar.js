@@ -111,12 +111,41 @@ const detailCat = (r, d) => {
 };
 export function dayDetail(d, S) {
     const rows = calRows(S, x => dueOn(x, d) || logged(x, d) || skipped(x, d)), hols = holidaysOn(d);
+    const s = dayStat(S.L, d), donePct = pct(s.n, s.t);
+    const dayBar = s.t ? html`
+        <div style="margin:6px 0 8px">
+            <div class="rt-mini-bar" role="img" aria-label="${s.n} of ${s.t} habits done (${donePct}%)">
+                <span class="rt-seg rt-seg-fixed" style="width:${donePct}%"></span>
+                <span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - donePct)}%"></span>
+            </div>
+            <div class="rt-timeline-axis"><span class="rt-cat-val">${s.n}/${s.t} done</span><span class="rt-cat-val">${donePct}%</span></div>
+        </div>` : "";
     const agenda = planAgendaForDate(d, { tasks: state.tasks || [], goals: gl(), promises: state.promises || [] });
     const agendaBlock = agenda.total ? html`
         <div class="dcat">Plan agenda</div>
-        ${agenda.tasks.map(t => html`<div class="dl"><span>${planIcon("tasks")}${t.title}</span><b>${t.priority || "task"}</b></div>`)}
-        ${agenda.goals.map(g => html`<div class="dl"><span>${planIcon("goals")}${g.name}</span><b>Goal due</b></div>`)}
-        ${agenda.promises.map(p => html`<div class="dl"><span>${planIcon("promises")}${p.title}</span><b>${p.progress || 0}/${p.target || 1}</b></div>`)}
+        <div class="rt-block-list">
+            ${agenda.tasks.map(t => html`
+            <div class="rt-block-row rt-event-flex">
+                <div class="rt-block-top">
+                    <span>${planIcon("tasks")}<b>${t.title}</b></span>
+                    <span class="rt-cat-val">${t.priority || "task"}</span>
+                </div>
+            </div>`)}
+            ${agenda.goals.map(g => html`
+            <div class="rt-block-row rt-event-commute">
+                <div class="rt-block-top">
+                    <span>${planIcon("goals")}<b>${g.name}</b></span>
+                    <span class="rt-cat-val">Goal due</span>
+                </div>
+            </div>`)}
+            ${agenda.promises.map(p => html`
+            <div class="rt-block-row rt-event-social">
+                <div class="rt-block-top">
+                    <span>${planIcon("promises")}<b>${p.title}</b></span>
+                    <span class="rt-cat-val">${p.progress || 0}/${p.target || 1}</span>
+                </div>
+            </div>`)}
+        </div>
     ` : "";
     const nothing = !rows.length && !agenda.total;
     return html`<div class="detail">
@@ -127,6 +156,7 @@ export function dayDetail(d, S) {
                 <button class="nb" data-open="${d}">Open day</button>
             </span>
         </div>
+        ${dayBar}
         ${hols.length ? html`<div class="dcat">Holidays</div>${hols.map(holidayRow)}` : ""}
         ${agendaBlock}
         ${nothing ? html`<p class="empty">Nothing scheduled this day.</p>` : ""}

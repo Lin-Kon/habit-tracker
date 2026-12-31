@@ -4,7 +4,8 @@ import { ds } from "#domain/dates.js";
 import { formatDate, TODAY } from "#domain/time-math.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
-import { onAction, onChange, onSubmit } from "#ui/kit/ui-kit.js";
+import { paginationBar } from "#ui/kit/pagination.js";
+import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { pulseConfirm } from "#ui/kit/celebrate.js";
 
@@ -45,8 +46,15 @@ function envTagRow(activeTags = []) {
   return html`<div class="row wrap" style="gap:6px;margin-top:8px" role="group" aria-label="Environment and feeling tags">${ENV_EMOTION_TAGS.map(([tag, lbl]) => html`<button type="button" class="nb chip" data-los-envtag="${tag}" aria-pressed="${String(set.has(tag))}">${lbl}</button>`)}</div>`;
 }
 
+const MOOD_PAGE_SIZE = 6;
+let likingsPage = 1;
+let recentMoodPage = 1;
+
 function likingsSection() {
   const likings = Array.isArray(state.likings) ? state.likings.filter(Boolean) : [];
+  const totalPages = Math.max(1, Math.ceil(likings.length / MOOD_PAGE_SIZE));
+  likingsPage = Math.max(1, Math.min(totalPages, likingsPage));
+  const slice = likings.slice((likingsPage - 1) * MOOD_PAGE_SIZE, likingsPage * MOOD_PAGE_SIZE);
   return html`
     <details class="los-disclosure">
       <summary><b>Personal likings</b> (${likings.length})</summary>
@@ -64,7 +72,7 @@ function likingsSection() {
       </form>
       ${likings.length ? html`
         <ul class="los-list">
-          ${likings.map(lk => html`
+          ${slice.map(lk => html`
             <li class="los-list-item">
               <div class="row wrap" style="gap:6px;align-items:center">
                 <b>${lk.label}</b>
@@ -72,7 +80,8 @@ function likingsSection() {
               </div>
               <button type="button" class="nb" data-los-liking-remove="${lk.id}" aria-label="Remove ${lk.label}">Remove</button>
             </li>`)}
-        </ul>` : html`<p class="meta">Save small things that lift your mood or help you recover.</p>`}
+        </ul>
+        ${paginationBar({ page: likingsPage, totalPages, total: likings.length, attr: "data-likings-page", label: "Personal likings pages" })}` : html`<p class="meta">Save small things that lift your mood or help you recover.</p>`}
     </details>`;
 }
 
@@ -109,8 +118,11 @@ function fmtMoodWhen(entry) {
 }
 
 function renderRecentMoodItems(recent, shockLabels) {
+  const totalPages = Math.max(1, Math.ceil(recent.length / MOOD_PAGE_SIZE));
+  recentMoodPage = Math.max(1, Math.min(totalPages, recentMoodPage));
+  const slice = recent.slice((recentMoodPage - 1) * MOOD_PAGE_SIZE, recentMoodPage * MOOD_PAGE_SIZE);
   return html`<ul class="los-list">
-      ${recent.map(entry => {
+      ${slice.map(entry => {
     const m = Math.max(1, Math.min(5, Number(entry.mood) || 3));
     const shockTag = (entry.tags || []).find(t => ["rush", "free_day", "breakup", "grief", "illness"].includes(t)) || "none";
     const when = fmtMoodWhen(entry);
@@ -124,7 +136,8 @@ function renderRecentMoodItems(recent, shockLabels) {
               <span class="home-mood-item-time">${when}</span>
             </li>`;
   })}
-    </ul>`;
+    </ul>
+    ${paginationBar({ page: recentMoodPage, totalPages, total: recent.length, attr: "data-mood-hist-page", label: "Mood history pages" })}`;
 }
 
 export function adaptiveDayCard(vm = buildLifeOsViewModel(TODAY()), { compact = false } = {}) {
@@ -271,7 +284,7 @@ onSubmit("los-liking-form", form => {
     category: String(fd.get("category") || "general"),
     weight: Number(fd.get("weight")) || 3,
   });
-  if (res && res.ok) { form.reset(); }
+  if (res && res.ok) { likingsPage = 1; form.reset(); }
   reportResult(res, "Personal liking saved");
 });
 
@@ -280,4 +293,14 @@ onAction("data-los-liking-remove", el => {
   if (!id) { return; }
   const res = dispatch("likings/remove", { id });
   reportResult(res, "Personal liking removed");
+});
+
+onAction("data-likings-page", el => {
+  likingsPage = Math.max(1, Number(el.dataset.likingsPage) || 1);
+  render();
+});
+
+onAction("data-mood-hist-page", el => {
+  recentMoodPage = Math.max(1, Number(el.dataset.moodHistPage) || 1);
+  render();
 });

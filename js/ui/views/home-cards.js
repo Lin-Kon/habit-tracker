@@ -5,6 +5,7 @@ import { detectHomeAbsence } from '#domain/garden.js';
 import { dispatch } from '#application/dispatcher.js';
 import { getVault } from '#application/ports.js';
 import { html } from '#ui/kit/template.js';
+import { paginationBar } from '#ui/kit/pagination.js';
 import { onAction, onSubmit, render, runBusy } from '#ui/kit/ui-kit.js';
 import { toast } from '#ui/kit/toast.js';
 import { voiceButton } from '#ui/kit/voice-input.js';
@@ -15,7 +16,10 @@ export { knowledgeBankCard, knowledgeEditCard } from './knowledge-cards.js';
 
 /* home-cards.js: Reflection, Plan-a-Horizon & Welcome Return cards (plus barrel re-exports for garden & knowledge cards). */
 
+const HIST_PAGE_SIZE = 5;
 let reflectionSuggestions = [];
+let reflPage = 1;
+let planPage = 1;
 const homeCardsUi = () => getViewState('homeCards', { showReflForm: false, showPlanForm: false });
 export const hasActiveReflectionUi = () => {
   const uiState = homeCardsUi();
@@ -27,7 +31,10 @@ export function periodReflectionCard() {
   const { showReflForm } = homeCardsUi();
   const reflections = state.periodReflections || [];
   const latest = reflections[0];
-  const history = reflections.slice(1, 5);
+  const history = reflections.slice(1);
+  const reflTotalPages = Math.max(1, Math.ceil(history.length / HIST_PAGE_SIZE));
+  reflPage = Math.max(1, Math.min(reflTotalPages, reflPage));
+  const reflSlice = history.slice((reflPage - 1) * HIST_PAGE_SIZE, reflPage * HIST_PAGE_SIZE);
   const reflPreview = r => vault.fieldLocked(r, 'text')
     ? '🔒 Locked reflection — unlock the Vault to read.'
     : vault.fieldGet(r, 'text', vault.periodReflFieldKey(r, 'text'));
@@ -75,12 +82,13 @@ export function periodReflectionCard() {
       <details class="los-disclosure">
         <summary class="meta">Earlier reflections (${history.length})</summary>
         <ul class="los-list">
-          ${history.map((r) => html`
+          ${reflSlice.map((r) => html`
           <li class="los-list-item">
             <span class="meta">${r.period}:</span>
             ${reflPreview(r)}
           </li>`,)}
         </ul>
+        ${paginationBar({ page: reflPage, totalPages: reflTotalPages, total: history.length, attr: 'data-refl-page', label: 'Reflection history pages' })}
       </details>`: ''}` : !showReflForm ? html`
       <p class="hint">No reflections yet.</p>`: ''}
     </section>
@@ -145,7 +153,10 @@ export function periodPlanCard() {
   const { showPlanForm } = homeCardsUi();
   const plans = state.periodPlans || [];
   const latest = plans[0];
-  const history = plans.slice(1, 5);
+  const history = plans.slice(1);
+  const planTotalPages = Math.max(1, Math.ceil(history.length / HIST_PAGE_SIZE));
+  planPage = Math.max(1, Math.min(planTotalPages, planPage));
+  const planSlice = history.slice((planPage - 1) * HIST_PAGE_SIZE, planPage * HIST_PAGE_SIZE);
   return html`
     <section class="los-card period-plan" aria-label="Period plan">
       <div class="los-card-head">
@@ -170,12 +181,13 @@ export function periodPlanCard() {
       <details class="los-disclosure">
         <summary class="meta">Earlier plans (${history.length})</summary>
         <ul class="los-list">
-          ${history.map((p) => html`
+          ${planSlice.map((p) => html`
           <li class="los-list-item">
             <span class="meta">${p.period} · ${p.status}:</span>
             ${p.title}
           </li>`,)}
         </ul>
+        ${paginationBar({ page: planPage, totalPages: planTotalPages, total: history.length, attr: 'data-plan-page', label: 'Plan history pages' })}
       </details>`: ''}` : !showPlanForm ? html`
       <p class="hint">No plans yet.</p>`: ''}
     </section>
@@ -259,6 +271,7 @@ onSubmit('period-reflection-form', async (form) => {
     });
     if (res?.ok) {
       homeCardsUi().showReflForm = false;
+      reflPage = 1;
       toast('Reflection saved.', false, { tone: 'ok' });
       form.reset();
       render();
@@ -321,6 +334,7 @@ onSubmit('period-plan-form', async (form) => {
     });
     if (res?.ok) {
       homeCardsUi().showPlanForm = false;
+      planPage = 1;
       toast('Draft plan saved.', false, { tone: 'ok' });
       form.reset();
       render();
@@ -344,4 +358,12 @@ onAction('data-plan-status', async (el) => {
       toast(res.error, false, { tone: 'err' });
     }
   });
+});
+onAction('data-refl-page', (el) => {
+  reflPage = Math.max(1, Number(el.dataset.reflPage) || 1);
+  render();
+});
+onAction('data-plan-page', (el) => {
+  planPage = Math.max(1, Number(el.dataset.planPage) || 1);
+  render();
 });

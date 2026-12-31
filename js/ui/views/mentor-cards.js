@@ -4,6 +4,7 @@ import { dispatch } from "#application/dispatcher.js";
 import { getVault } from "#application/ports.js";
 import { getAIProposals } from "#application/ai-proposal-commands.js";
 import { html } from "#ui/kit/template.js";
+import { paginationBar } from "#ui/kit/pagination.js";
 import { onAction, onChange, onSubmit, render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { familiarityStage, normalizeMentorBoundaries, shouldMentorStaySilent } from "#domain/mentor-silence.js";
@@ -20,6 +21,9 @@ const TONE_LABELS = {
   dark_humor: "Witty dark humor",
 };
 
+const MENTOR_PAGE_SIZE = 5;
+let techPage = 1;
+let appliedPage = 1;
 let knowledgeMatches = [];
 let lastKnowledgeQuery = "";
 let dismissedKnowledgeIds = [];
@@ -55,7 +59,14 @@ export function focusModeCard(vm = buildLifeOsViewModel()) {
 }
 
 export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
-  const appliedIdeas = (state.knowledgeBank || []).filter(item => item.appliedAt).slice(-3).reverse();
+  const allApplied = (state.knowledgeBank || []).filter(item => item.appliedAt).reverse();
+  const appliedPages = Math.max(1, Math.ceil(allApplied.length / MENTOR_PAGE_SIZE));
+  appliedPage = Math.max(1, Math.min(appliedPages, appliedPage));
+  const appliedIdeas = allApplied.slice((appliedPage - 1) * MENTOR_PAGE_SIZE, appliedPage * MENTOR_PAGE_SIZE);
+  const techList = Array.isArray(vm.techniques) ? vm.techniques : [];
+  const techPages = Math.max(1, Math.ceil(techList.length / MENTOR_PAGE_SIZE));
+  techPage = Math.max(1, Math.min(techPages, techPage));
+  const techSlice = techList.slice((techPage - 1) * MENTOR_PAGE_SIZE, techPage * MENTOR_PAGE_SIZE);
   return html`
       <section class="los-card" aria-label="Suggested Techniques">
         <div class="los-card-head">
@@ -66,12 +77,13 @@ export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
           <span class="los-badge">${vm.techniques.length} tips</span>
         </div>
         <ul class="los-list">
-          ${vm.techniques.map(t => html`
+          ${techSlice.map(t => html`
           <li class="los-list-item" style="align-items:flex-start;flex-direction:column;gap:2px">
             <b>${t.name}</b>
             <span class="muted" style="margin:0">${t.summary}</span>
           </li>`)}
         </ul>
+        ${paginationBar({ page: techPage, totalPages: techPages, total: techList.length, attr: "data-tech-page", label: "Suggested techniques pages" })}
         <details class="los-disclosure"${knowledgeMatches.length || dismissedKnowledgeIds.length ? " open" : ""}>
           <summary><b>Search saved ideas</b> <span class="meta">— recall notes from your Knowledge Bank</span></summary>
           <form id="knowledge-search-form" class="reflection-form" style="margin-top:8px">
@@ -96,11 +108,12 @@ export function suggestedTechniquesCard(vm = buildLifeOsViewModel()) {
             <span class="meta">${dismissedKnowledgeIds.length} suggestion${dismissedKnowledgeIds.length === 1 ? "" : "s"} dismissed.</span>
             <button type="button" class="nb" data-knowledge-reset-dismissed="1">Show dismissed</button>
           </div>` : ""}
-          ${appliedIdeas.length ? html`
+          ${allApplied.length ? html`
           <div class="knowledge-recall">
-            <b>Ideas you have used</b>
+            <b>Ideas you have used (${allApplied.length})</b>
             ${appliedIdeas.map(item => html`
             <div class="meta">${item.title}</div>`)}
+            ${paginationBar({ page: appliedPage, totalPages: appliedPages, total: allApplied.length, attr: "data-applied-page", label: "Applied ideas pages" })}
           </div>` : ""}
         </details>
         ${aiProposalsSection()}
@@ -407,5 +420,15 @@ onAction("data-ai-undo", el => {
 onAction("data-ai-reject", el => {
   const res = dispatch("ai/rejectProposal", { id: el.dataset.aiReject });
   reportResult(res, res?.ok ? "AI proposal rejected. No changes made." : "");
+  render();
+});
+
+onAction("data-tech-page", el => {
+  techPage = Math.max(1, Number(el.dataset.techPage) || 1);
+  render();
+});
+
+onAction("data-applied-page", el => {
+  appliedPage = Math.max(1, Number(el.dataset.appliedPage) || 1);
   render();
 });

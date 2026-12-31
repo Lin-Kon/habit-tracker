@@ -7,7 +7,13 @@ import { analyzeMultiSignalTaste } from "#domain/intelligence/taste-analysis.js"
 import { formatWilsonRange } from "#domain/intelligence/stat-bounds.js";
 import { analyzeDiscoverTaste } from "#domain/discover-catalog.js";
 import { html, markup } from "#ui/kit/template.js";
+import { paginationBar } from "#ui/kit/pagination.js";
+import { onAction, render } from "#ui/kit/ui-kit.js";
 import { discoveryCard } from "./discovery-card.js";
+
+const TASTE_PAGE_SIZE = 6;
+let tastePage = 1;
+let withheldPage = 1;
 
 function tasteCiSvg(h) {
   const w = 180;
@@ -91,6 +97,12 @@ function discoverTasteCard(data) {
     prefs: state.settings?.observationPrefs,
   });
   const fdr = multi.fdrSummary;
+  const hypTotalPages = Math.max(1, Math.ceil(multi.hypotheses.length / TASTE_PAGE_SIZE));
+  tastePage = Math.max(1, Math.min(hypTotalPages, tastePage));
+  const hypSlice = multi.hypotheses.slice((tastePage - 1) * TASTE_PAGE_SIZE, tastePage * TASTE_PAGE_SIZE);
+  const whTotalPages = Math.max(1, Math.ceil(multi.withheld.length / TASTE_PAGE_SIZE));
+  withheldPage = Math.max(1, Math.min(whTotalPages, withheldPage));
+  const whSlice = multi.withheld.slice((withheldPage - 1) * TASTE_PAGE_SIZE, withheldPage * TASTE_PAGE_SIZE);
   return html`
     <section class="los-card los-plan-card" aria-label="Taste and theme patterns">
       <div class="los-plan-card-head">
@@ -101,21 +113,18 @@ function discoverTasteCard(data) {
       ${tasteCoverageSection(multi.signalCoverage, taste.topThemes)}
       ${tasteAlignmentsSection(multi.multiSignalThemes, multi.typeComparison)}
       ${multi.hypotheses.length ? html`
-        <ul class="los-list">${multi.hypotheses.slice(0, 6).map(tasteHypothesisItem)}</ul>
-        ${multi.hypotheses.length > 6 ? html`
-          <details class="los-disclosure" style="margin-top:6px">
-            <summary>Show ${multi.hypotheses.length - 6} more tentative cue${multi.hypotheses.length - 6 === 1 ? "" : "s"}</summary>
-            <ul class="los-list">${multi.hypotheses.slice(6).map(tasteHypothesisItem)}</ul>
-          </details>` : ""}` : ""}
+        <ul class="los-list">${hypSlice.map(tasteHypothesisItem)}</ul>
+        ${paginationBar({ page: tastePage, totalPages: hypTotalPages, total: multi.hypotheses.length, attr: "data-taste-page", label: "Taste hypotheses pages" })}` : ""}
       ${multi.withheld.length ? html`
         <details class="los-disclosure" style="margin-top:8px">
           <summary>Withheld / uncertain checks (${fdr.withheldCount})</summary>
           <ul class="los-list">
-            ${multi.withheld.map(w => html`
+            ${whSlice.map(w => html`
               <li class="los-list-item">
                 <span class="meta"><b>${w.subjectLabel} · ${w.signalLabel}</b> (${w.k}/${w.n}) — ${w.withheldReason}</span>
               </li>`)}
           </ul>
+          ${paginationBar({ page: withheldPage, totalPages: whTotalPages, total: multi.withheld.length, attr: "data-taste-withheld-page", label: "Withheld checks pages" })}
         </details>` : ""}
       ${fdr.dismissedCount > 0 ? html`
         <div class="row wrap" style="margin-top:8px">
@@ -131,3 +140,12 @@ export function discoverPatternsView(data) {
         ${discoveryCard()}
       </div>`;
 }
+
+onAction("data-taste-page", el => {
+  tastePage = Math.max(1, Number(el.dataset.tastePage) || 1);
+  render();
+});
+onAction("data-taste-withheld-page", el => {
+  withheldPage = Math.max(1, Number(el.dataset.tasteWithheldPage) || 1);
+  render();
+});

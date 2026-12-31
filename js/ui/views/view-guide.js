@@ -13,7 +13,7 @@ import { getAI, getVault } from "#application/ports.js";
 import { itemCard, itemGrid } from "#ui/kit/item-grid.js";
 import { applyListQuery, listToolbar } from "#ui/kit/list-toolbar.js";
 import { navigateTo } from "#ui/kit/nav.js";
-import { overflowMenu } from "#ui/kit/overflow-menu.js";
+import { overflowMenu } from "#ui/kit/overflow-menu.js"; import { paginationBar } from "#ui/kit/pagination.js";
 import { toast } from "#ui/kit/toast.js";
 import { html, markup } from "#ui/kit/template.js";
 import { onAction, onChange, onInput, render } from "#ui/kit/ui-kit.js";
@@ -34,7 +34,7 @@ import { lifePhaseCard } from "./life-phase-card.js";
    - Drill-in pages (← Coach header): Today, My plan, This week, Settings.
    - Explore recommendations now live in Discover (view-discover.js) to avoid duplication. */
 
-export let guideTab = "overview", showHidden = false, showGuideSettings = false;
+export let guideTab = "overview", showHidden = false, showGuideSettings = false; let pastReflPage = 1;
 
 export const disclaimer = html`<p class="legend">Guidance here is general and written to be gentle and safe for most people. It is not medical, legal or financial advice. If you have a health condition, are in pain, or feel unwell or very low for more than a couple of weeks, please talk to a doctor or someone you trust.</p>`;
 
@@ -542,7 +542,7 @@ const lockNote = html`<p class="meta">🔒 Locked. Unlock in Settings, under Pri
 
 export function guideWeek() {
     const t = TODAY(), ws = weekStartOf(t), locked = getVault().vaultLocked();
-    const past = Object.keys(state.reflections).filter(k => k !== ws).sort().reverse().slice(0, 4);
+    const pastAll = Object.keys(state.reflections).filter(k => k !== ws).sort().reverse(), pastPages = Math.max(1, Math.ceil(pastAll.length / 5)); pastReflPage = Math.max(1, Math.min(pastPages, pastReflPage)); const past = pastAll.slice((pastReflPage - 1) * 5, pastReflPage * 5);
     const curRefl = locked ? "" : (getVault().reflGet(ws) || "");
     return html`
       <div class="los-plan-overview">
@@ -567,7 +567,7 @@ export function guideWeek() {
             <b>Earlier reflections</b>
             <ul class="los-list" style="margin:0">
               ${past.map(k => html`<li class="los-list-item"><span class="meta"><b>Week of ${fmt(k, { day: "numeric", month: "short" })}:</b> ${locked ? "🔒 locked" : getVault().reflGet(k)}</span></li>`)}
-            </ul>
+            </ul>${paginationBar({ page: pastReflPage, totalPages: pastPages, total: pastAll.length, attr: "data-guide-refl-page", label: "Earlier reflections pages" })}
           </section>` : ""}
         ${mentorOutcomesCard()}
       </div>`;
@@ -736,4 +736,4 @@ onAction("data-stepun", el => unskipPlanStep(el.dataset.stepun));
 onAction("data-showhidden", () => { showHidden = !showHidden; render(); });
 
 /* Weekly reflection: saved through the encrypted vault. */
-onChange("data-refl", el => { const k = el.dataset.refl, v = el.value.trim().slice(0, 600); getVault().reflSet(k, v); });
+onChange("data-refl", el => { const k = el.dataset.refl, v = el.value.trim().slice(0, 600); getVault().reflSet(k, v); }); onAction("data-guide-refl-page", el => { pastReflPage = Math.max(1, Number(el.dataset.guideReflPage) || 1); render(); });

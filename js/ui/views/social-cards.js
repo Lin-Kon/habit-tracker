@@ -1,12 +1,13 @@
 import { state } from "#domain/state.js";
 import { dispatch } from "#application/dispatcher.js";
 import { getPeerDiscovery } from "#application/ports.js";
-import { html } from "#ui/kit/template.js";
+import { html } from "#ui/kit/template.js"; import { paginationBar } from "#ui/kit/pagination.js";
 import { onAction, onChange, onSubmit, render, runBusy } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 
 /* social-cards.js: Peer Discovery, Community Habit Feed & Guidance Circles cards. */
 
+const SOCIAL_PAGE_SIZE = 6; let peerPage = 1, feedPage = 1, circlePage = 1;
 const feedUi = { cat: "", items: [], cursor: null, reportedIds: new Set(), loaded: false, busy: false, error: "" };
 
 function reportResult(res, okMsg) {
@@ -54,7 +55,7 @@ export function peerDiscoveryCard({ embedded = false } = {}) {
             ${peerUi.offline
               ? html`<p class="meta" style="margin:0">Offline mode — no relay transport configured yet.</p>`
               : peerUi.peers.length
-                ? html`<ul class="los-list">${peerUi.peers.map(p => html`<li class="los-list-item"><div><b>@${p.handle || "peer"}</b>${(p.focusAreas || []).length ? html` <span class="muted">· ${p.focusAreas.join(", ")}</span>` : ""}</div><span class="los-badge">Match</span></li>`)}</ul>`
+                ? (() => { const totalPages = Math.max(1, Math.ceil(peerUi.peers.length / SOCIAL_PAGE_SIZE)); peerPage = Math.max(1, Math.min(totalPages, peerPage)); const slice = peerUi.peers.slice((peerPage - 1) * SOCIAL_PAGE_SIZE, peerPage * SOCIAL_PAGE_SIZE); return html`<ul class="los-list">${slice.map(p => html`<li class="los-list-item"><div><b>@${p.handle || "peer"}</b>${(p.focusAreas || []).length ? html` <span class="muted">· ${p.focusAreas.join(", ")}</span>` : ""}</div><span class="los-badge">Match</span></li>`)}</ul>${paginationBar({ page: peerPage, totalPages, total: peerUi.peers.length, attr: "data-peer-page", label: "Matched peers pages" })}`; })()
                 : html`<p class="meta" style="margin:0">No matching peers found right now. Try selecting more focus areas.</p>`}
           </div>
         ` : ""}`;
@@ -128,9 +129,10 @@ function feedPreviewList() {
 }
 
 function feedItemsList(sortedItems) {
+  const visible = sortedItems.filter(item => !feedUi.reportedIds.has(item.id || item.habitId)), totalPages = Math.max(1, Math.ceil(visible.length / SOCIAL_PAGE_SIZE)); feedPage = Math.max(1, Math.min(totalPages, feedPage)); const slice = visible.slice((feedPage - 1) * SOCIAL_PAGE_SIZE, feedPage * SOCIAL_PAGE_SIZE);
   return html`
     <ul class="los-list">
-      ${sortedItems.map((item, idx) => feedUi.reportedIds.has(item.id || item.habitId) ? "" : html`
+      ${slice.map(item => { const idx = feedUi.items.indexOf(item); return html`
         <li class="los-list-item">
           <div>
             <b>${item.name}</b>
@@ -143,8 +145,9 @@ function feedItemsList(sortedItems) {
               : html`<button type="button" class="btn primary" data-feed-clone="${idx}">Clone habit</button>`}
             <button type="button" class="nb" data-feed-report="${idx}" aria-label="Report ${item.name}">Report</button>
           </div>
-        </li>`)}
+        </li>`; })}
     </ul>
+    ${paginationBar({ page: feedPage, totalPages, total: visible.length, attr: "data-feed-page", label: "Community feed pages" })}
     ${feedUi.cursor ? html`
       <div style="margin-top:8px">
         <button type="button" class="btn" data-feed-more="1"${feedUi.busy ? " disabled" : ""}>${feedUi.busy ? "Loading..." : "Load more"}</button>
@@ -302,9 +305,7 @@ export function guidanceCirclesCard({ embedded = false } = {}) {
         <button type="button" class="nb" data-circ-sync="1">Refresh</button>
       </div>
       ${showCircleInviteForm ? circleInviteForm() : ""}
-      ${members.length > 0 ? html`
-        <ul class="los-list">${members.map(circleMemberRow)}</ul>
-      ` : !state.account?.enabled ? html`
+      ${members.length > 0 ? (() => { const totalPages = Math.max(1, Math.ceil(members.length / SOCIAL_PAGE_SIZE)); circlePage = Math.max(1, Math.min(totalPages, circlePage)); const slice = members.slice((circlePage - 1) * SOCIAL_PAGE_SIZE, circlePage * SOCIAL_PAGE_SIZE); return html`<ul class="los-list">${slice.map(circleMemberRow)}</ul>${paginationBar({ page: circlePage, totalPages, total: members.length, attr: "data-circ-page", label: "Circle members pages" })}`; })() : !state.account?.enabled ? html`
         <div style="margin-top:4px">
           <p class="meta" style="margin:0 0 6px"><span class="los-badge">Preview</span> Sample circle — turn on cloud features to invite loved ones &amp; swap optional check-ins:</p>
           <ul class="los-list">
@@ -432,7 +433,7 @@ onSubmit("circ-invite-form", async form => {
   });
   const res = await out?.result;
   reportResult(res, res?.member ? `Created editable circle entry for ${res.member.name}.` : "");
-  if (res?.ok) { showCircleInviteForm = false; form.reset(); render(); }
+  if (res?.ok) { showCircleInviteForm = false; circlePage = 1; form.reset(); render(); }
 });
 
 onAction("data-circ-rm", el => {
@@ -481,12 +482,10 @@ onAction("data-peer-area", el => {
   render();
 });
 
-onAction("data-feed-sort", el => {
-  const mode = el.dataset.feedSort;
-  if (!mode) { return; }
-  feedUi.sort = mode;
-  render();
-});
+onAction("data-feed-sort", el => { const mode = el.dataset.feedSort; if (!mode) { return; } feedUi.sort = mode; feedPage = 1; render(); });
+onAction("data-peer-page", el => { peerPage = Math.max(1, Number(el.dataset.peerPage) || 1); render(); });
+onAction("data-feed-page", el => { feedPage = Math.max(1, Number(el.dataset.feedPage) || 1); render(); });
+onAction("data-circ-page", el => { circlePage = Math.max(1, Number(el.dataset.circPage) || 1); render(); });
 
 onAction("data-circ-copy-link", async () => {
   const shareUrl = typeof location !== "undefined" ? location.origin + location.pathname : "";
@@ -519,7 +518,7 @@ onAction("data-los-peer-scan", el => runBusy(el, async () => {
   }
   peerUi.scanned = true;
   peerUi.offline = Boolean(res.offline);
-  peerUi.peers = Array.isArray(res.peers) ? res.peers : [];
+  peerUi.peers = Array.isArray(res.peers) ? res.peers : []; peerPage = 1;
   toast(res.offline ? "Offline mode — no relay transport configured yet." : `Found ${peerUi.peers.length} peer(s).`, false, { tone: res.offline ? "warn" : "ok" });
   render();
 }));
@@ -545,15 +544,8 @@ async function loadFeed({ append = false } = {}) {
   render();
 }
 
-onChange("data-feed-cat", el => {
-  feedUi.cat = el.value;
-  feedUi.cursor = null;
-  loadFeed();
-});
-
-onAction("data-feed-refresh", () => {
-  loadFeed({ append: false });
-});
+onChange("data-feed-cat", el => { feedUi.cat = el.value; feedUi.cursor = null; feedPage = 1; loadFeed(); });
+onAction("data-feed-refresh", () => { feedPage = 1; loadFeed({ append: false }); });
 
 onAction("data-feed-more", () => {
   if (feedUi.cursor && !feedUi.busy) { loadFeed({ append: true }); }

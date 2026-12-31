@@ -25,6 +25,8 @@ import { mentorRecommendationsCard } from "./mentor-recommendations-card.js";
 import { discoverState, getDiscoverTab, setDiscoverTab } from "./discover-state.js";
 import { discoverLiveLookupCard } from "./discover-clip-lookup.js";
 import { discoverLibraryView, discoverSavedView } from "./discover-library.js";
+import { isSimpleScreen } from "#domain/ui-mode.js";
+import { simpleDiscoverView } from "./simple-discover.js";
 import { discoverPatternsView } from "./discover-patterns.js";
 import "./discover-handlers.js";
 
@@ -439,6 +441,9 @@ export function discoverView() {
   }
   if (ui.discoverDetailId) {
     return discoverDetailView(ui.discoverDetailId);
+  }
+  if (isSimpleScreen(state.settings, "discover")) {
+    return simpleDiscoverView();
   }
   const tab = getDiscoverTab();
   const data = getDiscoverData();

@@ -1,4 +1,4 @@
-import { state } from "#domain/state.js";
+import { state } from "#domain/state.js"; import { isSimpleScreen } from "#domain/ui-mode.js"; import { simpleGuideView } from "./simple-guide.js";
 import { openSec } from "#domain/core.js";
 import { coachNote, coachOn, FOCUS, phaseInfo, TONES, buildPlan, weekLetter, wisdomToday } from "#domain/coach.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
@@ -628,10 +628,7 @@ function guideSettingsView() {
       </section>`;
 }
 
-export function guideView() {
-    syncGuideHeaderTitle();
-    if (ob) { return obView(); }
-    if (showGuideSettings) { return guideSettingsView(); }
+export function guideView() { syncGuideHeaderTitle(); if (ob) { return obView(); } if (showGuideSettings) { return guideSettingsView(); } if (isSimpleScreen(state.settings, "guide")) { return simpleGuideView(); }
     if (!state.profile) {
         return html`
           <section class="los-card los-section-header" aria-label="Coach setup">

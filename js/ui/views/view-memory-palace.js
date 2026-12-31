@@ -3,7 +3,7 @@ import { buildCoachPalacePrompt, getPalaceTemplate, getPalaceTemplatesForLocale 
 import { parsePalaceDescription } from "#domain/palace-story-parser.js";
 import { SCENARIO_TEMPLATES, getZoneTemplate } from "#domain/palace-templates.js";
 import { generateLargeSamplePalace } from "#domain/sample/palace-generator.js";
-import { state } from "#domain/state.js";
+import { state } from "#domain/state.js"; import { isSimpleScreen } from "#domain/ui-mode.js"; import { simplePalaceView } from "./simple-palace.js";
 import { dispatch } from "#application/dispatcher.js";
 import { setPalacePref } from "#application/settings-commands.js";
 import { html } from "#ui/kit/template.js";
@@ -315,7 +315,7 @@ function palaceActiveTabBody({ activePalace, allLoci, recallDueLoci, masteryPct,
   return "";
 }
 
-export function memoryPalaceView() {
+export function memoryPalaceView() { if (isSimpleScreen(state.settings, "palace")) { return simplePalaceView(); }
   const vm = buildLifeOsViewModel();
   const palaces = vm.palaces || [];
   const dueLoci = vm.dueLoci || [];

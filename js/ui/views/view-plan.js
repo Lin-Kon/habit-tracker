@@ -28,6 +28,7 @@ import { PLAN_ICONS, planIcon } from "./plan-icons.js";
 import { calView } from "./view-calendar.js";
 import { goalsView, setGoalStatusFilter } from "./view-goals.js";
 import { habitsScreen, iconPicker, setHabitStatusFilter } from "./view-habits.js";
+import { isSimpleScreen } from "#domain/ui-mode.js"; import { simplePlanView } from "./simple-plan.js";
 import { setOnTaskDeleted, setTaskStatusFilter, tasksSection } from "./tasks-card.js";
 
 /* Lazy-load view-reports.js so startup skips report charts until opened. */
@@ -544,9 +545,8 @@ export function planView() {
     if (planSearchState.showSettings) {
         return planSettingsView();
     }
-    if (planDetail.tab && planDetail.id) {
-        return planDetailView(planDetail);
-    }
+    if (planDetail.tab && planDetail.id) { return planDetailView(planDetail); }
+    if (isSimpleScreen(state.settings, "plan")) { return simplePlanView(); }
     const today = TODAY();
     const agendaItems = upcomingAgendaItems({
         tasks: state.tasks,

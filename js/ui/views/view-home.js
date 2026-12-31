@@ -9,6 +9,7 @@ import { openFriendChat } from "#ui/chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { adaptiveDayCard } from "./mood-card.js";
 import { routineHomeCard } from "./routine-card.js";
+import { isSimpleScreen } from "#domain/ui-mode.js"; import { simpleHomeView } from "./simple-home.js";
 import { exploreHomeView } from "./explore-home.js";
 import { gardenCard, gardenMetricsCard, periodReflectionCard, reflectionSuggestionActions, periodPlanCard, knowledgeBankCard, knowledgeEditCard, welcomeReturnCard, hasActiveReflectionUi } from "./home-cards.js";
 import { TODAY, fmtClock, hmFmt } from "#domain/time-math.js";
@@ -112,6 +113,7 @@ export function homeUtilities(T, los) {
 }
 
 export function homeView() {
+    if (isSimpleScreen(state.settings, "home")) { return simpleHomeView(); }
     if (ui.exploreHome) { return exploreHomeView() };
     const t = TODAY();
     const p = todayPrefs();

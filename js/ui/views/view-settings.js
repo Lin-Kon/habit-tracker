@@ -11,7 +11,7 @@ import { INTENSITY_META, INTENSITY_TIERS, getIntensityMeta, normalizeIntensity }
 import { TODAY, formatTime } from "#domain/time-math.js";
 import { SCIENCE_PAUSE_DURATIONS, areScienceNotesVisible, getScienceNoteSummary } from "#domain/science-notes.js";
 import { pauseScienceNotes, resetGuidanceIntensity, resumeAllSingleScienceNotes, resumeScienceNotes, setAccessibility, setAvatarSize, setDiscoverPref, setGuidanceIntensity, setGuidanceIntensityLocked, setKeepDays, setNotifications, setPresencePaused, setQuietHours, setRollover, setSleep, setTimeFormat, setWeekStart, setWeekend, setDateFormat } from "#application/settings-commands.js";
-import { getDiscover, getPeerDiscovery, getVault } from "#application/ports.js";
+import { getDiscover, getPeerDiscovery, getVault } from "#application/ports.js"; import { setUiMode } from "#application/ui-mode-commands.js"; import { normalizeUiMode } from "#domain/ui-mode.js";
 import { pomodoroSection } from "#ui/insights.js";
 
 import { html } from "#ui/kit/template.js";
@@ -43,8 +43,8 @@ const prefsSection = () => {
     const tf = state.settings.timeFormat === "24h" ? "24h" : "12h";
     const df = state.settings.dateFormat === "long" ? "long" : "short";
     return html`
-    <label class="note" for="tfmt">Time format</label>
-    <select id="tfmt">${opts([
+    <label class="note" for="uimode">Screen mode</label><select id="uimode">${opts([["full", "Full (all controls)"], ["simple", "Simple (beginner-friendly)"]], normalizeUiMode(state.settings?.uiMode))}</select>
+    <label class="note" for="tfmt">Time format</label><select id="tfmt">${opts([
         ["12h", "12-hour (9:00 AM)"],
         ["24h", "24-hour (09:00)"]], tf)}
     </select>
@@ -441,7 +441,7 @@ onAction("data-notifyoff", () => {
 
 /* ---- Settings: preferences and accessibility */
 const savedPref = (msg = "Setting saved.") => toast(msg, false, { tone: "ok", duration: 1500 });
-onInput("ws", el => { setWeekStart(el.value); savedPref("Week start updated."); });
+onInput("uimode", el => { setUiMode(el.value); savedPref(el.value === "simple" ? "Simple mode enabled." : "Full mode enabled."); }); onInput("ws", el => { setWeekStart(el.value); savedPref("Week start updated."); });
 onInput("wk", el => { setWeekend(el.value); savedPref("Weekend updated."); });
 onInput("ro", el => { setRollover(el.value); savedPref("Day rollover updated."); });
 onInput("tfmt", el => { setTimeFormat(el.value); savedPref("Time format updated."); });

@@ -17,14 +17,18 @@ function walkFiles(dir, ext) {
     return out.sort();
 }
 
+const RUNTIME_ONLY_JS = new Set([
+    "./js/ui/views/view-admin.js", // lazy-loaded developer console; cached on first visit by sw.template.js
+]);
+
 export function shellList() {
     const rootAssets = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-180.png"];
     const appCss = path.join(ROOT_DIR, "styles", "app.css");
     const styles = fs.existsSync(appCss)
         ? ["./styles/app.css"]
         : walkFiles(path.join(ROOT_DIR, "styles"), ".css");
-    const js = walkFiles(path.join(ROOT_DIR, "js"), ".js");
+    const js = walkFiles(path.join(ROOT_DIR, "js"), ".js").filter(f => !RUNTIME_ONLY_JS.has(f));
     const vendor = walkFiles(path.join(ROOT_DIR, "vendor"), ".js");
-    const pets = walkFiles(path.join(ROOT_DIR, "assets", "pets"), ".svg");
-    return [...rootAssets, ...styles, ...js, ...vendor, ...pets];
+    // Pet SVGs are cached on first display by sw.template.js fetch handler to preserve install-time precache budget.
+    return [...rootAssets, ...styles, ...js, ...vendor];
 }

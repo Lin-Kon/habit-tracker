@@ -1,5 +1,7 @@
 import { STATE_VERSION, ui } from "#domain/state.js";
 import { migrateState } from "#domain/core.js";
+import { clearDirtySlices, consumeDirtySet, getPendingDirtySlices, markSlicesDirty, resolveDirtySet, snapshotSlices, toDirtySet } from "./store-dirty.js";
+export { clearDirtySlices, getPendingDirtySlices, markSlicesDirty };
 
 export const KEY = "habit-tracker-v1";
 /* store.js: saves app data in IndexedDB using per-slice rows so small commits do not rewrite
@@ -130,16 +132,6 @@ export const kvPut = (k, v) => idbRequest("readwrite", st => { st.put(v, k); ret
 export const idbRead = () => kvGet(DB_ROW);
 export const idbWrite = obj => kvPut(DB_ROW, obj);
 
-function snapshotSlices(state) {
-    const out = new Map();
-    if (!state || typeof state !== "object") { return out; }
-    for (const k of Object.keys(state)) {
-        if (k === "v") { continue; }
-        out.set(k, JSON.stringify(state[k]));
-    }
-    return out;
-}
-
 export async function idbReadSlices() {
     const manifest = await kvGet(MANIFEST_ROW);
     if (!manifest || !Array.isArray(manifest.keys)) { return null; }
@@ -205,17 +197,17 @@ export async function idbReadChangedSlices(keys = []) {
     });
 }
 
-export async function idbWriteSlices(state) {
-    const nextMap = snapshotSlices(state);
+export async function idbWriteSlices(state, dirtyKeys = null) {
+    const consumedDirty = resolveDirtySet(dirtyKeys, lastSliceJson.size > 0);
+    const allKeys = state && typeof state === "object" ? Object.keys(state).filter(k => k !== "v") : [];
+    const allKeySet = new Set(allKeys);
+    const nextMap = snapshotSlices(state, consumedDirty, lastSliceJson);
     const changed = [];
-    for (const [k, json] of nextMap) {
-        if (lastSliceJson.get(k) !== json) { changed.push(k); }
-    }
+    for (const [k, json] of nextMap) { if (lastSliceJson.get(k) !== json) { changed.push(k); } }
     const removed = [];
-    for (const k of lastSliceJson.keys()) {
-        if (!nextMap.has(k)) { removed.push(k); }
-    }
+    for (const k of lastSliceJson.keys()) { if (!allKeySet.has(k)) { removed.push(k); } }
     if (!changed.length && !removed.length && lastSliceJson.size > 0) {
+        consumeDirtySet(consumedDirty);
         return { wrote: false, rev: lastKnownRev, conflict: null };
     }
     return withWriteLock(async () => {
@@ -237,7 +229,7 @@ export async function idbWriteSlices(state) {
                 }
                 nextRev = Math.max(prevRev, remoteRev) + 1;
                 // Preserve non-overlapping keys added by another tab so disjoint edits never clobber each other.
-                const mergedKeys = new Set([...remoteKeys, ...nextMap.keys()]);
+                const mergedKeys = new Set([...remoteKeys, ...allKeys]);
                 for (const k of removed) { mergedKeys.delete(k); }
                 for (const k of changed) {
                     st.put(state[k], SLICE_PREFIX + k);
@@ -264,6 +256,7 @@ export async function idbWriteSlices(state) {
                 lastSliceJson.set(k, json);
             }
         }
+        consumeDirtySet(consumedDirty);
         broadcastWrite(changed, removed);
         if (conflict) {
             for (const fn of conflictListeners) {
@@ -280,7 +273,7 @@ export async function idbWriteSlices(state) {
  * @property {string} label
  * @property {() => Promise<Record<string, any> | null>} readAll
  * @property {(keys?: string[]) => Promise<{ rev: number, slices: Record<string, any> }>} readChanged
- * @property {(state: Record<string, any>) => Promise<{ wrote: boolean, rev: number, conflict: any }>} writeState
+ * @property {(state: Record<string, any>, dirtyKeys?: Iterable<string> | null) => Promise<{ wrote: boolean, rev: number, conflict: any }>} writeState
  * @property {() => Promise<void> | void} [close]
  */
 
@@ -290,7 +283,7 @@ export const idbDriver = {
     label: "IndexedDB (this browser)",
     readAll: () => idbReadSlices(),
     readChanged: (keys = []) => idbReadChangedSlices(keys),
-    writeState: state => idbWriteSlices(state),
+    writeState: (state, dirtyKeys = null) => idbWriteSlices(state, dirtyKeys),
     close: () => closeStoreChannel(),
 };
 
@@ -381,16 +374,14 @@ export function createMemoryStorageDriver(initialState = null) {
             }
             return { rev, slices: out };
         },
-        async writeState(state) {
-            const next = snapshotSlices(state);
+        async writeState(state, dirtyKeys = null) {
+            const allKeys = state && typeof state === "object" ? Object.keys(state).filter(k => k !== "v") : [];
+            const allKeySet = new Set(allKeys);
+            const next = snapshotSlices(state, toDirtySet(dirtyKeys), jsonMap);
             const changed = [];
-            for (const [k, json] of next) {
-                if (jsonMap.get(k) !== json) { changed.push(k); }
-            }
+            for (const [k, json] of next) { if (jsonMap.get(k) !== json) { changed.push(k); } }
             const removed = [];
-            for (const k of jsonMap.keys()) {
-                if (!next.has(k)) { removed.push(k); }
-            }
+            for (const k of jsonMap.keys()) { if (!allKeySet.has(k)) { removed.push(k); } }
             if (!changed.length && !removed.length && jsonMap.size > 0) {
                 return { wrote: false, rev, conflict: null };
             }
@@ -547,9 +538,10 @@ function ensureFlushListeners() {
 }
 
 /* Coalesce rapid commits into a single dirty-slice serialization pass; flush immediately on unload. */
-export function persistState(state) {
+export function persistState(state, dirtyKeys = null) {
     if (!ui.storeReady)
         {return;}
+    if (dirtyKeys != null) { markSlicesDirty(dirtyKeys); }
     ensureFlushListeners();
     lastPersistedState = state;
     coalesceDirty = true;

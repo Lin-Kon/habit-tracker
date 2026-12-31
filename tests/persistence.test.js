@@ -282,3 +282,39 @@ test("idbWriteSlices detects concurrent external writes, preserves disjoint keys
         assert.equal(store.getStoreRev(), 9);
     });
 });
+
+test("idbWriteSlices dirty-slice tracking skips JSON.stringify on untouched slices", async () => {
+    const fake = createFakeIdb();
+    const ls = createFakeLocalStorage();
+    await withStorageEnv({ indexedDB: fake.indexedDB, localStorage: ls }, async () => {
+        const store = await importFreshStore("dirty-slices");
+        const base = { v: 8, habits: [H({ id: "h1" })], settings: { theme: "dark" }, logs: { "2026-12-01": 1 } };
+        await store.idbWriteSlices(base);
+
+        // Replace untouched slices with throwing toJSON() traps: if JSON.stringify touches them, the test fails.
+        const untouchedLogs = {
+            toJSON() { throw new Error("untouched logs slice should not be stringified"); },
+        };
+        const untouchedHabits = {
+            toJSON() { throw new Error("untouched habits slice should not be stringified"); },
+        };
+
+        // Mark only settings dirty and write.
+        fake.ops.puts.length = 0;
+        store.markSlicesDirty("settings");
+        assert.deepEqual(store.getPendingDirtySlices(), ["settings"]);
+        const res = await store.idbWriteSlices({ v: 8, habits: untouchedHabits, settings: { theme: "light" }, logs: untouchedLogs });
+        assert.equal(res.wrote, true);
+        assert.deepEqual(fake.ops.puts.sort(), ["state:__manifest", "state:settings"]);
+        assert.deepEqual(store.getPendingDirtySlices(), []);
+        assert.deepEqual(fake.rows.get("state:__manifest").keys.sort(), ["habits", "logs", "settings"]);
+
+        // Explicit dirtyKeys detects newly added and removed slices without touching existing ones.
+        fake.ops.puts.length = 0;
+        fake.ops.deletes.length = 0;
+        const res2 = await store.idbWriteSlices({ v: 8, habits: untouchedHabits, settings: { theme: "light" }, tasks: [{ id: "t1" }] }, []);
+        assert.equal(res2.wrote, true);
+        assert.deepEqual(fake.ops.puts.sort(), ["state:__manifest", "state:tasks"]);
+        assert.deepEqual(fake.ops.deletes, ["state:logs"]);
+    });
+});

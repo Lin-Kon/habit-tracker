@@ -18,7 +18,6 @@ const rsec = (id, title, body, def, count) => {
    overlap report, timers timeline on the Log tab, habit views and sorting, "Supports objective" and "Can run in background" in the edit panel, pomodoro settings. */
 /* ---- Reports: combinations of main and background */
 export const overlapBlock = () => (act().length || (state.timeLogs || []).length || (state.settings?.ivs || []).length) ? overlapSection() : "";
-const pairRow = (label, value) => html`<div class="dl tl"><span>${label}</span><b>${value}</b></div>`;
 function resolveOverlapLabel(key) {
     const raw = String(key || "");
     const id = raw.includes(":") ? raw.slice(raw.indexOf(":") + 1) : raw;
@@ -57,20 +56,46 @@ export function overlapSection() {
     }
     const P = Object.keys(D.pWith).sort((a, b) => D.pWith[b] - D.pWith[a]), B = Object.keys(D.bTot).filter(b => pairs.some(x => x[0].endsWith("|" + b)));
     const top = b => pairs.filter(x => x[0].endsWith("|" + b)).slice(0, 3).map((x, i) => html`${i ? ", " : ""}${nm(x[0].split("|")[0])} (${hmFmt(x[1])})`);
+    const maxPair = pairs[0][1] || 1;
     const body = html`
         <h2 style="margin-top:0">Top combinations</h2>
-        ${pairs.slice(0, 5).map(([k, m]) => {
-        const [p, b] = k.split("|");
-        return pairRow(html`${nm(p)} + ${nm(b)}`, hmFmt(m));
+        <div class="rt-block-list">
+            ${pairs.slice(0, 5).map(([k, m]) => {
+        const [p, b] = k.split("|"), w = Math.max(4, Math.min(100, pct(m, maxPair)));
+        return html`
+            <div class="rt-block-row rt-event-fixed">
+                <div class="rt-block-top">
+                    <span>${nm(p)} <span class="meta">+</span> ${nm(b)}</span>
+                    <span class="rt-cat-val">${hmFmt(m)}</span>
+                </div>
+                <div class="rt-mini-bar"><span class="rt-seg rt-seg-fixed" style="width:${w}%"></span><span class="rt-seg rt-seg-free" style="width:${100 - w}%"></span></div>
+            </div>`;
     })}
+        </div>
         <h2>Main tasks: share of time with a background</h2>
-        ${P.map(p => pairRow(nm(p), Math.min(100, pct(D.pWith[p], D.pTot[p])) + "%"))}
+        <div class="rt-block-list">
+            ${P.map(p => {
+        const sh = Math.min(100, pct(D.pWith[p], D.pTot[p]));
+        return html`
+            <div class="rt-block-row rt-event-flex">
+                <div class="rt-block-top">
+                    <span>${nm(p)}</span>
+                    <span class="rt-cat-val">${sh}%</span>
+                </div>
+                <div class="rt-mini-bar"><span class="rt-seg rt-seg-flex" style="width:${sh}%"></span><span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - sh)}%"></span></div>
+            </div>`;
+    })}
+        </div>
         <h2>Background habits: what you are usually doing</h2>
-        ${B.map(b => html`
-        <div class="dl tl">
-            <span>${nm(b)}</span>
-            <b class="meta">${top(b)}</b>
-        </div>`)}
+        <div class="rt-block-list">
+            ${B.map(b => html`
+            <div class="rt-block-row rt-event-social">
+                <div class="rt-block-top">
+                    <span>${nm(b)}</span>
+                </div>
+                <div class="rt-block-meta">${top(b)}</div>
+            </div>`)}
+        </div>
         <p class="legend">Based on timers you ran live in the selected range. Manual entries are not included. Intervals are kept for 180 days.</p>`;
     return rsec("ov", "Combinations: main and background", body, false, pairs.length);
 }

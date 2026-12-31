@@ -179,12 +179,25 @@ function detailsSection(S, L, one, per, groups, from, t) {
     const napEntries = Object.entries(sleepCfg.naps || {}).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 7);
     if (slp.length) {
         const avg = Math.round(slp.reduce((s, [, v]) => s + (v.mins || 0), 0) / slp.length);
-        const rows = slp.map(([d, v]) => {
+        const maxSlp = Math.max(480, ...slp.map(([, v]) => Number(v.mins) || 0));
+        const rows = html`<div class="rt-block-list">${slp.map(([d, v]) => {
+            const mins = Number(v.mins) || 0, w = Math.max(4, Math.min(100, pct(mins, maxSlp)));
             const stretchNote = Array.isArray(v.segments) && v.segments.length > 1 ? ` · ${v.segments.length} stretches` : "";
             const qualNote = v.quality ? ` · ${v.quality}/5` : "";
             const latNote = Number(v.latencyMins) >= 10 ? ` · ${v.latencyMins} min to fall asleep` : "";
-            return html`<div class="dl tl"><span><b>${fmt(d, { day: "numeric", month: "short" })}</b> <span class="meta">${formatTimeRange(v.start, v.end)}${stretchNote}${qualNote}${latNote}</span></span><span class="row"><b>${hmFmt(v.mins)}</b><button type="button" class="btn-ghost" data-slp-del="${d}" aria-label="Delete sleep log for ${fmt(d, { day: "numeric", month: "short" })}" title="Delete">×</button></span></div>`;
-        });
+            return html`
+            <div class="rt-block-row rt-event-rest">
+                <div class="rt-block-top">
+                    <b>${fmt(d, { day: "numeric", month: "short" })}</b>
+                    <span class="row" style="gap:6px;align-items:center">
+                        <span class="rt-cat-val">${hmFmt(mins)}</span>
+                        <button type="button" class="btn-ghost" data-slp-del="${d}" aria-label="Delete sleep log for ${fmt(d, { day: "numeric", month: "short" })}" title="Delete">×</button>
+                    </span>
+                </div>
+                <div class="rt-mini-bar"><span class="rt-seg rt-seg-rest" style="width:${w}%"></span><span class="rt-seg rt-seg-free" style="width:${100 - w}%"></span></div>
+                <div class="rt-block-meta">${formatTimeRange(v.start, v.end)}${stretchNote}${qualNote}${latNote}</div>
+            </div>`;
+        })}</div>`;
         const napTotal = napEntries.reduce((sum, [, list]) => sum + (Array.isArray(list) ? list.reduce((a, x) => a + (Number(x.mins) || 0), 0) : 0), 0);
         const napLine = napTotal ? html`<p class="note">Naps (recent): ${hmFmt(napTotal)}</p>` : "";
         det.push(rsec("rslp", "Sleep consistency", html`<p class="note">Default schedule: ${formatTimeRange(sleepCfg.start || "01:00", sleepCfg.end || "09:00")} · Avg: ${hmFmt(avg)}</p>${rows}${napLine}`, false, slp.length));

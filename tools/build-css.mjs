@@ -24,6 +24,7 @@ export const CSS_BUILD_ORDER = [
     "brain.css",
     "timer.css",
     "screens.css",
+    "routine.css",
     "accessibility.css",
 ];
 

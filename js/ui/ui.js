@@ -44,6 +44,23 @@ function loadTimerView() {
     }
     return `<section class="gcard"><p class="meta">Loading Timer…</p></section>`;
 }
+let routineMod = null;
+let routineLoading = false;
+function loadRoutineView() {
+    if (routineMod) {
+        return routineMod.routineView();
+    }
+    if (!routineLoading) {
+        routineLoading = true;
+        import("#ui/views/view-routine.js").then(m => {
+            routineMod = m;
+            if (ui.view === "routine") { renderScreen(); }
+        }).catch(() => {
+            routineLoading = false;
+        });
+    }
+    return `<section class="gcard"><p class="meta">Loading Daily Routine…</p></section>`;
+}
 let palaceMod = null;
 let palaceLoading = false;
 function loadPalaceView() {
@@ -174,6 +191,7 @@ export function renderScreen() {
         hab: "Add, edit and archive", set: "Preferences, display, lock and backup",
         goals: "Goals, objectives and progress", more: "More from Life OS",
         timer: "Focus, background tracks and session log",
+        routine: "Time blocks, saved presets and weekly schedule",
         admin: "Limits, diagnostics and admin controls"
     };
     const subEl = document.getElementById("sub");
@@ -199,7 +217,7 @@ export function renderScreen() {
         prof: profileView, home: homeView, plan: planView, discover: discoverView, insights: insightsView, more: moreView,
         day: () => dayView() + timelineHtml(ui.sel),
         cal: calView, rep: () => loadReportsView() + overlapBlock(), guide: guideView, hab: habitsScreen,
-        set: settingsView, goals: goalsView, timer: loadTimerView,
+        set: settingsView, goals: goalsView, timer: loadTimerView, routine: loadRoutineView,
     };
     const viewEl = document.getElementById("view");
     const fk = focusKey(viewEl);
@@ -207,6 +225,8 @@ export function renderScreen() {
     if (brandH1) {
         if (ui.view === "timer") {
             if (brandH1.textContent !== "Timer") { brandH1.textContent = "Timer"; }
+        } else if (ui.view === "routine") {
+            if (brandH1.textContent !== "Daily Routine") { brandH1.textContent = "Daily Routine"; }
         } else if (ui.view !== "discover" && ui.view !== "plan" && ui.view !== "guide" && ui.view !== "home" && brandH1.textContent !== "Life OS") {
             brandH1.textContent = "Life OS";
         }

@@ -223,22 +223,27 @@ function renderLogsSection(timeLogs, todayIso, formatDate, formatTime) {
         const dateLabel = formatDate ? formatDate(row.date) : row.date;
         const startLabel = row.start ? (formatTime ? formatTime(row.start) : row.start) : "";
         const meta = [dateLabel, startLabel, defaultFormatDuration(row.secs)].filter(Boolean).join(" · ");
-        const sideTag = row.side === "b" ? " (bg)" : "";
+        const sideBadge = row.side === "b"
+            ? `<span class="los-badge">Background</span>`
+            : `<span class="los-badge">Focus</span>`;
+        const stripeCls = row.side === "b" ? "rt-event-flex" : "rt-event-fixed";
         const ref = esc(JSON.stringify({ kind: row.target?.kind || "custom", id: row.target?.kind === "custom" ? null : (row.target?.id ?? null), label: String(row.target?.label || "Custom timer") }));
         const noteCount = Array.isArray(row.notes) ? row.notes.length : 0;
         const lapCount = Array.isArray(row.laps) ? row.laps.length : 0;
         const detail = (lapCount || noteCount)
             ? `<div class="tm-log-detail">${lapCount ? `${lapCount} ${lapCount === 1 ? "lap" : "laps"}` : ""}${lapCount && noteCount ? " · " : ""}${noteCount ? `${noteCount} ${noteCount === 1 ? "note" : "notes"}` : ""}</div>`
             : "";
-        return `<div class="tm-log-row">
-            <div class="tm-picker-meta">
-                <span class="tm-log-main">${esc(row.target?.label || "Custom timer")}${esc(sideTag)}</span>
-                <span class="tm-log-meta">${esc(meta)}</span>
-                ${detail}
-            </div>
-            <div class="tm-actions">
-                <button type="button" class="nb" data-tm-start-main="${ref}">Repeat</button>
-                ${row.id ? `<button type="button" class="btn-ghost" data-tm-log-del="${esc(row.id)}" aria-label="Delete session">Delete</button>` : ""}
+        return `<div class="rt-block-row ${stripeCls}">
+            <div class="rt-block-top">
+                <div class="tm-picker-meta">
+                    <div class="row wrap"><span class="tm-log-main">${esc(row.target?.label || "Custom timer")}</span>${sideBadge}</div>
+                    <span class="tm-log-meta rt-cat-val">${esc(meta)}</span>
+                    ${detail}
+                </div>
+                <div class="tm-actions">
+                    <button type="button" class="nb" data-tm-start-main="${ref}">Repeat</button>
+                    ${row.id ? `<button type="button" class="btn-ghost" data-tm-log-del="${esc(row.id)}" aria-label="Delete session">Delete</button>` : ""}
+                </div>
             </div>
         </div>`;
     }).join("");
@@ -246,19 +251,28 @@ function renderLogsSection(timeLogs, todayIso, formatDate, formatTime) {
     return `<section class="tm-section" aria-label="Recent non-habit sessions">
         <div class="tm-kicker">Recent sessions</div>
         ${summaryHtml}
-        <div>${rows}</div>
+        <div class="rt-block-list">${rows}</div>
     </section>`;
 }
 
 function renderOverlapSection(overlapPairs) {
     if (!Array.isArray(overlapPairs) || !overlapPairs.length) { return ""; }
-    const rows = overlapPairs.slice(0, 6).map(p => `<div class="tm-log-row">
-        <span class="tm-log-main">${esc(p.mainLabel)} + ${esc(p.bgLabel)}</span>
-        <span class="tm-log-meta">${Math.round(p.minutes)} min</span>
-    </div>`).join("");
+    const topPairs = overlapPairs.slice(0, 6);
+    const maxMin = Math.max(1, ...topPairs.map(p => Number(p.minutes) || 0));
+    const rows = topPairs.map(p => {
+        const mins = Math.round(Number(p.minutes) || 0);
+        const pct = Math.max(4, Math.round((mins / maxMin) * 100));
+        return `<div class="rt-block-row rt-event-flex">
+            <div class="rt-block-top">
+                <span class="tm-log-main">${esc(p.mainLabel)} + ${esc(p.bgLabel)}</span>
+                <span class="rt-cat-val">${mins} min</span>
+            </div>
+            <div class="rt-mini-bar" role="img" aria-label="${mins} minutes overlapped"><div class="rt-seg rt-seg-flex" style="width:${pct}%"></div></div>
+        </div>`;
+    }).join("");
     return `<section class="tm-section" aria-label="Timer overlap insights">
         <div class="tm-kicker">Top overlaps (last 30 days)</div>
-        <div>${rows}</div>
+        <div class="rt-block-list">${rows}</div>
     </section>`;
 }
 

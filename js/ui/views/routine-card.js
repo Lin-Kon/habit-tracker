@@ -1,6 +1,6 @@
 import { state } from "#domain/state.js";
-import { BLOCK_KINDS, normalizeRoutineState } from "#domain/routine.js";
-import { formatTimeRange } from "#domain/time-math.js";
+import { BLOCK_KINDS, computeRoutineDayStats, normalizeRoutineState, resolveBlocksForDay } from "#domain/routine.js";
+import { formatTimeRange, hmFmt } from "#domain/time-math.js";
 import { dispatch } from "#application/dispatcher.js";
 import { html } from "#ui/kit/template.js";
 import { onAction, onSubmit, openSec, render, runBusy } from "#ui/kit/ui-kit.js";
@@ -130,6 +130,9 @@ export function routineHomeCard(los) {
     const items = tasks.length
         ? [...tasks.slice(0, 2), ...habits.slice(0, Math.max(0, 4 - Math.min(2, tasks.length)))]
         : habits.slice(0, 4);
+    const resolved = resolveBlocksForDay(r, new Date().getDay());
+    const stats = computeRoutineDayStats(resolved.blocks, state.settings?.sleep || {}, resolved.bufferPct);
+    const miniBar = html`<div class="rt-mini-bar" role="img" aria-label="${hmFmt(stats.busyMinutes)} busy, ${hmFmt(stats.freeMinutes)} open">${stats.timeline.map(seg => html`<div class="rt-seg rt-seg-${seg.kind}" style="width:${seg.pct.toFixed(2)}%" title="${seg.label} · ${fmtRange(seg.start, seg.end)} (${hmFmt(seg.minutes)})"></div>`)}</div><div class="rt-timeline-axis"><span>${hmFmt(stats.busyMinutes)} busy</span><span>${hmFmt(stats.usableMinutes)} usable</span></div>`;
     return html`<section class="los-card" aria-label="Your daily routine">
         <div class="los-card-head">
             <div>
@@ -138,6 +141,7 @@ export function routineHomeCard(los) {
             </div>
             <button type="button" class="nb" data-view="routine">Edit routine</button>
         </div>
+        ${miniBar}
         ${items.length
             ? html`<ul class="nl">${items.map(item => {
                 const slotText = item.slot ? fmtRange(item.slot.start, item.slot.end) : "No open slot";

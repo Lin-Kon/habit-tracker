@@ -79,8 +79,37 @@ export const rsec = (id, title, body, def, count) => {
     return html`<details class="rs" data-sec="${id}"${o ? " open" : ""}><summary>${title}${count !== undefined ? html` <span class="meta">(${count})</span>` : ""}</summary>${markup(body)}</details>`;
 };
 
-/* ---- time spent: a stacked bar and one legend row per part. total is what the percentages are shares of. */
-const splitBar = (parts, total) => html`<div class="stack">${parts.map(g => html`<i style="flex:${g.m};background:${safeColor(g.color)}"></i>`)}</div>${parts.map(g => html`<div class="dl tl"><span><i class="dot" style="background:${safeColor(g.color)}"></i>${g.name}</span><b>${hmFmt(g.m)} · ${pct(g.m, total)}%</b></div>`)}`;
+/* ---- time spent: visual balance ring + 2-column category chip grid. total is what the percentages are shares of. */
+const RING_R = 52;
+const RING_C = 2 * Math.PI * RING_R;
+const splitBar = (parts, total) => {
+    const safeTotal = Math.max(1, total);
+    let offset = 0;
+    const rings = parts.filter(g => g.m > 0).map(g => {
+        const len = (g.m / safeTotal) * RING_C;
+        const dashOffset = -offset;
+        offset += len;
+        return html`<circle class="rt-donut-seg" cx="66" cy="66" r="${RING_R}" stroke="${safeColor(g.color)}" stroke-dasharray="${len.toFixed(2)} ${RING_C.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"/>`;
+    });
+    return html`<div class="rt-balance-row">
+        <div class="rt-donut-wrap">
+            <svg class="rt-donut" viewBox="0 0 132 132" aria-label="Time breakdown totaling ${hmFmt(total)}">
+                <circle class="rt-donut-track" cx="66" cy="66" r="${RING_R}"/>
+                ${rings}
+            </svg>
+            <div class="rt-donut-center">
+                <span class="rt-donut-val">${hmFmt(total)}</span>
+                <span class="rt-donut-lbl">Total time</span>
+            </div>
+        </div>
+        <div class="rt-cat-grid">
+            ${parts.map(g => html`<div class="rt-cat-chip">
+                <span class="rt-cat-left"><svg width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><circle cx="4.5" cy="4.5" r="4.5" fill="${safeColor(g.color)}"/></svg>${g.name}</span>
+                <span class="rt-cat-val">${hmFmt(g.m)} · ${pct(g.m, total)}%</span>
+            </div>`)}
+        </div>
+    </div>`;
+};
 export function timeSection(per, one, S) {
     const T = timeSpent(per, one, S);
     if (one) { return T.total > 0 ? html`<div class="cards"><div class="stat"><b>${hmFmt(T.total)}</b><small>Time spent</small></div></div>` : ""; }

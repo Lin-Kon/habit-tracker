@@ -2,6 +2,7 @@
    context-aware adaptive ranking engine for Life OS Ctrl/Cmd+K search. */
 
 import { selectGoals, taskDueDate } from "./selectors.js";
+import { buildTimerEntries } from "./global-search-timers.js";
 
 /**
  * Scrollable category filter pills shown in the global command & search palette.
@@ -250,6 +251,7 @@ function buildActionEntries(options = {}) {
     // High-value minor actions & toggles (the things buried deeper than a top tab)
     { id: "toggle-sleep", scope: "actions", label: isSleep ? "Log Awake (end sleep)" : "Start Sleep", subtitle: isSleep ? "Active sleep session running" : "Saves active timer and starts sleep tracking", hint: "Action", keywords: ["sleep", "bed", "rest", "nap", "wake", "night", "morning"], target: { type: "toggle-sleep" } },
     { id: "toggle-focus", scope: "actions", label: focusOn ? "Turn off Focus Mode" : "Turn on Focus Mode", subtitle: focusOn ? "Focus Mode is currently active" : "Reduce distractions for deep work", hint: "Action", keywords: ["focus", "deep work", "distraction", "quiet", "zen", "mode"], target: { type: "toggle-focus" } },
+    { id: "open-timer", scope: "actions", label: "Open Timer", subtitle: "Stopwatch, countdown, Pomodoro, and background timers", hint: "Timer", keywords: ["timer", "stopwatch", "pomodoro", "countdown", "background", "laps", "time log", "focus"], target: { type: "view", view: "timer" } },
     { id: "open-qtimer", scope: "actions", label: "Open Quick Timer", subtitle: "Start a quick countdown or stopwatch", hint: "Timer", keywords: ["timer", "stopwatch", "pomodoro", "countdown", "focus timer"], target: { type: "open-qtimer" } },
     { id: "toggle-mood", scope: "actions", label: "Toggle Mood & Day Context", subtitle: "Log how you feel right now", hint: "Check-in", keywords: ["mood", "feeling", "energy", "check-in", "mood log", "context"], target: { type: "toggle-mood" } },
     { id: "explore-home", scope: "actions", label: "Explore Home & Garden", subtitle: "Visit your companion, pet, and tree", hint: "Garden", keywords: ["pet", "tree", "companion", "garden", "home", "explore"], target: { type: "explore-home" } },
@@ -533,21 +535,13 @@ function buildSocialEntries(friends) {
  * Build a flat, normalized global search index from the current app state.
  */
 export function buildGlobalSearchIndex(appState = {}, options = {}) {
-  /** @type {any} */
-  const safeState = appState && typeof appState === "object" ? appState : {};
-  /** @type {any} */
-  const opts = options && typeof options === "object" ? options : {};
+  /** @type {any} */ const safeState = appState && typeof appState === "object" ? appState : {};
+  /** @type {any} */ const opts = options && typeof options === "object" ? options : {};
   const settings = safeState.settings && typeof safeState.settings === "object" ? safeState.settings : {};
   const goals = selectGoals(safeState);
-
   return [
-    ...buildActionEntries({
-      isSleep: Boolean(opts.isSleep ?? settings.sleep?.active),
-      focusOn: Boolean(opts.focusOn ?? safeState.focusMode?.active),
-      voiceSupported: Boolean(opts.voiceSupported),
-      overdueTasks: Number(opts.overdueTasks) || 0,
-      dueRecall: Number(opts.dueRecall) || 0,
-    }),
+    ...buildActionEntries({ isSleep: Boolean(opts.isSleep ?? settings.sleep?.active), focusOn: Boolean(opts.focusOn ?? safeState.focusMode?.active), voiceSupported: Boolean(opts.voiceSupported), overdueTasks: Number(opts.overdueTasks) || 0, dueRecall: Number(opts.dueRecall) || 0 }),
+    ...buildTimerEntries(safeState, truncateText),
     ...buildHabitEntries(safeState.habits),
     ...buildTaskEntries(safeState.tasks),
     ...buildGoalEntries(goals),

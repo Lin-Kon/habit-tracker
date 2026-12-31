@@ -98,3 +98,27 @@ features:
         depends_on: [TIMER-001, APP-002]
         acceptance: [Render compact run bar across non-Today tabs for main break background and still-timing states, fire optional browser notifications]
         evidence: [js/ui/timers.js, js/ui/ui.js, tests/e2e/smoke.spec.js]
+      - id: TIMER-012
+        title: Build zero-dependency timer core and universal target host bridge
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-001, TIMER-008]
+        acceptance: [Incubate pure clock-injected timer core under js/domain/timer-core/ with zero host-app imports (layer-safe for tools/check-layers.mjs), inject searchTargets/onSessionComplete/persist/notify/onTick/formatTime/formatDate bridge from Life OS adapter, treat targets as opaque kind/id/label/color/icon/meta, register timeLogs in state.js/sample.js/sync-feature-validate.js keeping STATE_VERSION 8, route habit sessions to h.ent and non-habit/custom sessions to state.timeLogs with dayStart attribution and keepDays compaction]
+        evidence: [js/domain/timer-core/timer-core.js, js/domain/timer-bridge.js, js/domain/timer-logic.js, js/application/timer-commands.js, tests/timer-core.test.js, tests/timer-logic.test.js]
+      - id: TIMER-013
+        title: Run concurrent backgrounds[] engine without requiring a main timer
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-002, TIMER-012]
+        acceptance: [Migrate legacy single settings.bg to backgrounds[] and pomo.bgPaused to bgPausedKeys[], allow multiple background timers to start and continue independently without a main timer or forced promote/stop prompt, enforce duplicate-target no-op/promote policy and multi-tab dedupe-by-targetKey merge, support per-timer stop swap-to-main laps/notes auto-pause safety shared rolling adjustment budget and target-keyed overlap math]
+        evidence: [js/domain/timer-core/timer-engine.js, js/domain/timer-core/timer-helpers.js, js/domain/timer-core/timer-overlap.js, js/domain/timer-bridge.js, tests/timer-core.test.js, tests/timer-logic.test.js]
+      - id: TIMER-014
+        title: Ship standalone Timer view, scoped CSS, and thin Home/run-bar slots
+        system: execution
+        status: implemented
+        tier: foundation
+        depends_on: [TIMER-011, TIMER-012, TIMER-013]
+        acceptance: [Build standalone Timer view under js/ui/timer/ routed via navigateTo() with h1 Timer (opened from mini run bar Home cards Command Palette and app menu), add scoped styles/timer.css using styles/tokens.css registered in load-styles.js build-css.mjs and check-css.mjs, keep Home readyCard/backgroundCard as thin universal launchers, collapse/summarize mini run bar beyond 2-3 concurrent background timers, render state.timeLogs in Time Log and overlap reports using formatDate/formatTime]
+        evidence: [styles/timer.css, js/ui/timer/timer-view.js, js/ui/timer/timer-picker.js, js/ui/views/view-timer.js, js/ui/timers.js, js/ui/timer-adjust.js, js/ui/ui.js, index.html, js/ui/views/view-home.js]

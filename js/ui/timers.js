@@ -1,8 +1,7 @@
 import { state, ui } from "#domain/state.js";
 import { save } from "#domain/core.js";
-import { runH } from "#domain/stats.js";
 import { fmtClock, hmFmt } from "#domain/time-math.js";
-import { bgH, canTime, checkAutoPause, endFocus, mmss, orphDue, runLong, stillTimingDue } from "#domain/timer-logic.js";
+import { bgList, canTime, checkAutoPause, endFocus, mmss, runLong, stillTimingDue } from "#domain/timer-logic.js";
 
 import { commit } from "#application/commit.js";
 import { dispatch } from "#application/dispatcher.js";
@@ -16,8 +15,10 @@ import { ic } from "#ui/views/view-day.js";
 import { adjustChips, adjustT, armTimerAdjust } from "./timer-adjust.js";
 export { adjustChips, adjustT, armTimerAdjust };
 
-/* timers.js: the timers on screen. The two bars, the one-second tick (clocks, pomodoro phases, the grace prompt), notifications, and the clicks that start and stop timers.
-   The rules themselves are in timer-logic.js. Load after ui.js, before app.js. */
+const MAX_MINI_BG_ROWS = 2;
+
+/* timers.js: persistent mini run bar, 1-second tick, notifications, and timer action handlers.
+   The forced 2-minute orphan prompt is retired in Phase 2/3. */
 export function ping(t, b) {
     toast(t + " " + b);
     dispatch("notifications/enqueue", {
@@ -25,7 +26,7 @@ export function ping(t, b) {
         body: String(b || ""),
         priority: "normal",
         kind: "timer",
-        actionView: "home",
+        actionView: "timer",
     });
     try {
         if (state.settings.notify && typeof Notification !== "undefined" && Notification.permission === "granted") {
@@ -34,27 +35,48 @@ export function ping(t, b) {
     } catch { /* Notification blocked or unsupported in this browser context. */ }
 }
 
+function targetDisplayName(entry) {
+    if (!entry) { return "timer"; }
+    if (entry.target?.label) { return entry.target.label; }
+    const hid = entry.id || entry.target?.id;
+    const h = hid ? state.habits.find(x => x.id === hid) : null;
+    return h ? h.name : "timer";
+}
+
+function targetHabit(entry) {
+    if (!entry) { return null; }
+    const isHabit = !entry.target || entry.target.kind === "habit";
+    const hid = isHabit ? (entry.target?.id ?? entry.id) : null;
+    return hid ? state.habits.find(x => x.id === hid) || null : null;
+}
+
 export function startPrimary(h) {
-    const stopping = state.settings.run && state.settings.run.id === h.id;
+    const stopping = state.settings.run && (state.settings.run.id === h.id || state.settings.run.key === `habit:${h.id}`);
     if (stopping) { ui.timerAdjust = null; }
-    else { armTimerAdjust("run", h.id); }
+    else { armTimerAdjust("run", `habit:${h.id}`); }
     const res = T.startMain(h.id, { markTimer: true });
     if (!res.ok) { return; }
     if (res.action === "stopped") {
         if (res.stopped) { toast(savedMsg(res.stopped)); }
         return;
     }
-    const pre = res.stopped ? "Paused " + res.stopped.h.name + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
-    toast(pre + "Timer started for " + res.habit.name + ".");
+    const prevName = res.stopped ? (res.stopped.h?.name || res.stopped.target?.label || "timer") : "";
+    const pre = res.stopped ? "Paused " + prevName + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
+    const sleepActive = Boolean(state.settings.sleep && state.settings.sleep.active);
+    const sleepNote = sleepActive ? " Sleep is still running — wake up or discard on Today." : "";
+    toast(pre + "Timer started for " + res.habit.name + "." + sleepNote, false, sleepActive ? { tone: "warn", duration: 3500 } : undefined);
 }
+
 export function orphCard() {
-    if (!orphDue()) { return ""; }
-    const b = bgH();
-    if (!b) { return ""; }
-    return html`<div class="runbar orph">Your main task stopped. Keep <b>${b.name}</b> as your main task? <span class="row"><button class="nb" data-xorphyes>Yes</button><button class="nb" data-xorphno>No, stop it</button></span></div>`;
+    return "";
 }
-/* ---- one-second tick: clocks, pomodoro phases, grace prompt. Re-renders only when the discrete state changes. */
-export const tSig = () => { const P = state.settings.pomo; return [state.settings.run && state.settings.run.id, state.settings.bg && state.settings.bg.id, P.phase, P.brk && P.brk.over, orphDue(), runLong(), stillTimingDue()].join("|"); };
+
+/* ---- one-second tick: clocks, pomodoro phases, auto-pause. Re-renders only when discrete state changes. */
+export const tSig = () => {
+    const P = state.settings.pomo;
+    const bgKeys = bgList().map(b => b.key || b.id).join(",");
+    return [state.settings.run && (state.settings.run.key || state.settings.run.id), bgKeys, P.phase, P.brk && P.brk.over, runLong(), stillTimingDue()].join("|");
+};
 export let lastSig = tSig();
 export const tSigSync = () => { lastSig = tSig(); };
 setInterval(() => {
@@ -69,14 +91,23 @@ setInterval(() => {
         ping("Break over.", "Ready for the next round?");
         save();
     }
+    const r = state.settings.run;
+    if (r && r.mode === "countdown" && Number(r.durationSecs) > 0 && now - Number(r.at) >= Number(r.durationSecs) * 1000) {
+        const res = T.stopMain({ end: true });
+        if (res.ok) {
+            const label = res.stopped?.h?.name || res.stopped?.target?.label || targetDisplayName(r);
+            ping("Countdown done.", label + " finished (" + hmFmt(Number(r.durationSecs) / 60) + ").");
+        }
+    }
     const ap = checkAutoPause(now);
     if (ap) {
+        const label = ap.h?.name || ap.target?.label || "your timer";
         if (ap.action === "warn") {
-            ping("Still timing " + (ap.h ? ap.h.name : "your habit") + "?", "Tap Yes to keep going, or it will auto-pause in 15 min.");
+            ping("Still timing " + label + "?", "Tap Yes to keep going, or it will auto-pause in 15 min.");
             save();
         }
         else if (ap.action === "paused") {
-            ping("Auto-paused " + ap.h.name + ".", "Saved " + hmFmt(ap.secs / 60) + " (capped at " + ap.hours + "h).");
+            ping("Auto-paused " + label + ".", "Saved " + hmFmt(ap.secs / 60) + " (capped at " + ap.hours + "h).");
             commit();
         }
     }
@@ -88,43 +119,70 @@ setInterval(() => {
         render();
     }
 }, 1000);
-/* ---- compact bar shown above every tab except Home (replaces runHtml from view-day.js) */
+
+/* ---- compact bar shown above non-Home/non-Timer tabs */
 export function runHtml() {
-    const h = runH(), b = bgH(), P = state.settings.pomo;
-    const still = stillTimingDue() ? html`<div class="runbar orph">Still timing <b>${h.name}</b>? <span class="row"><button class="nb" data-xkeep>Yes, keep going</button><button class="nb" data-xend>Stop</button></span></div>` : "";
-    const main = h ? html`
-        <div class="runbar">⏱ 
-            <b>${ic(h)}${h.name}</b> 
-            <span class="tk" data-tkat="
-                ${state.settings.run.at}">
-                ${fmtClock((Date.now() - state.settings.run.at) / 1000)}
-            </span>${P.on && P.phase === "focus" ? html` 
+    const r = state.settings.run;
+    const h = targetHabit(r);
+    const P = state.settings.pomo;
+    const bgs = bgList();
+    const mainLabel = targetDisplayName(r);
+    const mainKey = r ? (r.key || r.id || "") : "";
+    const mainIcon = h ? ic(h) : (r?.target?.icon ? r.target.icon + " " : "");
+
+    const still = r && stillTimingDue()
+        ? html`<div class="runbar orph">Still timing <b>${mainLabel}</b>? <span class="row"><button class="nb" data-xkeep>Yes, keep going</button><button class="nb" data-xend>Stop</button></span></div>`
+        : "";
+
+    const main = r ? html`
+        <div class="runbar">⏱
+            <button type="button" class="btn-ghost" data-view="timer"><b>${mainIcon}${mainLabel}</b></button>
+            <span class="tk" data-tkat="${r.at}">${fmtClock((Date.now() - r.at) / 1000)}</span>
+            ${P.on && P.phase === "focus" ? html`
             <span class="meta">🍅 <b data-tkleft="${P.at + P.focus * 60000}">${mmss(P.at + P.focus * 60000 - Date.now())}</b></span>` : ""}
             <span class="row runbar-btns">
-                <button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${h.id}" aria-label="Adjust minutes">±</button>
+                <button class="nb tadj-tog" data-xadjopen="run" data-xadjid="${mainKey}" aria-label="Adjust minutes">±</button>
                 <button class="nb" data-xend>Stop</button>
             </span>
-            ${adjustChips("run", h.id)}
-        </div>`: P.brk ? html`
-        <div class="runbar">🍅 ${P.brk.over ? "Break is over" : html`Break 
+            ${adjustChips("run", mainKey, r.at)}
+        </div>` : P.brk ? html`
+        <div class="runbar">🍅 ${P.brk.over ? "Break is over" : html`Break
             <b data-tkleft="${P.brk.until}">${mmss(P.brk.until - Date.now())}</b>`}
-            <button class="nb" data-view="home">Open</button>
+            <button class="nb" data-view="timer">Open</button>
         </div>` : "";
-    const bg = b ? html`
-        <div class="runbar bgbar">🎧 
-            <b>${ic(b)}${b.name}</b> 
-            <span class="tk" data-tkat="${state.settings.bg.at}">${fmtClock((Date.now() - state.settings.bg.at) / 1000)}</span>
+
+    const visibleBgs = bgs.slice(0, MAX_MINI_BG_ROWS);
+    const extraCount = bgs.length - visibleBgs.length;
+    const bgRows = visibleBgs.map(entry => {
+        const bh = targetHabit(entry);
+        const label = targetDisplayName(entry);
+        const key = entry.key || entry.id || "";
+        const icon = bh ? ic(bh) : (entry.target?.icon ? entry.target.icon + " " : "");
+        return html`
+        <div class="runbar bgbar">🎧
+            <button type="button" class="btn-ghost" data-view="timer"><b>${icon}${label}</b></button>
+            <span class="tk" data-tkat="${entry.at}">${fmtClock((Date.now() - entry.at) / 1000)}</span>
             <span class="row runbar-btns">
-                <button class="nb" data-xswapbg>Make main</button>
-                <button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${b.id}" aria-label="Adjust minutes">±</button>
-                <button class="nb" data-xbgstop>Stop</button>
-            </span>${adjustChips("bg", b.id)}
-        </div>` : "";
-    return html`${still}${main}${bg}${orphCard()}`;
+                <button class="nb" data-xswapbg="${key}">Make main</button>
+                <button class="nb tadj-tog" data-xadjopen="bg" data-xadjid="${key}" aria-label="Adjust minutes">±</button>
+                <button class="nb" data-xbgstop="${key}">Stop</button>
+            </span>${adjustChips("bg", key, entry.at)}
+        </div>`;
+    });
+
+    const extraRow = extraCount > 0
+        ? html`<div class="runbar bgbar tm-runbar-extra"><span>+${extraCount} more background ${extraCount === 1 ? "timer" : "timers"} running</span><button type="button" class="nb" data-view="timer">Open Timer</button></div>`
+        : "";
+
+    return html`${still}${main}${bgRows}${extraRow}`;
 }
-/* What a saved timer entry says. */
-export const savedMsg = r => "Saved " + hmFmt(r.secs / 60) + " to " + r.h.name + "." + (r.secs > 28800 ? " That is a long entry. If you forgot to pause, fix it in More, Time log." : "");
-/* ---- timer actions (Today, Home and the run bar). */
+
+export const savedMsg = r => {
+    const label = r.h?.name || r.target?.label || "timer";
+    return "Saved " + hmFmt(r.secs / 60) + " to " + label + "." + (r.secs > 28800 ? " That is a long entry. If you forgot to pause, fix it in More, Time log." : "");
+};
+
+/* ---- timer actions (Today, Home, Timer view and the run bar). */
 onAction("data-xstart", el => {
     const h = state.habits.find(x => x.id === el.dataset.xstart);
     if (h && canTime(h)) { startPrimary(h); }
@@ -137,38 +195,36 @@ onAction("data-xend", () => {
 onAction("data-xbg", el => {
     const h = state.habits.find(x => x.id === el.dataset.xbg);
     if (!h || !canTime(h)) { return; }
-    armTimerAdjust("bg", h.id);
     const res = T.startBackground(h.id);
-    if (res.ok) { toast(res.habit.name + " is running in the background."); }
-    else {
-        ui.timerAdjust = null;
-        toast("Start a main timer first.");
+    if (res.ok) {
+        armTimerAdjust("bg", res.key);
+        toast(res.habit.name + " is running in the background.");
+    } else if (res.reason === "already_running") {
+        toast(h.name + " is already running.");
     }
 });
-onAction("data-xbgstop", () => {
-    if (ui.timerAdjust && ui.timerAdjust.which === "bg") { ui.timerAdjust = null; }
-    const res = T.stopBackground();
+onAction("data-xbgstop", el => {
+    const key = el.dataset.xbgstop || undefined;
+    if (ui.timerAdjust && ui.timerAdjust.which === "bg" && (!key || ui.timerAdjust.id === key)) {
+        ui.timerAdjust = null;
+    }
+    const res = T.stopBackground(key);
     if (res.ok && res.stopped) { toast(savedMsg(res.stopped)); }
 });
-onAction("data-xswapbg", () => {
+onAction("data-xswapbg", el => {
+    const key = el.dataset.xswapbg || undefined;
     ui.timerAdjust = null;
-    const res = T.swapBackground();
+    const res = T.swapBackground(key);
     if (!res.ok) { return; }
-    const pre = res.stopped ? "Stopped " + res.stopped.h.name + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
-    toast(pre + res.promoted.name + " is now your main task.");
+    const prevName = res.stopped ? (res.stopped.h?.name || res.stopped.target?.label || "timer") : "";
+    const pre = res.stopped ? "Stopped " + prevName + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
+    const promotedName = res.promoted.name || res.promoted.label || "timer";
+    toast(pre + promotedName + " is now your main task.");
 });
 onAction("data-xkeep", () => {
     if (T.keepTiming().ok) { toast("Timer kept running."); }
 });
 
-onAction("data-xorphyes", () => {
-    const res = T.answerOrphan(true);
-    if (res.ok && res.promoted) { toast(res.promoted.name + " is now your main task."); }
-});
-onAction("data-xorphno", () => {
-    const res = T.answerOrphan(false);
-    if (res.ok && res.stopped) { toast(savedMsg(res.stopped)); }
-});
 /* pomodoro: on or off, and the next round after a break */
 onAction("data-xpomo", () => {
     T.togglePomodoro();
@@ -176,14 +232,14 @@ onAction("data-xpomo", () => {
 onAction("data-xpnext", () => {
     const P = state.settings.pomo;
     const h = P.brk && state.habits.find(x => x.id === P.brk.hid);
-    if (h) { armTimerAdjust("run", h.id); }
+    if (h) { armTimerAdjust("run", `habit:${h.id}`); }
     const res = T.nextRound();
     if (res.ok && res.habit) {
-        const pre = res.stopped ? "Paused " + res.stopped.h.name + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
+        const prevName = res.stopped ? (res.stopped.h?.name || res.stopped.target?.label || "timer") : "";
+        const pre = res.stopped ? "Paused " + prevName + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
         toast(pre + "Timer started for " + res.habit.name + ".");
     }
 });
-/* the pickers: start from a list, and the durations in Settings */
 onInput("xhsel", el => {
     const h = state.habits.find(x => x.id === el.value);
     if (h && canTime(h)) { startPrimary(h); }
@@ -191,12 +247,12 @@ onInput("xhsel", el => {
 onInput("xbgsel", el => {
     const h = state.habits.find(x => x.id === el.value);
     if (!h || !canTime(h)) { return; }
-    armTimerAdjust("bg", h.id);
     const res = T.startBackground(h.id, { markBg: true });
-    if (res.ok) { toast(res.habit.name + " is running in the background."); }
-    else {
-        ui.timerAdjust = null;
-        toast("Start a main timer first.");
+    if (res.ok) {
+        armTimerAdjust("bg", res.key);
+        toast(res.habit.name + " is running in the background.");
+    } else if (res.reason === "already_running") {
+        toast(h.name + " is already running.");
     }
 });
 export const POMO_LIMITS = T.POMO_LIMITS;
@@ -208,20 +264,20 @@ onChange("data-xpset", (el) => {
 onInput("xautopause", el => {
     T.setAutoPause(el.value);
 });
-/* ---- timer log: start or stop a habit's timer from its row, and add or delete a time entry. */
 onAction("data-ttoggle", el => {
     const h = state.habits.find(x => x.id === el.dataset.ttoggle);
     if (!h) { return; }
-    const stopping = state.settings.run && state.settings.run.id === h.id;
+    const stopping = state.settings.run && (state.settings.run.id === h.id || state.settings.run.key === `habit:${h.id}`);
     if (stopping) { ui.timerAdjust = null; }
-    else { armTimerAdjust("run", h.id); }
+    else { armTimerAdjust("run", `habit:${h.id}`); }
     const res = T.startMain(h.id);
     if (!res.ok) { return; }
     if (res.action === "stopped") {
         if (res.stopped) { toast(savedMsg(res.stopped)); }
         return;
     }
-    const pre = res.stopped ? "Paused " + res.stopped.h.name + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
+    const prevName = res.stopped ? (res.stopped.h?.name || res.stopped.target?.label || "timer") : "";
+    const pre = res.stopped ? "Paused " + prevName + " (" + hmFmt(res.stopped.secs / 60) + "). " : "";
     toast(pre + "Timer started for " + res.habit.name + ".");
 });
 onAction("data-tstop", () => {
@@ -239,7 +295,6 @@ onAction("data-eadd", el => {
 onAction("data-edel", el => {
     T.deleteTimeEntry(el.dataset.id, el.dataset.d, +el.dataset.edel);
 });
-/* a time entry's start or length, edited in the time log */
 onChange("data-ef", el => {
     const res = T.editTimeEntry(el.dataset.id, el.dataset.d, +el.dataset.ei, el.dataset.ef, el.value);
     if (!res.ok && res.reason === "range") {

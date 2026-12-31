@@ -1,15 +1,16 @@
 import { state, ui } from "#domain/state.js";
-import { getNextAdjUnlockMin, getRemainingAdjBudget } from "#domain/timer-logic.js";
+import { bgList, getNextAdjUnlockMin, getRemainingAdjBudget } from "#domain/timer-logic.js";
 import * as T from "#application/timer-commands.js";
 import { html } from "#ui/kit/template.js";
 import { showAdjToast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
 
-/* timer-adjust.js: quick ± minute adjustment drawer, budget UI, and handlers for active timers. */
+/* timer-adjust.js: quick ± minute adjustment drawer, budget UI, and handlers for active timers.
+   Keyed by (which, key) so adjusting one concurrent background timer never toggles others. */
 export let adjustT;
 
-export function armTimerAdjust(which, id, dir = 1) {
-    ui.timerAdjust = { which, id, dir, until: Date.now() + 10000 };
+export function armTimerAdjust(which, key, dir = 1) {
+    ui.timerAdjust = { which, id: key, dir, until: Date.now() + 10000 };
     clearTimeout(adjustT);
     adjustT = setTimeout(() => {
         ui.timerAdjust = null;
@@ -17,10 +18,27 @@ export function armTimerAdjust(which, id, dir = 1) {
     }, 10000);
 }
 
-export function adjustChips(which, id, startedAt) {
+function findTimerEntry(which, key) {
+    if (which === "bg") {
+        const list = bgList();
+        if (key) {
+            return list.find(b => b.key === key || b.id === key) || null;
+        }
+        return list[0] || null;
+    }
+    return state.settings.run || null;
+}
+
+function sameAdjustKey(a, b) {
+    if (a === b) { return true; }
+    if (!a || !b) { return false; }
+    return `habit:${a}` === b || a === `habit:${b}`;
+}
+
+export function adjustChips(which, key, startedAt) {
     const a = ui.timerAdjust;
     const now = Date.now();
-    if (!a || a.which !== which || a.id !== id || now >= a.until) { return ""; }
+    if (!a || a.which !== which || !sameAdjustKey(a.id, key) || now >= a.until) { return ""; }
 
     const rem = getRemainingAdjBudget(now);
     if (rem <= 0) {
@@ -45,9 +63,10 @@ export function adjustChips(which, id, startedAt) {
         <div class="row wrap">
             ${steps.map(m => {
                 const locked = m > rem || (dir === -1 && m > elapsedMin);
-                return html`<button 
-                    class="nb tadj-btn" 
-                    data-xadj="${which}" 
+                return html`<button
+                    class="nb tadj-btn"
+                    data-xadj="${which}"
+                    data-xadjkey="${key || ""}"
                     data-delta="${dir * m}"
                     data-locked="${locked ? "1" : ""}"
                     aria-disabled="${locked}">${m}m</button>`;
@@ -57,16 +76,20 @@ export function adjustChips(which, id, startedAt) {
 }
 
 onAction("data-xadj", el => {
-    const which = el.dataset.xadj, delta = +el.dataset.delta;
-    const r = which === "bg" ? state.settings.bg : state.settings.run;
-    const dir = ui.timerAdjust ? ui.timerAdjust.dir : 1; // preserve active Add/Subtract mode
+    const which = el.dataset.xadj;
+    const delta = +el.dataset.delta;
+    const key = el.dataset.xadjkey || (ui.timerAdjust ? ui.timerAdjust.id : undefined);
+    const r = findTimerEntry(which, key);
+    const dir = ui.timerAdjust ? ui.timerAdjust.dir : 1;
     if (!r) { return; }
+
+    const resolvedKey = r.key || r.id || key;
 
     if (el.dataset.locked) {
         el.classList.remove("shake");
-        void el.offsetWidth; // restart CSS animation on repeated taps
+        void el.offsetWidth;
         el.classList.add("shake");
-        armTimerAdjust(which, r.id, dir);
+        armTimerAdjust(which, resolvedKey, dir);
 
         const rem = getRemainingAdjBudget();
         const msg = rem === 0
@@ -78,8 +101,8 @@ onAction("data-xadj", el => {
         return;
     }
 
-    armTimerAdjust(which, r.id, dir);
-    const res = T.adjust(which, delta);
+    armTimerAdjust(which, resolvedKey, dir);
+    const res = T.adjust(which, delta, which === "bg" ? resolvedKey : undefined);
     if (res.ok) {
         const entryId = res.entryId;
         const abs = Math.abs(delta);
@@ -87,7 +110,7 @@ onAction("data-xadj", el => {
 
         showAdjToast(msg, {
             onUndo: () => {
-                if (T.undoAdjust(which, entryId, delta).ok) {
+                if (T.undoAdjust(which, entryId, delta, which === "bg" ? resolvedKey : undefined).ok) {
                     const sign = delta > 0 ? `+${abs}` : `-${abs}`;
                     showAdjToast(`Undid ${sign} min`, { duration: 2000 });
                 }
@@ -104,7 +127,8 @@ onAction("data-xadjdir", el => {
 });
 
 onAction("data-xadjopen", el => {
-    const which = el.dataset.xadjopen, id = el.dataset.xadjid;
+    const which = el.dataset.xadjopen;
+    const id = el.dataset.xadjid;
     if (ui.timerAdjust && ui.timerAdjust.which === which && ui.timerAdjust.id === id) {
         ui.timerAdjust = null;
     } else {

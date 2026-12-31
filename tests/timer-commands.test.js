@@ -65,23 +65,22 @@ test("background start, stop, and swap to main", () => {
     const b = H({ id: "b", name: "Walk", type: "num", unit: "minutes", timer: true });
     reset({ habits: [a, b] });
 
-    // Cannot start background without a main timer
-    const noMain = tally(() => T.startBackground("b"));
-    assert.equal(noMain.result.ok, false);
-    assert.equal(state.settings.bg, undefined);
-
-    T.startMain("a");
-    const bgStart = tally(() => T.startBackground("b"));
-    assert.equal(bgStart.commits, 1);
-    assert.equal(bgStart.result.ok, true);
+    // Background timer can start independently without a main timer
+    const soloBg = tally(() => T.startBackground("b"));
+    assert.equal(soloBg.commits, 1);
+    assert.equal(soloBg.result.ok, true);
+    assert.equal(state.settings.bgs.length, 1);
     assert.equal(state.settings.bg.id, "b");
 
+    // Starting main promotes or leaves background undisturbed
+    T.startMain("a");
     state.settings.bg.at -= 120000;
     const bgStop = tally(() => T.stopBackground());
     assert.equal(bgStop.commits, 1);
     assert.equal(bgStop.result.ok, true);
     assert.equal(bgStop.result.stopped.h.id, "b");
     assert.equal(state.settings.bg, null);
+    assert.equal(state.settings.bgs.length, 0);
 
     // Start bg again and swap to main
     T.startBackground("b");

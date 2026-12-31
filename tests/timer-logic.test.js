@@ -7,7 +7,7 @@ const MIN = 60000;
 /* A clean timer state with the given habits. Pomodoro is off unless asked for. */
 function fresh(habits = [], pomo = {}) {
     reset({ habits });
-    ev(`state.settings.run = null; state.settings.bg = null; state.settings.orph = 0; state.settings.ivs = []; state.adjLog = []; state.settings.pomo = ${JSON.stringify(pomo)}; tNorm();`);
+    ev(`state.settings.run = null; state.settings.bg = null; state.settings.bgs = []; state.settings.orph = 0; state.settings.ivs = []; state.adjLog = []; state.timeLogs = []; state.settings.pomo = ${JSON.stringify(pomo)}; tNorm();`);
 }
 const timed = o => H({ type: "num", unit: "minutes", timer: true, ...o });
 
@@ -23,7 +23,7 @@ test("starting a main timer clears the grace timer and the break, and starts a f
     assert.equal(ev(`state.settings.pomo.phase`), "focus");
 });
 
-test("stopping the main timer logs the minutes and an interval, and arms the grace timer when a background is running", () => {
+test("stopping the main timer logs the minutes and an interval without arming the retired orphan prompt", () => {
     fresh([timed({ id: "a" }), H({ id: "b", bg: true })]);
     ev(`state.settings.run = { id: "a", at: ${NOW - 10 * MIN} }; state.settings.bg = { id: "b", at: ${NOW - 5 * MIN} };`);
     const r = ev(`runStop()`);
@@ -32,17 +32,17 @@ test("stopping the main timer logs the minutes and an interval, and arms the gra
     assert.equal(ev(`state.settings.run`), null);
     assert.equal(ev(`state.habits[0].ent[TODAY()][0].d`), 600);
     assert.deepEqual(ev(`state.settings.ivs.map(v => [v.h, v.s, v.b - v.a])`), [["a", "p", 10 * MIN]]);
-    assert.equal(ev(`state.settings.orph`), NOW);
+    assert.equal(ev(`state.settings.orph`), 0);
     assert.equal(ev(`runStop()`), null);
 });
 
-test("a background timer needs a main timer (or a break), and cannot be the same habit", () => {
+test("a background timer can start independently without a main timer, and rejects duplicate targets", () => {
     fresh([timed({ id: "a" }), timed({ id: "b" })]);
+    assert.equal(ev(`startBg(state.habits[1])`), true);
+    assert.equal(ev(`state.settings.bgs.length`), 1);
     assert.equal(ev(`startBg(state.habits[1])`), false);
     ev(`state.settings.run = { id: "a", at: ${NOW} };`);
     assert.equal(ev(`startBg(state.habits[0])`), false);
-    assert.equal(ev(`startBg(state.habits[1])`), true);
-    assert.equal(ev(`state.settings.bg.id`), "b");
     fresh([timed({ id: "a" }), timed({ id: "b" })]);
     ev(`state.settings.pomo.brk = { kind: "short", until: ${NOW + MIN}, hid: "a", over: false };`);
     assert.equal(ev(`startBg(state.habits[1])`), true);
@@ -54,6 +54,7 @@ test("stopping a background timer logs an entry marked as background and an inte
     const r = ev(`stopBg()`);
     assert.equal(r.secs, 180);
     assert.equal(ev(`state.settings.bg`), null);
+    assert.equal(ev(`state.settings.bgs.length`), 0);
     assert.equal(ev(`state.settings.orph`), 0);
     assert.deepEqual(ev(`state.habits[0].ent[TODAY()].map(e => [e.d, e.s])`), [[180, "b"]]);
     assert.deepEqual(ev(`state.settings.ivs.map(v => v.s)`), ["b"]);
@@ -68,16 +69,11 @@ test("promoting the background makes it the main timer", () => {
     assert.equal(ev(`state.settings.bg`), null);
 });
 
-test("the question about a stopped main task appears only after the grace period, with a background running and no main timer or break", () => {
+test("the forced orphan prompt is retired and orphDue always returns false", () => {
     fresh([timed({ id: "b" })]);
-    ev(`state.settings.bg = { id: "b", at: ${NOW - 9 * MIN} };`);
-    ev(`state.settings.orph = ${NOW - GRACE_MS + 1000};`);
+    ev(`state.settings.bg = { id: "b", at: ${NOW - 9 * MIN} }; state.settings.orph = ${NOW - GRACE_MS};`);
     assert.equal(ev(`orphDue()`), false);
-    ev(`state.settings.orph = ${NOW - GRACE_MS};`);
-    assert.equal(ev(`orphDue()`), true);
     ev(`state.settings.run = { id: "x", at: ${NOW} };`);
-    assert.equal(ev(`orphDue()`), false);
-    ev(`state.settings.run = null; state.settings.pomo.brk = { kind: "short", until: ${NOW + MIN}, hid: "b", over: false };`);
     assert.equal(ev(`orphDue()`), false);
 });
 const GRACE_MS = 120000;
@@ -102,14 +98,14 @@ test("a finished focus round logs its minutes, counts the round, and starts a sh
     const pomo = { on: true, phase: "focus", focus: 25, short: 5, long: 15, every: 4, n: 0, at: NOW - 25 * MIN };
     fresh([timed({ id: "a" })], pomo);
     ev(`state.settings.run = { id: "a", at: ${NOW - 25 * MIN} };`);
-    assert.deepEqual(ev(`endFocus()`), { minutes: 5 });
+    assert.deepEqual(ev(`endFocus()`), { minutes: 5, kind: "short" });
     assert.equal(ev(`state.settings.run`), null);
     assert.equal(ev(`state.settings.pomo.n`), 1);
     assert.equal(ev(`state.settings.pomo.brk.kind`), "short");
     assert.equal(ev(`state.habits[0].ent[TODAY()][0].d`), 1500);
     fresh([timed({ id: "a" })], { ...pomo, n: 3 });
     ev(`state.settings.run = { id: "a", at: ${NOW - 25 * MIN} };`);
-    assert.deepEqual(ev(`endFocus()`), { minutes: 15 });
+    assert.deepEqual(ev(`endFocus()`), { minutes: 15, kind: "long" });
     assert.equal(ev(`state.settings.pomo.brk.kind`), "long");
     assert.equal(ev(`endFocus()`), null);
 });
@@ -145,14 +141,18 @@ test("the clock text, and when a running timer counts as forgotten", () => {
     assert.equal(ev(`runLong()`), false);
 });
 
-test("tidying the timer state drops old intervals and a background habit that no longer exists, and notices an unattended background", () => {
+test("tidying the timer state drops old intervals and deleted habit timers, migrates legacy bg and preserves custom/non-habit targets", () => {
     fresh([timed({ id: "b" })]);
     ev(`state.settings.ivs = [{ h: "b", a: 0, b: ${NOW - 200 * 864e5}, s: "p" }, { h: "b", a: 0, b: ${NOW - 1000}, s: "p" }];`);
     ev(`state.settings.bg = { id: "gone", at: 1 }; tNorm();`);
     assert.equal(ev(`state.settings.ivs.length`), 1);
     assert.equal(ev(`state.settings.bg`), null);
-    ev(`state.settings.bg = { id: "b", at: ${NOW} }; state.settings.orph = 0; tNorm();`);
-    assert.equal(ev(`state.settings.orph`), NOW);
+    assert.equal(ev(`state.settings.bgs.length`), 0);
+    ev(`state.settings.bg = { id: "b", at: ${NOW} }; state.settings.orph = 99; tNorm();`);
+    assert.equal(ev(`state.settings.bgs.length`), 1);
+    assert.equal(ev(`state.settings.bgs[0].target.kind`), "habit");
+    assert.equal(ev(`state.settings.bgs[0].target.id`), "b");
+    assert.equal(ev(`state.settings.orph`), 0);
 });
 
 test("adjustTimer adds or deducts minutes on primary or background and clamps to now", () => {
@@ -332,4 +332,47 @@ test("adjustTimer ignores zero-minute deltas and prunes expired log entries", ()
     assert.equal(ev(`state.adjLog.length`), 1);
     assert.equal(ev(`getRemainingAdjBudget(${NOW + 2 * HOUR + 1})`), 30);
     assert.equal(ev(`state.adjLog.length`), 0);
+});
+
+test("Phase 2: migrates legacy bg/bgPaused, preserves custom/non-habit timers, routes to timeLogs, and compacts old logs", () => {
+    fresh([timed({ id: "a", name: "Read" }), timed({ id: "b", name: "Music" })]);
+    // Legacy bg + pomo.bgPaused string migration
+    ev(`state.settings.run = { id: "a", at: ${NOW - 60_000} }; state.settings.bg = { id: "b", at: ${NOW - 30_000} }; state.settings.pomo.bgPaused = "b"; tNorm();`);
+    assert.equal(ev(`state.settings.run.target.kind`), "habit");
+    assert.equal(ev(`state.settings.run.target.label`), "Read");
+    assert.equal(ev(`state.settings.bgs.length`), 1);
+    assert.equal(ev(`state.settings.bgs[0].target.id`), "b");
+    assert.ok(ev(`state.settings.pomo.bgPausedKeys.length >= 1`));
+
+    // Non-habit/custom active timer survives norm() and routes completed session to state.timeLogs
+    fresh([timed({ id: "a" })]);
+    ev(`runStart({ kind: "custom", label: "Deep Focus" }, { at: ${NOW - 10 * MIN} }); norm();`);
+    assert.equal(ev(`state.settings.run.target.kind`), "custom");
+    assert.equal(ev(`state.settings.run.target.label`), "Deep Focus");
+    ev(`runStop(${NOW});`);
+    assert.equal(ev(`state.timeLogs.length`), 1);
+    assert.equal(ev(`state.timeLogs[0].target.label`), "Deep Focus");
+    assert.equal(ev(`state.timeLogs[0].secs`), 600);
+
+    // Compaction merges old timeLogs by (date, targetKey, side) and drops laps/notes
+    ev(`state.settings.keepDays = 30; state.timeLogs = [
+        { id: "old1", date: "2020-01-01", start: "09:00", secs: 300, side: "p", target: { kind: "custom", id: null, label: "Tea" }, laps: [{ at: 1, elapsedSecs: 60, label: "L1" }], notes: [{ at: 1, text: "N1" }] },
+        { id: "old2", date: "2020-01-01", start: "11:00", secs: 600, side: "p", target: { kind: "custom", id: null, label: "Tea" } },
+    ]; compactTimeLogs();`);
+    assert.equal(ev(`state.timeLogs.length`), 1);
+    assert.equal(ev(`state.timeLogs[0].secs`), 900);
+    assert.equal(ev(`state.timeLogs[0].c`), 1);
+    assert.equal(ev(`state.timeLogs[0].laps`), undefined);
+});
+
+test("Phase 4: overnight custom session attributes to previous logical day when before dayStart", () => {
+    fresh([]);
+    ev(`state.settings.dayStart = 4;`);
+    const lateNight = new Date(2026, 5, 10, 2, 30, 0).getTime();
+    const lateStart = lateNight - 15 * MIN;
+    ev(`runStart({ kind: "custom", label: "Late reading" }, { at: ${lateStart} });`);
+    ev(`runStop(${lateNight});`);
+    assert.equal(ev(`state.timeLogs.length`), 1);
+    assert.equal(ev(`state.timeLogs[0].date`), "2026-06-09");
+    assert.equal(ev(`state.timeLogs[0].secs`), 900);
 });

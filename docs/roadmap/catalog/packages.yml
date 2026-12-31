@@ -56,3 +56,28 @@ features:
         tier: horizon
         acceptance: [Runtime pack loader registering packs via registerLocalePack(), standalone package.json, CHANGELOG.md, and GitHub Packages publish workflow, extracted GitHub package synced to vendor/vendor-manifest.json]
         evidence: [js/ui/chat/core/chat-locale.js, js/ui/chat/core/README.md, docs/history/timeline.md]
+
+  - id: INCUBATING-TIMER
+    title: Independent universal timer core (incubating)
+    group: execution
+    status: partial
+    tier: growth
+    purpose: Incubate a zero-dependency, clock-injected universal timer engine and standalone UI inside Life OS before extracting it as @lin-kon/timer.
+    systems: [core, execution, shared]
+    evidence: [js/domain/timer-core/timer-core.js, js/ui/timer/timer-view.js, styles/timer.css, docs/plans/independent-timer-plan.md]
+    items:
+      - id: PKG-TIMER-001
+        title: Create zero-dependency timer core with injected bridge, clock injection, and dedicated scoped CSS
+        system: shared
+        status: implemented
+        tier: growth
+        acceptance: [Zero host-app imports under js/domain/timer-core/ (layer-safe pure engine) and js/ui/timer/ (standalone UI shell), clock-injected now() state machine supporting optional main timer concurrent backgrounds[] bgPausedKeys[] duplicate-target policy laps/notes auto-pause rolling adjustments and target-keyed overlap math, injected host bridge contract (searchTargets onSessionComplete persist notify optional onTick formatTime formatDate), dedicated styles/timer.css wrapped in @layer components using styles/tokens.css only]
+        evidence: [js/domain/timer-core/timer-core.js, js/domain/timer-core/timer-engine.js, js/domain/timer-core/timer-helpers.js, js/domain/timer-core/timer-overlap.js, js/domain/timer-core/timer-target.js, js/ui/timer/timer-view.js, js/ui/timer/timer-picker.js, styles/timer.css, tests/timer-core.test.js]
+      - id: PKG-TIMER-002
+        title: Extract @lin-kon/timer as a standalone GitHub package
+        system: shared
+        status: planned
+        tier: horizon
+        depends_on: [PKG-TIMER-001]
+        acceptance: [Standalone package.json exports map, CHANGELOG.md, contract tests covering core and bridge options, GitHub Packages publish workflow, and vendored sync tracked in vendor/vendor-manifest.json]
+        evidence: [docs/plans/independent-timer-plan.md, docs/standards/vendoring.md, vendor/vendor-manifest.json]

@@ -80,6 +80,11 @@ export {
     updateDiscoverCatalogItem,
 } from "./settings-discover-commands.js";
 
+export {
+    bulkAddDiscoverCatalogItems,
+    bulkLinkDiscoverCatalogToGoal,
+} from "./discover-bulk-commands.js";
+
 /* settings-commands.js: what a person can change in Settings, as functions. No screen, no element, no toast: each one changes the data, saves it, and returns a plain result.
    The result is { ok } and, when there is something to show: error (why the change was refused), restore (the text the field should show again),
    shrunk (setKeepDays: older entries were merged), count (addOffDays: how many days were added).

@@ -56,6 +56,28 @@ export function goalLinkedHabits(goal, habits = []) {
     return habits.filter(h => h && h.obj && objIds.has(h.obj));
 }
 
+export function goalLinkedCatalog(goalId, catalog = []) {
+    if (!goalId || !Array.isArray(catalog)) { return []; }
+    return catalog.filter(it => it && it.linkedGoalId === goalId);
+}
+
+export function goalCatalogSummary(goalId, catalog = [], { target = 0 } = {}) {
+    const items = goalLinkedCatalog(goalId, catalog);
+    let done = 0;
+    let ongoing = 0;
+    let planned = 0;
+    for (const it of items) {
+        if (it.status === "done") { done += 1; }
+        else if (it.status === "ongoing") { ongoing += 1; }
+        else { planned += 1; }
+    }
+    const total = items.length;
+    const rawTarget = Number(target);
+    const effectiveTarget = Number.isFinite(rawTarget) && rawTarget > 0 ? Math.floor(rawTarget) : total;
+    const pct = effectiveTarget > 0 ? Math.min(100, Math.round((done / effectiveTarget) * 100)) : 0;
+    return { items, total, done, ongoing, planned, target: effectiveTarget, pct };
+}
+
 export function planAgendaForDate(date, { tasks = [], goals = [], promises = [] } = {}) {
     const key = isoDateOf(date);
     if (!key) { return { date: "", tasks: [], goals: [], promises: [], total: 0 }; }

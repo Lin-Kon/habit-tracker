@@ -209,3 +209,29 @@ test("findExpiredRecords flags only expired noise and closed records", async () 
     assert.equal(preview.completedTasks[0].id, "t1");
     assert.equal(preview.closedPromises[0].id, "p1");
 });
+
+test("goalLinkedCatalog and goalCatalogSummary aggregate reading progress accurately", async () => {
+    const { goalLinkedCatalog, goalCatalogSummary } = await import("../js/domain/plan-agenda.js");
+    const catalog = [
+        { id: "b1", type: "book", title: "Book 1", status: "done", linkedGoalId: "g_read" },
+        { id: "b2", type: "book", title: "Book 2", status: "done", linkedGoalId: "g_read" },
+        { id: "b3", type: "book", title: "Book 3", status: "ongoing", linkedGoalId: "g_read" },
+        { id: "b4", type: "book", title: "Book 4", status: "planned", linkedGoalId: "g_read" },
+        { id: "b5", type: "book", title: "Other book", status: "done", linkedGoalId: "g_other" },
+    ];
+    assert.deepEqual(goalLinkedCatalog("g_read", catalog).map(b => b.id), ["b1", "b2", "b3", "b4"]);
+    const s = goalCatalogSummary("g_read", catalog);
+    assert.equal(s.total, 4);
+    assert.equal(s.done, 2);
+    assert.equal(s.ongoing, 1);
+    assert.equal(s.planned, 1);
+    assert.equal(s.target, 4);
+    assert.equal(s.pct, 50);
+
+    const targeted = goalCatalogSummary("g_read", catalog, { target: 50 });
+    assert.equal(targeted.target, 50);
+    assert.equal(targeted.pct, 4);
+
+    const empty = goalCatalogSummary("missing", catalog);
+    assert.deepEqual({ total: empty.total, done: empty.done, pct: empty.pct }, { total: 0, done: 0, pct: 0 });
+});

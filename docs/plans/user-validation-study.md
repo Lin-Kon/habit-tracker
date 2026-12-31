@@ -53,5 +53,21 @@ Follows the #1 priority from [2026-12-26-project-snapshot.md](../history/timelin
 
 | User ID | Profile / Locale | Device | T1 | T2 | T3 | T4 | T5 | Day-7 Return? | Top friction / quote |
 |---|---|---|---|---|---|---|---|---|---|
+| U0 (informal) | first-time habit-tracker user / `bn-BD` (shown with sample data, not fresh empty state) | — | — | — | — | — | — | — | Loved **Promise**, **Memory Palace** (unique in Bengali culture), and the **Living Memory Tree** concept. Main friction: *"too much going on across the whole app — too much writing, too many directions"*, overwhelming to comprehend unaided. |
 | U1 | direction / `bn-BD` | Android | | | | | | | |
 | U2 | discovery / `en` | iOS | | | | | | | |
+
+## Informal Review Log
+
+### 1st Review — Friend (2026-12-31, informal walkthrough)
+- **Context:** Shown the app **pre-loaded with sample data** (not a fresh empty state). First-time habit-tracker user. Informal walkthrough, not the full moderated 25-minute protocol above.
+- **What resonated strongly:**
+  - **Promise:** Called it definitely a worthy feature.
+  - **Memory Palace:** Admired it and noted it feels unique in Bengali culture.
+  - **Living Memory Tree:** Liked the visual representation concept.
+- **Top friction:**
+  - **Whole-app cognitive overload:** Too much going on across the app overall — too much writing and too many directions on screen, making it hard to comprehend without live explanation.
+- **Builder hypothesis to explore (progressive disclosure):**
+  - **Plan:** Start beginners with a single simple **Plan** (no need to understand habit vs. task vs. goal vs. promise upfront); split into the 4 concepts once accustomed.
+  - **Discover:** Start with one simple idea/view first, then reveal additional options progressively like a game.
+  - **Palace:** Start with one default palace; let users create additional palaces once ready.

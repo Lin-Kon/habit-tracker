@@ -1,21 +1,10 @@
 import { state, ui } from "#domain/state.js";
 import { dueText, gl, goalColor, goalHistorySummary, goalProg } from "#domain/goals-logic.js";
-import {
-    dayVal,
-    freqLabel,
-    hasSlots,
-    isDone,
-    isDue,
-    isWeekly,
-    longest,
-    nearEnd,
-    skipped,
-    streak,
-} from "#domain/habits.js";
+import { dayVal, freqLabel, hasSlots, isDone, isDue, isWeekly, longest, nearEnd, skipped, streak } from "#domain/habits.js";
 import { periodOf } from "#domain/schedule-rules.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { catalogTypeMeta, normalizeDiscoverCatalog } from "#domain/discover-catalog.js";
-import { goalById, goalLinkedHabits, goalLinkedTasks, isoDateOf } from "#domain/plan-agenda.js";
+import { goalById, goalCatalogSummary, goalLinkedHabits, goalLinkedTasks, isoDateOf } from "#domain/plan-agenda.js";
 import { stats } from "#domain/stats.js";
 import { normalizePriority, subtaskProgress } from "#domain/tasks.js";
 import { TODAY, addDays, formatDate, pct } from "#domain/time-math.js";
@@ -34,6 +23,7 @@ import { toast } from "#ui/kit/toast.js";
 import { onAction, render, ring } from "#ui/kit/ui-kit.js";
 import { PRIORITY_LABELS, planStatusBadge } from "./plan-fields.js";
 import { discoverIcon } from "./discover-icons.js";
+import { goalLinkedCatalogCard, resetGoalCatalogFilter } from "./goal-catalog-card.js";
 import { planIcon } from "./plan-icons.js";
 import { typeLabel } from "./view-day.js";
 import { objCard, objForm } from "./view-goals.js";
@@ -80,6 +70,7 @@ const fmtStamp = val => {
 let habitLogDays = 14;
 let lastDetailKey = "";
 const detailPages = {};
+if (typeof document !== "undefined") { document.addEventListener("pd-gcat-reset", () => { detailPages.gcat = 1; }); }
 
 function paginateDetail(key, items, pageSize, attr, label) {
     const total = items.length;
@@ -364,12 +355,14 @@ function goalDetailView(g) {
     const linkedHabits = goalLinkedHabits(g, state.habits || []);
     const linkedTasks = goalLinkedTasks(g.id, state.tasks || []);
     const openTasks = linkedTasks.filter(t => t.status === "open").length;
+    const catSummary = goalCatalogSummary(g.id, normalizeDiscoverCatalog(state.settings?.discoverCatalog));
     const kbItems = (Array.isArray(state.knowledgeBank) ? state.knowledgeBank : []).filter(it => it && it.goalId === g.id);
     const meta = [
         dueText(g.due),
         `${g.obj.length} ${g.obj.length === 1 ? "objective" : "objectives"}`,
         linkedHabits.length ? `${linkedHabits.length} ${linkedHabits.length === 1 ? "habit" : "habits"}` : "",
         openTasks ? `${openTasks} open ${openTasks === 1 ? "task" : "tasks"}` : "",
+        catSummary.total ? `${catSummary.done}/${catSummary.target} library` : "",
     ].filter(Boolean).join(" · ");
     const primaryAction = st === "done"
         ? html`<button type="button" class="btn primary" data-xg-resume="${g.id}">Reopen</button>`
@@ -403,6 +396,7 @@ function goalDetailView(g) {
               ${ui.gObjNew === g.id ? html`<div style="margin-top:8px">${objForm(g)}</div>` : ""}
             </section>
             ${goalLinkedCard(g, linkedHabits, linkedTasks)}
+            ${goalLinkedCatalogCard(col, catSummary, paginateDetail)}
           </div>
           ${goalDetailSide(kbItems, recentTaskActivity, goalHistorySummary(g))}
         </div>
@@ -616,6 +610,7 @@ export function planDetailView({ tab, id }) {
     if (nextKey !== lastDetailKey) {
         lastDetailKey = nextKey;
         for (const k of Object.keys(detailPages)) { delete detailPages[k]; }
+        resetGoalCatalogFilter();
     }
     let body = "";
     if (tab === "tasks") {
@@ -712,6 +707,7 @@ for (const [key, attr, prop] of [
     ["obj", "data-pd-obj-page", "pdObjPage"],
     ["ghab", "data-pd-ghab-page", "pdGhabPage"],
     ["gtask", "data-pd-gtask-page", "pdGtaskPage"],
+    ["gcat", "data-pd-gcat-page", "pdGcatPage"],
     ["kb", "data-pd-kb-page", "pdKbPage"],
     ["gact", "data-pd-gact-page", "pdGactPage"],
     ["hlog", "data-pd-hlog-page", "pdHlogPage"],

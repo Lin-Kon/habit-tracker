@@ -130,9 +130,10 @@ function libraryCardActions(it, viewMode, onShelf) {
     </div>`;
 }
 
-function discoverLibraryCard(it, activeHabits, viewMode = "list") {
+function discoverLibraryCard(it, activeHabits, viewMode = "list", { selectMode = false, selectedSet = new Set() } = {}) {
   const meta = catalogTypeMeta(it.type);
   const isPlaying = Boolean(it.videoId && discoverState.activeVideoCardId === it.id);
+  const isSelected = selectMode && selectedSet.has(it.id);
   const isDetails = viewMode === "cards";
   const isCompact = viewMode === "compact";
   const isList = viewMode === "list";
@@ -145,6 +146,9 @@ function discoverLibraryCard(it, activeHabits, viewMode = "list") {
   const desc = it.notes || it.summary || "";
   const watchUrl = it.videoId ? `https://www.youtube.com/watch?v=${encodeURIComponent(it.videoId)}` : "";
   const displayTitle = it.year && !String(it.title || "").includes(`(${it.year})`) ? `${it.title} (${it.year})` : it.title;
+  const selectControl = selectMode
+    ? html`<input type="checkbox" class="disc-select-chk" data-disc-select-id="${it.id}" aria-label="Select ${it.title}"${isSelected ? " checked" : ""} style="flex:0 0 auto;align-self:center;width:18px;height:18px;cursor:pointer">`
+    : "";
   const textContent = html`
     <div class="disc-card-text">
       <div class="disc-card-head">
@@ -156,16 +160,17 @@ function discoverLibraryCard(it, activeHabits, viewMode = "list") {
       ${isDetails && tags.length ? html`<div class="disc-tags">${tags.map(t => html`<button type="button" class="nb chip" data-tag-open="${t}">#${t}</button>`)}</div>` : ""}
     </div>`;
   return html`
-      <article class="los-card disc-card${isPlaying ? " is-playing" : ""}">
+      <article class="los-card disc-card${isPlaying ? " is-playing" : ""}${isSelected ? " is-selected" : ""}">
         <div class="disc-card-main">
-          ${discoverCardVisual(it, isPlaying, { showStatusOverlay: isCompact || isList, showRatingOverlay: isCompact || isList || isDetails })}
+          ${selectControl}
+          ${discoverCardVisual(it, isPlaying, { showStatusOverlay: !selectMode && (isCompact || isList), showRatingOverlay: isCompact || isList || isDetails })}
           <div class="disc-card-body${isCompact ? " is-compact-row" : ""}">
             ${textContent}
-            ${isCompact ? libraryOverflowMenu(it, { onShelf, includeShelf: true }) : ""}
+            ${isCompact && !selectMode ? libraryOverflowMenu(it, { onShelf, includeShelf: true }) : ""}
           </div>
-          ${isList ? html`<div class="disc-list-end">${libraryOverflowMenu(it, { onShelf, includeShelf: true })}</div>` : ""}
+          ${isList && !selectMode ? html`<div class="disc-list-end">${libraryOverflowMenu(it, { onShelf, includeShelf: true })}</div>` : ""}
         </div>
-        ${libraryCardActions(it, viewMode, onShelf)}
+        ${selectMode ? "" : libraryCardActions(it, viewMode, onShelf)}
       </article>`;
 }
 
@@ -262,16 +267,31 @@ export function discoverLibraryView(data) {
       <div class="disc-lib-bar">
         <button type="button" class="nb chip" data-disc-lib-filters="1" aria-label="Open filters and sort options">Filters${activeFilterCount ? ` (${activeFilterCount})` : ""}</button>
         <div class="row" style="gap:4px;align-items:center;flex:0 0 auto">
+          <button type="button" class="btn-ghost" data-disc-select-toggle="1" aria-pressed="${String(Boolean(discoverState.selectMode))}">${discoverState.selectMode ? "Done" : "Select"}</button>
+          <button type="button" class="btn-ghost" data-disc-bulk-add="1" aria-label="Bulk add items to library">Bulk add</button>
           <button type="button" class="btn-ghost" data-view="palace" aria-label="Open My Shelves in Memory Palace">Shelves${shelfCount ? ` (${shelfCount})` : ""}</button>
           <button type="button" class="btn-ghost" data-dtab="overview" aria-label="Add items via Web search and lookup on Discover">+ Add</button>
         </div>
       </div>`;
+  const selectMode = Boolean(discoverState.selectMode);
+  const selectedSet = new Set(Array.isArray(discoverState.selectedIds) ? discoverState.selectedIds : []);
   const libTotal = items.length;
   const effLibSize = discoverState.libraryPageSize > 0 ? discoverState.libraryPageSize : Math.max(1, libTotal);
   const libTotalPages = Math.max(1, Math.ceil(libTotal / effLibSize));
   discoverState.libraryPage = Math.max(1, Math.min(libTotalPages, discoverState.libraryPage));
   const libStart = (discoverState.libraryPage - 1) * effLibSize;
   const pageItems = discoverState.libraryPageSize > 0 ? items.slice(libStart, libStart + effLibSize) : items;
+  const selectBar = selectMode
+    ? html`
+      <div class="los-card row wrap" role="toolbar" aria-label="Selection actions" style="justify-content:space-between;align-items:center;gap:8px;padding:8px 12px">
+        <span class="meta"><b>${selectedSet.size}</b> selected</span>
+        <div class="row wrap" style="gap:6px;align-items:center">
+          <button type="button" class="btn-ghost" data-disc-select-page="1">Select page (${pageItems.length})</button>
+          ${selectedSet.size ? html`<button type="button" class="btn-ghost" data-disc-select-clear="1">Clear</button>` : ""}
+          <button type="button" class="add" data-disc-bulk-goal="1"${selectedSet.size ? "" : " disabled"}>Add to Goal</button>
+        </div>
+      </div>`
+    : "";
   const libPager = paginationBar({
     page: discoverState.libraryPage,
     totalPages: libTotalPages,
@@ -288,10 +308,63 @@ export function discoverLibraryView(data) {
       <div class="los-plan-overview">
         ${pills}
         ${statusRow}
+        ${selectBar}
         ${pageItems.length
-      ? html`<div class="disc-grid${viewMode === "list" ? " is-list" : (viewMode === "compact" ? " is-compact" : " is-details")}">${pageItems.map(it => discoverLibraryCard(it, activeHabits, viewMode))}</div>${libPager}`
+      ? html`<div class="disc-grid${viewMode === "list" ? " is-list" : (viewMode === "compact" ? " is-compact" : " is-details")}">${pageItems.map(it => discoverLibraryCard(it, activeHabits, viewMode, { selectMode, selectedSet }))}</div>${libPager}`
       : html`<section class="los-card los-plan-card"><p class="empty" style="margin:0">No items match the current filters.</p></section>`}
       </div>`;
+}
+
+export function openBulkAddDialog() {
+  const goals = (Array.isArray(state.settings?.goals) ? state.settings.goals : []).filter(g => g && g.status !== "done");
+  const defaultType = discoverState.libraryType && discoverState.libraryType !== "all" ? discoverState.libraryType : "book";
+  const bodyHtml = html`
+    <form id="disc-bulk-add-form" class="los-form-panel">
+      <label class="disc-edit-field">
+        <span>Type</span>
+        <select name="type">
+          ${CATALOG_TYPES.map(t => html`<option value="${t.id}"${defaultType === t.id ? " selected" : ""}>${t.label}</option>`)}
+        </select>
+      </label>
+      <label class="disc-edit-field">
+        <span>Link to Goal / Reading Plan (optional)</span>
+        <select name="linkedGoalId">
+          <option value="">None</option>
+          ${goals.map(g => html`<option value="${g.id}">${g.name}</option>`)}
+        </select>
+      </label>
+      <label class="disc-edit-field">
+        <span>Titles (one per line, optional “ — Author”)</span>
+        <textarea name="titles" rows="7" placeholder="Atomic Habits — James Clear&#10;Deep Work — Cal Newport&#10;Meditations"></textarea>
+      </label>
+      <div class="row wrap" style="justify-content:flex-end;gap:8px;margin-top:6px">
+        <button type="button" class="btn-ghost" data-disc-lib-edit-cancel="1">Cancel</button>
+        <button type="submit" class="add">Add items</button>
+      </div>
+    </form>`;
+  openFormDialog({ title: "Bulk add to Library", bodyHtml, focusSelector: "textarea[name='titles']" });
+}
+
+export function openBulkLinkGoalDialog(selectedIds = []) {
+  const count = Array.isArray(selectedIds) ? selectedIds.length : 0;
+  if (!count) { return; }
+  const goals = (Array.isArray(state.settings?.goals) ? state.settings.goals : []).filter(Boolean);
+  const bodyHtml = html`
+    <form id="disc-bulk-goal-form" class="los-form-panel">
+      <p class="meta" style="margin:0">Update the linked Goal for <b>${count}</b> selected ${count === 1 ? "item" : "items"}.</p>
+      <label class="disc-edit-field">
+        <span>Goal / Reading Plan</span>
+        <select name="goalId">
+          <option value="">None (unlink)</option>
+          ${goals.map(g => html`<option value="${g.id}">${g.name}</option>`)}
+        </select>
+      </label>
+      <div class="row wrap" style="justify-content:flex-end;gap:8px;margin-top:6px">
+        <button type="button" class="btn-ghost" data-disc-lib-edit-cancel="1">Cancel</button>
+        <button type="submit" class="add">Apply</button>
+      </div>
+    </form>`;
+  openFormDialog({ title: "Link selected to Goal", bodyHtml, focusSelector: "select[name='goalId']" });
 }
 
 function paginateDiscoverList(list, pageKey, sizeKey, attr, sizeAttr, label, sizeLabel) {

@@ -33,6 +33,8 @@ export const discoverState = {
   savedPicksPageSize: 10,
   savedNotesPage: 1,
   savedNotesPageSize: 10,
+  selectMode: false,
+  selectedIds: [],
   activeVideoCardId: "",
   liveQuery: "",
   liveKind: "book",

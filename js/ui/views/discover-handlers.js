@@ -13,6 +13,7 @@ import { openPlanCreator } from "./plan-creator.js";
 import { discoverState, setDiscoverTab } from "./discover-state.js";
 import { handleClipUrlInput } from "./discover-clip-lookup.js";
 import { openLibraryEditDialog } from "./discover-library.js";
+import "./discover-bulk-handlers.js";
 
 let discoverSearchTimer = null;
 

@@ -29,6 +29,9 @@ test("app boots cleanly with no uncaught errors, failed requests, or bad JS MIME
         }
     });
 
+    // Fonts come from another site; block them so the smoke check does not depend on external DNS.
+    await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.fulfill({ status: 200, contentType: "text/css", body: "" }));
+
     await page.goto("/");
     await expect(page.locator("body")).toBeVisible();
 

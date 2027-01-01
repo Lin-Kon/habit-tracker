@@ -46,3 +46,23 @@ test("configureVoiceInput and getActiveVoiceLang honor configured language", asy
     configureVoiceInput({ getLang: () => "en-US" });
     assert.equal(getActiveVoiceLang(), "en");
 });
+
+test("canUseVoiceInput and voiceButton enable dictation when TinyASR packs are installed or selected", async () => {
+    const { canUseVoiceInput, configureVoiceInput, setInstalledVoicePacks, voiceButton } = await import("#ui/kit/voice-input.js");
+    configureVoiceInput({ getEngine: () => "auto" });
+    setInstalledVoicePacks([]);
+    assert.equal(canUseVoiceInput({ win: {} }), false);
+    assert.equal(voiceButton("kb-create-summary", "Dictate summary"), "");
+
+    setInstalledVoicePacks(["bn"]);
+    assert.equal(canUseVoiceInput({ win: {} }), true);
+    assert.match(String(voiceButton("kb-create-summary", "Dictate summary")), /data-voice-target="kb-create-summary"/);
+
+    setInstalledVoicePacks([]);
+    configureVoiceInput({ getEngine: () => "tinyasr" });
+    assert.equal(canUseVoiceInput({ win: {} }), true);
+    assert.match(String(voiceButton("kb-edit-notes", "Dictate private notes")), /data-voice-target="kb-edit-notes"/);
+
+    configureVoiceInput({ getEngine: () => "auto" });
+    setInstalledVoicePacks([]);
+});

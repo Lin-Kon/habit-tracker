@@ -4,7 +4,7 @@ import { safeColor } from "#domain/habits.js";
 import { homeDomainSnapshot, homeTimers, pickNextAction, rankHomeUtilities } from "#domain/home-logic.js";
 import { selectOpenTasks } from "#domain/selectors.js";
 import { parseVoiceLogTranscript } from "#domain/voice-log.js";
-import { normalizeVoiceSettings, voiceLangToBcp47 } from "#domain/voice-prefs.js";
+import { normalizeVoiceSettings } from "#domain/voice-prefs.js";
 import { openFriendChat } from "#ui/chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { toggleFeelingCheckInDialog } from "./mood-card.js";
@@ -29,7 +29,7 @@ import { overflowMenu } from "#ui/kit/overflow-menu.js";
 import { html, markup } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
 import { onAction, render } from "#ui/kit/ui-kit.js";
-import { getSpeechRecognitionCtor, isVoiceInputSupported, triggerVoiceInput } from "#ui/kit/voice-input.js";
+import { canUseVoiceInput, startVoiceSession, triggerVoiceInput, voiceErrorMessage } from "#ui/kit/voice-input.js";
 import { confirmVoiceLogDialog } from "#ui/kit/voice-log-dialog.js";
 import { todayPrefs, todayListBody, todayHeader } from "./view-today.js";
 import { openSleepDialog } from "./sleep-dialog.js";
@@ -108,7 +108,7 @@ export function homeUtilities(T, los) {
         moodOpen: Boolean(ui.moodOpen),
         hasMoodToday: Array.isArray(los.recentMoods) && los.recentMoods.some(e => e.date === TODAY()),
         hasActiveShock: los.activeShock !== "none",
-        voiceSupported: isVoiceInputSupported(),
+        voiceSupported: canUseVoiceInput(),
     });
     const inlineIds = order.slice(0, HOME_UTIL_INLINE_LIMIT);
     const overflowItems = order.slice(HOME_UTIL_INLINE_LIMIT).map(id => toHomeUtilMenuItem(id, ctx));
@@ -321,76 +321,72 @@ export function backgroundCard(T) {
 /* ---- Today and Home: rest days, rough days, feeling drawer and sleep toggle */
 onAction("data-mood-toggle", () => { toggleFeelingCheckInDialog(TODAY()); });
 onAction("data-quick-voice", () => {
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor || (typeof navigator !== "undefined" && navigator.onLine === false)) {
+    if (!canUseVoiceInput()) {
         openSec["home-reflect"] = true;
         getViewState("homeCards", {}).showReflForm = true;
         render();
         triggerVoiceInput("refl-text", { scroll: true });
         return;
     }
-    const browserLang = typeof navigator !== "undefined" ? navigator.language : "";
-    const voicePrefs = normalizeVoiceSettings(state.settings?.voice, { settings: state.settings, browserLang });
-    const rec = new Ctor();
-    rec.lang = voiceLangToBcp47(voicePrefs.lang, browserLang);
-    rec.interimResults = false;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
     toast("Listening… say a habit, minutes, or mood.", false, { tone: "info", duration: 2000 });
-    rec.onresult = async event => {
-        const transcript = event?.results?.[0]?.[0]?.transcript || "";
-        if (!transcript.trim()) { return; }
-        const parsed = parseVoiceLogTranscript(transcript, {
-            habits: state.habits,
-            tasks: state.tasks,
-        });
-        const confirmed = await confirmVoiceLogDialog(parsed, { habits: state.habits });
-        if (!confirmed) { return; }
-        const t = TODAY();
-        const text = confirmed.title || confirmed.note || parsed.raw;
-        let res = { ok: true };
-        if (confirmed.domain === "task") {
-            res = parsed.matchedTaskId
-                ? dispatch("tasks/complete", { id: parsed.matchedTaskId })
-                : dispatch("tasks/create", { title: text, notes: confirmed.note || "" });
-        } else if (confirmed.domain === "promise") {
-            res = dispatch("promises/create", { title: text, notes: confirmed.note || "" });
-        } else if (confirmed.domain === "goal") {
-            res = dispatch("goals/add", { name: text, desc: confirmed.note || "" });
-        } else if (confirmed.domain === "knowledge") {
-            res = dispatch("knowledge/create", { title: text, summary: confirmed.note || "" });
-        } else if (confirmed.domain === "reflection") {
-            res = dispatch("reflections/createPeriod", { period: "daily", text: confirmed.note || text });
-        } else if (confirmed.domain === "habit") {
-            if (!confirmed.habitId) {
-                toast("Select a habit to log.", false, { tone: "warn", duration: 2200 });
+    startVoiceSession({
+        getPrefs: () => normalizeVoiceSettings(state.settings?.voice, {
+            settings: state.settings,
+            browserLang: typeof navigator !== "undefined" ? navigator.language : "",
+        }),
+        onResult: async transcript => {
+            if (!String(transcript || "").trim()) { return; }
+            const parsed = parseVoiceLogTranscript(transcript, {
+                habits: state.habits,
+                tasks: state.tasks,
+            });
+            const confirmed = await confirmVoiceLogDialog(parsed, { habits: state.habits });
+            if (!confirmed) { return; }
+            const t = TODAY();
+            const text = confirmed.title || confirmed.note || parsed.raw;
+            let res = { ok: true };
+            if (confirmed.domain === "task") {
+                res = parsed.matchedTaskId
+                    ? dispatch("tasks/complete", { id: parsed.matchedTaskId })
+                    : dispatch("tasks/create", { title: text, notes: confirmed.note || "" });
+            } else if (confirmed.domain === "promise") {
+                res = dispatch("promises/create", { title: text, notes: confirmed.note || "" });
+            } else if (confirmed.domain === "goal") {
+                res = dispatch("goals/add", { name: text, desc: confirmed.note || "" });
+            } else if (confirmed.domain === "knowledge") {
+                res = dispatch("knowledge/create", { title: text, summary: confirmed.note || "" });
+            } else if (confirmed.domain === "reflection") {
+                res = dispatch("reflections/createPeriod", { period: "daily", text: confirmed.note || text });
+            } else if (confirmed.domain === "habit") {
+                if (!confirmed.habitId) {
+                    toast("Select a habit to log.", false, { tone: "warn", duration: 2200 });
+                    return;
+                }
+                if (confirmed.durationMin) {
+                    setAmount(confirmed.habitId, t, String(confirmed.durationMin));
+                } else {
+                    toggleDone(confirmed.habitId, t);
+                }
+            }
+            if (confirmed.mood) {
+                dispatch("mood/log", {
+                    date: t,
+                    mood: confirmed.mood.value,
+                    note: confirmed.note || "",
+                });
+            }
+            if (res && res.ok === false) {
+                toast(res.error || "Could not save voice entry.", false, { tone: "warn", duration: 2400 });
                 return;
             }
-            if (confirmed.durationMin) {
-                setAmount(confirmed.habitId, t, String(confirmed.durationMin));
-            } else {
-                toggleDone(confirmed.habitId, t);
-            }
-        }
-        if (confirmed.mood) {
-            dispatch("mood/log", {
-                date: t,
-                mood: confirmed.mood.value,
-                note: confirmed.note || "",
-            });
-        }
-        if (res && res.ok === false) {
-            toast(res.error || "Could not save voice entry.", false, { tone: "warn", duration: 2400 });
-            return;
-        }
-        toast(confirmed.domain === "task" && parsed.matchedTaskId ? "Task completed." : "Voice entry saved.", false, { tone: "ok", duration: 2200 });
-        render();
-    };
-    rec.onerror = () => {
-        toast("Couldn't hear that. You can type a reflection below.", false, { tone: "warn", duration: 2200 });
-    };
-    try { rec.start(); }
-    catch { toast("Couldn't start voice capture.", false, { tone: "warn", duration: 2200 }); }
+            toast(confirmed.domain === "task" && parsed.matchedTaskId ? "Task completed." : "Voice entry saved.", false, { tone: "ok", duration: 2200 });
+            render();
+        },
+        onError: code => {
+            const tone = code === "no-speech" ? "info" : "warn";
+            toast(voiceErrorMessage(code), false, { tone, duration: 2400 });
+        },
+    });
 });
 onAction("data-explore-open", () => { ui.exploreHome = true; render(); });
 onAction("data-rough", () => { ui.roughOpen = !ui.roughOpen; render(); });

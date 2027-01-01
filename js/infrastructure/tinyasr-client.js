@@ -148,6 +148,9 @@ export function createTinyAsrClient({
             throw Object.assign(new Error("AudioContext is unavailable."), { name: "NotSupportedError" });
         }
         audioCtx = new AudioContextCtor();
+        if (audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+            try { await audioCtx.resume(); } catch { /* ignore */ }
+        }
         sourceNode = audioCtx.createMediaStreamSource(mediaStream);
         const inputRate = audioCtx.sampleRate || TINYASR_TARGET_SAMPLE_RATE;
 

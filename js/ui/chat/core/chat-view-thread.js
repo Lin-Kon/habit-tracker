@@ -76,7 +76,7 @@ export function renderMessageActions({ msg, index, isUser, isLast, isLastStreami
     return `<div class="cchat-msg-acts">${buttons.join("")}</div>`;
 }
 
-export function renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec }) {
+export function renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec, hasDictationEngine = false }) {
     if (recordingState === "starting") {
         return `<div class="cchat-composer is-recording is-starting" role="status" aria-live="polite">
             <span class="cchat-rec-dot starting" aria-hidden="true"></span>
@@ -97,7 +97,7 @@ export function renderComposerHtml({ provider, target, ctx, isStreaming, recordi
 
     const sendLabel = esc(provider.getSendLabel(target));
     const showMic = !isStreaming;
-    const showDictate = !isStreaming && canDictate();
+    const showDictate = !isStreaming && (hasDictationEngine || canDictate());
     return `<div class="cchat-composer">
         <textarea id="cchatInput" rows="1" aria-label="Message input" placeholder="${esc(provider.getPlaceholder(target, ctx))}"${isStreaming ? " disabled" : ""}></textarea>
         <span class="cchat-count" id="cchatCount" hidden></span>
@@ -228,6 +228,7 @@ export function renderThreadShell({
     actionBar,
     recordingState,
     recordingSec,
+    hasDictationEngine = false,
     suggestions = [],
 }) {
     const hintHtml = prefs.enterToSend
@@ -276,7 +277,7 @@ export function renderThreadShell({
             ${actionBar}
             ${suggestBarHtml}
             <form class="cchat-foot" id="cchatForm">
-                ${renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec })}
+                ${renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec, hasDictationEngine })}
                 <div class="cchat-hint" aria-hidden="true">${hintHtml}</div>
             </form>
         </div>`;

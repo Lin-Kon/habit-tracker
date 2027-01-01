@@ -93,7 +93,7 @@ export function createChatShell(options = {}) {
         onNotify = null,
         onRedrawHost = () => {},
         formatTime = defaultFormatTime, confirmClear = null, getConnectActions = () => [], bridge = null,
-        getDictationLang = null, createDictationEngine = null, settings = createChatSettings(options.settingsKey),
+        getDictationLang = null, createDictationEngine = null, formatDictationError = null, settings = createChatSettings(options.settingsKey),
     } = options;
 
     const state = {
@@ -407,7 +407,7 @@ export function createChatShell(options = {}) {
             if (!formEl) { renderDialog(); return; }
             const isStreaming = Boolean(provider.capabilities?.streaming) && state.streaming;
             // html-safe: renderComposerHtml escapes all provider strings via esc()
-            formEl.innerHTML = `${renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec })}${renderComposerHintHtml(settings.read().enterToSend)}`;
+            formEl.innerHTML = `${renderComposerHtml({ provider, target, ctx, isStreaming, recordingState, recordingSec, hasDictationEngine: typeof createDictationEngine === "function" })}${renderComposerHintHtml(settings.read().enterToSend)}`;
             bindComposerControls(formEl, { provider, target, ctx, key });
         };
 
@@ -442,11 +442,13 @@ export function createChatShell(options = {}) {
                     input.focus?.();
                 },
                 onError: code => {
-                    const msg = (code === "not-allowed" || code === "service-not-allowed")
-                        ? "Microphone permission was blocked."
-                        : (code === "network"
-                            ? "Voice dictation needs a connection on this browser."
-                            : (code === "no-speech" ? "Didn't catch any speech." : "Voice dictation stopped."));
+                    const msg = typeof formatDictationError === "function"
+                        ? formatDictationError(code)
+                        : ((code === "not-allowed" || code === "service-not-allowed" || code === "mic-denied")
+                            ? "Microphone permission was blocked."
+                            : (code === "network"
+                                ? "Voice dictation needs a connection on this browser."
+                                : (code === "no-speech" ? "Didn't catch any speech." : "Voice dictation stopped.")));
                     notify(msg, { tone: code === "no-speech" ? "info" : "warn" });
                 },
                 onEnd: () => {
@@ -746,7 +748,7 @@ export function createChatShell(options = {}) {
             ? buildSmartSuggestions({ lastMessage: lastMsg, provider, target, history: displayHistory, ctx })
             : [];
         // html-safe: all interpolated fields escaped via esc() or formatReply()
-        dlg.innerHTML = renderThreadShell({ provider, target, ctx, accentColor, status, prefs, isStreaming, bannerHtml, bodyHtml: body.html, headerActions, actionBar, recordingState, recordingSec, suggestions });
+        dlg.innerHTML = renderThreadShell({ provider, target, ctx, accentColor, status, prefs, isStreaming, bannerHtml, bodyHtml: body.html, headerActions, actionBar, recordingState, recordingSec, hasDictationEngine: typeof createDictationEngine === "function", suggestions });
         bindCommonNav(dlg, ctx);
         bindThreadEvents({ dlg, provider, target, ctx, displayHistory, typewriterIdx: body.typewriterIdx, typewriterText: body.typewriterText });
 

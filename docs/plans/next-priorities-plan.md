@@ -49,9 +49,9 @@ Follows the **2026-12-30 burn-down** (`0` cross-feature edges, `0` JS ≥ 1,000 
 3. **Today first-run declutter (guided by user study)**
    - **Why:** Today still renders a date strip, 6-button utility bar, welcome card, hero, calm next action, overview strip, focus banner, routine card, and disclosures.
    - **Exit check:** Simplify based on where real testers hesitate or ask to hide secondary cards — never guess in isolation.
-4. **Hardening `worker/proxy.js` for real traffic**
-   - **Why:** In-memory `ipHits = new Map()` resets across Cloudflare Worker isolates, and `ALLOWED_MODELS` (`gemma-4-31b-it`, `gemma-4-27b-it`) should stay aligned with `docs/ai.md` presets.
-   - **Scope:** Wire Turnstile + distributed rate limiting (Cloudflare Rate Limiting / KV / Durable Object) and sync allowed model presets.
+4. **Hardening `worker/proxy.js` for real traffic (code done; deployment config pending)**
+   - **Status:** `worker/proxy.js` already implements distributed rate limiting (`RATE_LIMITER` binding → `RATE_LIMIT_KV` fallback → `REQUIRE_DISTRIBUTED_LIMIT="true"` fail-closed mode, with in-memory `ipHits` kept only for local dev), Turnstile verification (`TURNSTILE_SECRET`) on both `/og-preview` and the main AI route, Bearer auth (`PROXY_AUTH_TOKEN` + `REQUIRE_AUTH="true"`), and `ALLOWED_MODELS` synced with `docs/ai.md` (`gemma-4-31b-it`, `gemma-4-27b-it`, `gemini-2.5-flash`).
+   - **Remaining (deploy-time):** Uncomment the native `RATE_LIMITER` binding (preferred over non-atomic `RATE_LIMIT_KV`) and `REQUIRE_DISTRIBUTED_LIMIT = "true"` in `worker/wrangler.toml`, and provision `TURNSTILE_SECRET` (plus `PROXY_AUTH_TOKEN` if used) via `wrangler secret put` before serving live traffic.
 
 ---
 

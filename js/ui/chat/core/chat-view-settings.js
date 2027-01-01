@@ -11,6 +11,7 @@ const MIC_COPY = {
     granted: "Reported allowed — use Test mic to verify",
     webview: "Embedded browser (like VS Code) may block microphone — open in Chrome or Edge",
     denied: "Blocked in browser settings — allow Microphone for this site and reload",
+    "no-mic": "No active microphone detected — check device or OS sound settings",
     unsupported: "Requires HTTPS or localhost in a supported browser",
 };
 
@@ -29,7 +30,7 @@ function renderConvSection({ target, histCount, canClear }) {
 
 function renderMicRow(micPermState) {
     const micCopy = MIC_COPY[micPermState] || "Allow microphone to record voice notes";
-    const micLabel = micPermState === "granted" ? "Test mic" : (micPermState === "denied" || micPermState === "webview" ? "Retry" : "Allow mic");
+    const micLabel = micPermState === "granted" ? "Test mic" : (micPermState === "denied" || micPermState === "webview" || micPermState === "no-mic" ? "Retry" : "Allow mic");
     const micActionHtml = micPermState === "unsupported"
         ? `<span class="cchat-row-role">Unavailable</span>`
         : `<button type="button" class="cchat-chip" data-cc-mic-perm="1">${ICONS.mic} ${micLabel}</button>`;

@@ -133,7 +133,7 @@ export function voiceErrorMessage(code) {
         case "mic-denied":
             return "Microphone permission was blocked. Allow access or type your note instead.";
         case "audio-capture":
-            return "No microphone was found. Type your note instead.";
+            return "Couldn't capture microphone audio. Check your device/OS mic settings or type your note instead.";
         case "network":
             return "Voice dictation needs a connection on this browser. Type your note instead.";
         case "no-speech":
@@ -174,7 +174,7 @@ function resetButton(btn) {
 }
 
 /** Create a dual-engine dictation controller (TinyASR when cached, else Web Speech API). */
-export function createDualDictationController({ lang = "", getPrefs = null, onResult, onError, onEnd } = {}) {
+export function createDualDictationController({ lang = "", getPrefs = null, onStart, onResult, onError, onEnd } = {}) {
     let inner = null;
     let stopped = false;
 
@@ -190,6 +190,9 @@ export function createDualDictationController({ lang = "", getPrefs = null, onRe
         rec.interimResults = false;
         rec.continuous = false;
         rec.maxAlternatives = 1;
+        rec.onstart = () => {
+            if (!stopped) { onStart?.(); }
+        };
         rec.onresult = event => {
             const transcript = event?.results?.[0]?.[0]?.transcript || "";
             if (transcript) { onResult?.(transcript); }
@@ -254,7 +257,8 @@ export function createDualDictationController({ lang = "", getPrefs = null, onRe
                     });
                     inner = { stop: () => client.stop() };
                     const started = await client.start({ lang: activeLang });
-                    if (!started?.ok && stopped) { onEnd?.(); }
+                    if (started?.ok && !stopped) { onStart?.(); }
+                    else if (!started?.ok && stopped) { onEnd?.(); }
                     return;
                 } catch {
                     if (online && isVoiceInputSupported()) {
@@ -297,11 +301,12 @@ export function stopActiveVoice() {
 }
 
 /** Start a single tracked dictation session using the dual-engine controller (stops any prior session). */
-export function startVoiceSession({ lang = "", getPrefs = null, onResult, onError, onEnd, button = null } = {}) {
+export function startVoiceSession({ lang = "", getPrefs = null, onStart, onResult, onError, onEnd, button = null } = {}) {
     stopActiveVoice();
     const ctrl = createDualDictationController({
         lang,
         getPrefs,
+        onStart,
         onResult,
         onError,
         onEnd: () => {

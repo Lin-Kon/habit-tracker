@@ -328,12 +328,14 @@ onAction("data-quick-voice", () => {
         triggerVoiceInput("refl-text", { scroll: true });
         return;
     }
-    toast("Listening… say a habit, minutes, or mood.", false, { tone: "info", duration: 2000 });
     startVoiceSession({
         getPrefs: () => normalizeVoiceSettings(state.settings?.voice, {
             settings: state.settings,
             browserLang: typeof navigator !== "undefined" ? navigator.language : "",
         }),
+        onStart: () => {
+            toast("Listening… say a habit, minutes, or mood.", false, { tone: "info", duration: 2000 });
+        },
         onResult: async transcript => {
             if (!String(transcript || "").trim()) { return; }
             const parsed = parseVoiceLogTranscript(transcript, {

@@ -145,7 +145,7 @@ export async function requestMicPermission() {
             return { state: "denied", error: "Microphone permission was denied. Allow it in your browser site settings and reload." };
         }
         if (name === "NotFoundError") {
-            return { state: "denied", error: "No microphone was found on this device." };
+            return { state: "no-mic", error: "No active microphone was found. Check your device/OS mic settings." };
         }
         return { state: "denied", error: "Could not access microphone." };
     }

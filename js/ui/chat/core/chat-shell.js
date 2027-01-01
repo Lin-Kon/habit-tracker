@@ -4,19 +4,14 @@
 
 import { buildSmartSuggestions, isConfirmPhrase } from "./chat-actions.js";
 import {
-    canDictate,
-    canRecordAudio,
     canSpeak,
-    createSpeechDictation,
-    createVoiceRecorder,
-    formatDuration,
     playSynthClip,
     queryMicPermission,
-    requestMicPermission,
     speakMessage,
     stopSpeaking,
 } from "./chat-audio.js";
 import { createAudioStore } from "./chat-audio-store.js";
+import { bindComposerVoiceControls } from "./chat-composer.js";
 import { ICONS } from "./chat-icons.js";
 import { buildLocaleSystemHint } from "./chat-locale.js";
 import { createChatMemory } from "./chat-memory.js";
@@ -29,7 +24,7 @@ import {
     renderConnectView,
     renderHomeView,
 } from "./chat-view-home.js";
-import { renderSettingsView } from "./chat-view-settings.js";
+import { bindSettingsEvents, renderSettingsView } from "./chat-view-settings.js";
 import {
     renderComposerHtml,
     renderThreadBody,
@@ -411,104 +406,24 @@ export function createChatShell(options = {}) {
             bindComposerControls(formEl, { provider, target, ctx, key });
         };
 
-        scope.querySelectorAll("[data-cc-dictate]").forEach(b => b.addEventListener("click", () => {
-            if (recordingState !== "idle" || state.streaming) { return; }
-            if (b.dataset.listening === "1") {
-                activeDictation?.stop();
-                return;
-            }
-            const hasCustomEngine = typeof createDictationEngine === "function";
-            if (!hasCustomEngine && !canDictate()) { notify("Voice dictation isn't supported in this browser.", { tone: "info" }); return; }
-            if (!hasCustomEngine && typeof navigator !== "undefined" && navigator.onLine === false) {
-                notify("Voice dictation isn't available offline. Type your message instead.", { tone: "info" });
-                return;
-            }
-            activeDictation?.stop();
-            const resetBtn = () => {
-                b.dataset.listening = "0";
-                b.setAttribute("aria-pressed", "false");
-                b.classList.remove("is-listening");
-                b.innerHTML = "⌨️";
-            };
-            const dict = createSpeechDictation({
-                lang: typeof getDictationLang === "function" ? getDictationLang() : "", engine: hasCustomEngine ? createDictationEngine : null,
-                onResult: transcript => {
-                    const input = dlgEl?.querySelector("#cchatInput");
-                    if (!input) { return; }
-                    const base = input.value || "";
-                    const sep = !base.trim() ? "" : (/\s$/.test(base) ? "" : " ");
-                    input.value = `${base}${sep}${String(transcript).trim()}`;
-                    input.dispatchEvent(new Event("input", { bubbles: true }));
-                    input.focus?.();
-                },
-                onError: code => {
-                    const msg = typeof formatDictationError === "function"
-                        ? formatDictationError(code)
-                        : ((code === "not-allowed" || code === "service-not-allowed" || code === "mic-denied")
-                            ? "Microphone permission was blocked."
-                            : (code === "network"
-                                ? "Voice dictation needs a connection on this browser."
-                                : (code === "no-speech" ? "Didn't catch any speech." : "Voice dictation stopped.")));
-                    notify(msg, { tone: code === "no-speech" ? "info" : "warn" });
-                },
-                onEnd: () => {
-                    if (activeDictation === dict) { activeDictation = null; }
-                    resetBtn();
-                },
-            });
-            if (!dict) { return; }
-            activeDictation = dict;
-            b.dataset.listening = "1";
-            b.setAttribute("aria-pressed", "true");
-            b.classList.add("is-listening");
-            // html-safe: static SVG icon from chat-icons.js
-            b.innerHTML = ICONS.stop;
-            try {
-                dict.start();
-            } catch {
-                activeDictation = null;
-                resetBtn();
-                notify("Couldn't start voice dictation.", { tone: "warn" });
-            }
-        }));
-        scope.querySelectorAll("[data-cc-mic]").forEach(b => b.addEventListener("click", async () => {
-            if (recordingState !== "idle" || state.streaming) { return; }
-            if (!canRecordAudio()) { notify("Voice recording requires a supported browser on HTTPS or localhost.", { tone: "warn" }); return; }
-            recordingState = "starting";
-            recordingSec = 0;
-            refreshComposer();
-            activeRecorder = createVoiceRecorder({
-                onTick: sec => {
-                    recordingSec = sec;
-                    const tEl = dlgEl?.querySelector("#cchatRecTime");
-                    if (tEl) { tEl.textContent = formatDuration(sec); }
-                },
-                onDone: clip => {
-                    recordingState = "idle";
-                    recordingSec = 0;
-                    if (!clip?.blob || clip.blob.size === 0) { refreshComposer(); notify("Recording was too short. Try again.", { tone: "warn" }); return; }
-                    deliverRecordedAudio(clip);
-                },
-                onError: err => {
-                    recordingState = "idle";
-                    recordingSec = 0;
-                    refreshComposer();
-                    const name = err?.name || "";
-                    const msg = (name === "NotAllowedError" || name === "PermissionDeniedError")
-                        ? "Microphone permission was denied."
-                        : (name === "NotFoundError" ? "No microphone was found on this device." : "Could not access microphone.");
-                    notify(msg, { tone: "warn" });
-                },
-            });
-            const started = await activeRecorder.start();
-            if (recordingState !== "starting") { if (started) { activeRecorder?.cancel(); } return; }
-            if (started) { recordingState = "recording"; recordingSec = 0; refreshComposer(); }
-        }));
-        scope.querySelectorAll("[data-cc-rec-cancel]").forEach(b => b.addEventListener("click", () => {
-            activeRecorder?.cancel(); activeRecorder = null; recordingState = "idle"; recordingSec = 0; refreshComposer();
-        }));
-        scope.querySelectorAll("[data-cc-rec-send]").forEach(b => b.addEventListener("click", () => activeRecorder?.stop()));
-        scope.querySelectorAll("[data-cc-stop]").forEach(b => b.addEventListener("click", () => { stopTypewriter(); state.abort?.abort(); }));
+        bindComposerVoiceControls(scope, {
+            getDlgEl: () => dlgEl,
+            isStreaming: () => state.streaming,
+            getRecordingState: () => recordingState,
+            setRecordingState: v => { recordingState = v; },
+            setRecordingSec: v => { recordingSec = v; },
+            getActiveRecorder: () => activeRecorder,
+            setActiveRecorder: v => { activeRecorder = v; },
+            getActiveDictation: () => activeDictation,
+            setActiveDictation: v => { activeDictation = v; },
+            refreshComposer,
+            deliverRecordedAudio,
+            notify,
+            getDictationLang,
+            createDictationEngine,
+            formatDictationError,
+            stopStream: () => { stopTypewriter(); state.abort?.abort(); },
+        });
     }
 
     function bindThreadEvents({ dlg, provider, target, ctx, displayHistory, typewriterIdx, typewriterText }) {
@@ -638,45 +553,6 @@ export function createChatShell(options = {}) {
         provider.bindEvents?.(dlg, target, ctx);
     }
 
-    function bindSettingsEvents(dlg) {
-        dlg.querySelector("#cchatVoiceSelect")?.addEventListener("change", e => settings.update({ voiceURI: e.target.value }));
-        dlg.querySelectorAll("[data-cc-rate]").forEach(b => b.addEventListener("click", () => { settings.update({ speechRate: Number(b.dataset.ccRate) || 1.0 }); renderDialog(); }));
-        dlg.querySelector("#cchatAutoRead")?.addEventListener("change", e => settings.update({ autoRead: Boolean(e.target.checked) }));
-        dlg.querySelector("#cchatLocaleSelect")?.addEventListener("change", e => { settings.update({ locale: e.target.value, addressStyle: "" }); renderDialog(); });
-        dlg.querySelectorAll("[data-cc-address]").forEach(b => b.addEventListener("click", () => { settings.update({ addressStyle: b.dataset.ccAddress }); renderDialog(); }));
-        dlg.querySelector("#cchatSmartSuggest")?.addEventListener("change", e => settings.update({ smartSuggestions: Boolean(e.target.checked) }));
-        dlg.querySelector("#cchatTypingEffect")?.addEventListener("change", e => settings.update({ typingEffect: Boolean(e.target.checked) }));
-        dlg.querySelector("#cchatEnterSend")?.addEventListener("change", e => settings.update({ enterToSend: Boolean(e.target.checked) }));
-        dlg.querySelector("#cchatShowTimes")?.addEventListener("change", e => settings.update({ showTimestamps: Boolean(e.target.checked) }));
-        dlg.querySelectorAll("[data-cc-density]").forEach(b => b.addEventListener("click", () => { settings.update({ density: b.dataset.ccDensity === "compact" ? "compact" : "comfortable" }); renderDialog(); }));
-        dlg.querySelectorAll("[data-cc-preview-voice]").forEach(b => b.addEventListener("click", () => {
-            const prefs = settings.read();
-            speakMessage("Hi! This is how your chat replies will sound.", { voiceURI: prefs.voiceURI, rate: prefs.speechRate });
-        }));
-        dlg.querySelectorAll("[data-cc-mic-perm]").forEach(b => b.addEventListener("click", async () => {
-            const res = await requestMicPermission();
-            micPermState = res.state;
-            renderDialog();
-            if (res.state === "granted") { notify("Microphone permission allowed."); }
-            else if (res.error) { notify(res.error, { tone: "warn" }); }
-        }));
-        dlg.querySelectorAll("[data-cc-clear-conv]").forEach(b => b.addEventListener("click", async () => {
-            const provider = registry.get(state.target.kind) || registry.get(defaultKind);
-            const target = provider?.resolve(state.target.id);
-            if (!provider || !target) { return; }
-            const ok = await showInChatConfirm(`Clear this conversation with ${target.name}?`, { title: "Clear conversation", confirmLabel: "Clear", cancelLabel: "Keep", tone: "danger" });
-            if (!ok) { return; }
-            stopTypewriter(); stopAudioPlayback(); drafts.delete(targetKey(target)); extraAudioByTarget.delete(targetKey(target));
-            audioStore.clearTarget(targetKey(target));
-            provider.onClear?.(target, makeCtx());
-            notify("Conversation cleared.");
-        }));
-        dlg.querySelectorAll("[data-cc-reset-settings]").forEach(b => b.addEventListener("click", () => { settings.reset(); notify("Chat settings reset to defaults."); renderDialog(); }));
-        if (canSpeak() && typeof window.speechSynthesis.addEventListener === "function") {
-            window.speechSynthesis.addEventListener("voiceschanged", () => { if (state.open && state.view === "settings") { renderDialog(); } }, { once: true });
-        }
-    }
-
     function renderDialog() {
         const dlg = ensureDialog();
         const ctx = makeCtx();
@@ -698,7 +574,11 @@ export function createChatShell(options = {}) {
             // html-safe: all interpolated fields escaped via esc()
             dlg.innerHTML = renderSettingsView({ prefs, micPermState, target, histCount, canClear });
             bindCommonNav(dlg, ctx);
-            bindSettingsEvents(dlg);
+            bindSettingsEvents(dlg, {
+                settings, renderDialog, notify, showInChatConfirm, registry, defaultKind, state, makeCtx,
+                stopTypewriter, stopAudioPlayback, drafts, extraAudioByTarget, audioStore, targetKey,
+                onMicPermChange: next => { micPermState = next; },
+            });
             return;
         }
         if (state.view === "connect") {

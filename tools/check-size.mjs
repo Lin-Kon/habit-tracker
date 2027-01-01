@@ -26,7 +26,7 @@ export const LEGACY_JS_MAX_LINES = {
     "js/infrastructure/media-store.js": 558,
     "js/infrastructure/store.js": 581,
     "js/infrastructure/vault.js": 525,
-    "js/ui/chat/core/chat-shell.js": 881,
+    "js/ui/chat/core/chat-shell.js": 762,
     "js/ui/views/discover-clip-lookup.js": 549,
     "js/ui/views/discover-detail.js": 547,
     "js/ui/views/knowledge-cards.js": 566,

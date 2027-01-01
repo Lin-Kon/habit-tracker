@@ -1,6 +1,6 @@
 /* chat-view-settings.js: pure view renderer for global and per-conversation chat settings. */
 
-import { canSpeak, listVoices } from "./chat-audio.js";
+import { canSpeak, listVoices, requestMicPermission, speakMessage } from "./chat-audio.js";
 import { ICONS } from "./chat-icons.js";
 import { getLocalePack, listLocalePacks } from "./chat-locale.js";
 import { esc } from "./chat-markdown.js";
@@ -150,4 +150,59 @@ export function renderSettingsView({
                 </div>
             </div>
         </div>`;
+}
+
+export function bindSettingsEvents(dlg, {
+    settings,
+    renderDialog,
+    notify,
+    showInChatConfirm,
+    registry,
+    defaultKind,
+    state,
+    makeCtx,
+    stopTypewriter,
+    stopAudioPlayback,
+    drafts,
+    extraAudioByTarget,
+    audioStore,
+    targetKey,
+    onMicPermChange,
+}) {
+    dlg.querySelector("#cchatVoiceSelect")?.addEventListener("change", e => settings.update({ voiceURI: e.target.value }));
+    dlg.querySelectorAll("[data-cc-rate]").forEach(b => b.addEventListener("click", () => { settings.update({ speechRate: Number(b.dataset.ccRate) || 1.0 }); renderDialog(); }));
+    dlg.querySelector("#cchatAutoRead")?.addEventListener("change", e => settings.update({ autoRead: Boolean(e.target.checked) }));
+    dlg.querySelector("#cchatLocaleSelect")?.addEventListener("change", e => { settings.update({ locale: e.target.value, addressStyle: "" }); renderDialog(); });
+    dlg.querySelectorAll("[data-cc-address]").forEach(b => b.addEventListener("click", () => { settings.update({ addressStyle: b.dataset.ccAddress }); renderDialog(); }));
+    dlg.querySelector("#cchatSmartSuggest")?.addEventListener("change", e => settings.update({ smartSuggestions: Boolean(e.target.checked) }));
+    dlg.querySelector("#cchatTypingEffect")?.addEventListener("change", e => settings.update({ typingEffect: Boolean(e.target.checked) }));
+    dlg.querySelector("#cchatEnterSend")?.addEventListener("change", e => settings.update({ enterToSend: Boolean(e.target.checked) }));
+    dlg.querySelector("#cchatShowTimes")?.addEventListener("change", e => settings.update({ showTimestamps: Boolean(e.target.checked) }));
+    dlg.querySelectorAll("[data-cc-density]").forEach(b => b.addEventListener("click", () => { settings.update({ density: b.dataset.ccDensity === "compact" ? "compact" : "comfortable" }); renderDialog(); }));
+    dlg.querySelectorAll("[data-cc-preview-voice]").forEach(b => b.addEventListener("click", () => {
+        const prefs = settings.read();
+        speakMessage("Hi! This is how your chat replies will sound.", { voiceURI: prefs.voiceURI, rate: prefs.speechRate });
+    }));
+    dlg.querySelectorAll("[data-cc-mic-perm]").forEach(b => b.addEventListener("click", async () => {
+        const res = await requestMicPermission();
+        onMicPermChange(res.state);
+        renderDialog();
+        if (res.state === "granted") { notify("Microphone permission allowed."); }
+        else if (res.error) { notify(res.error, { tone: "warn" }); }
+    }));
+    dlg.querySelectorAll("[data-cc-clear-conv]").forEach(b => b.addEventListener("click", async () => {
+        const provider = registry.get(state.target.kind) || registry.get(defaultKind);
+        const target = provider?.resolve(state.target.id);
+        if (!provider || !target) { return; }
+        const ok = await showInChatConfirm(`Clear this conversation with ${target.name}?`, { title: "Clear conversation", confirmLabel: "Clear", cancelLabel: "Keep", tone: "danger" });
+        if (!ok) { return; }
+        stopTypewriter(); stopAudioPlayback(); drafts.delete(targetKey(target)); extraAudioByTarget.delete(targetKey(target));
+        audioStore.clearTarget(targetKey(target));
+        provider.onClear?.(target, makeCtx());
+        notify("Conversation cleared.");
+    }));
+    dlg.querySelectorAll("[data-cc-reset-settings]").forEach(b => b.addEventListener("click", () => { settings.reset(); notify("Chat settings reset to defaults."); renderDialog(); }));
+    if (canSpeak() && typeof window.speechSynthesis.addEventListener === "function") {
+        window.speechSynthesis.addEventListener("voiceschanged", () => { if (state.open && state.view === "settings") { renderDialog(); } }, { once: true });
+    }
 }

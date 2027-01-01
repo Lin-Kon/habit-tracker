@@ -16,3 +16,4 @@ _site/
 
 Microsoft/
 .eslintcache
+src-tauri/target/

@@ -66,7 +66,9 @@ import * as packLoader from "#infrastructure/pack-loader.js";
 import * as adminAccess from "#infrastructure/admin-access.js";
 import * as discoverApi from "#infrastructure/discover-api.js";
 import * as easterEggs from "#infrastructure/easter-egg-store.js";
+import { createPlatform } from "#infrastructure/platform.js";
 import { createOpfsBackend } from "#infrastructure/media-pipeline.js";
+import { registerServiceWorker } from "./register-sw.js";
 import { orchestrateStartup } from "#application/start.js";
 import { scheduleIdleMediaGc } from "#application/media-commands.js";
 import { commit } from "#application/commit.js";
@@ -157,9 +159,11 @@ const aiPort = {
 registerFeatureSlot("knowledge-graph-card", knowledgeGraphCard);
 registerFeatureAction("discover:openTab", tab => openDiscoverTab(tab));
 
+const platform = createPlatform();
 orchestrateStartup({
-    infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort, admin: adminAccess, discover: discoverApi, easterEggs },
+    infra: { store, vault, sync: syncCore, ai: aiPort, peerDiscovery, media: mediaPort, admin: adminAccess, discover: discoverApi, easterEggs, platform },
     boot,
     initPlugins,
 });
+registerServiceWorker({ isNative: platform.isNative });
 scheduleIdleMediaGc();

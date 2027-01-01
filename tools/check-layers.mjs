@@ -116,6 +116,11 @@ for (const file of files.filter(f => layerOf[f])) {
             problems.push(`UI module ${fromName} must not import ${infraImport} directly; use #application/ports.js.`);
         }
     }
+
+    // 5. Enforce that only infrastructure modules may reference Tauri host globals
+    if (layerOf[file] !== "infrastructure" && /\b__TAURI(?:_INTERNALS)?__\b/.test(src)) {
+        problems.push(`${fromName} (${layerOf[file]}) must not reference __TAURI__ / __TAURI_INTERNALS__ directly; use #application/ports.js (getPlatform).`);
+    }
 }
 
 for (const v of violations) {

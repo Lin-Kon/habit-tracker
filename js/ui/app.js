@@ -8,13 +8,14 @@ import { reorder } from "#application/habit-commands.js";
 import { dispatch, onEvent } from "#application/dispatcher.js";
 import { registerAllCommands } from "#application/register-commands.js";
 import { start } from "#application/start.js";
-import { getStore, getVault } from "#application/ports.js";
+import { getPlatform, getStore, getVault } from "#application/ports.js";
 
 import { triggerCelebration } from "#ui/kit/celebrate.js";
 import { initCommandPalette } from "#ui/kit/command-palette.js";
 import { render } from "#ui/kit/ui-kit.js";
 import { toast } from "#ui/kit/toast.js";
 import { behindHtml } from "#ui/views/view-day.js";
+import { maybeShowNativeImportPrompt } from "#ui/native-import-prompt.js";
 
 /* app.js: event handling (clicks, changes, submit, drag-to-reorder, notifications) and first render. Loaded last. */
 document.addEventListener("toggle", e => {
@@ -457,8 +458,9 @@ export async function boot() {
     render();
     applyDeepLinkAction();
     if (mode !== "idb") { toast("Using older browser storage. Your data is still saved. " + err); }
+    maybeShowNativeImportPrompt();
 }
-if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+if (!getPlatform().isNative && "serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.getRegistration().then(reg => {
         if (!reg) { return; }
         const promptUpdate = () => toast("App update ready. Close and reopen or reload to update.");

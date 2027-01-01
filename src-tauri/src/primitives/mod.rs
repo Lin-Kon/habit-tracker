@@ -1,0 +1,92 @@
+//! Versioned v1 generic OS primitive commands for Life OS.
+//! Keep this surface razor-thin and domain-agnostic so rapid JS iterations
+//! stay compatible with older installed "forever shell" binaries.
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct UpdateStatus {
+    pub available: bool,
+    pub version: Option<String>,
+    pub url: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct ActionResult {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// Check for a signed desktop update via GitHub Releases (wired in Phase 1).
+#[tauri::command]
+pub fn v1_updater_check() -> UpdateStatus {
+    UpdateStatus {
+        available: false,
+        version: None,
+        url: None,
+    }
+}
+
+/// Open an external URL in the user's default system browser (wired with opener plugin in Phase 1).
+#[tauri::command]
+pub fn v1_shell_open_external(url: String) -> bool {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
+        return false;
+    }
+    false
+}
+
+/// Trigger a subtle haptic tick on mobile hosts (Phase 2: Android).
+#[tauri::command]
+pub fn v1_haptic_impact(_style: String) -> bool {
+    false
+}
+
+/// Read a secret from the OS keychain (Phase 1: Windows Credential Manager).
+#[tauri::command]
+pub fn v1_keychain_get(_key: String) -> Option<String> {
+    None
+}
+
+/// Write a secret to the OS keychain (Phase 1: Windows Credential Manager).
+#[tauri::command]
+pub fn v1_keychain_set(_key: String, _value: String) -> bool {
+    false
+}
+
+/// Delete a secret from the OS keychain (Phase 1: Windows Credential Manager).
+#[tauri::command]
+pub fn v1_keychain_delete(_key: String) -> bool {
+    false
+}
+
+/// Prompt for OS biometric unlock (Phase 1: Windows Hello; Phase 2: Android Biometric).
+#[tauri::command]
+pub fn v1_biometric_auth(_reason: String) -> ActionResult {
+    ActionResult {
+        ok: false,
+        id: None,
+        reason: Some("not-configured".to_string()),
+    }
+}
+
+/// Schedule a local OS notification honoring quietHours and rollover (Phase 1).
+#[tauri::command]
+pub fn v1_notify_schedule(_payload: Value) -> ActionResult {
+    ActionResult {
+        ok: false,
+        id: None,
+        reason: Some("not-configured".to_string()),
+    }
+}
+
+/// Cancel a previously scheduled local OS notification.
+#[tauri::command]
+pub fn v1_notify_cancel(_id: String) -> bool {
+    false
+}

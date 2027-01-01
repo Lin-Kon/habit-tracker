@@ -1,0 +1,51 @@
+name: Build Windows Tauri App
+
+on:
+    workflow_dispatch:
+    push:
+        tags:
+            - "v*"
+
+concurrency:
+    group: tauri-windows-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    build-windows:
+        runs-on: windows-latest
+        permissions:
+            contents: read
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v4
+
+            - name: Setup Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+
+            - name: Install Rust toolchain
+              uses: dtolnay/rust-toolchain@stable
+
+            - name: Cache Cargo dependencies
+              uses: swatinem/rust-cache@v2
+              with:
+                  workspaces: src-tauri
+
+            - name: Install npm dependencies
+              run: npm ci
+
+            - name: Build Tauri Windows installer
+              # tauri.conf.json runs `node tools/stage.mjs` before bundling ../_site
+              run: npx tauri build
+
+            - name: Upload Windows installer artifacts
+              uses: actions/upload-artifact@v4
+              with:
+                  name: life-os-windows-installer
+                  if-no-files-found: error
+                  path: |
+                      src-tauri/target/release/bundle/nsis/*.exe
+                      src-tauri/target/release/bundle/msi/*.msi

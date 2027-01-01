@@ -92,11 +92,8 @@ export function createChatShell(options = {}) {
         getDefaultAccent = () => "",
         onNotify = null,
         onRedrawHost = () => {},
-        formatTime = defaultFormatTime,
-        confirmClear = null,
-        getConnectActions = () => [],
-        bridge = null,
-        settings = createChatSettings(options.settingsKey),
+        formatTime = defaultFormatTime, confirmClear = null, getConnectActions = () => [], bridge = null,
+        getDictationLang = null, createDictationEngine = null, settings = createChatSettings(options.settingsKey),
     } = options;
 
     const state = {
@@ -420,8 +417,9 @@ export function createChatShell(options = {}) {
                 activeDictation?.stop();
                 return;
             }
-            if (!canDictate()) { notify("Voice dictation isn't supported in this browser.", { tone: "info" }); return; }
-            if (typeof navigator !== "undefined" && navigator.onLine === false) {
+            const hasCustomEngine = typeof createDictationEngine === "function";
+            if (!hasCustomEngine && !canDictate()) { notify("Voice dictation isn't supported in this browser.", { tone: "info" }); return; }
+            if (!hasCustomEngine && typeof navigator !== "undefined" && navigator.onLine === false) {
                 notify("Voice dictation isn't available offline. Type your message instead.", { tone: "info" });
                 return;
             }
@@ -433,6 +431,7 @@ export function createChatShell(options = {}) {
                 b.innerHTML = "⌨️";
             };
             const dict = createSpeechDictation({
+                lang: typeof getDictationLang === "function" ? getDictationLang() : "", engine: hasCustomEngine ? createDictationEngine : null,
                 onResult: transcript => {
                     const input = dlgEl?.querySelector("#cchatInput");
                     if (!input) { return; }

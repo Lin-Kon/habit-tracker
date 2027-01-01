@@ -4,6 +4,7 @@ import { safeColor } from "#domain/habits.js";
 import { homeDomainSnapshot, homeTimers, pickNextAction, rankHomeUtilities } from "#domain/home-logic.js";
 import { selectOpenTasks } from "#domain/selectors.js";
 import { parseVoiceLogTranscript } from "#domain/voice-log.js";
+import { normalizeVoiceSettings, voiceLangToBcp47 } from "#domain/voice-prefs.js";
 import { openFriendChat } from "#ui/chat.js";
 import { buildLifeOsViewModel } from "#domain/hub-logic.js";
 import { toggleFeelingCheckInDialog } from "./mood-card.js";
@@ -328,8 +329,10 @@ onAction("data-quick-voice", () => {
         triggerVoiceInput("refl-text", { scroll: true });
         return;
     }
+    const browserLang = typeof navigator !== "undefined" ? navigator.language : "";
+    const voicePrefs = normalizeVoiceSettings(state.settings?.voice, { settings: state.settings, browserLang });
     const rec = new Ctor();
-    rec.lang = (typeof navigator !== "undefined" && navigator.language) || "en-US";
+    rec.lang = voiceLangToBcp47(voicePrefs.lang, browserLang);
     rec.interimResults = false;
     rec.continuous = false;
     rec.maxAlternatives = 1;

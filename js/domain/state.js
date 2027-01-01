@@ -68,6 +68,7 @@ export const state = {
     scienceNoteState: {},
     palacePrefs: { showRoutePath: true, showLegend: true, showDiscoverShelf: true, recallScope: "all", localeStyle: "bn-roman", maxPalaces: 3 },
     discoverPrefs: { liveLookupEnabled: false, provider: "open-library-wikipedia" },
+    voice: { engine: "auto", lang: null, enabledLangs: ["en", "bn"], autoDetectInstalled: false },
     guidanceIntensity: { tier: "balanced", locked: false, updatedAt: null }
   },
 };

@@ -2,6 +2,7 @@ import { state } from "#domain/state.js";
 import { gl } from "#domain/goals-logic.js";
 import { buildNewHabit, safeColor } from "#domain/habits.js";
 import { formatTime } from "#domain/time-math.js";
+import { normalizeVoiceSettings, voiceLangToBcp47 } from "#domain/voice-prefs.js";
 import { dispatch } from "#application/dispatcher.js";
 import { addGoal } from "#application/goals-commands.js";
 import { addHabit } from "#application/habit-commands.js";
@@ -9,6 +10,7 @@ import { onAction, render } from "#ui/kit/ui-kit.js";
 import { mentor } from "./mentor.js";
 import { createActionBridge, createChatShell, defaultRegistry } from "./chat/core/chat-core.js";
 import { createMediaAudioStore } from "./chat/media-audio-adapter.js";
+import { createDualDictationController } from "./kit/voice-input.js";
 import "./chat-providers.js";
 
 /* chat.js: minimal Life OS host adapter for the standalone, self-contained chat shell (chat/core/).
@@ -121,11 +123,18 @@ const lifeOsBridge = createActionBridge({
     },
 });
 
+const getVoicePrefs = () => normalizeVoiceSettings(state.settings?.voice, {
+    settings: state.settings,
+    browserLang: typeof navigator !== "undefined" ? navigator.language : "",
+});
+
 const shell = createChatShell({
     registry: defaultRegistry,
     defaultKind: "coach",
     bridge: lifeOsBridge,
     audioStore: createMediaAudioStore(),
+    getDictationLang: () => voiceLangToBcp47(getVoicePrefs().lang, typeof navigator !== "undefined" ? navigator.language : ""),
+    createDictationEngine: opts => createDualDictationController({ ...opts, getPrefs: getVoicePrefs }),
     resolveAccent: color => (typeof color === "string" && color.startsWith("var(--") ? color : safeColor(color || mentor().color)),
     getDefaultAccent: () => "var(--moss)",
     onRedrawHost: render,

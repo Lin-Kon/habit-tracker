@@ -260,7 +260,7 @@ features:
   - id: PLATFORM-ACCESS
     title: Accessibility, theme, and accent preferences
     group: experience
-    status: implemented
+    status: partial
     tier: foundation
     purpose: Support accessible use across text, contrast, motion, pattern, font, theme, and accent settings.
     systems: [shared]
@@ -296,6 +296,15 @@ features:
         depends_on: [ACCESS-001]
         acceptance: [Support touch swipe navigation across Day Log, Calendar, Palace Recall, Room Map inspector, Reviews, and Onboarding with button parity]
         evidence: [js/ui/kit/swipe.js, js/ui/views/view-day.js, js/ui/views/view-calendar.js, js/ui/views/palace-recall.js, js/ui/views/reviews-card.js, js/ui/views/view-guide-ob.js]
+      - id: ACCESS-005
+        title: Opt-in offline TinyASR WebAssembly dictation with Bangla/English toggle
+        system: shared
+        status: planned
+        tier: growth
+        depends_on: [ACCESS-003]
+        spec: ../../plans/offline-voice-tinyasr-plan.md
+        acceptance: [Keep built-in Web Speech API as zero-download default and fallback, Download TinyASR WASM and language packs on demand into Cache API outside sw.js precache budget, Require explicit Bangla/English language toggle with single-threaded WASM inside a Web Worker, Inject optional engine into chat-audio.js without adding host-app imports to chat/core]
+        evidence: [js/domain/voice-prefs.js, js/infrastructure/tinyasr-manifest.js, js/infrastructure/tinyasr-store.js, js/infrastructure/tinyasr-worker.js, js/infrastructure/tinyasr-client.js, js/ui/kit/voice-input.js, js/ui/views/settings-voice.js, js/ui/chat/core/chat-audio.js, tests/voice-prefs.test.js, tests/tinyasr-store.test.js, tests/tinyasr-client.test.js]
 
   - id: ENGINEERING-GUARDRAILS
     title: Architecture checks, state commit discipline, and build tooling

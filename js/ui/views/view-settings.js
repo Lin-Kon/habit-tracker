@@ -1,7 +1,7 @@
 import { mentorToneCard } from "./mentor-cards.js";
 import { intelligenceSummaryBlock } from "./intelligence-inspector.js";
 import { cloudAccountSection } from "./settings-account.js";
-import { aiSection, aiStatus } from "./settings-ai.js";
+import { aiSection, aiStatus } from "./settings-ai.js"; let _vMod = null, _vLoad = null; const _ensureVoice = () => (_vLoad ??= import("./settings-voice.js").then(m => { _vMod = m; return m; }).catch(() => { _vLoad = null; }));
 import { storageBadge, storageSection } from "./settings-storage.js";
 import { communityFeedCard, guidanceCirclesCard, peerDiscoveryCard } from "./social-cards.js";
 import { state } from "#domain/state.js";
@@ -15,7 +15,7 @@ import { pomodoroSection } from "#ui/insights.js";
 
 import { html } from "#ui/kit/template.js";
 import { toast } from "#ui/kit/toast.js";
-import { onAction, onChange, onInput, openSec } from "#ui/kit/ui-kit.js";
+import { onAction, onChange, onInput, openSec, render } from "#ui/kit/ui-kit.js";
 import { lockPanelHtml } from "./view-lock.js";
 
 function loadSocialCards() {
@@ -345,7 +345,7 @@ export function settingsView() {
             <button type="button" class="nb" data-set-toggle-all style="flex-shrink:0">Expand all</button>
         </div>
         <h2 class="set-group">Schedule &amp; Display</h2>
-        ${sec("pref", "Schedule, sleep & formats", b.prefBadge, prefsSection())}
+        ${sec("pref", "Schedule, sleep & formats", b.prefBadge, prefsSection())} ${sec("voice", "Voice dictation", _vMod ? _vMod.voiceBadge() : "Loading…", _vMod ? _vMod.voiceSection() : (_ensureVoice().then(() => { if (_vMod && openSec.voice) { render(); } }), html`<p class="meta">Loading voice dictation settings…</p>`))}
         ${pomodoroSection()}
         ${sec("a11y", "Appearance & accessibility", b.a11yBadge, a11ySection())}
         ${sec("rem", "Notifications & quiet hours", b.remBadge, remindersSection())}

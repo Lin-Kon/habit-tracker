@@ -1,11 +1,38 @@
+import {
+    DEFAULT_ENABLED_VOICE_LANGS,
+    cycleVoiceLang,
+    normalizeEnabledVoiceLangs,
+    normalizeVoiceLangCode,
+    resolveVoiceEngine,
+    voiceLangAriaLabel,
+    voiceLangLabel,
+    voiceLangToBcp47,
+} from "#domain/voice-prefs.js";
 import { html } from "./template.js";
 import { toast } from "./toast.js";
 
-/* voice-input.js: optional progressive-enhancement Web Speech API dictation helper.
-   Renders nothing when unsupported and falls back gracefully when offline or denied. */
+/* voice-input.js: optional progressive-enhancement dictation helper supporting
+   zero-download Web Speech API and lazy opt-in offline TinyASR packs. */
 
 let activeRecognition = null;
 let activeButton = null;
+let configuredGetLang = null;
+let configuredGetEnabledLangs = null;
+let configuredGetEngine = null;
+let configuredOnLangToggle = null;
+let localLangFallback = null;
+let tinyAsrStorePromise = null;
+let tinyAsrClientPromise = null;
+
+function loadTinyAsrStore() {
+    if (!tinyAsrStorePromise) { tinyAsrStorePromise = import("#infrastructure/tinyasr-store.js"); }
+    return tinyAsrStorePromise;
+}
+
+function loadTinyAsrClient() {
+    if (!tinyAsrClientPromise) { tinyAsrClientPromise = import("#infrastructure/tinyasr-client.js"); }
+    return tinyAsrClientPromise;
+}
 
 /** Return the browser SpeechRecognition constructor when available. */
 export function getSpeechRecognitionCtor(win = typeof window !== "undefined" ? window : null) {
@@ -18,6 +45,47 @@ export function isVoiceInputSupported(win = typeof window !== "undefined" ? wind
     return typeof getSpeechRecognitionCtor(win) === "function";
 }
 
+/** Wire host-app language state and persistence without re-binding DOM listeners. */
+export function configureVoiceInput({ getLang, getEnabledLangs, getEngine, onLangToggle } = {}) {
+    if (typeof getLang === "function") { configuredGetLang = getLang; }
+    if (typeof getEnabledLangs === "function") { configuredGetEnabledLangs = getEnabledLangs; }
+    if (typeof getEngine === "function") { configuredGetEngine = getEngine; }
+    if (typeof onLangToggle === "function") { configuredOnLangToggle = onLangToggle; }
+}
+
+/** Return the normalized list of enabled dictation languages. */
+export function getEnabledVoiceLangs() {
+    if (typeof configuredGetEnabledLangs === "function") {
+        return normalizeEnabledVoiceLangs(configuredGetEnabledLangs());
+    }
+    return [...DEFAULT_ENABLED_VOICE_LANGS];
+}
+
+/** Resolve the current compact dictation language code (e.g. "bn", "en", "hi", "ar"). */
+export function getActiveVoiceLang() {
+    const enabled = getEnabledVoiceLangs();
+    if (typeof configuredGetLang === "function") {
+        const val = normalizeVoiceLangCode(configuredGetLang());
+        if (val && val !== "auto") { return val; }
+    }
+    if (localLangFallback) { return localLangFallback; }
+    const nav = typeof navigator !== "undefined" ? normalizeVoiceLangCode(navigator.language) : "";
+    if (nav && nav !== "auto" && enabled.includes(nav)) { return nav; }
+    return enabled[0];
+}
+
+function syncLangToggleButtons(lang, enabledLangs) {
+    if (typeof document === "undefined") { return; }
+    const label = voiceLangLabel(lang);
+    const aria = voiceLangAriaLabel(lang, enabledLangs);
+    for (const btn of document.querySelectorAll("[data-voice-lang-toggle]")) {
+        btn.textContent = label;
+        btn.dataset.voiceLang = lang;
+        btn.setAttribute("aria-label", aria);
+        btn.setAttribute("title", aria);
+    }
+}
+
 /** Append dictated text to an existing field value with clean spacing. */
 export function appendTranscript(existing, transcript) {
     const clean = String(transcript || "").trim();
@@ -27,11 +95,12 @@ export function appendTranscript(existing, transcript) {
     return /\s$/.test(base) ? base + clean : `${base} ${clean}`;
 }
 
-/** Map Web Speech API error codes to calm, user-facing fallback messages. */
+/** Map Web Speech / TinyASR error codes to calm, user-facing fallback messages. */
 export function voiceErrorMessage(code) {
     switch (code) {
         case "not-allowed":
         case "service-not-allowed":
+        case "mic-denied":
             return "Microphone permission was blocked. Allow access or type your note instead.";
         case "audio-capture":
             return "No microphone was found. Type your note instead.";
@@ -39,15 +108,21 @@ export function voiceErrorMessage(code) {
             return "Voice dictation needs a connection on this browser. Type your note instead.";
         case "no-speech":
             return "Didn't catch any speech. Tap again or type your note.";
+        case "pack-missing":
+            return "Download an offline language pack in Settings to dictate offline.";
         default:
             return "Voice dictation stopped. You can keep typing instead.";
     }
 }
 
-/** Render a compact dictation button only when Web Speech API is supported. */
+/** Render a compact language pill + dictation button when Web Speech API is supported. */
 export function voiceButton(fieldId, label = "Dictate text") {
     if (!fieldId || !isVoiceInputSupported()) { return ""; }
-    return html`<button type="button" class="nb voice-btn" data-voice-target="${fieldId}" aria-label="${label}" aria-pressed="false" title="${label}">🎙️ Voice</button>`;
+    const enabled = getEnabledVoiceLangs();
+    const lang = getActiveVoiceLang();
+    const langLabel = voiceLangLabel(lang);
+    const langAria = voiceLangAriaLabel(lang, enabled);
+    return html`<span class="voice-ctl"><button type="button" class="btn-ghost voice-lang-btn" data-voice-lang-toggle data-voice-lang="${lang}" aria-label="${langAria}" title="${langAria}">${langLabel}</button><button type="button" class="nb voice-btn" data-voice-target="${fieldId}" aria-label="${label}" aria-pressed="false" title="${label}">🎙️ Voice</button></span>`;
 }
 
 /** Focus a field after the current render tick and trigger its attached voice button. */
@@ -66,6 +141,120 @@ function resetButton(btn) {
     btn.setAttribute("aria-pressed", "false");
     btn.classList?.remove?.("is-listening");
     btn.textContent = btn.dataset.voiceLabel || "🎙️ Voice";
+}
+
+/** Create a dual-engine dictation controller (TinyASR when cached, else Web Speech API). */
+export function createDualDictationController({ lang = "", getPrefs = null, onResult, onError, onEnd } = {}) {
+    let inner = null;
+    let stopped = false;
+
+    const startWebSpeech = bcp47 => {
+        const Ctor = getSpeechRecognitionCtor();
+        if (!Ctor) {
+            onError?.("unavailable");
+            onEnd?.();
+            return;
+        }
+        const rec = new Ctor();
+        rec.lang = bcp47;
+        rec.interimResults = false;
+        rec.continuous = false;
+        rec.maxAlternatives = 1;
+        rec.onresult = event => {
+            const transcript = event?.results?.[0]?.[0]?.transcript || "";
+            if (transcript) { onResult?.(transcript); }
+        };
+        rec.onerror = event => {
+            const code = event?.error || "";
+            if (code === "aborted") { return; }
+            onError?.(code);
+        };
+        rec.onend = () => { onEnd?.(); };
+        inner = { stop: () => { try { rec.stop(); } catch { /* ignore */ } } };
+        try {
+            rec.start();
+        } catch {
+            onError?.("unavailable");
+            onEnd?.();
+        }
+    };
+
+    return {
+        start: async () => {
+            stopped = false;
+            const browserLang = typeof navigator !== "undefined" ? navigator.language : "";
+            const online = typeof navigator === "undefined" ? true : navigator.onLine !== false;
+            const prefs = typeof getPrefs === "function" ? getPrefs() : {};
+            const enginePref = prefs?.engine || (typeof configuredGetEngine === "function" ? configuredGetEngine() : "auto");
+            const activeLang = normalizeVoiceLangCode(lang || prefs?.lang || getActiveVoiceLang()) || "en";
+            const enabledLangs = prefs?.enabledLangs || getEnabledVoiceLangs();
+            const bcp47 = lang || voiceLangToBcp47(activeLang, browserLang);
+
+            let installedPacks = [];
+            if (enginePref !== "webspeech") {
+                try {
+                    const store = await loadTinyAsrStore();
+                    installedPacks = await store.listInstalledPacks();
+                } catch { installedPacks = []; }
+            }
+            if (stopped) { onEnd?.(); return; }
+
+            const chosen = resolveVoiceEngine({
+                engine: enginePref,
+                lang: activeLang,
+                enabledLangs,
+                installedPacks,
+                online,
+                webSpeechSupported: isVoiceInputSupported(),
+            });
+
+            if (chosen === "tinyasr") {
+                try {
+                    const mod = await loadTinyAsrClient();
+                    const client = mod.createTinyAsrClient({
+                        onFinal: text => {
+                            if (text) { onResult?.(text); }
+                            onEnd?.();
+                        },
+                        onError: err => {
+                            if (online && isVoiceInputSupported()) {
+                                startWebSpeech(bcp47);
+                                return;
+                            }
+                            onError?.(err?.code || "tinyasr-failed");
+                            onEnd?.();
+                        },
+                    });
+                    inner = { stop: () => client.stop() };
+                    const started = await client.start({ lang: activeLang });
+                    if (!started?.ok && stopped) { onEnd?.(); }
+                    return;
+                } catch {
+                    if (online && isVoiceInputSupported()) {
+                        startWebSpeech(bcp47);
+                        return;
+                    }
+                    onError?.("tinyasr-failed");
+                    onEnd?.();
+                    return;
+                }
+            }
+
+            if (chosen === "webspeech") {
+                startWebSpeech(bcp47);
+                return;
+            }
+
+            onError?.(online ? "unavailable" : "network");
+            onEnd?.();
+        },
+        stop: () => {
+            stopped = true;
+            if (inner && typeof inner.stop === "function") {
+                try { inner.stop(); } catch { /* ignore */ }
+            }
+        },
+    };
 }
 
 /** Stop any in-progress dictation session cleanly. */
@@ -87,77 +276,66 @@ function startVoiceForButton(btn, getLocale) {
     }
     stopActiveVoice();
 
-    if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        toast("Voice dictation isn't available offline. Type your note instead.", false, { tone: "info" });
-        return;
-    }
-
-    const Ctor = getSpeechRecognitionCtor();
-    if (!Ctor) {
-        toast("Voice dictation isn't supported in this browser.", false, { tone: "info" });
-        return;
-    }
-
     const targetId = btn.dataset.voiceTarget;
     const target = typeof document !== "undefined" ? document.getElementById(targetId) : null;
     if (!target) { return; }
 
-    const rec = new Ctor();
-    rec.lang = (typeof getLocale === "function" ? getLocale() : "")
-        || (typeof navigator !== "undefined" && navigator.language)
-        || "en-US";
-    rec.interimResults = false;
-    rec.continuous = false;
-    rec.maxAlternatives = 1;
+    const explicit = typeof getLocale === "function" ? getLocale() : "";
+    const browserLang = typeof navigator !== "undefined" ? navigator.language : "";
+    const lang = explicit || voiceLangToBcp47(getActiveVoiceLang(), browserLang);
 
     btn.dataset.voiceLabel = btn.dataset.voiceLabel || btn.textContent || "🎙️ Voice";
     btn.setAttribute("aria-pressed", "true");
     btn.classList?.add?.("is-listening");
     btn.textContent = "⏹ Stop";
-    activeRecognition = rec;
+
+    const ctrl = createDualDictationController({
+        lang,
+        onResult: transcript => {
+            target.value = appendTranscript(target.value, transcript);
+            if (typeof target.dispatchEvent === "function" && typeof Event === "function") {
+                target.dispatchEvent(new Event("input", { bubbles: true }));
+            }
+            target.focus?.();
+        },
+        onError: code => {
+            const tone = code === "no-speech" ? "info" : "warn";
+            toast(voiceErrorMessage(code), false, { tone });
+        },
+        onEnd: () => {
+            if (activeRecognition === ctrl) {
+                activeRecognition = null;
+                activeButton = null;
+            }
+            resetButton(btn);
+        },
+    });
+    activeRecognition = ctrl;
     activeButton = btn;
-
-    rec.onresult = event => {
-        const result = event?.results?.[0]?.[0];
-        const transcript = result?.transcript || "";
-        if (!transcript) { return; }
-        target.value = appendTranscript(target.value, transcript);
-        if (typeof target.dispatchEvent === "function" && typeof Event === "function") {
-            target.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-        target.focus?.();
-    };
-
-    rec.onerror = event => {
-        const code = event?.error || "";
-        if (code === "aborted") { return; }
-        const tone = code === "no-speech" ? "info" : "warn";
-        toast(voiceErrorMessage(code), false, { tone });
-    };
-
-    rec.onend = () => {
-        if (activeRecognition === rec) {
-            activeRecognition = null;
-            activeButton = null;
-        }
-        resetButton(btn);
-    };
-
-    try {
-        rec.start();
-    } catch {
-        stopActiveVoice();
-        toast("Couldn't start voice dictation. Type your note instead.", false, { tone: "warn" });
-    }
+    void ctrl.start();
 }
 
-/** Attach a single delegated click handler for `[data-voice-target]` buttons. */
-export function bindVoiceInput({ getLocale } = {}) {
+/** Attach delegated click handlers for `[data-voice-target]` and `[data-voice-lang-toggle]`. */
+export function bindVoiceInput({ getLocale, getLang, getEnabledLangs, getEngine, onLangToggle } = {}) {
+    configureVoiceInput({ getLang, getEnabledLangs, getEngine, onLangToggle });
     if (typeof document === "undefined" || document.documentElement.dataset.voiceBound) {
         return;
     }
     document.documentElement.dataset.voiceBound = "1";
     document.addEventListener("click", event => {
+        const langBtn = event.target?.closest?.("[data-voice-lang-toggle]");
+        if (langBtn) {
+            event.preventDefault();
+            const enabled = getEnabledVoiceLangs();
+            const current = langBtn.dataset.voiceLang || getActiveVoiceLang();
+            const next = cycleVoiceLang(current, enabled);
+            localLangFallback = next;
+            if (typeof configuredOnLangToggle === "function") {
+                configuredOnLangToggle(next);
+            }
+            syncLangToggleButtons(next, enabled);
+            return;
+        }
         const btn = event.target?.closest?.("[data-voice-target]");
         if (!btn) { return; }
         event.preventDefault();

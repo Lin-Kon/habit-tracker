@@ -304,8 +304,18 @@ export function canDictate(win = typeof window !== "undefined" ? window : null) 
     return typeof (win.SpeechRecognition || win.webkitSpeechRecognition) === "function";
 }
 
-/** Create a lightweight single-utterance Web Speech dictation controller (zero dependencies). */
-export function createSpeechDictation({ lang = "", onResult, onError, onEnd, win = typeof window !== "undefined" ? window : null } = {}) {
+/** Create a lightweight single-utterance dictation controller (Web Speech API or injected engine). */
+export function createSpeechDictation({
+    lang = "",
+    engine = null,
+    onResult,
+    onError,
+    onEnd,
+    win = typeof window !== "undefined" ? window : null,
+} = {}) {
+    if (typeof engine === "function") {
+        return engine({ lang, onResult, onError, onEnd });
+    }
     const Ctor = win ? (win.SpeechRecognition || win.webkitSpeechRecognition || null) : null;
     if (typeof Ctor !== "function") { return null; }
     const rec = new Ctor();

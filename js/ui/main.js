@@ -78,6 +78,27 @@ import { toast } from "#ui/kit/toast.js";
 import { destroy } from "./actions.js";
 import { TODAY } from "#domain/time-math.js";
 import { state } from "#domain/state.js";
+import { normalizeVoiceSettings } from "#domain/voice-prefs.js";
+import { setVoicePref } from "#application/settings-commands.js";
+import { configureVoiceInput } from "#ui/kit/voice-input.js";
+
+configureVoiceInput({
+    getLang: () => normalizeVoiceSettings(state.settings?.voice, {
+        settings: state.settings,
+        browserLang: typeof navigator !== "undefined" ? navigator.language : "",
+    }).lang,
+    getEnabledLangs: () => normalizeVoiceSettings(state.settings?.voice, {
+        settings: state.settings,
+        browserLang: typeof navigator !== "undefined" ? navigator.language : "",
+    }).enabledLangs,
+    getEngine: () => normalizeVoiceSettings(state.settings?.voice, {
+        settings: state.settings,
+        browserLang: typeof navigator !== "undefined" ? navigator.language : "",
+    }).engine,
+    onLangToggle: nextLang => {
+        setVoicePref("lang", nextLang);
+    },
+});
 
 function initPlugins() {
     initSyncUI({

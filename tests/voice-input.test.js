@@ -38,3 +38,11 @@ test("voiceErrorMessage maps common browser errors to graceful fallback copy", (
     assert.match(voiceErrorMessage("no-speech"), /didn't catch/i);
     assert.match(voiceErrorMessage("unknown"), /keep typing/i);
 });
+
+test("configureVoiceInput and getActiveVoiceLang honor configured language", async () => {
+    const { configureVoiceInput, getActiveVoiceLang } = await import("#ui/kit/voice-input.js");
+    configureVoiceInput({ getLang: () => "bn" });
+    assert.equal(getActiveVoiceLang(), "bn");
+    configureVoiceInput({ getLang: () => "en-US" });
+    assert.equal(getActiveVoiceLang(), "en");
+});

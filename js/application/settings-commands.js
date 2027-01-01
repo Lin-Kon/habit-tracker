@@ -12,6 +12,12 @@ import { compactEntries } from "#domain/stats.js";
 import { TODAY, addDays, dayDiff, span } from "#domain/time-math.js";
 import { PLAN_LIMIT_DEFAULTS, PLAN_LIMIT_OPTIONS, RETENTION_DAY_OPTIONS, findExpiredRecords, normalizePlanPrefs } from "#domain/plan-agenda.js";
 import { computeSciencePauseUntil, markScienceNoteRead, snoozeScienceNote } from "#domain/science-notes.js";
+import {
+    DEFAULT_VOICE_SETTINGS,
+    VOICE_ENGINES,
+    normalizeEnabledVoiceLangs,
+    normalizeVoiceLangCode,
+} from "#domain/voice-prefs.js";
 import { commit } from "./commit.js";
 
 export {
@@ -251,6 +257,35 @@ export function setPalacePref(key, value) {
         state.settings.palacePrefs = { ...cur, maxShelves: nextMax };
         commit();
         return { ok: true, value: nextMax };
+    }
+    return { ok: false };
+}
+
+export function setVoicePref(key, value) {
+    const cur = { ...DEFAULT_VOICE_SETTINGS, ...(state.settings.voice || {}) };
+    if (key === "engine") {
+        const next = VOICE_ENGINES.includes(value) ? value : DEFAULT_VOICE_SETTINGS.engine;
+        state.settings.voice = { ...cur, engine: next };
+        commit();
+        return { ok: true, value: next };
+    }
+    if (key === "lang") {
+        const next = value === null || value === "" ? null : (normalizeVoiceLangCode(value) || null);
+        state.settings.voice = { ...cur, lang: next };
+        commit();
+        return { ok: true, value: next };
+    }
+    if (key === "enabledLangs") {
+        const next = normalizeEnabledVoiceLangs(value);
+        state.settings.voice = { ...cur, enabledLangs: next };
+        commit();
+        return { ok: true, value: next };
+    }
+    if (key === "autoDetectInstalled") {
+        const next = Boolean(value);
+        state.settings.voice = { ...cur, autoDetectInstalled: next };
+        commit();
+        return { ok: true, value: next };
     }
     return { ok: false };
 }

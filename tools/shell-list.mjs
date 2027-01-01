@@ -19,6 +19,11 @@ function walkFiles(dir, ext) {
 
 const RUNTIME_ONLY_JS = new Set([
     "./js/ui/views/view-admin.js", // lazy-loaded developer console; cached on first visit by sw.template.js
+    "./js/ui/views/settings-voice.js", // lazy-loaded voice dictation pack manager
+    "./js/infrastructure/tinyasr-manifest.js", // lazy-loaded offline dictation manifest
+    "./js/infrastructure/tinyasr-store.js", // lazy-loaded offline dictation pack store
+    "./js/infrastructure/tinyasr-worker.js", // lazy-loaded offline dictation WASM worker
+    "./js/infrastructure/tinyasr-client.js", // lazy-loaded offline dictation client
 ]);
 
 export function shellList() {

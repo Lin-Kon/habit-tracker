@@ -170,10 +170,37 @@ let _easterEggs = {
     saveEasterEggs: () => { },
 };
 
+/** @type {any} */
+let _platform = {
+    id: "web",
+    isNative: false,
+    os: "web",
+    capabilities: Object.freeze({
+        fs: false,
+        keychain: false,
+        notify: false,
+        hotkey: false,
+        biometric: false,
+        download: false,
+        shareTarget: false,
+        haptics: false,
+        asr: false,
+    }),
+    checkForUpdate: async () => ({ available: false, version: null, url: null }),
+    openExternal: () => false,
+    haptic: () => { },
+    getKeychainSecret: async () => null,
+    setKeychainSecret: async () => false,
+    deleteKeychainSecret: async () => false,
+    authenticateBiometric: async () => ({ ok: false, reason: "unavailable" }),
+    scheduleNotification: async () => ({ ok: false, reason: "unavailable" }),
+    cancelNotification: async () => false,
+};
+
 /** Register infrastructure adapters at app startup (composition root).
  * @param {any} [adapters]
  */
-export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin, discover, easterEggs } = {}) {
+export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, admin, discover, easterEggs, platform } = {}) {
     if (store) { _store = { ..._store, ...store }; }
     if (vault) { _vault = { ..._vault, ...vault }; }
     if (sync) { _sync = { ..._sync, ...sync }; }
@@ -183,6 +210,7 @@ export function registerInfra({ store, vault, sync, ai, peerDiscovery, media, ad
     if (admin) { _admin = { ..._admin, ...admin }; }
     if (discover) { _discover = { ..._discover, ...discover }; }
     if (easterEggs) { _easterEggs = { ..._easterEggs, ...easterEggs }; }
+    if (platform) { _platform = { ..._platform, ...platform }; }
 }
 
 export const getStore = () => _store;
@@ -194,6 +222,7 @@ export const getMedia = () => _media;
 export const getAdmin = () => _admin;
 export const getDiscover = () => _discover;
 export const getEasterEggs = () => _easterEggs;
+export const getPlatform = () => _platform;
 
 let cloudPort = null;
 export function registerCloud(adapter) { cloudPort = adapter; }

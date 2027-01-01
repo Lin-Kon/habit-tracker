@@ -24,6 +24,7 @@ const RUNTIME_ONLY_JS = new Set([
     "./js/infrastructure/tinyasr-store.js", // lazy-loaded offline dictation pack store
     "./js/infrastructure/tinyasr-worker.js", // lazy-loaded offline dictation WASM worker
     "./js/infrastructure/tinyasr-client.js", // lazy-loaded offline dictation client
+    "./js/domain/sample/discover-sample-bulk.js", // large curated sample data; cached on first fetch by sw.template.js
 ]);
 
 export function shellList() {

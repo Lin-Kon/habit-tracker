@@ -41,9 +41,9 @@ Follows the **2026-12-30 burn-down** (`0` cross-feature edges, `0` JS ≥ 1,000 
 
 ## High (Highest leverage right now)
 
-1. **Run the first real-user validation study (`5–15` sessions)**
-   - **Source:** [user-validation-study.md](user-validation-study.md) (include at least 2–3 mobile `bn-BD` testers).
-   - **Exit check:** Record T1–T5 pass signals, Day-7 voluntary return notes, and top 3 confusion moments in the next snapshot. **Freeze new feature subsystems until done.**
+1. **Run the first real-user validation study (`5–15` sessions — `1` informal logged)**
+   - **Source:** [user-validation-study.md](user-validation-study.md) (`U0` informal `bn-BD` sample-data walkthrough logged `2026-12-31`: Promise, Memory Palace, and Living Memory Tree resonated, but flagged whole-app overload — *"too much writing, too many directions"*).
+   - **Exit check:** Complete `5+` formal moderated **empty-state** sessions (`U1`–`U5+`, including at least 2–3 mobile `bn-BD` testers); record T1–T5 pass signals, Day-7 voluntary return notes, and top 3 confusion moments in the next snapshot. **Freeze new feature subsystems until done.**
 2. **Full browser verification & mobile Lighthouse trace**
    - **Scope:** Run `npm run e2e` manually after the `palace-zones`, `view-discover`, `feature-slots`, and `components-{toolbar,plan,garden}.css` splits. Capture 1 mobile Lighthouse report (LCP/INP/CLS) and audit contrast across `3 themes × 3 surfaces × 5 accents`.
 3. **Today first-run declutter (guided by user study)**

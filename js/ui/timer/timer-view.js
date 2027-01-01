@@ -6,13 +6,12 @@
 import { renderTimerPicker } from "./timer-picker.js";
 
 function esc(value) {
-    return String(value ?? "").replace(/[&<>"']/g, ch => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;",
-    }[ch]));
+    return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
 }
 
 function defaultFormatClock(secs) {
@@ -202,6 +201,44 @@ function renderBackgroundsSection(backgrounds, now, formatClock, renderAdjustChi
     </section>`;
 }
 
+function buildLogRowMeta(row, formatDate, formatTime) {
+    const dateLabel = formatDate ? formatDate(row.date) : row.date;
+    const startLabel = row.start ? (formatTime ? formatTime(row.start) : row.start) : "";
+    const meta = [dateLabel, startLabel, defaultFormatDuration(row.secs)].filter(Boolean).join(" · ");
+    const kind = row.target?.kind || "custom";
+    const ref = esc(JSON.stringify({ kind, id: kind === "custom" ? null : (row.target?.id ?? null), label: String(row.target?.label || "Custom timer") }));
+    const noteCount = Array.isArray(row.notes) ? row.notes.length : 0;
+    const lapCount = Array.isArray(row.laps) ? row.laps.length : 0;
+    const parts = [];
+    if (lapCount) { parts.push(`${lapCount} ${lapCount === 1 ? "lap" : "laps"}`); }
+    if (noteCount) { parts.push(`${noteCount} ${noteCount === 1 ? "note" : "notes"}`); }
+    return {
+        meta,
+        ref,
+        sideLabel: row.side === "b" ? "Background" : "Focus",
+        stripeCls: row.side === "b" ? "rt-event-flex" : "rt-event-fixed",
+        detail: parts.length ? `<div class="tm-log-detail">${parts.join(" · ")}</div>` : "",
+    };
+}
+
+function renderLogRow(row, formatDate, formatTime) {
+    const m = buildLogRowMeta(row, formatDate, formatTime);
+    const delBtn = row.id ? `<button type="button" class="btn-ghost" data-tm-log-del="${esc(row.id)}" aria-label="Delete session">Delete</button>` : "";
+    return `<div class="rt-block-row ${m.stripeCls}">
+        <div class="rt-block-top">
+            <div class="tm-picker-meta">
+                <div class="row wrap"><span class="tm-log-main">${esc(row.target?.label || "Custom timer")}</span><span class="los-badge">${m.sideLabel}</span></div>
+                <span class="tm-log-meta rt-cat-val">${esc(m.meta)}</span>
+                ${m.detail}
+            </div>
+            <div class="tm-actions">
+                <button type="button" class="nb" data-tm-start-main="${m.ref}">Repeat</button>
+                ${delBtn}
+            </div>
+        </div>
+    </div>`;
+}
+
 function renderLogsSection(timeLogs, todayIso, formatDate, formatTime) {
     const list = Array.isArray(timeLogs) ? timeLogs : [];
     const todayRows = todayIso ? list.filter(r => r.date === todayIso) : [];
@@ -210,7 +247,6 @@ function renderLogsSection(timeLogs, todayIso, formatDate, formatTime) {
     const summaryHtml = (mainSecs > 0 || bgSecs > 0)
         ? `<div class="tm-summary-bar"><span>Today: <b>${esc(defaultFormatDuration(mainSecs))}</b> focus</span>${bgSecs > 0 ? `<span><b>${esc(defaultFormatDuration(bgSecs))}</b> background</span>` : ""}</div>`
         : "";
-
     const recent = list.slice(-12).reverse();
     if (!recent.length) {
         return `<section class="tm-section" aria-label="Recent non-habit sessions">
@@ -218,36 +254,7 @@ function renderLogsSection(timeLogs, todayIso, formatDate, formatTime) {
             <p class="meta">Task, goal, and custom timer sessions appear here. Habit timers still log directly to your habit history.</p>
         </section>`;
     }
-
-    const rows = recent.map(row => {
-        const dateLabel = formatDate ? formatDate(row.date) : row.date;
-        const startLabel = row.start ? (formatTime ? formatTime(row.start) : row.start) : "";
-        const meta = [dateLabel, startLabel, defaultFormatDuration(row.secs)].filter(Boolean).join(" · ");
-        const sideBadge = row.side === "b"
-            ? `<span class="los-badge">Background</span>`
-            : `<span class="los-badge">Focus</span>`;
-        const stripeCls = row.side === "b" ? "rt-event-flex" : "rt-event-fixed";
-        const ref = esc(JSON.stringify({ kind: row.target?.kind || "custom", id: row.target?.kind === "custom" ? null : (row.target?.id ?? null), label: String(row.target?.label || "Custom timer") }));
-        const noteCount = Array.isArray(row.notes) ? row.notes.length : 0;
-        const lapCount = Array.isArray(row.laps) ? row.laps.length : 0;
-        const detail = (lapCount || noteCount)
-            ? `<div class="tm-log-detail">${lapCount ? `${lapCount} ${lapCount === 1 ? "lap" : "laps"}` : ""}${lapCount && noteCount ? " · " : ""}${noteCount ? `${noteCount} ${noteCount === 1 ? "note" : "notes"}` : ""}</div>`
-            : "";
-        return `<div class="rt-block-row ${stripeCls}">
-            <div class="rt-block-top">
-                <div class="tm-picker-meta">
-                    <div class="row wrap"><span class="tm-log-main">${esc(row.target?.label || "Custom timer")}</span>${sideBadge}</div>
-                    <span class="tm-log-meta rt-cat-val">${esc(meta)}</span>
-                    ${detail}
-                </div>
-                <div class="tm-actions">
-                    <button type="button" class="nb" data-tm-start-main="${ref}">Repeat</button>
-                    ${row.id ? `<button type="button" class="btn-ghost" data-tm-log-del="${esc(row.id)}" aria-label="Delete session">Delete</button>` : ""}
-                </div>
-            </div>
-        </div>`;
-    }).join("");
-
+    const rows = recent.map(row => renderLogRow(row, formatDate, formatTime)).join("");
     return `<section class="tm-section" aria-label="Recent non-habit sessions">
         <div class="tm-kicker">Recent sessions</div>
         ${summaryHtml}

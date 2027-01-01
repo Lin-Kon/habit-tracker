@@ -58,11 +58,13 @@ function measureSwPrecache() {
     const swPath = path.join(ROOT_DIR, "sw.js");
     if (!fs.existsSync(swPath)) { return { entries: 0, totalBytes: 0, missing: 0 }; }
     const sw = fs.readFileSync(swPath, "utf8");
-    const matches = [...sw.matchAll(/"(\.\/[^"]+)"/g)];
+    const shellMatch = sw.match(/const SHELL = (\[[\s\S]*?\]);/);
+    const entries = shellMatch ? JSON.parse(shellMatch[1]) : [...sw.matchAll(/"(\.\/[^"]+)"/g)].map(m => m[1]);
     let totalBytes = 0;
     let missing = 0;
-    for (const m of matches) {
-        const rel = m[1].slice(2);
+    for (const entry of entries) {
+        if (entry === "./") { continue; }
+        const rel = entry.slice(2);
         const full = path.join(ROOT_DIR, rel);
         if (fs.existsSync(full) && fs.statSync(full).isFile()) {
             totalBytes += fs.statSync(full).size;
@@ -70,7 +72,7 @@ function measureSwPrecache() {
             missing += 1;
         }
     }
-    return { entries: matches.length, totalBytes, missing };
+    return { entries: entries.length, totalBytes, missing };
 }
 
 function checkBucket({ files, defaultMax, legacyMap, label, problems }) {

@@ -78,6 +78,24 @@ function renderBalanceDonut(stats) {
     </div>`;
 }
 
+function renderCanvasSegment(seg, wakeMin, totalMins, isDefaultBlocks) {
+    const startM = toMinutes(seg.start) ?? wakeMin;
+    let relStart = startM - wakeMin;
+    if (relStart < -60) { relStart += 1440; }
+    const topPct = Math.max(0, (relStart / totalMins) * 100);
+    const hPct = Math.max(2.2, seg.pct);
+    if (seg.type === "free") {
+        if (seg.minutes < 15) { return ""; }
+        return html`<button type="button" class="rt-free-slot" style="top:${topPct.toFixed(2)}%;height:${hPct.toFixed(2)}%" data-rt-canvas-add="${seg.start}|${seg.end}" title="Click to add block from ${formatTimeRange(seg.start, seg.end)}">+ Add block · ${hmFmt(seg.minutes)} free</button>`;
+    }
+    const isEditing = rtUi.editingBlockId === seg.id;
+    const actionAttr = isDefaultBlocks ? html` data-rt-canvas-edit="${seg.id}"` : "";
+    return html`<button type="button" class="rt-event rt-event-${seg.kind}${isEditing ? " is-editing" : ""}" style="top:${topPct.toFixed(2)}%;height:${hPct.toFixed(2)}%"${actionAttr} title="${seg.label} · ${formatTimeRange(seg.start, seg.end)} (${hmFmt(seg.minutes)})">
+        <span class="rt-event-title">${seg.label}</span>
+        ${seg.minutes >= 35 ? html`<span class="rt-event-meta">${formatTimeRange(seg.start, seg.end)} · ${hmFmt(seg.minutes)}</span>` : ""}
+    </button>`;
+}
+
 function renderHourCanvas(stats, isToday, isDefaultBlocks) {
     const wakeMin = toMinutes(stats.wake) ?? 480;
     const totalMins = Math.max(60, stats.totalMinutes);
@@ -86,15 +104,12 @@ function renderHourCanvas(stats, isToday, isDefaultBlocks) {
     const endMin = wakeMin + totalMins;
     const hours = [];
     for (let h = firstHour; h * 60 <= endMin; h++) {
-        const pct = ((h * 60 - wakeMin) / totalMins) * 100;
-        const label = formatTime(`${pad2(h % 24)}:00`);
-        hours.push({ pct, label });
+        hours.push({ pct: ((h * 60 - wakeMin) / totalMins) * 100, label: formatTime(`${pad2(h % 24)}:00`) });
     }
     const now = new Date();
     const nowMin = now.getHours() * 60 + now.getMinutes();
     const showNow = isToday && nowMin >= wakeMin && nowMin <= endMin;
     const nowPct = showNow ? ((nowMin - wakeMin) / totalMins) * 100 : 0;
-
     return html`<div class="rt-canvas-wrap">
         <div class="rt-axis-col" style="height:${heightPx}px">
             ${hours.map(hr => html`<span class="rt-hour-label" style="top:${hr.pct.toFixed(2)}%">${hr.label}</span>`)}
@@ -102,23 +117,7 @@ function renderHourCanvas(stats, isToday, isDefaultBlocks) {
         <div class="rt-canvas" style="height:${heightPx}px" aria-label="Interactive day schedule">
             ${hours.map(hr => html`<div class="rt-hour-line" style="top:${hr.pct.toFixed(2)}%"></div>`)}
             ${showNow ? html`<div class="rt-now-line" style="top:${nowPct.toFixed(2)}%" title="Now"><span class="rt-now-dot"></span></div>` : ""}
-            ${stats.timeline.map(seg => {
-                const startM = toMinutes(seg.start) ?? wakeMin;
-                let relStart = startM - wakeMin;
-                if (relStart < -60) { relStart += 1440; }
-                const topPct = Math.max(0, (relStart / totalMins) * 100);
-                const hPct = Math.max(2.2, seg.pct);
-                if (seg.type === "free") {
-                    if (seg.minutes < 15) { return ""; }
-                    return html`<button type="button" class="rt-free-slot" style="top:${topPct.toFixed(2)}%;height:${hPct.toFixed(2)}%" data-rt-canvas-add="${seg.start}|${seg.end}" title="Click to add block from ${formatTimeRange(seg.start, seg.end)}">+ Add block · ${hmFmt(seg.minutes)} free</button>`;
-                }
-                const isEditing = rtUi.editingBlockId === seg.id;
-                const actionAttr = isDefaultBlocks ? html` data-rt-canvas-edit="${seg.id}"` : "";
-                return html`<button type="button" class="rt-event rt-event-${seg.kind}${isEditing ? " is-editing" : ""}" style="top:${topPct.toFixed(2)}%;height:${hPct.toFixed(2)}%"${actionAttr} title="${seg.label} · ${formatTimeRange(seg.start, seg.end)} (${hmFmt(seg.minutes)})">
-                    <span class="rt-event-title">${seg.label}</span>
-                    ${seg.minutes >= 35 ? html`<span class="rt-event-meta">${formatTimeRange(seg.start, seg.end)} · ${hmFmt(seg.minutes)}</span>` : ""}
-                </button>`;
-            })}
+            ${stats.timeline.map(seg => renderCanvasSegment(seg, wakeMin, totalMins, isDefaultBlocks))}
         </div>
     </div>`;
 }
@@ -185,6 +184,26 @@ function renderHeaderCard(norm, resolved, stats) {
     </section>`;
 }
 
+function renderBlockRow(b, norm) {
+    const isEditing = rtUi.editingBlockId === b.id;
+    const overlaps = findOverlappingRoutineBlocks(norm.blocks, b, b.id);
+    return html`<div class="rt-block-row rt-event-${b.kind}${isEditing ? " is-editing" : ""}">
+        <div class="rt-block-top">
+            <div>
+                <div class="row wrap"><b>${b.label}</b><span class="los-badge">${KIND_LABELS[b.kind] || b.kind}</span></div>
+                <div class="rt-block-meta">${formatTimeRange(b.start, b.end)} · ${hmFmt(blockDurationMins(b))} · ${formatDayMask(b.days)}</div>
+                ${overlaps.length ? html`<div class="meta">⚠ Overlaps with ${overlaps.map(o => o.label).join(", ")}</div>` : ""}
+            </div>
+            <div class="row">
+                ${isEditing ? "" : html`<button type="button" class="btn-ghost" data-rt-page-edit-open="${b.id}">Edit</button>`}
+                <button type="button" class="btn-ghost" data-rt-page-dup="${b.id}">Duplicate</button>
+                <button type="button" class="btn-ghost" data-rt-page-del="${b.id}" aria-label="Remove ${b.label}">Remove</button>
+            </div>
+        </div>
+        ${isEditing ? renderBlockForm(b, false) : ""}
+    </div>`;
+}
+
 function renderTimelineTab(norm, sleepCfg, resolved, stats) {
     const todayDow = new Date().getDay();
     const isDefault = !resolved.preset;
@@ -192,21 +211,14 @@ function renderTimelineTab(norm, sleepCfg, resolved, stats) {
     const filtered = rtUi.showAllBlocks
         ? allSorted
         : allSorted.filter(b => !Array.isArray(b.days) || b.days.includes(rtUi.selectedDay));
-
     return html`<section class="los-card">
-        <div class="rt-head-row">
-            <h3>Day balance</h3>
-            <span class="meta">${hmFmt(stats.busyMinutes)} busy · ${hmFmt(stats.freeMinutes)} open</span>
-        </div>
+        <div class="rt-head-row"><h3>Day balance</h3><span class="meta">${hmFmt(stats.busyMinutes)} busy · ${hmFmt(stats.freeMinutes)} open</span></div>
         ${renderBalanceDonut(stats)}
     </section>
     <section class="los-card">
-        <div class="rt-head-row">
-            <div>
-                <h3>Interactive schedule</h3>
-                <p class="meta">${isDefault ? "Tap any block to edit it, or hover/tap an open gap to add a block there." : `Showing preset "${resolved.preset.name}". Switch to Presets tab to edit or load it.`}</p>
-            </div>
-        </div>
+        <div class="rt-head-row"><div><h3>Interactive schedule</h3>
+            <p class="meta">${isDefault ? "Tap any block to edit it, or hover/tap an open gap to add a block there." : `Showing preset "${resolved.preset.name}". Switch to Presets tab to edit or load it.`}</p>
+        </div></div>
         ${rtUi.addingBlock ? renderBlockForm(null, true) : ""}
         ${renderHourCanvas(stats, rtUi.selectedDay === todayDow, isDefault)}
         <div class="rt-buffer-row">
@@ -216,48 +228,56 @@ function renderTimelineTab(norm, sleepCfg, resolved, stats) {
     </section>
     <section class="los-card" id="rt-blocks-list-sec">
         <div class="rt-head-row">
-            <div>
-                <h3>Default blocks</h3>
-                <p class="meta">${rtUi.showAllBlocks ? `${allSorted.length} total` : `${filtered.length} of ${allSorted.length} on ${DAY_LABELS[rtUi.selectedDay]}`}</p>
-            </div>
+            <div><h3>Default blocks</h3><p class="meta">${rtUi.showAllBlocks ? `${allSorted.length} total` : `${filtered.length} of ${allSorted.length} on ${DAY_LABELS[rtUi.selectedDay]}`}</p></div>
             <div class="row wrap">
                 <button type="button" class="btn-ghost" data-rt-toggle-all>${rtUi.showAllBlocks ? `Filter to ${DAY_LABELS[rtUi.selectedDay]}` : "Show all days"}</button>
                 ${norm.blocks.length ? html`<button type="button" class="btn-ghost" data-rt-clear-blocks>Clear all</button>` : ""}
             </div>
         </div>
-        ${filtered.length
-            ? html`<div class="rt-block-list">
-                ${filtered.map(b => {
-                    const isEditing = rtUi.editingBlockId === b.id;
-                    const overlaps = findOverlappingRoutineBlocks(norm.blocks, b, b.id);
-                    return html`<div class="rt-block-row rt-event-${b.kind}${isEditing ? " is-editing" : ""}">
-                        <div class="rt-block-top">
-                            <div>
-                                <div class="row wrap"><b>${b.label}</b><span class="los-badge">${KIND_LABELS[b.kind] || b.kind}</span></div>
-                                <div class="rt-block-meta">${formatTimeRange(b.start, b.end)} · ${hmFmt(blockDurationMins(b))} · ${formatDayMask(b.days)}</div>
-                                ${overlaps.length ? html`<div class="meta">⚠ Overlaps with ${overlaps.map(o => o.label).join(", ")}</div>` : ""}
-                            </div>
-                            <div class="row">
-                                ${isEditing ? "" : html`<button type="button" class="btn-ghost" data-rt-page-edit-open="${b.id}">Edit</button>`}
-                                <button type="button" class="btn-ghost" data-rt-page-dup="${b.id}">Duplicate</button>
-                                <button type="button" class="btn-ghost" data-rt-page-del="${b.id}" aria-label="Remove ${b.label}">Remove</button>
-                            </div>
-                        </div>
-                        ${isEditing ? renderBlockForm(b, false) : ""}
-                    </div>`;
-                })}
-            </div>`
+        ${filtered.length ? html`<div class="rt-block-list">${filtered.map(b => renderBlockRow(b, norm))}</div>`
             : html`<p class="hint">No blocks for ${rtUi.showAllBlocks ? "your routine" : DAY_LABELS[rtUi.selectedDay]}. Click an open slot above or pick a starter template in Presets.</p>`}
     </section>`;
+}
+
+function renderPresetCard(p, norm, sleepCfg) {
+    const isActive = p.id === norm.activePresetId;
+    const assignedDays = Object.entries(norm.dayPresets || {}).filter(([, id]) => id === p.id).map(([d]) => Number(d));
+    const isRenaming = rtUi.renamingPresetId === p.id;
+    return html`<div class="rt-preset-card${isActive ? " is-active" : ""}">
+        <div class="rt-preset-head">
+            <div><b>${p.name}</b>${p.description ? html`<div class="meta">${p.description}</div>` : ""}</div>
+            ${isActive ? html`<span class="los-badge los-badge-active">Loaded</span>` : ""}
+        </div>
+        ${renderMiniBar(p.blocks, sleepCfg, p.bufferPct)}
+        <div class="meta">${p.blocks.length} blocks · ${p.bufferPct}% buf · ${assignedDays.length ? `Assigned: ${formatDayMask(assignedDays)}` : `Default: ${formatDayMask(p.days)}`}</div>
+        ${isRenaming
+            ? html`<form class="rt-form-stack" data-rt-rename-preset="${p.id}">
+                <input name="name" value="${p.name}" required aria-label="New preset name">
+                <div class="rt-form-actions"><button type="button" class="btn-ghost" data-rt-rename-cancel>Cancel</button><button type="submit" class="btn">Save</button></div>
+            </form>`
+            : html`<div class="rt-preset-actions">
+                <button type="button" class="btn" data-rt-preset-load="${p.id}">Load</button>
+                <button type="button" class="btn-ghost" data-rt-preset-assign-group="${p.id}|${p.days.join(",")}">Assign days</button>
+                <button type="button" class="btn-ghost" data-rt-preset-update="${p.id}"${norm.blocks.length ? "" : " disabled"}>Update</button>
+                <button type="button" class="btn-ghost" data-rt-preset-rename="${p.id}">Rename</button>
+                <button type="button" class="btn-ghost" data-rt-preset-del="${p.id}">Delete</button>
+            </div>`}
+    </div>`;
+}
+
+function renderStarterCard(p, sleepCfg) {
+    return html`<div class="rt-preset-card">
+        <div class="rt-preset-head"><div><b>${p.name}</b><div class="meta">${p.description}</div></div></div>
+        ${renderMiniBar(p.blocks, sleepCfg, p.bufferPct)}
+        <div class="meta">${p.blocks.length} blocks · ${formatDayMask(p.days)}</div>
+        <div class="rt-preset-actions"><button type="button" class="btn" data-rt-starter="${p.id}">Use template</button></div>
+    </div>`;
 }
 
 function renderPresetsTab(norm, sleepCfg) {
     return html`<section class="los-card">
         <div class="rt-head-row">
-            <div>
-                <h3>Saved presets</h3>
-                <p class="meta">Visual day previews for weekdays, weekends, WFH, or recovery days.</p>
-            </div>
+            <div><h3>Saved presets</h3><p class="meta">Visual day previews for weekdays, weekends, WFH, or recovery days.</p></div>
             ${rtUi.savingPreset ? "" : html`<button type="button" class="btn" data-rt-save-preset-open${norm.blocks.length ? "" : " disabled"}>+ Save current as preset</button>`}
         </div>
         ${rtUi.savingPreset
@@ -275,57 +295,12 @@ function renderPresetsTab(norm, sleepCfg) {
             </form>`
             : ""}
         ${norm.presets.length
-            ? html`<div class="rt-preset-grid">
-                ${norm.presets.map(p => {
-                    const isActive = p.id === norm.activePresetId;
-                    const assignedDays = Object.entries(norm.dayPresets || {}).filter(([, id]) => id === p.id).map(([d]) => Number(d));
-                    const isRenaming = rtUi.renamingPresetId === p.id;
-                    return html`<div class="rt-preset-card${isActive ? " is-active" : ""}">
-                        <div class="rt-preset-head">
-                            <div><b>${p.name}</b>${p.description ? html`<div class="meta">${p.description}</div>` : ""}</div>
-                            ${isActive ? html`<span class="los-badge los-badge-active">Loaded</span>` : ""}
-                        </div>
-                        ${renderMiniBar(p.blocks, sleepCfg, p.bufferPct)}
-                        <div class="meta">${p.blocks.length} blocks · ${p.bufferPct}% buf · ${assignedDays.length ? `Assigned: ${formatDayMask(assignedDays)}` : `Default: ${formatDayMask(p.days)}`}</div>
-                        ${isRenaming
-                            ? html`<form class="rt-form-stack" data-rt-rename-preset="${p.id}">
-                                <input name="name" value="${p.name}" required aria-label="New preset name">
-                                <div class="rt-form-actions">
-                                    <button type="button" class="btn-ghost" data-rt-rename-cancel>Cancel</button>
-                                    <button type="submit" class="btn">Save</button>
-                                </div>
-                            </form>`
-                            : html`<div class="rt-preset-actions">
-                                <button type="button" class="btn" data-rt-preset-load="${p.id}">Load</button>
-                                <button type="button" class="btn-ghost" data-rt-preset-assign-group="${p.id}|${p.days.join(",")}">Assign days</button>
-                                <button type="button" class="btn-ghost" data-rt-preset-update="${p.id}"${norm.blocks.length ? "" : " disabled"}>Update</button>
-                                <button type="button" class="btn-ghost" data-rt-preset-rename="${p.id}">Rename</button>
-                                <button type="button" class="btn-ghost" data-rt-preset-del="${p.id}">Delete</button>
-                            </div>`}
-                    </div>`;
-                })}
-            </div>`
+            ? html`<div class="rt-preset-grid">${norm.presets.map(p => renderPresetCard(p, norm, sleepCfg))}</div>`
             : html`<p class="hint">No saved presets yet. Click “Save current as preset” once your blocks are set.</p>`}
     </section>
     <section class="los-card">
-        <div class="rt-head-row">
-            <div>
-                <h3>Starter templates</h3>
-                <p class="meta">Preview a ready-made day layout and load it in one tap.</p>
-            </div>
-        </div>
-        <div class="rt-preset-grid">
-            ${STARTER_PRESETS.map(p => html`<div class="rt-preset-card">
-                <div class="rt-preset-head">
-                    <div><b>${p.name}</b><div class="meta">${p.description}</div></div>
-                </div>
-                ${renderMiniBar(p.blocks, sleepCfg, p.bufferPct)}
-                <div class="meta">${p.blocks.length} blocks · ${formatDayMask(p.days)}</div>
-                <div class="rt-preset-actions">
-                    <button type="button" class="btn" data-rt-starter="${p.id}">Use template</button>
-                </div>
-            </div>`)}
-        </div>
+        <div class="rt-head-row"><div><h3>Starter templates</h3><p class="meta">Preview a ready-made day layout and load it in one tap.</p></div></div>
+        <div class="rt-preset-grid">${STARTER_PRESETS.map(p => renderStarterCard(p, sleepCfg))}</div>
     </section>`;
 }
 

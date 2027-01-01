@@ -281,4 +281,21 @@
         gap: 10px;
     }
 
+    .voice-ctl {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .btn-ghost.voice-lang-btn {
+        font-size: .76rem;
+        padding: 4px 7px;
+        min-height: 28px;
+        color: var(--mute);
+    }
+
+    .btn-ghost.voice-lang-btn:hover:not(:disabled) {
+        color: var(--ink);
+    }
+
 }

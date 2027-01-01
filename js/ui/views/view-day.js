@@ -242,38 +242,33 @@ export function cycleHtml() {
     return html`${act().filter(h => h.type !== "group" && t > cycleEnd(h) && t <= addDays(cycleEnd(h), 7))
         .map(h => html`<div class="cyc">🎉 <b>${h.name}</b> finished its ${WINDOW * (h.cycles || 1)}-day cycle. <button class="link" data-extend="${h.id}">Add 66 more days</button></div>`)}`;
 }
+function dayStripMeta(d, activeHabits, moodDates) {
+    const doneCount = activeHabits.filter(h => isDone(h, d)).length;
+    const hasMood = moodDates.has(d);
+    const hasNote = activeHabits.some(h => Boolean(h.notes && h.notes[d]));
+    const parts = [formatDate(d)];
+    if (doneCount) { parts.push(`${doneCount} done`); }
+    if (hasMood) { parts.push("mood logged"); }
+    if (hasNote) { parts.push("has note"); }
+    return { dot: hasMood || hasNote, badge: doneCount ? String(doneCount) : "", ariaLabel: parts.join(", ") };
+}
+
 export function dayView() {
     const t = TODAY(), bd = bounds(), day = ui.sel;
     const label = day === t ? "Today" : fmt(day, { weekday: "long" });
-    const plan = logPlan(day);
-    const off = manualOff(day);
-    const activeHabits = act();
+    const plan = logPlan(day), off = manualOff(day), activeHabits = act();
     const moodDates = new Set(Array.isArray(state.moodLogs) ? state.moodLogs.map(m => m && m.date).filter(Boolean) : []);
     const centered = day < addDays(t, -6) || day > t;
-    const stripAnchor = centered ? day : t;
     const head = html`
         ${dateStrip(day, {
-            anchorDate: stripAnchor,
+            anchorDate: centered ? day : t,
             before: centered ? 3 : 6,
             after: centered ? 3 : 0,
             minDate: bd.min,
             maxDate: bd.max,
             relativeLabels: true,
             label: centered ? "Days around selected date" : "Last 7 days",
-            getDayMeta: d => {
-                const doneCount = activeHabits.filter(h => isDone(h, d)).length;
-                const hasMood = moodDates.has(d);
-                const hasNote = activeHabits.some(h => Boolean(h.notes && h.notes[d]));
-                const parts = [formatDate(d)];
-                if (doneCount) { parts.push(`${doneCount} done`); }
-                if (hasMood) { parts.push("mood logged"); }
-                if (hasNote) { parts.push("has note"); }
-                return {
-                    dot: hasMood || hasNote,
-                    badge: doneCount ? String(doneCount) : "",
-                    ariaLabel: parts.join(", "),
-                };
-            },
+            getDayMeta: d => dayStripMeta(d, activeHabits, moodDates),
         })}
         <div class="nav" data-day-nav-swipe>
             <button class="nb" data-nav="-1" ${addDays(day, -1) < bd.min ? "disabled" : ""} aria-label="Previous day">‹</button>

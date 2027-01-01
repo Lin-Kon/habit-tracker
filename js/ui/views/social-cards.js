@@ -55,7 +55,11 @@ export function peerDiscoveryCard({ embedded = false } = {}) {
             ${peerUi.offline
               ? html`<p class="meta" style="margin:0">Offline mode — no relay transport configured yet.</p>`
               : peerUi.peers.length
-                ? (() => { const totalPages = Math.max(1, Math.ceil(peerUi.peers.length / SOCIAL_PAGE_SIZE)); peerPage = Math.max(1, Math.min(totalPages, peerPage)); const slice = peerUi.peers.slice((peerPage - 1) * SOCIAL_PAGE_SIZE, peerPage * SOCIAL_PAGE_SIZE); return html`<ul class="los-list">${slice.map(p => html`<li class="los-list-item"><div><b>@${p.handle || "peer"}</b>${(p.focusAreas || []).length ? html` <span class="muted">· ${p.focusAreas.join(", ")}</span>` : ""}</div><span class="los-badge">Match</span></li>`)}</ul>${paginationBar({ page: peerPage, totalPages, total: peerUi.peers.length, attr: "data-peer-page", label: "Matched peers pages" })}`; })()
+                ? (() => {
+                  const totalPages = Math.max(1, Math.ceil(peerUi.peers.length / SOCIAL_PAGE_SIZE)), p = peerPage = Math.max(1, Math.min(totalPages, peerPage));
+                  const slice = peerUi.peers.slice((p - 1) * SOCIAL_PAGE_SIZE, p * SOCIAL_PAGE_SIZE);
+                  return html`<ul class="los-list">${slice.map(x => html`<li class="los-list-item"><div><b>@${x.handle || "peer"}</b>${(x.focusAreas || []).length ? html` <span class="muted">· ${x.focusAreas.join(", ")}</span>` : ""}</div><span class="los-badge">Match</span></li>`)}</ul>${paginationBar({ page: p, totalPages, total: peerUi.peers.length, attr: "data-peer-page", label: "Matched peers pages" })}`;
+                })()
                 : html`<p class="meta" style="margin:0">No matching peers found right now. Try selecting more focus areas.</p>`}
           </div>
         ` : ""}`;
@@ -305,7 +309,11 @@ export function guidanceCirclesCard({ embedded = false } = {}) {
         <button type="button" class="nb" data-circ-sync="1">Refresh</button>
       </div>
       ${showCircleInviteForm ? circleInviteForm() : ""}
-      ${members.length > 0 ? (() => { const totalPages = Math.max(1, Math.ceil(members.length / SOCIAL_PAGE_SIZE)); circlePage = Math.max(1, Math.min(totalPages, circlePage)); const slice = members.slice((circlePage - 1) * SOCIAL_PAGE_SIZE, circlePage * SOCIAL_PAGE_SIZE); return html`<ul class="los-list">${slice.map(circleMemberRow)}</ul>${paginationBar({ page: circlePage, totalPages, total: members.length, attr: "data-circ-page", label: "Circle members pages" })}`; })() : !state.account?.enabled ? html`
+      ${members.length > 0 ? (() => {
+        const totalPages = Math.max(1, Math.ceil(members.length / SOCIAL_PAGE_SIZE)), p = circlePage = Math.max(1, Math.min(totalPages, circlePage));
+        const slice = members.slice((p - 1) * SOCIAL_PAGE_SIZE, p * SOCIAL_PAGE_SIZE);
+        return html`<ul class="los-list">${slice.map(circleMemberRow)}</ul>${paginationBar({ page: p, totalPages, total: members.length, attr: "data-circ-page", label: "Circle members pages" })}`;
+      })() : !state.account?.enabled ? html`
         <div style="margin-top:4px">
           <p class="meta" style="margin:0 0 6px"><span class="los-badge">Preview</span> Sample circle — turn on cloud features to invite loved ones &amp; swap optional check-ins:</p>
           <ul class="los-list">

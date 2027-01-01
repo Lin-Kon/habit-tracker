@@ -301,7 +301,12 @@ function renderAgendaRow(it, today) {
     const lead = it.tab === "tasks"
         ? html`<button type="button" class="los-plan-check-btn" data-task-complete="${it.id}" aria-label="Complete ${it.title}" title="Complete task">${PLAN_ICONS.check}</button>`
         : html`<span class="los-plan-tile-icon" aria-hidden="true" style="width:22px;height:22px">${icon}</span>`;
-    return html`<div class="rt-block-row ${stripeCls} los-plan-agenda-row"><div class="rt-block-top"><div class="los-plan-agenda-main">${lead}<button type="button" class="btn-ghost los-plan-agenda-title" data-plan-jump="${it.tab}" data-plan-item="${it.id}">${it.title}</button></div><div class="los-plan-agenda-right">${it.label ? html`<span class="los-plan-kind-tag">${it.label}</span>` : ""}<span class="los-badge${isOverdue ? " los-badge-warn" : ""} rt-cat-val">${dateLabel}</span></div></div></div>`;
+    return html`<div class="rt-block-row ${stripeCls} los-plan-agenda-row">
+      <div class="rt-block-top">
+        <div class="los-plan-agenda-main">${lead}<button type="button" class="btn-ghost los-plan-agenda-title" data-plan-jump="${it.tab}" data-plan-item="${it.id}">${it.title}</button></div>
+        <div class="los-plan-agenda-right">${it.label ? html`<span class="los-plan-kind-tag">${it.label}</span>` : ""}<span class="los-badge${isOverdue ? " los-badge-warn" : ""} rt-cat-val">${dateLabel}</span></div>
+      </div>
+    </div>`;
 }
 
 function upcomingAgendaStrip(items, today, { showEmpty = false } = {}) {
@@ -315,7 +320,28 @@ function upcomingAgendaStrip(items, today, { showEmpty = false } = {}) {
     const pO = Math.round((nO / items.length) * 100), pT = Math.round((nT / items.length) * 100), pU = Math.max(0, 100 - pO - pT);
     const groups = [overdue.length ? { label: "Overdue", items: overdue, cls: " is-overdue" } : null, dueToday.length ? { label: "Today", items: dueToday, cls: "" } : null, upcoming.length ? { label: "Upcoming", items: upcoming, cls: "" } : null].filter(Boolean);
     const hasMore = items.length > limit;
-    return html`<section class="los-card los-plan-card" aria-label="Upcoming plan agenda"><div class="los-plan-card-head"><span class="meta"><b>Upcoming agenda</b> (${items.length})</span><div class="row" style="gap:4px;align-items:center">${hasMore ? html`<button type="button" class="btn-ghost" data-plan-agenda-toggle>${expanded ? "Show less" : `Show all (${items.length})`}</button>` : ""}<button type="button" class="btn-ghost" data-ptab="cal">Calendar →</button></div></div><div style="margin:6px 0 8px"><div class="rt-mini-bar" role="img" aria-label="${nO} overdue, ${nT} today, ${nU} upcoming">${nO ? html`<span class="rt-seg rt-seg-social" style="width:${pO}%" title="${nO} overdue"></span>` : ""}${nT ? html`<span class="rt-seg rt-seg-commute" style="width:${pT}%" title="${nT} today"></span>` : ""}${nU ? html`<span class="rt-seg rt-seg-flex" style="width:${pU}%" title="${nU} upcoming"></span>` : ""}</div><div class="rt-timeline-axis"><span class="rt-cat-val">${nO} overdue</span><span class="rt-cat-val">${nT} today</span><span class="rt-cat-val">${nU} upcoming</span></div></div>${groups.map(g => html`<div class="los-plan-agenda-group"><div class="los-plan-agenda-label${g.cls}">${g.label} (${g.items.length})</div><div class="rt-block-list">${g.items.map(it => renderAgendaRow(it, today))}</div></div>`)}</section>`;
+    return html`<section class="los-card los-plan-card" aria-label="Upcoming plan agenda">
+      <div class="los-plan-card-head">
+        <span class="meta"><b>Upcoming agenda</b> (${items.length})</span>
+        <div class="row" style="gap:4px;align-items:center">
+          ${hasMore ? html`<button type="button" class="btn-ghost" data-plan-agenda-toggle>${expanded ? "Show less" : `Show all (${items.length})`}</button>` : ""}
+          <button type="button" class="btn-ghost" data-ptab="cal">Calendar →</button>
+        </div>
+      </div>
+      <div style="margin:6px 0 8px">
+        <div class="rt-mini-bar" role="img" aria-label="${nO} overdue, ${nT} today, ${nU} upcoming">
+          ${nO ? html`<span class="rt-seg rt-seg-social" style="width:${pO}%" title="${nO} overdue"></span>` : ""}
+          ${nT ? html`<span class="rt-seg rt-seg-commute" style="width:${pT}%" title="${nT} today"></span>` : ""}
+          ${nU ? html`<span class="rt-seg rt-seg-flex" style="width:${pU}%" title="${nU} upcoming"></span>` : ""}
+        </div>
+        <div class="rt-timeline-axis">
+          <span class="rt-cat-val">${nO} overdue</span>
+          <span class="rt-cat-val">${nT} today</span>
+          <span class="rt-cat-val">${nU} upcoming</span>
+        </div>
+      </div>
+      ${groups.map(g => html`<div class="los-plan-agenda-group"><div class="los-plan-agenda-label${g.cls}">${g.label} (${g.items.length})</div><div class="rt-block-list">${g.items.map(it => renderAgendaRow(it, today))}</div></div>`)}
+    </section>`;
 }
 
 function planGoalSnapshotCard() {

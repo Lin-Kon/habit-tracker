@@ -47,6 +47,29 @@ const getActiveDraft = (date, entry) => (isFeelingCheckInDialogOpen() ? getFeeli
 const refreshActiveForm = () => { if (isFeelingCheckInDialogOpen()) { refreshFeelingCheckInDialog(); } else { render(); } };
 
 
+function headerMetaParts(isToday, entry, moodVal, energyVal, checkInCount, vm) {
+  const avg = vm.moodSummary?.avgMood;
+  const delta = entry.logged && avg != null ? Number((moodVal - avg).toFixed(1)) : null;
+  return [
+    isToday ? "Today" : "",
+    entry.logged ? `Mood ${moodVal}/5` : "Not logged yet",
+    entry.logged ? `Energy ${energyVal}/5` : "",
+    delta != null && delta !== 0 ? `${delta > 0 ? "+" : ""}${delta} vs 7d avg` : "",
+    checkInCount ? `${checkInCount} check-in${checkInCount === 1 ? "" : "s"}` : "",
+    isToday && vm.schedule.mode !== "normal" ? `${vm.schedule.mode} · ${vm.schedule.factor}x` : "",
+  ].filter(Boolean);
+}
+
+function headerOverflow(date, isToday, rough, rest) {
+  return [
+    !isToday ? { label: "Jump to Today", attr: "data-feeling-detail", value: TODAY() } : null,
+    { label: "Copy day summary", attr: "data-fd-copy", value: date },
+    isToday ? { label: rough ? "Clear rough day" : "Mark rough day", attr: "data-fd-rough-toggle", value: rough ? "0" : "1" } : null,
+    isToday ? { label: rest ? "Undo rest day" : "Take rest day", attr: "data-fd-rest-toggle", value: rest ? "0" : "1" } : null,
+    { label: "Open Coach", attr: "data-view", value: "guide" },
+  ].filter(Boolean);
+}
+
 function detailHeader(date, entry, sortedEntries, vm) {
   const moodVal = Math.max(1, Math.min(5, Number(entry.mood) || 3));
   const energyVal = Math.max(1, Math.min(5, Number(entry.energy) || moodVal));
@@ -58,29 +81,14 @@ function detailHeader(date, entry, sortedEntries, vm) {
   const isToday = date === TODAY();
   const rough = isRoughDay(date);
   const rest = isRestDay(date);
-  const avg = vm.moodSummary?.avgMood;
-  const delta = entry.logged && avg != null ? Number((moodVal - avg).toFixed(1)) : null;
-  const metaParts = [
-    isToday ? "Today" : "",
-    entry.logged ? `Mood ${moodVal}/5` : "Not logged yet",
-    entry.logged ? `Energy ${energyVal}/5` : "",
-    delta != null && delta !== 0 ? `${delta > 0 ? "+" : ""}${delta} vs 7d avg` : "",
-    checkInCount ? `${checkInCount} check-in${checkInCount === 1 ? "" : "s"}` : "",
-    isToday && vm.schedule.mode !== "normal" ? `${vm.schedule.mode} · ${vm.schedule.factor}x` : "",
-  ].filter(Boolean);
+  const metaParts = headerMetaParts(isToday, entry, moodVal, energyVal, checkInCount, vm);
+  const overflowItems = headerOverflow(date, isToday, rough, rest);
   const stepper = step ? html`
       <div class="mp-stepper" role="group" aria-label="Navigate feeling days">
         <button type="button" class="btn-ghost" data-feeling-detail="${step.prevDate}"${step.prevDate ? "" : " disabled"} aria-label="Newer day" title="Newer day">‹</button>
         <span class="meta mp-tabular" style="padding:0 2px;white-space:nowrap">${step.index + 1}/${step.total}</span>
         <button type="button" class="btn-ghost" data-feeling-detail="${step.nextDate}"${step.nextDate ? "" : " disabled"} aria-label="Older day" title="Older day">›</button>
       </div>` : "";
-  const overflowItems = [
-    !isToday ? { label: "Jump to Today", attr: "data-feeling-detail", value: TODAY() } : null,
-    { label: "Copy day summary", attr: "data-fd-copy", value: date },
-    isToday ? { label: rough ? "Clear rough day" : "Mark rough day", attr: "data-fd-rough-toggle", value: rough ? "0" : "1" } : null,
-    isToday ? { label: rest ? "Undo rest day" : "Take rest day", attr: "data-fd-rest-toggle", value: rest ? "0" : "1" } : null,
-    { label: "Open Coach", attr: "data-view", value: "guide" },
-  ].filter(Boolean);
   return html`
       <div class="los-card los-section-header" style="min-width:0;max-width:100%">
         <div class="los-sh-top" style="flex-wrap:wrap;gap:6px">
@@ -197,12 +205,67 @@ function checkInsCard(entry) {
       </section>`;
 }
 
-function sidebarCards(date, entry, sortedEntries, vm) {
-  const moodVal = Math.max(1, Math.min(5, Number(entry.mood) || 3));
-  const energyVal = Math.max(1, Math.min(5, Number(entry.energy) || moodVal));
-  const tags = Array.isArray(entry.tags) ? entry.tags.filter(Boolean) : [];
+function trendGlanceCard(date, moodVal, energyVal, sortedEntries, vm) {
   const avgMood = vm.moodSummary?.avgMood;
   const avgEnergy = vm.moodSummary?.avgEnergy;
+  const isToday = date === TODAY();
+  return html`
+      <section class="los-card pd-card" aria-label="Trend and summary">
+        <span class="meta" style="display:block;margin-bottom:4px"><b>Trend &amp; glance</b></span>
+        ${moodTrendSvg(sortedEntries, date)}
+        <div style="margin:6px 0 8px;display:flex;flex-direction:column;gap:6px">
+          <div class="rt-mini-bar" role="img" aria-label="Mood ${moodVal} of 5">
+            <span class="rt-seg rt-seg-fixed" style="width:${Math.round((moodVal / 5) * 100)}%"></span>
+            <span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - Math.round((moodVal / 5) * 100))}%"></span>
+          </div>
+          <div class="rt-mini-bar" role="img" aria-label="Energy ${energyVal} of 5">
+            <span class="rt-seg rt-seg-flex" style="width:${Math.round((energyVal / 5) * 100)}%"></span>
+            <span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - Math.round((energyVal / 5) * 100))}%"></span>
+          </div>
+        </div>
+        <div class="rt-cat-grid">
+          <div class="rt-cat-chip"><span class="rt-cat-left">Mood</span><span class="rt-cat-val">${MOOD_EMOJIS[moodVal]} ${moodVal}/5</span></div>
+          <div class="rt-cat-chip"><span class="rt-cat-left">Energy</span><span class="rt-cat-val">${energyVal}/5</span></div>
+          ${avgMood != null ? html`<div class="rt-cat-chip"><span class="rt-cat-left">7d mood</span><span class="rt-cat-val">${avgMood}/5</span></div>` : ""}
+          ${avgEnergy != null ? html`<div class="rt-cat-chip"><span class="rt-cat-left">7d energy</span><span class="rt-cat-val">${avgEnergy}/5</span></div>` : ""}
+          ${vm.moodSummary?.lowDays ? html`<div class="rt-cat-chip"><span class="rt-cat-left">Low (7d)</span><span class="rt-cat-val">${vm.moodSummary.lowDays}</span></div>` : ""}
+          ${isToday ? html`<div class="rt-cat-chip"><span class="rt-cat-left">Schedule</span><span class="rt-cat-val">${vm.schedule.mode} · ${vm.schedule.factor}x</span></div>` : ""}
+        </div>
+      </section>`;
+}
+
+function loggedDayRow(d, date) {
+  const m = Math.max(1, Math.min(5, Number(d.mood) || 3));
+  const e = Math.max(1, Math.min(5, Number(d.energy) || m));
+  const dTags = Array.isArray(d.tags) ? d.tags.filter(Boolean) : [];
+  const dShock = dTags.find(t => SHOCK_TAGS.includes(t)) || "none";
+  const dShockLabel = (SHOCK_OPTIONS.find(([v]) => v === dShock) || ["none", ""])[1];
+  const ciCount = Array.isArray(d.checkIns) && d.checkIns.length > 0 ? d.checkIns.length : (d.at ? 1 : 0);
+  const noteState = readNote(d);
+  const hasNote = Boolean(noteState.locked || noteState.text);
+  const active = d.date === date;
+  const subParts = [`${MOOD_LABELS[m]} · Energy ${e}/5`, ciCount > 1 ? `${ciCount} check-ins` : ""].filter(Boolean);
+  const noteLbl = noteState.locked ? "Locked note" : "Has note";
+  return html`
+      <li class="los-list-item" style="gap:6px;align-items:flex-start;flex-direction:column">
+        <div class="mh" style="width:100%;gap:6px">
+          <button type="button" class="btn-ghost pd-link-btn${active ? " on" : ""}" data-feeling-detail="${d.date}"${active ? ' aria-current="date"' : ""} style="min-width:0">
+            <span aria-hidden="true">${MOOD_EMOJIS[m]}</span><b>${d.date === TODAY() ? "Today" : formatDate(d.date)}</b>
+          </button>
+          <div class="row" style="gap:4px;align-items:center;flex-shrink:0">
+            ${hasNote ? html`<span class="meta" aria-label="${noteLbl}" title="${noteLbl}">${noteState.locked ? "🔒" : "📝"}</span>` : ""}
+            <span class="los-badge${active ? " los-badge-active" : ""}">${m}/5</span>
+          </div>
+        </div>
+        <div class="row wrap" style="gap:6px;align-items:center;padding-left:2px">
+          <span class="meta" style="font-size:11px;margin:0">${subParts.join(" · ")}</span>
+          ${dShock !== "none" ? html`<span class="los-badge">${dShockLabel}</span>` : ""}
+        </div>
+      </li>`;
+}
+
+function loggedDaysCard(date, sortedEntries) {
+  if (!sortedEntries.length) { return ""; }
   const f = fdUi.daysFilter;
   const filteredDays = sortedEntries.filter(d => {
     if (f === "low") { return Number(d.mood) <= 2; }
@@ -213,84 +276,33 @@ function sidebarCards(date, entry, sortedEntries, vm) {
   const totalDaysPages = Math.max(1, Math.ceil(filteredDays.length / DETAIL_PAGE_SIZE));
   fdUi.daysPage = Math.max(1, Math.min(totalDaysPages, fdUi.daysPage));
   const daysSlice = filteredDays.slice((fdUi.daysPage - 1) * DETAIL_PAGE_SIZE, fdUi.daysPage * DETAIL_PAGE_SIZE);
-  const isToday = date === TODAY();
+  return html`
+      <section class="los-card pd-card" aria-label="Recent logged days">
+        <span class="meta" style="display:block;margin-bottom:6px"><b>Logged days</b> (${filteredDays.length}/${sortedEntries.length})</span>
+        <div class="row wrap" role="group" aria-label="Filter logged days" style="gap:4px;margin-bottom:8px">
+          ${[["all", "All"], ["low", "Low"], ["good", "Good"], ["shock", "Context"]].map(([id, lbl]) =>
+    html`<button type="button" class="nb chip" data-fd-days-filter="${id}" aria-pressed="${String(f === id)}">${lbl}</button>`)}
+        </div>
+        ${daysSlice.length ? html`
+          <ul class="los-list" style="margin:0">${daysSlice.map(d => loggedDayRow(d, date))}</ul>
+          ${paginationBar({ page: fdUi.daysPage, totalPages: totalDaysPages, total: filteredDays.length, attr: "data-fd-days-page", label: "Logged days pages" })}`
+      : html`<p class="meta" style="margin:0">No logged days match this filter.</p>`}
+      </section>`;
+}
+
+function sidebarCards(date, entry, sortedEntries, vm) {
+  const moodVal = Math.max(1, Math.min(5, Number(entry.mood) || 3));
+  const energyVal = Math.max(1, Math.min(5, Number(entry.energy) || moodVal));
+  const tags = Array.isArray(entry.tags) ? entry.tags.filter(Boolean) : [];
   return html`
       <aside class="pd-side">
-        <section class="los-card pd-card" aria-label="Trend and summary">
-          <span class="meta" style="display:block;margin-bottom:4px"><b>Trend &amp; glance</b></span>
-          ${moodTrendSvg(sortedEntries, date)}
-          <div style="margin:6px 0 8px;display:flex;flex-direction:column;gap:6px">
-            <div class="rt-mini-bar" role="img" aria-label="Mood ${moodVal} of 5">
-              <span class="rt-seg rt-seg-fixed" style="width:${Math.round((moodVal / 5) * 100)}%"></span>
-              <span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - Math.round((moodVal / 5) * 100))}%"></span>
-            </div>
-            <div class="rt-mini-bar" role="img" aria-label="Energy ${energyVal} of 5">
-              <span class="rt-seg rt-seg-flex" style="width:${Math.round((energyVal / 5) * 100)}%"></span>
-              <span class="rt-seg rt-seg-free" style="width:${Math.max(0, 100 - Math.round((energyVal / 5) * 100))}%"></span>
-            </div>
-          </div>
-          <div class="rt-cat-grid">
-            <div class="rt-cat-chip"><span class="rt-cat-left">Mood</span><span class="rt-cat-val">${MOOD_EMOJIS[moodVal]} ${moodVal}/5</span></div>
-            <div class="rt-cat-chip"><span class="rt-cat-left">Energy</span><span class="rt-cat-val">${energyVal}/5</span></div>
-            ${avgMood != null ? html`<div class="rt-cat-chip"><span class="rt-cat-left">7d mood</span><span class="rt-cat-val">${avgMood}/5</span></div>` : ""}
-            ${avgEnergy != null ? html`<div class="rt-cat-chip"><span class="rt-cat-left">7d energy</span><span class="rt-cat-val">${avgEnergy}/5</span></div>` : ""}
-            ${vm.moodSummary?.lowDays ? html`<div class="rt-cat-chip"><span class="rt-cat-left">Low (7d)</span><span class="rt-cat-val">${vm.moodSummary.lowDays}</span></div>` : ""}
-            ${isToday ? html`<div class="rt-cat-chip"><span class="rt-cat-left">Schedule</span><span class="rt-cat-val">${vm.schedule.mode} · ${vm.schedule.factor}x</span></div>` : ""}
-          </div>
-        </section>
+        ${trendGlanceCard(date, moodVal, energyVal, sortedEntries, vm)}
         ${tags.length ? html`
           <section class="los-card pd-card" aria-label="Tags for this day">
             <span class="meta" style="display:block;margin-bottom:8px"><b>Tags</b></span>
-            <div class="disc-tags">
-              ${tags.map(t => html`<button type="button" class="nb chip" data-tag-open="${t}">#${t}</button>`)}
-            </div>
+            <div class="disc-tags">${tags.map(t => html`<button type="button" class="nb chip" data-tag-open="${t}">#${t}</button>`)}</div>
           </section>` : ""}
-        ${sortedEntries.length ? html`
-          <section class="los-card pd-card" aria-label="Recent logged days">
-            <span class="meta" style="display:block;margin-bottom:6px"><b>Logged days</b> (${filteredDays.length}/${sortedEntries.length})</span>
-            <div class="row wrap" role="group" aria-label="Filter logged days" style="gap:4px;margin-bottom:8px">
-              ${[["all", "All"], ["low", "Low"], ["good", "Good"], ["shock", "Context"]].map(([id, lbl]) =>
-    html`<button type="button" class="nb chip" data-fd-days-filter="${id}" aria-pressed="${String(f === id)}">${lbl}</button>`)}
-            </div>
-            ${daysSlice.length ? html`
-              <ul class="los-list" style="margin:0">
-                ${daysSlice.map(d => {
-      const m = Math.max(1, Math.min(5, Number(d.mood) || 3));
-      const e = Math.max(1, Math.min(5, Number(d.energy) || m));
-      const dTags = Array.isArray(d.tags) ? d.tags.filter(Boolean) : [];
-      const dShock = dTags.find(t => SHOCK_TAGS.includes(t)) || "none";
-      const dShockLabel = (SHOCK_OPTIONS.find(([v]) => v === dShock) || ["none", ""])[1];
-      const ciCount = Array.isArray(d.checkIns) && d.checkIns.length > 0 ? d.checkIns.length : (d.at ? 1 : 0);
-      const noteState = readNote(d);
-      const hasNote = Boolean(noteState.locked || noteState.text);
-      const active = d.date === date;
-      const isTodayDay = d.date === TODAY();
-      const subParts = [
-        `${MOOD_LABELS[m]} · Energy ${e}/5`,
-        ciCount > 1 ? `${ciCount} check-ins` : "",
-      ].filter(Boolean);
-      return html`
-                      <li class="los-list-item" style="gap:6px;align-items:flex-start;flex-direction:column">
-                        <div class="mh" style="width:100%;gap:6px">
-                          <button type="button" class="btn-ghost pd-link-btn${active ? " on" : ""}" data-feeling-detail="${d.date}"${active ? ' aria-current="date"' : ""} style="min-width:0">
-                            <span aria-hidden="true">${MOOD_EMOJIS[m]}</span>
-                            <b>${isTodayDay ? "Today" : formatDate(d.date)}</b>
-                          </button>
-                          <div class="row" style="gap:4px;align-items:center;flex-shrink:0">
-                            ${hasNote ? html`<span class="meta" aria-label="${noteState.locked ? "Locked note" : "Has note"}" title="${noteState.locked ? "Locked note" : "Has note"}">${noteState.locked ? "🔒" : "📝"}</span>` : ""}
-                            <span class="los-badge${active ? " los-badge-active" : ""}">${m}/5</span>
-                          </div>
-                        </div>
-                        <div class="row wrap" style="gap:6px;align-items:center;padding-left:2px">
-                          <span class="meta" style="font-size:11px;margin:0">${subParts.join(" · ")}</span>
-                          ${dShock !== "none" ? html`<span class="los-badge">${dShockLabel}</span>` : ""}
-                        </div>
-                      </li>`;
-    })}
-              </ul>
-              ${paginationBar({ page: fdUi.daysPage, totalPages: totalDaysPages, total: filteredDays.length, attr: "data-fd-days-page", label: "Logged days pages" })}`
-        : html`<p class="meta" style="margin:0">No logged days match this filter.</p>`}
-          </section>` : ""}
+        ${loggedDaysCard(date, sortedEntries)}
       </aside>`;
 }
 

@@ -60,8 +60,8 @@ Follows the **2026-12-30 burn-down** (`0` cross-feature edges, `0` JS ≥ 1,000 
 1. **Burn down remaining `jsGe800` & CSS monoliths**
    - Targets: `view-memory-palace.js` (`892`), `chat-shell.js` (`881`), `palace-scene-interactions.js` (`848`), `view-plan.js` (`823`), `taste-analysis.js` (`802`), and `styles/components.css` (`1,094`).
    - Goal: Push `legacyJsMaxLines` below 20 and `legacyCssMaxLines` to `0`.
-2. **Eliminate full-state `JSON.stringify` in `store.js:133`**
-   - **Scope:** Track dirty slice counters inside `dispatch()` / `commit()` so unchanged slices skip serialization on commit.
+2. **Eliminate full-state `JSON.stringify` in `store.js` (done for IndexedDB)**
+   - **Status:** Completed via `js/infrastructure/store-dirty.js` (`markSlicesDirty`, `resolveDirtySet`, `consumeDirtySet`, `snapshotSlices`) wired into `idbWriteSlices()` in `js/infrastructure/store.js`. Only the `localStorage` fallback (`store.js:409`) and one-time initial/migration reads still serialize the full state.
 3. **Lift remaining critical infra branch coverage (`≥ 85–90%`)**
    - Targets: `js/infrastructure/cloud-backup-crypto.js` (`69.23%` branch) and `js/infrastructure/media-store.js` (`61.39%` branch).
    - Also tighten `tools/check-coverage.mjs` thresholds as each file crosses target.

@@ -216,74 +216,49 @@ export function suggestedComfortCard(moodVal, tags = [], { index = 0, dismissed 
 /**
  * Comfort & Recovery Boosters integrated with state.likings.
  */
-export function comfortLikingsCard(likingsPage, showAddForm, moodVal, tags = [], editingId = "") {
-    const likings = matchLikingsForFeeling(state.likings, { mood: moodVal, tags });
-    const editing = editingId ? likings.find(l => l.id === editingId) : null;
-    const formOpen = Boolean(showAddForm || editing);
-    const pageSize = 5;
-    const totalPages = Math.max(1, Math.ceil(likings.length / pageSize));
-    const safePage = Math.max(1, Math.min(totalPages, likingsPage));
-    const slice = likings.slice((safePage - 1) * pageSize, safePage * pageSize);
-    const title = moodVal <= 2 ? "Comfort & mood boosters" : "Personal likings";
+function likingFormHtml(editing) {
     const curPreset = editing ? moodPresetFromMoods(editing.moods) : "any";
     const curTags = editing && Array.isArray(editing.tags) ? editing.tags.join(", ") : "";
     const curPrompt = editing && typeof editing.prompt === "string" ? editing.prompt : "";
     const curWeight = editing ? Math.max(1, Math.min(5, Number(editing.weight) || 4)) : 4;
-    return html`
-      <section class="los-card pd-card" aria-label="${title}">
-        <div class="los-plan-card-head" style="margin-bottom:8px">
-          <span class="meta"><b>${title}</b> (${likings.length})</span>
-          <button type="button" class="btn-ghost" data-fd-liking-toggle="1">${formOpen ? "Cancel" : "+ Add booster"}</button>
+    return html`<form id="fd-liking-form" class="reflection-form" style="margin-bottom:8px;display:flex;flex-direction:column;gap:6px">
+        ${editing ? html`<input type="hidden" name="id" value="${editing.id}">` : ""}
+        <div class="row wrap" style="gap:6px">
+          <input name="label" required value="${editing ? editing.label : ""}" placeholder="Song, walk, tea, friend, or reward…" aria-label="Booster label" style="flex:1;min-width:150px">
+          <select name="category" aria-label="Category">${LIKING_CATEGORIES.map(([v, l]) => html`<option value="${v}"${(editing ? editing.category : "general") === v ? " selected" : ""}>${l}</option>`)}</select>
+          <select name="weight" aria-label="Weight">${[1, 2, 3, 4, 5].map(n => html`<option value="${n}"${n === curWeight ? " selected" : ""}>${n}/5</option>`)}</select>
         </div>
-        ${formOpen ? html`
-          <form id="fd-liking-form" class="reflection-form" style="margin-bottom:8px;display:flex;flex-direction:column;gap:6px">
-            ${editing ? html`<input type="hidden" name="id" value="${editing.id}">` : ""}
-            <div class="row wrap" style="gap:6px">
-              <input name="label" required value="${editing ? editing.label : ""}" placeholder="Song, walk, tea, friend, or reward…" aria-label="Booster label" style="flex:1;min-width:150px">
-              <select name="category" aria-label="Category">
-                ${LIKING_CATEGORIES.map(([v, l]) => html`<option value="${v}"${(editing ? editing.category : "general") === v ? " selected" : ""}>${l}</option>`)}
-              </select>
-              <select name="weight" aria-label="Weight">
-                ${[1, 2, 3, 4, 5].map(n => html`<option value="${n}"${n === curWeight ? " selected" : ""}>${n}/5</option>`)}
-              </select>
-            </div>
-            <div class="row wrap" style="gap:6px">
-              <select name="moodPreset" aria-label="Mood trigger">
-                ${MOOD_TRIGGER_PRESETS.map(([id, lbl]) => html`<option value="${id}"${curPreset === id ? " selected" : ""}>${lbl}</option>`)}
-              </select>
-              <input name="tags" value="${curTags}" placeholder="Trigger tags (e.g. anxious, tired, rain)" aria-label="Trigger tags" style="flex:1;min-width:150px">
-            </div>
-            <div class="row wrap" style="gap:6px">
-              <input name="prompt" maxlength="180" value="${curPrompt}" placeholder="Gentle message (e.g. Take your tea, dear.)" aria-label="Custom gentle prompt" style="flex:1;min-width:180px">
-              <button type="submit" class="btn primary">${editing ? "Update" : "Save"}</button>
-            </div>
-          </form>` : ""}
-        ${likings.length ? html`
-          <ul class="los-list" style="margin:0">
-            ${slice.map(lk => {
-                const presetLbl = formatMoodPresetLabel(lk.moods);
-                const helped = Math.max(0, Math.round(Number(lk.helpedCount) || 0));
-                const lkTags = Array.isArray(lk.tags) ? lk.tags.filter(Boolean) : [];
-                return html`
-              <li class="los-list-item" style="gap:6px;flex-wrap:wrap;justify-content:space-between">
-                <div style="min-width:0;flex:1">
-                  <div class="row wrap" style="gap:6px;align-items:center">
-                    <b>${lk.label}</b>
-                    <span class="los-badge">${lk.category} · ${lk.weight}/5</span>
-                    ${presetLbl ? html`<span class="los-badge">${presetLbl}</span>` : ""}
-                    ${helped > 0 ? html`<span class="los-badge">Helped ${helped}×</span>` : ""}
-                  </div>
-                  ${lk.prompt ? html`<div class="meta" style="margin-top:2px">${lk.prompt}</div>` : ""}
-                  ${lkTags.length ? html`<div class="meta" style="margin-top:2px">${lkTags.map(t => `#${t}`).join(" ")}</div>` : ""}
-                </div>
-                <div class="row" style="gap:4px;align-items:center">
-                  <button type="button" class="btn-ghost" data-fd-liking-edit="${lk.id}" aria-label="Edit ${lk.label}">Edit</button>
-                  <button type="button" class="btn-ghost" data-fd-liking-rm="${lk.id}" aria-label="Remove ${lk.label}" title="Remove" style="padding:2px 6px">✕</button>
-                </div>
-              </li>`;
-            })}
-          </ul>
-          ${paginationBar({ page: safePage, totalPages, total: likings.length, attr: "data-fd-lk-page", label: "Boosters pages" })}`
+        <div class="row wrap" style="gap:6px">
+          <select name="moodPreset" aria-label="Mood trigger">${MOOD_TRIGGER_PRESETS.map(([id, lbl]) => html`<option value="${id}"${curPreset === id ? " selected" : ""}>${lbl}</option>`)}</select>
+          <input name="tags" value="${curTags}" placeholder="Trigger tags (e.g. anxious, tired, rain)" aria-label="Trigger tags" style="flex:1;min-width:150px">
+        </div>
+        <div class="row wrap" style="gap:6px">
+          <input name="prompt" maxlength="180" value="${curPrompt}" placeholder="Gentle message (e.g. Take your tea, dear.)" aria-label="Custom gentle prompt" style="flex:1;min-width:180px">
+          <button type="submit" class="btn primary">${editing ? "Update" : "Save"}</button>
+        </div>
+      </form>`;
+}
+function likingRowHtml(lk) {
+    const presetLbl = formatMoodPresetLabel(lk.moods), helped = Math.max(0, Math.round(Number(lk.helpedCount) || 0));
+    const lkTags = Array.isArray(lk.tags) ? lk.tags.filter(Boolean) : [];
+    return html`<li class="los-list-item" style="gap:6px;flex-wrap:wrap;justify-content:space-between">
+        <div style="min-width:0;flex:1"><div class="row wrap" style="gap:6px;align-items:center"><b>${lk.label}</b><span class="los-badge">${lk.category} · ${lk.weight}/5</span>${presetLbl ? html`<span class="los-badge">${presetLbl}</span>` : ""}${helped > 0 ? html`<span class="los-badge">Helped ${helped}×</span>` : ""}</div>
+          ${lk.prompt ? html`<div class="meta" style="margin-top:2px">${lk.prompt}</div>` : ""}${lkTags.length ? html`<div class="meta" style="margin-top:2px">${lkTags.map(t => `#${t}`).join(" ")}</div>` : ""}</div>
+        <div class="row" style="gap:4px;align-items:center"><button type="button" class="btn-ghost" data-fd-liking-edit="${lk.id}" aria-label="Edit ${lk.label}">Edit</button><button type="button" class="btn-ghost" data-fd-liking-rm="${lk.id}" aria-label="Remove ${lk.label}" title="Remove" style="padding:2px 6px">✕</button></div>
+      </li>`;
+}
+export function comfortLikingsCard(likingsPage, showAddForm, moodVal, tags = [], editingId = "") {
+    const likings = matchLikingsForFeeling(state.likings, { mood: moodVal, tags });
+    const editing = editingId ? likings.find(l => l.id === editingId) : null;
+    const formOpen = Boolean(showAddForm || editing), pageSize = 5;
+    const totalPages = Math.max(1, Math.ceil(likings.length / pageSize));
+    const safePage = Math.max(1, Math.min(totalPages, likingsPage));
+    const slice = likings.slice((safePage - 1) * pageSize, safePage * pageSize);
+    const title = moodVal <= 2 ? "Comfort & mood boosters" : "Personal likings";
+    return html`<section class="los-card pd-card" aria-label="${title}">
+        <div class="los-plan-card-head" style="margin-bottom:8px"><span class="meta"><b>${title}</b> (${likings.length})</span><button type="button" class="btn-ghost" data-fd-liking-toggle="1">${formOpen ? "Cancel" : "+ Add booster"}</button></div>
+        ${formOpen ? likingFormHtml(editing) : ""}
+        ${likings.length ? html`<ul class="los-list" style="margin:0">${slice.map(likingRowHtml)}</ul>${paginationBar({ page: safePage, totalPages, total: likings.length, attr: "data-fd-lk-page", label: "Boosters pages" })}`
             : html`<p class="meta" style="margin:0">Save small things that lift your mood or help you recover on tough days.</p>`}
       </section>`;
 }
@@ -420,71 +395,36 @@ export function isFeelingDraftDirty(draft, entry) {
  * Shared draft-based Feeling check-in form used by both the homepage dialog
  * modal and the Feeling Details page.
  */
-export function feelingCheckInForm(date, entry, draft, { compact = false, showCancel = false } = {}) {
-    const dirty = isFeelingDraftDirty(draft, entry);
-    const tagSet = new Set(draft.tags || []);
-    const activeShock = (draft.tags || []).find(t => SHOCK_TAGS.includes(t)) || "none";
-    const customTags = (draft.tags || []).filter(t => !SHOCK_TAGS.includes(t) && !ENV_EMOTION_TAGS.some(([k]) => k === t));
-    const statusText = !entry.logged ? "Select your options, then tap Log feeling" : (dirty ? "Unsaved changes" : "Saved");
-    const inner = html`
-        <div class="los-plan-card-head" style="margin-bottom:8px">
-          ${compact
-              ? html`<span class="los-badge${dirty ? " los-badge-active" : ""}">${entry.logged ? (dirty ? "Unsaved" : "Saved") : "Draft"}</span>`
-              : html`<span class="meta"><b>${entry.logged ? "How you felt" : "Log how you felt"}</b></span>`}
-          ${compact
-              ? html`<button type="button" class="btn-ghost" data-feeling-detail="${date}" aria-label="Open feeling details">Details →</button>`
-              : html`<span class="los-badge${dirty ? " los-badge-active" : ""}">${entry.logged ? (dirty ? "Unsaved" : "Saved") : "Draft"}</span>`}
-        </div>
-        <div class="los-mood-grid" role="group" aria-label="Rate mood for ${formatDate(date)}">
-          ${[1, 2, 3, 4, 5].map(n => html`
-            <button type="button" class="btn los-mood-btn${draft.mood === n ? " primary" : ""}" data-fd-mood="${n}" data-fd-date="${date}" aria-pressed="${String(draft.mood === n)}">
-              <span class="los-mood-emoji">${MOOD_EMOJIS[n]}</span>
-              <span>${MOOD_LABELS[n]}</span>
-            </button>`)}
-        </div>
-        <div class="row wrap" style="gap:10px;align-items:center;margin-top:10px">
-          <div class="row" style="gap:6px;align-items:center">
-            <label for="fd-energy" class="meta">Energy:</label>
-            <select id="fd-energy" data-fd-energy="${date}" aria-label="Energy level">
-              ${[1, 2, 3, 4, 5].map(n => html`<option value="${n}"${draft.energy === n ? " selected" : ""}>${n} · ${ENERGY_LABELS[n]}</option>`)}
-            </select>
-          </div>
-          <div class="row" style="gap:6px;align-items:center">
-            <label for="fd-shock" class="meta">Context:</label>
-            <select id="fd-shock" data-fd-shock="${date}" aria-label="Day context">
-              ${SHOCK_OPTIONS.map(([val, lbl]) => html`<option value="${val}"${activeShock === val ? " selected" : ""}>${lbl}</option>`)}
-            </select>
-          </div>
-        </div>
-        <div class="row wrap" style="gap:6px;margin-top:10px" role="group" aria-label="Environment and feeling tags">
-          ${ENV_EMOTION_TAGS.map(([tag, lbl]) => { const blockedBy = blockedByOppositeTag(draft.tags || [], tag); return html`
-            <button type="button" class="nb chip" data-fd-envtag="${tag}" data-fd-date="${date}" aria-pressed="${String(tagSet.has(tag))}"${blockedBy ? html` disabled title="Unselect ${blockedBy} first"` : ""}>${lbl}</button>`; })}
+function checkInTagsBlock(date, draft, tagSet, customTags) {
+    return html`<div class="row wrap" style="gap:6px;margin-top:10px" role="group" aria-label="Environment and feeling tags">
+          ${ENV_EMOTION_TAGS.map(([tag, lbl]) => { const blockedBy = blockedByOppositeTag(draft.tags || [], tag); return html`<button type="button" class="nb chip" data-fd-envtag="${tag}" data-fd-date="${date}" aria-pressed="${String(tagSet.has(tag))}"${blockedBy ? html` disabled title="Unselect ${blockedBy} first"` : ""}>${lbl}</button>`; })}
         </div>
         <form id="fd-tag-form" class="row wrap" data-fd-date="${date}" style="gap:6px;margin-top:10px">
           <input name="tag" maxlength="24" placeholder="Add custom tag (e.g. walk, family, focus)" aria-label="Add custom feeling tag" style="flex:1;min-width:160px">
           <button type="submit" class="nb chip">+ Tag</button>
         </form>
-        ${customTags.length ? html`
-          <div class="disc-tags" style="margin-top:8px">
-            ${customTags.map(t => html`
-              <span class="row" style="gap:2px;align-items:center">
-                <button type="button" class="nb chip" data-tag-open="${t}">#${t}</button>
-                <button type="button" class="btn-ghost" data-fd-tag-rm="${t}" data-fd-date="${date}" aria-label="Remove tag ${t}" style="padding:2px 4px">×</button>
-              </span>`)}
-          </div>` : ""}
-        <div class="row wrap" style="gap:8px;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
+        ${customTags.length ? html`<div class="disc-tags" style="margin-top:8px">${customTags.map(t => html`<span class="row" style="gap:2px;align-items:center"><button type="button" class="nb chip" data-tag-open="${t}">#${t}</button><button type="button" class="btn-ghost" data-fd-tag-rm="${t}" data-fd-date="${date}" aria-label="Remove tag ${t}" style="padding:2px 4px">×</button></span>`)}</div>` : ""}`;
+}
+function checkInFooter(date, entry, dirty, showCancel) {
+    const statusText = !entry.logged ? "Select your options, then tap Log feeling" : (dirty ? "Unsaved changes" : "Saved");
+    return html`<div class="row wrap" style="gap:8px;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
           <span class="meta">${statusText}</span>
-          <div class="row wrap" style="gap:6px">
-            ${showCancel ? html`<button type="button" class="nb" data-fd-edit-cancel="${date}">Cancel</button>` : ""}
-            ${entry.logged && dirty ? html`<button type="button" class="nb" data-fd-draft-reset="${date}">Reset</button>` : ""}
+          <div class="row wrap" style="gap:6px">${showCancel ? html`<button type="button" class="nb" data-fd-edit-cancel="${date}">Cancel</button>` : ""}${entry.logged && dirty ? html`<button type="button" class="nb" data-fd-draft-reset="${date}">Reset</button>` : ""}
             <button type="button" class="btn primary" data-fd-draft-save="${date}"${entry.logged && !dirty ? " disabled" : ""}>${entry.logged ? "Save changes" : "Log feeling"}</button>
           </div>
         </div>`;
-    if (compact) {
-        return html`<div class="fd-checkin-form" aria-label="Mood and context">${inner}</div>`;
-    }
-    return html`
-      <section class="los-card pd-card" aria-label="Mood and context">
-        ${inner}
-      </section>`;
+}
+export function feelingCheckInForm(date, entry, draft, { compact = false, showCancel = false } = {}) {
+    const dirty = isFeelingDraftDirty(draft, entry), tagSet = new Set(draft.tags || []);
+    const activeShock = (draft.tags || []).find(t => SHOCK_TAGS.includes(t)) || "none";
+    const customTags = (draft.tags || []).filter(t => !SHOCK_TAGS.includes(t) && !ENV_EMOTION_TAGS.some(([k]) => k === t));
+    const badge = html`<span class="los-badge${dirty ? " los-badge-active" : ""}">${entry.logged ? (dirty ? "Unsaved" : "Saved") : "Draft"}</span>`;
+    const inner = html`<div class="los-plan-card-head" style="margin-bottom:8px">${compact ? badge : html`<span class="meta"><b>${entry.logged ? "How you felt" : "Log how you felt"}</b></span>`}${compact ? html`<button type="button" class="btn-ghost" data-feeling-detail="${date}" aria-label="Open feeling details">Details →</button>` : badge}</div>
+        <div class="los-mood-grid" role="group" aria-label="Rate mood for ${formatDate(date)}">${[1, 2, 3, 4, 5].map(n => html`<button type="button" class="btn los-mood-btn${draft.mood === n ? " primary" : ""}" data-fd-mood="${n}" data-fd-date="${date}" aria-pressed="${String(draft.mood === n)}"><span class="los-mood-emoji">${MOOD_EMOJIS[n]}</span><span>${MOOD_LABELS[n]}</span></button>`)}</div>
+        <div class="row wrap" style="gap:10px;align-items:center;margin-top:10px">
+          <div class="row" style="gap:6px;align-items:center"><label for="fd-energy" class="meta">Energy:</label><select id="fd-energy" data-fd-energy="${date}" aria-label="Energy level">${[1, 2, 3, 4, 5].map(n => html`<option value="${n}"${draft.energy === n ? " selected" : ""}>${n} · ${ENERGY_LABELS[n]}</option>`)}</select></div>
+          <div class="row" style="gap:6px;align-items:center"><label for="fd-shock" class="meta">Context:</label><select id="fd-shock" data-fd-shock="${date}" aria-label="Day context">${SHOCK_OPTIONS.map(([val, lbl]) => html`<option value="${val}"${activeShock === val ? " selected" : ""}>${lbl}</option>`)}</select></div>
+        </div>
+        ${checkInTagsBlock(date, draft, tagSet, customTags)}${checkInFooter(date, entry, dirty, showCancel)}`;
+    return compact ? html`<div class="fd-checkin-form" aria-label="Mood and context">${inner}</div>` : html`<section class="los-card pd-card" aria-label="Mood and context">${inner}</section>`;
 }

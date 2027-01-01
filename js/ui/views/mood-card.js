@@ -63,6 +63,7 @@ export function refreshFeelingCheckInDialog() {
     if (!dialogState.open || typeof document === "undefined") { return; }
     const body = document.querySelector("dialog.los-form-dialog .los-form-dialog-body");
     if (body) {
+        // html-safe: dialogBodyHtml builds output via tagged html`...` escaping
         body.innerHTML = dialogBodyHtml(dialogState.date || TODAY());
     }
 }

@@ -43,6 +43,7 @@
     "css:audit:full": "node tools/check-css-audit.mjs --full",
     "css:audit:json": "node tools/check-css-audit.mjs --json",
     "stage": "node tools/stage.mjs",
+    "tauri": "tauri",
     "audit:code": "node tools/audit-roadmap.mjs",
     "context:build": "node --env-file-if-exists=.env tools/context-bundler/engine.mjs",
     "context:watch": "node --env-file-if-exists=.env tools/context-bundler/engine.mjs --watch",

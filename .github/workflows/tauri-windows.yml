@@ -15,16 +15,16 @@ jobs:
         runs-on: windows-latest
         permissions:
             contents: read
+            packages: read
 
         steps:
             - name: Checkout repository
               uses: actions/checkout@v4
 
-            - name: Setup Node.js
-              uses: actions/setup-node@v4
+            - name: Setup Node.js and install dependencies
+              uses: ./.github/actions/setup-app
               with:
-                  node-version: 22
-                  cache: npm
+                  gh-token: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Install Rust toolchain
               uses: dtolnay/rust-toolchain@stable
@@ -33,9 +33,6 @@ jobs:
               uses: swatinem/rust-cache@v2
               with:
                   workspaces: src-tauri
-
-            - name: Install npm dependencies
-              run: npm ci
 
             - name: Build Tauri Windows installer
               # tauri.conf.json runs `node tools/stage.mjs` before bundling ../_site

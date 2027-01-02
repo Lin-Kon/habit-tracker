@@ -5,6 +5,9 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+#[cfg(windows)]
+const KEYCHAIN_SERVICE: &str = "com.linkon.lifeos";
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct UpdateStatus {
     pub available: bool,
@@ -47,22 +50,68 @@ pub fn v1_haptic_impact(_style: String) -> bool {
     false
 }
 
-/// Read a secret from the OS keychain (Phase 1: Windows Credential Manager).
+/// Read a secret from Windows Credential Manager (stub on non-Windows until Phase 2).
 #[tauri::command]
-pub fn v1_keychain_get(_key: String) -> Option<String> {
-    None
+pub fn v1_keychain_get(key: String) -> Option<String> {
+    let trimmed = key.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    #[cfg(windows)]
+    {
+        let entry = keyring::Entry::new(KEYCHAIN_SERVICE, trimmed).ok()?;
+        entry.get_password().ok()
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = trimmed;
+        None
+    }
 }
 
-/// Write a secret to the OS keychain (Phase 1: Windows Credential Manager).
+/// Write a secret to Windows Credential Manager (stub on non-Windows until Phase 2).
 #[tauri::command]
-pub fn v1_keychain_set(_key: String, _value: String) -> bool {
-    false
+pub fn v1_keychain_set(key: String, value: String) -> bool {
+    let trimmed = key.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        match keyring::Entry::new(KEYCHAIN_SERVICE, trimmed) {
+            Ok(entry) => entry.set_password(&value).is_ok(),
+            Err(_) => false,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (trimmed, value);
+        false
+    }
 }
 
-/// Delete a secret from the OS keychain (Phase 1: Windows Credential Manager).
+/// Delete a secret from Windows Credential Manager (stub on non-Windows until Phase 2).
 #[tauri::command]
-pub fn v1_keychain_delete(_key: String) -> bool {
-    false
+pub fn v1_keychain_delete(key: String) -> bool {
+    let trimmed = key.trim();
+    if trimmed.is_empty() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        match keyring::Entry::new(KEYCHAIN_SERVICE, trimmed) {
+            Ok(entry) => matches!(
+                entry.delete_credential(),
+                Ok(()) | Err(keyring::Error::NoEntry)
+            ),
+            Err(_) => false,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = trimmed;
+        false
+    }
 }
 
 /// Prompt for OS biometric unlock (Phase 1: Windows Hello; Phase 2: Android Biometric).

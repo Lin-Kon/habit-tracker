@@ -32,13 +32,15 @@ jobs:
                   distribution: temurin
                   java-version: "17"
 
-            - name: Setup Android SDK and NDK
-              uses: android-actions/setup-android@v3
-
             - name: Install Android NDK and build tools
               run: |
-                  sdkmanager --install "ndk;27.2.12479018" "build-tools;35.0.0" "platforms;android-35"
-                  echo "NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+                  SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+                  SDKMANAGER="$(command -v sdkmanager || ls -d "$SDK_ROOT"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
+                  yes | "$SDKMANAGER" --licenses > /dev/null || true
+                  "$SDKMANAGER" --install "platform-tools" "ndk;27.2.12479018" "build-tools;35.0.0" "platforms;android-35"
+                  echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+                  echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+                  echo "NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
 
             - name: Install Rust toolchain with Android targets
               uses: dtolnay/rust-toolchain@stable

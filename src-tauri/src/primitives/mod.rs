@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use tauri_plugin_opener::OpenerExt;
 
 #[cfg(windows)]
 const KEYCHAIN_SERVICE: &str = "com.linkon.lifeos";
@@ -34,14 +35,14 @@ pub fn v1_updater_check() -> UpdateStatus {
     }
 }
 
-/// Open an external URL in the user's default system browser (wired with opener plugin in Phase 1).
+/// Open an http/https URL in the user's default system browser.
 #[tauri::command]
-pub fn v1_shell_open_external(url: String) -> bool {
+pub fn v1_shell_open_external(app: tauri::AppHandle, url: String) -> bool {
     let trimmed = url.trim();
     if !(trimmed.starts_with("https://") || trimmed.starts_with("http://")) {
         return false;
     }
-    false
+    app.opener().open_url(trimmed, None::<&str>).is_ok()
 }
 
 /// Trigger a subtle haptic tick on mobile hosts (Phase 2: Android).
